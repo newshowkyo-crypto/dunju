@@ -1,0 +1,29 @@
+{
+  "name": "lumedrama-admin",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LumeDrama / 故事盒 复刻系统 - 管理后台",
+  "scripts": {
+    "dev": "next dev -p 82",
+    "build": "next build",
+    "start": "next start -p 82"
+  },
+  "dependencies": {
+    "@emotion/react": "^11.11.3",
+    "@emotion/styled": "^11.11.0",
+    "@hello-pangea/dnd": "^16.5.0",
+    "@mui/icons-material": "^5.15.10",
+    "@mui/material": "^5.15.10",
+    "bootstrap": "^5.3.3",
+    "bootstrap-icons": "^1.11.3",
+    "bootstrap4-toggle": "^3.6.1",
+    "chart.js": "^4.4.3",
+    "next": "^14.2.5",
+    "react": "^18.3.1",
+    "react-bootstrap": "^2.10.4",
+    "react-chartjs-2": "^5.2.0",
+    "react-dom": "^18.3.1",
+    "react-paginate": "^8.2.0",
+    "react-toastify": "^9.1.3"
+  }
+}

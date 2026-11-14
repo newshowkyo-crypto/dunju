@@ -1,0 +1,325 @@
+:root {
+  --primary: #524ae3;
+  --primary-dark: #3f38c0;
+  --primary-light: #6f68ec;
+  --sidebar-bg: #1e1e2d;
+  --sidebar-width: 260px;
+  --body-bg: #f5f7fb;
+  --card-bg: #ffffff;
+  --text-main: #212529;
+  --text-muted: #6c757d;
+  --border-color: #e9ecef;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  background: var(--body-bg);
+  color: var(--text-main);
+  font-family: 'Poppins', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 14px;
+}
+
+a {
+  color: var(--primary);
+  text-decoration: none;
+}
+
+/* ===== 侧边栏 ===== */
+.admin-sidebar {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: var(--sidebar-width);
+  height: 100vh;
+  background: var(--sidebar-bg);
+  color: #c5c5d0;
+  overflow-y: auto;
+  z-index: 1000;
+  transition: all 0.3s;
+}
+
+.admin-sidebar .brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 18px 20px;
+  color: #fff;
+  font-size: 18px;
+  font-weight: 600;
+  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.admin-sidebar .brand img {
+  width: 32px;
+  height: 32px;
+  border-radius: 6px;
+}
+
+.admin-sidebar .menu-label {
+  padding: 16px 20px 8px;
+  font-size: 11px;
+  text-transform: uppercase;
+  letter-spacing: 1px;
+  color: #8a8a9a;
+}
+
+.admin-sidebar .nav-item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 11px 20px;
+  color: #c5c5d0;
+  font-size: 14px;
+  transition: all 0.2s;
+  cursor: pointer;
+}
+
+.admin-sidebar .nav-item:hover {
+  background: rgba(255, 255, 255, 0.05);
+  color: #fff;
+}
+
+.admin-sidebar .nav-item.active {
+  background: var(--primary);
+  color: #fff;
+}
+
+.admin-sidebar .nav-item i {
+  font-size: 16px;
+  width: 20px;
+  text-align: center;
+}
+
+/* ===== 主内容区 ===== */
+.admin-main {
+  margin-left: var(--sidebar-width);
+  min-height: 100vh;
+}
+
+.admin-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 14px 24px;
+  background: #fff;
+  border-bottom: 1px solid var(--border-color);
+  position: sticky;
+  top: 0;
+  z-index: 100;
+}
+
+.admin-topbar .page-title {
+  font-size: 18px;
+  font-weight: 600;
+  margin: 0;
+}
+
+.admin-topbar .topbar-right {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.admin-content {
+  padding: 24px;
+}
+
+/* ===== 卡片 ===== */
+.stat-card {
+  background: var(--card-bg);
+  border-radius: 10px;
+  padding: 20px;
+  border: 1px solid var(--border-color);
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.stat-card .stat-icon {
+  width: 50px;
+  height: 50px;
+  border-radius: 10px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 22px;
+  color: #fff;
+  background: var(--primary);
+}
+
+.stat-card .stat-value {
+  font-size: 24px;
+  font-weight: 700;
+  margin: 0;
+}
+
+.stat-card .stat-label {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin: 2px 0 0;
+}
+
+.card {
+  background: var(--card-bg);
+  border-radius: 10px;
+  border: 1px solid var(--border-color);
+}
+
+.card .card-header {
+  background: transparent;
+  border-bottom: 1px solid var(--border-color);
+  padding: 14px 18px;
+  font-weight: 600;
+}
+
+/* ===== 按钮 ===== */
+.btn-primary {
+  background: var(--primary);
+  border-color: var(--primary);
+}
+.btn-primary:hover,
+.btn-primary:focus {
+  background: var(--primary-dark);
+  border-color: var(--primary-dark);
+}
+
+/* ===== 表格 ===== */
+.table thead th {
+  background: #f8f9fa;
+  font-weight: 600;
+  font-size: 13px;
+  border-bottom: 1px solid var(--border-color);
+}
+
+.table td {
+  vertical-align: middle;
+}
+
+/* ===== 开关 ===== */
+.toggle.brand-switch {
+  min-width: 52px;
+}
+
+/* ===== 分页 ===== */
+.pagination-container {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 12px 0;
+  font-size: 13px;
+  color: var(--text-muted);
+}
+
+/* ===== 登录页 ===== */
+.login-wrapper {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: linear-gradient(135deg, #524ae3 0%, #7b5cf0 100%);
+  padding: 20px;
+}
+
+.login-box {
+  width: 100%;
+  max-width: 880px;
+  background: #fff;
+  border-radius: 14px;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.2);
+}
+
+.login-left {
+  padding: 40px;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.login-right {
+  background: var(--primary);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 30px;
+}
+
+.login-right img {
+  max-width: 100%;
+  border-radius: 10px;
+}
+
+/* ===== 日期范围选择器（复刻原版 DateRangePicker 面板） ===== */
+.date-range-panel {
+  position: absolute;
+  top: calc(100% + 8px);
+  right: 0;
+  z-index: 3001;
+  background: #fff;
+  border: 1px solid #ddd;
+  border-radius: 5px;
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.12);
+  padding: 8px;
+  width: 250px;
+}
+
+.date-range-item {
+  padding: 8px 12px;
+  font-size: 13px;
+  color: rgba(0, 0, 0, 0.87);
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.date-range-item:hover {
+  background: rgba(232, 58, 87, 0.08);
+}
+
+.date-range-item.active {
+  color: #e83a57;
+  font-weight: 600;
+}
+
+.date-range-custom {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 6px 2px;
+  border-top: 1px solid #eee;
+  margin-top: 6px;
+}
+
+.date-range-custom input {
+  width: 100%;
+  min-width: 0;
+  border: 1px solid #ddd;
+  border-radius: 4px;
+  padding: 5px 6px;
+  font-size: 12px;
+}
+
+@media (max-width: 768px) {
+  .login-box {
+    grid-template-columns: 1fr;
+  }
+  .login-right {
+    display: none;
+  }
+  .admin-sidebar {
+    transform: translateX(-100%);
+  }
+  .admin-sidebar.open {
+    transform: translateX(0);
+  }
+  .admin-main {
+    margin-left: 0;
+  }
+}

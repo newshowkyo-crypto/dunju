@@ -1,0 +1,21 @@
+{
+  "name": "lumedrama-frontend",
+  "version": "1.0.0",
+  "private": true,
+  "description": "LumeDrama / 故事盒 复刻系统 - 前端 H5",
+  "scripts": {
+    "dev": "next dev -p 83",
+    "build": "next build",
+    "start": "next start -p 83"
+  },
+  "dependencies": {
+    "next": "^14.2.5",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1"
+  },
+  "devDependencies": {
+    "autoprefixer": "^10.4.19",
+    "postcss": "^8.4.38",
+    "tailwindcss": "^3.4.19"
+  }
+}
