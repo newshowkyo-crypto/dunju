@@ -38,6 +38,11 @@ const PAGE_STYLE = `
       article { padding-top:24px; }
     `;
 
+// 复刻本地化：正文里的站点/接口地址指向本机（原版 1.14.170.227 仅为采集来源，
+// 运行时不应该再回连原站）。可用 NEXT_PUBLIC_SITE_URL / NEXT_PUBLIC_API_BASE 覆盖。
+const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:83';
+const API_ORIGIN = (process.env.NEXT_PUBLIC_API_BASE || 'http://127.0.0.1:81').replace(/\/+$/, '');
+
 export default function TermsOfService() {
   return (
     <>
@@ -54,8 +59,8 @@ export default function TermsOfService() {
       </div>
       <div className="wrap">
         <article>
-          <p>本服务条款（“本条款”）规范您访问和使用由 <a href="http://1.14.170.227:83">http://1.14.170.227:83</a> 运营的 <strong>LumeDrama</strong> 网站、TikTok 小程序体验及相关服务（“本服务”）。</p>
-          <p>创建账户或使用本服务，即表示您同意本条款及我们的 <a href="http://1.14.170.227:81/privacy-policy">隐私政策</a>。如果您不同意，请勿使用本服务。</p>
+          <p>本服务条款（“本条款”）规范您访问和使用由 <a href={SITE_ORIGIN}>{SITE_ORIGIN}</a> 运营的 <strong>LumeDrama</strong> 网站、TikTok 小程序体验及相关服务（“本服务”）。</p>
+          <p>创建账户或使用本服务，即表示您同意本条款及我们的 <a href={API_ORIGIN + '/privacy-policy'}>隐私政策</a>。如果您不同意，请勿使用本服务。</p>
 
           <h2>1. 使用资格</h2>
           <p>您必须年满 13 岁（或您所在司法辖区规定的最低法定年龄）才能使用本服务。 如果您代表某个组织使用本服务，即表示您声明您有权使该组织受本条款约束。</p>
@@ -113,7 +118,7 @@ export default function TermsOfService() {
 
           <h2>14. 联系方式</h2>
           <p>关于本条款的疑问，请联系： <a href="mailto:support@djff.asia">support@djff.asia</a>。</p>
-          <p>相关文档：<a href="http://1.14.170.227:81/privacy-policy">隐私政策</a>。</p>
+          <p>相关文档：<a href={API_ORIGIN + '/privacy-policy'}>隐私政策</a>。</p>
         </article>
       </div>
     </>

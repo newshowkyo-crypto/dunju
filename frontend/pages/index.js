@@ -10,6 +10,7 @@ import {
   fetchLatestContentPage,
   toggleMyList,
   assetUrl,
+  episodeHref,
 } from '../lib/api';
 
 // 版块标题右侧的「查看全部」箭头（与原版内联 SVG 一致）
@@ -121,7 +122,9 @@ export default function HomePage() {
 
   const openMovie = (m) => {
     if (!m || !m._id) return;
-    router.push(`/watch?seriesId=${m._id}&episode=1`);
+    // 与原版一致：/episodes/episode-<集>-<剧名>-<id>（播放组件按此 slug 解析，
+    // 不接受 ?seriesId=&episode= 形式，否则页面拿不到 slug 而渲染空白）
+    router.push(episodeHref(m, 1));
   };
 
   const onHeroScroll = () => {
