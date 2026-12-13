@@ -16,7 +16,7 @@ function BackIcon({ className = 'w-5 h-5' }) {
 
 export default function Share() {
   const router = useRouter();
-  const { t, user, isAuth, setUser, mounted, settings, isAnonymous } = useApp();
+  const { t, user, isAuth, setUser, mounted, settings, settingsFailed, reloadSettings, isAnonymous } = useApp();
   const { openLogin } = useUI();
   const [code, setCode] = useState('');
   const [message, setMessage] = useState('');
@@ -34,13 +34,15 @@ export default function Share() {
   }, [incoming, user?._id]);
 
   if (!mounted) return null;
-  if (!isAuth || isAnonymous || !enabled) return (
+  if (!isAuth || isAnonymous || !enabled || settingsFailed) return (
     <section className="benefits-page benefits-guest">
       <h1>{t('share.title')}</h1>
-      {settings && enabled ? <>
+      {settingsFailed ? <div role="alert" className="catalog-alert">
+        {t('content.loadFailed')}<button onClick={reloadSettings}>{t('common.retry')}</button>
+      </div> : !settings ? <p role="status">{t('common.loading')}</p> : enabled ? <>
         <p>{t('share.signInHint')}</p>
         <button className="benefit-primary" onClick={() => openLogin(router.asPath)}>{t('myList.signIn')}</button>
-      </> : <p>{t(settings ? 'common.errorReferralDisabled' : 'content.loadFailed')}</p>}
+      </> : <p>{t('common.errorReferralDisabled')}</p>}
       <Link href="/rewards">{t('rewards.title')}</Link>
     </section>
   );

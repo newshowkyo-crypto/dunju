@@ -287,8 +287,10 @@ export default function Market() {
       <div className="user-table txn-list">
         <div className="user-table-top">
           <h2>{offers ? tr('套餐报价', 'Prices') : tr('地区市场', 'Markets')}{data && ' · ' + rendered.length}</h2>
-          {data && <div className="market-refresh"><span>{stamp(data.now)}</span>
-            <button onClick={() => { setNotice(''); refresh(); }}>{tr('刷新', 'Refresh')}</button></div>}
+          <div className="market-refresh">
+            <span>{data ? stamp(data.now) : '—'}</span>
+            <button disabled={!data && !failed} onClick={() => { setNotice(''); refresh(); }}>{tr('刷新', 'Refresh')}</button>
+          </div>
         </div>
         <Table rows={rows} columns={offers ? offerColumns : marketColumns} loading={!data && !failed} lang={lang}
           error={failed && tr('市场与报价加载失败', 'Could not load markets')} onRetry={refresh}

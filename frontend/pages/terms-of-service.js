@@ -3,15 +3,18 @@ import { useApp } from '../lib/store';
 import { LEGAL_LINKS } from '../lib/api';
 
 export default function TermsOfService() {
-  const { t, settings, lang, settingsFailed } = useApp();
+  const { t, settings, lang, settingsFailed, reloadSettings } = useApp();
   const contactEmail = String(settings?.contactEmail || '').trim();
   const updatedAt = String(settings?.termsUpdatedAt || '').trim();
   const privacy = /^https?:\/\//i.test(settings?.privacyPolicyLink || '') ? settings.privacyPolicyLink : LEGAL_LINKS.privacy;
   const external = /^https?:\/\//i.test(settings?.termsOfUsePolicyLink || '') ? settings.termsOfUsePolicyLink : '';
   const showLocal = !external && ['zh', 'zht'].includes(lang);
-  return <div className="reader-page">
+  return <div className="reader-page terms-page">
     <nav><Link href="/">{t('nav.home')}</Link></nav>
     <h1>{t('settings.termsOfService')}</h1>
+    {settingsFailed && <p role="alert">{t('content.loadFailed')}{' '}
+      <button className="reader-retry" onClick={reloadSettings}>{t('common.retry')}</button>
+    </p>}
     {updatedAt && <p className="reader-meta">{updatedAt}</p>}
     {!settings && !settingsFailed ? <p role="status">{t('common.loading')}</p> : !showLocal ? <div className="reader-actions">
       <a href={external || LEGAL_LINKS.terms} className="viewer-primary">{t('settings.termsOfService')} ↗</a>

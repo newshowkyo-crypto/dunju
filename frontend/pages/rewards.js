@@ -197,7 +197,12 @@ export default function Rewards() {
           </div>
           {failed ? <div role="alert" className="catalog-alert">
             {t('content.loadFailed')}<button onClick={load}>{t('common.retry')}</button>
-          </div> : !current ? <p role="status">{t('common.loading')}</p> : <>
+          </div> : !current ? <div className="checkin-pending" role="status">
+            <p>{t('common.loading')}</p>
+            <div className="checkin-days" aria-hidden="true">
+              {Array.from({ length: 7 }, (_, index) => <span key={index} />)}
+            </div>
+          </div> : <>
             {current.data.length > 0 && <ol className="checkin-days">
               {Array.from({ length: 7 }, (_, i) => {
                 const day = i + 1;
@@ -274,8 +279,8 @@ export default function Rewards() {
           }
         </section>}
 
-        <p className="text-center text-white/40 text-xs mt-10">
-          <Link href="/shopping" className="text-demo-pink hover:underline">
+        <p className="benefit-topup">
+          <Link href="/shopping">
             {t('profile.topUp')}
           </Link>
         </p>

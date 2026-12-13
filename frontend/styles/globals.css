@@ -3557,6 +3557,11 @@ video::cue {
 .checkin-heading small {color:#b9b3c1}
 .benefits-page h2,.invite-entry strong {font-size:clamp(17px,2vw,21px);font-weight:650}
 .checkin-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));list-style:none;gap:10px;margin:16px 0 24px;padding:0}
+.checkin-pending {color:#c6c1cc;padding:6px 0 48px}
+.checkin-pending .checkin-days span {min-height:120px;background:#ffffff09;border-radius:12px}
+.benefit-topup {text-align:center}
+.benefit-topup a {padding:0 24px;min-height:44px;font-size:15px;color:#ff91aa;justify-content:center}
+.benefit-topup a:hover {text-decoration:underline}
 .checkin-days li {position:relative;display:grid;align-content:center;justify-items:center;gap:10px;padding:14px 2px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff0a;color:#c1bdc6;text-align:center;font-size:14px;overflow-wrap:anywhere}
 .checkin-days strong {color:#ffdb96;font-size:18px;font-variant-numeric:tabular-nums}
 .checkin-days li[aria-current] {background:linear-gradient(#572535,#301a24);border-color:#ee526f;color:#fff;font-weight:650}
@@ -3586,6 +3591,8 @@ video::cue {
   .checkin-days {grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
   .checkin-days li {min-height:94px;padding:9px 2px;gap:4px;font-size:12px}
   .checkin-days li:last-child {grid-column:span 2}
+  .checkin-pending .checkin-days span {min-height:102px}
+  .checkin-pending .checkin-days span:last-child {grid-column:span 2}
   .checkin-days strong {font-size:16px}
   .checkin-heading small {font-size:12px}
   .checkin-heading p {margin-bottom:2px}
@@ -3816,6 +3823,7 @@ dialog.access-card::backdrop { background: #07060ac9; backdrop-filter: blur(7px)
 
 /* Editorial pages and shared site links */
 .reader-page {max-width:842px;min-height:64vh;padding:112px 30px 90px;margin:auto;color:white;overflow-wrap:anywhere}
+.terms-page {min-height:100svh}
 .reader-page nav,.reader-actions {display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .reader-page nav {margin-bottom:20px;color:#bfbacb;font-size:14px}
 .reader-page nav a,.reader-retry {display:inline-flex;align-items:center;min-height:44px;color:#ff96a9}
