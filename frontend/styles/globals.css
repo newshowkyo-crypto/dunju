@@ -3932,7 +3932,8 @@ dialog.access-card::backdrop { background: #07060ac9; backdrop-filter: blur(7px)
 .ep-balance { text-shadow: 0 1px 4px #000; }
 .ep-quality select { max-width: 28vw; }
 .ep-tools button { min-width: 44px; min-height: 44px; }
-.ep-lock > div { max-height: calc(100% - 120px); overflow-y: auto; max-width: 100%; padding-inline: 58px; }
+.ep-lock > div { max-height: calc(100% - 120px); overflow-y: auto; max-width: 100%; padding-inline: 68px; overflow-wrap: anywhere; }
+.ep-lock .btn-demo { max-width: 100%; padding-inline: 18px; line-height: 1.5; text-wrap: balance; }
 .ep-toolbar { pointer-events: none; }
 .ep-toolbar :is(a,label) { pointer-events: auto; }
 @media (max-width:1023px) and (max-height:680px) {

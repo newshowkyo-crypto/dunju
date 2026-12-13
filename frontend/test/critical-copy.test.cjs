@@ -252,3 +252,16 @@ test('后台语言切换项由实际启用的词典派生', () => {
   assert.match(layout, /Object\.keys\(i18n\)/, '语言选项仍是硬编码列表');
   assert.doesNotMatch(layout, /<option value="en">EN<\/option>/, '语言选项应从词典生成');
 });
+
+
+test('各语言保留支付和身份提供商名称，加载、提现和解锁动作不串用', () => {
+  for (const [code, lang] of Object.entries(i18nData)) {
+    assert.match(lang.auth.continueGoogle, /Google/, code);
+    assert.match(lang.vip.payStripe, /Stripe/, code);
+    assert.doesNotMatch(lang.shopping.coinPackages, /Apple|苹果|蘋果/i, code);
+    assert.notEqual(lang.common.loading, lang.common.comingSoon, code);
+    assert.notEqual(lang.episode.unlockNow, lang.episode.autoUnlockNext, code);
+    assert.notEqual(lang.wallet.title, lang.wallet.pay, code);
+    assert.doesNotMatch(JSON.stringify(lang), /\?{4,}|\uFFFD/, code);
+  }
+});
