@@ -178,7 +178,12 @@ test('L86 本地通道环境状态与二进制探测', async () => {
     assert.ok(ok.blockedReason, '缺二进制时必须给出阻塞原因');
   }
 
-  const broken = worker.environmentStatus({ FFMPEG_BIN: '', FFPROBE_BIN: '', OBJECT_STORAGE_DRIVER: '' });
+  // 空路径会回退 PATH。显式指定缺失文件以稳定覆盖通道关闭状态。
+  const broken = worker.environmentStatus({
+    FFMPEG_BIN: path.join(FIXTURE_DIR, 'missing-ffmpeg'),
+    FFPROBE_BIN: path.join(FIXTURE_DIR, 'missing-ffprobe'),
+    OBJECT_STORAGE_DRIVER: '',
+  });
   assert.equal(broken.configured, false);
   assert.ok(broken.blockedReason);
 });

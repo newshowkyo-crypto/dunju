@@ -31,6 +31,10 @@ before(async () => {
     cwd: API_DIR,
     env: {
       ...process.env,
+      // 本用例验证阻塞信息，不受宿主机已安装的转码程序影响。
+      FFMPEG_BIN: path.join(API_DIR, 'missing-ffmpeg'),
+      FFPROBE_BIN: path.join(API_DIR, 'missing-ffprobe'),
+      OBJECT_STORAGE_DRIVER: '',
       PORT: String(PORT),
       MONGO_URI,
       NODE_ENV: 'test',
