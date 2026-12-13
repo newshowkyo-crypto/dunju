@@ -358,6 +358,7 @@ async function checkoutFlow(page) {
     _id: 'coin' + n, coin: n, bonusCoin: n / 10, currencyCode: 'USD', amountMinor: 2 * n, price: n / 50,
   }));
   let missing = true;
+  let webEnabled = true;
   let submitted = 0;
   let pending = true;
   let attempt;
@@ -365,7 +366,9 @@ async function checkoutFlow(page) {
   await page.route(/js\.stripe\.com/, (route) => route.abort());
   await page.route(/retrieveSettingsForUser/, (route) => route.fulfill({ json: {
     status: true, setting: { currency: { currencyCode: 'USD', symbol: '$' },
-      payments: { stripe: { enabled: true } }, stripePublishableKey: 'pk_test_offline' },
+      payments: { stripe: { enabled: true, webEnabled },
+        providers: [{ id: 'stripe', name: 'Stripe', state: 'available', purchasable: true }] },
+      stripePublishableKey: 'pk_test_offline' },
   } }));
   await page.route(/fetchCoinplanByUser/, (route) => route.fulfill({ json: { status: true, data: coins } }));
   await page.route(/fetchVipPlanByUser/, (route) => missing
@@ -418,6 +421,15 @@ async function checkoutFlow(page) {
   await page.goto('/account/vip', { waitUntil: 'networkidle' });
   await page.locator('.mplan--hero').waitFor();
   assert.equal(await page.locator('.mplan--hero .mplan__save').count(), 0);
+  await page.locator('.mbpay .paychannel').waitFor();
+  webEnabled = false;
+  for (const path of ['/shopping', '/account/vip']) {
+    await page.goto(path, { waitUntil: 'networkidle' });
+    await page.locator('.mpage__warn').first().waitFor();
+    assert.equal(await page.locator('.paychannel').count(), 0);
+    assert.equal(await page.locator('.paybtn:enabled').count(), 0);
+    assert.equal(await page.locator('.paybtn:disabled').count(), path === '/shopping' ? 1 : 2);
+  }
   const createdAt = '2026-12-11T02:00:00.000Z';
   let inboxFailed = true;
   await page.route(/getInboxMessages/, (route) => {

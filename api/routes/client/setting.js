@@ -4,7 +4,7 @@ const { clientAuth } = require('../../middlewares/auth');
 const { toPublicSetting } = require('../../lib/public-settings');
 const { describePaymentOptions } = require('../../lib/checkout-policy');
 // L30：渠道状态目录（可用/待联调/关闭 + 后端模式 + 市场 + 证据）
-const { describePaymentProviders } = require('../../lib/payment-providers');
+const { describePaymentProviders, describeWebCheckout } = require('../../lib/payment-providers');
 const { describeAdOptions } = require('../../lib/ad-policy');
 // G4/G8：公开下发的可选能力只保留严格布尔开关，未知/非法值一律按关闭处理
 const { normalizeFeatureFlags } = require('../../lib/feature-flags');
@@ -25,6 +25,8 @@ router.get('/retrieveSettingsForUser', clientAuth, async (req, res) => {
       ...describePaymentOptions(setting),
       providers: describePaymentProviders(setting),
     };
+    const stripe = publicSetting.payments.stripe;
+    stripe.webEnabled = describeWebCheckout(setting, stripe.enabled).enabled;
     publicSetting.ads = describeAdOptions(setting);
     publicSetting.featureFlags = normalizeFeatureFlags(setting);
     res.json({ status: true, message: 'Setting fetch Successfully', setting: publicSetting });

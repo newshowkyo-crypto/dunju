@@ -9,7 +9,9 @@ const {
 } = require('../lib/setting-policy');
 const { validId } = require('../lib/read-policy');
 // L30：后台支付页展示的渠道状态目录（与客户端同一份数据）
-const { describePaymentProviders } = require('../lib/payment-providers');
+const { stripePublicKey } = require('../lib/public-settings');
+const { runtimeValue, hasActiveCredential } = require('../lib/runtime-credentials');
+const { describePaymentProviders, describeWebCheckout } = require('../lib/payment-providers');
 
 const router = express.Router();
 router.use(adminAuth);
@@ -26,6 +28,7 @@ const WRITE_ONLY = [
 
 function forAdmin(setting) {
   const data = setting.toObject();
+  data.stripePublishableKey = stripePublicKey(data.stripePublishableKey);
   data.configuredSecrets = {};
   for (const key of WRITE_ONLY) {
     const value = data[key];
@@ -57,6 +60,14 @@ router.get('/fetchSettingByAdmin', async (req, res) => {
     }
     const data = forAdmin(setting);
     data.paymentProviders = describePaymentProviders(setting);
+    const stripe = data.paymentProviders.find((provider) => provider.id === 'stripe');
+    const web = describeWebCheckout(setting, stripe.purchasable);
+    data.webCheckout = {
+      ...web,
+      source: web.source === 'runtime' && hasActiveCredential('payment', 'stripePublishableKey')
+        ? 'credentials' : web.source,
+      webhookConfigured: Boolean(runtimeValue('payment', 'stripeWebhookSecret', 'STRIPE_WEBHOOK_SECRET').trim()),
+    };
     res.json({ status: true, message: 'Setting fetch Successfully', data });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });

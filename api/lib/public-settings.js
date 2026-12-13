@@ -8,6 +8,13 @@
  * Google 服务账号 JSON 等只保留在服务端（后台管理接口经 adminAuth 使用）。
  */
 
+const { PREFIX_POLICY } = require('./credential-policy');
+
+function stripePublicKey(value) {
+  const key = typeof value === 'string' ? value.trim() : '';
+  return PREFIX_POLICY['payment.stripePublishableKey'].some((rule) => rule.test(key)) ? key : '';
+}
+
 const PUBLIC_SETTING_PATHS = [
   'currency',
   'storage',
@@ -93,15 +100,15 @@ function toPublicSetting(setting, env = process.env) {
   for (const key of PUBLIC_SETTING_PATHS) {
     if (source[key] !== undefined) publicSetting[key] = source[key];
   }
-  // 凭证中心 active「支付 · Stripe Publishable Key」投影兜底：
-  // Setting 未填写时由运行时投影提供，保证后台填值即可下发。
-  if (!publicSetting.stripePublishableKey && env.STRIPE_PUBLISHABLE_KEY) {
-    publicSetting.stripePublishableKey = String(env.STRIPE_PUBLISHABLE_KEY);
-  }
+  // 后台覆盖值优先。历史误填或运行环境中的私钥绝不能作为公钥回传。
+  publicSetting.stripePublishableKey = stripePublicKey(
+    source.stripePublishableKey || env.STRIPE_PUBLISHABLE_KEY
+  );
   return publicSetting;
 }
 
 module.exports = {
+  stripePublicKey,
   PUBLIC_SETTING_PATHS,
   PRIVATE_SETTING_PATHS,
   toPublicSetting,

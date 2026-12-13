@@ -11,6 +11,19 @@
 
 const { describePaymentOptions } = require('./checkout-policy');
 
+const { resolveGatewayMode } = require('../config/payment-gateway');
+const { stripePublicKey } = require('./public-settings');
+
+function describeWebCheckout(setting, serverEnabled, env = process.env) {
+  const mode = resolveGatewayMode(env).mode;
+  const override = setting?.stripePublishableKey;
+  const raw = override || env.STRIPE_PUBLISHABLE_KEY;
+  const key = stripePublicKey(raw);
+  const source = override ? 'setting' : raw ? 'runtime' : 'none';
+  const issue = !raw ? 'missing' : !key ? 'invalid' : !key.startsWith('pk_' + mode + '_') ? 'mismatch' : '';
+  return { mode, source, issue, enabled: serverEnabled === true && !issue };
+}
+
 const CATALOG = [
   {
     id: 'stripe',
@@ -122,4 +135,5 @@ module.exports = {
   CATALOG,
   PAYMENT_PROVIDER_IDS,
   describePaymentProviders,
+  describeWebCheckout,
 };

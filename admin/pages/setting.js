@@ -49,32 +49,56 @@ const LANGS = [
   { code: 'ar', label: 'langAr' },
 ];
 
+function CheckoutStatus({ setting, zh }) {
+  const web = setting.webCheckout;
+  if (!web) return <section className="cfg-group" role="alert">{zh ? '未取得 H5 支付状态' : 'H5 checkout status unavailable'}</section>;
+  const stripe = setting.paymentProviders?.find((item) => item.id === 'stripe');
+  const lookup = (cn, en) => zh ? cn : en;
+  const source = {
+    setting: lookup('本站覆盖', 'Site override'),
+    runtime: lookup('环境变量', 'Environment'),
+    credentials: lookup('凭据中心', 'Credentials'),
+  };
+  const issue = {
+    missing: lookup('缺少公钥', 'Key missing'),
+    invalid: lookup('公钥格式错误', 'Invalid key'),
+    mismatch: lookup('与环境不符', 'Mode mismatch'),
+  };
+  const ready = {
+    enabled: lookup('已启用', 'Enabled'),
+    off: lookup('已关闭', 'Off'),
+    unset: lookup('未配置', 'Not set'),
+  };
+  const rows = [
+    [lookup('服务端支付', 'Payment API'), stripe?.purchasable, !setting.stripeSwitch ? ready.off
+      : stripe?.purchasable ? ready.enabled : lookup('检查服务端密钥', 'Check secret key')],
+    [lookup('前端公钥', 'Publishable key'), !web.issue, issue[web.issue] || source[web.source]],
+    [lookup('回调签名密钥', 'Webhook signing key'), web.webhookConfigured, web.webhookConfigured ? lookup('已配置', 'Configured') : ready.unset],
+  ];
+  return (
+    <section className="cfg-group cfg-checkout" aria-live="polite">
+      <header>
+        <h2>{lookup('H5 结账', 'H5 checkout')} · Stripe</h2>
+        <b>{web.mode === 'live' ? lookup('正式环境', 'Live') : lookup('测试环境', 'Test')}</b>
+        <strong data-ready={web.enabled}>{web.enabled ? lookup('付款入口已启用', 'Checkout enabled') : lookup('付款入口不可用', 'Checkout unavailable')}</strong>
+      </header>
+      <dl>{rows.map(([label, ok, value]) =>
+        <div key={label} data-ready={Boolean(ok)}><dt>{label}</dt><dd>{value}</dd></div>)}</dl>
+      <p>{web.issue && web.source === 'setting'
+        ? lookup('请更正或清空本站公钥，保存后重新读取运行环境的配置。', 'Correct or clear the site override and save to reload the runtime key.')
+        : lookup('这里显示已保存的配置。上线前请核验支付、回调与到账记录。', 'Saved settings only. Verify payment, webhook delivery and fulfillment before launch.')}</p>
+    </section>
+  );
+}
+
 function ProviderStatus({ provider, t }) {
-  const stateKey =
-    provider.state === 'available'
-      ? 'providerAvailable'
-      : provider.state === 'pending'
-        ? 'providerPending'
-        : 'providerOff';
+  const pending = provider.state === 'pending';
   return (
     <div className="provider-status">
-      <div className="provider-status__head">
-        <span className="provider-status__name">{provider.name}</span>
-        <span className={`provider-badge provider-badge--${provider.state}`}>
-          {t.setting[stateKey]}
-        </span>
-        <span className="provider-status__purchase">
-          {provider.purchasable ? t.setting.providerPurchasable : t.setting.providerNotPurchasable}
-        </span>
-      </div>
-      <div className="provider-status__meta">
-        {t.setting.providerMode}: {provider.backendMode} · {t.setting.providerMarket}:{' '}
-        {provider.market?.currencyCode || '-'} ·{' '}
-        {provider.orderLoop ? t.setting.providerOrderLoop : t.setting.providerNoOrderLoop}
-      </div>
-      <div className="provider-status__evidence">
-        {t.setting.providerEvidence}: {provider.evidence.join('；')}
-      </div>
+      <span className="provider-status__name">{provider.name}</span>
+      <span className={pending ? 'provider-badge provider-badge--pending' : 'provider-badge provider-badge--off'}>
+        {pending ? t.setting.providerPending : t.setting.providerOff}
+      </span>
     </div>
   );
 }
@@ -114,7 +138,9 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
     setResult(null);
     setDraft((prev) => {
       const next = { ...prev, [key]: value };
-      if (JSON.stringify(value) === JSON.stringify(setting[key] ?? '')) delete next[key];
+      const clearInvalid = key === 'stripePublishableKey' && setting.webCheckout?.source === 'setting'
+        && setting.webCheckout.issue === 'invalid';
+      if (!clearInvalid && JSON.stringify(value) === JSON.stringify(setting[key] ?? '')) delete next[key];
       return next;
     });
   };
@@ -151,6 +177,8 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
       const fresh = await readSettings();
       if (field && field.split('.').reduce((obj, key) => obj?.[key], fresh) !== value) throw new Error();
       if (tab === 'channels' && !field && Object.keys(values).some((key) => fresh[key] !== values[key])) throw new Error();
+      if (!field && Object.hasOwn(values, 'stripePublishableKey')
+        && fresh.stripePublishableKey !== values.stripePublishableKey.trim()) throw new Error();
       setSetting(fresh);
       setDraft({});
       setResult({ message: zh ? '已保存并重新读取' : 'Saved and reloaded' });
@@ -300,9 +328,23 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
           </div>, copy.subtitleSwitchTip)}
         </>}
         {tab === 'paymentSetting' && <>
-          {group(copy.providerStatus, (setting.paymentProviders || []).map((provider) =>
-            <ProviderStatus key={provider.name} t={t} provider={provider} />), copy.providerSummaryHint)}
-          {group(copy.stripeSetting, <>{toggle('stripeSwitch', copy.stripeSwitchDesc)}{input('stripePublishableKey')}{input('stripeSecretKey')}</>)}
+          <CheckoutStatus setting={setting} zh={zh} />
+          {group(copy.stripeSetting, <>
+            {toggle('stripeSwitch', zh ? '启用 Stripe 支付' : 'Enable Stripe payments')}
+            {input('stripePublishableKey', zh ? '本站公钥覆盖（可选）' : 'Site publishable key (optional)', {
+              placeholder: zh ? '留空使用凭据中心或环境变量' : 'Blank uses runtime key',
+              pattern: 'pk_(test|live)_[A-Za-z0-9]+',
+              title: zh ? '请使用 pk_test_ 或 pk_live_ 开头的公钥' : 'Use a pk_test_ or pk_live_ publishable key',
+            })}
+            {setting.webCheckout?.source === 'setting' &&
+              <button type="button" className="cfg-clear-key" onClick={() => change('stripePublishableKey', '')}>
+                {zh ? '清空覆盖并等待保存' : 'Clear override before saving'}
+              </button>}
+          </>, zh ? '服务端密钥和回调密钥请在凭据中心管理。本站公钥优先于凭据中心及环境变量。'
+            : 'Manage the secret and webhook signing keys in Credentials. A site key takes precedence over the runtime key.')}
+          {group(zh ? '其他渠道' : 'Other channels', (setting.paymentProviders || []).filter((item) => item.id !== 'stripe').map((provider) =>
+            <ProviderStatus key={provider.id} t={t} provider={provider} />),
+          zh ? '以下渠道尚未接入 H5 收款。保存配置不会向用户开放付款入口。' : 'Saving these settings does not enable H5 checkout for these providers.')}
           {group(copy.razorPaySetting, <>{toggle('razorPaySwitch', copy.razorPaySwitchDesc)}{input('razorPayId')}{input('razorSecretKey')}</>)}
           {group(copy.flutterwaveSetting, <>{toggle('flutterWaveSwitch', copy.flutterWaveSwitchDesc)}{input('flutterWaveId')}</>)}
           {group(copy.googlePlaySetting, toggle('googlePlaySwitch', copy.googlePlaySwitchDesc))}

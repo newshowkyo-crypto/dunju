@@ -14,7 +14,7 @@ import {
 import useCheckout from '../../lib/useCheckout';
 import StripeCard, { OfferNotice, PaymentNotice } from '../../components/StripeCard';
 // L30：支付渠道状态目录（可用/待联调/关闭）
-import PaymentChannels from '../../components/PaymentChannels';
+import PaymentChannels, { checkoutOptions } from '../../components/PaymentChannels';
 // L42：退款/退订入口连接正式客服邮箱（未配置时如实说明）
 import SupportContact from '../../components/SupportContact';
 // L46：下单归因（与结算页同口径，重试不重复计）
@@ -244,15 +244,7 @@ export default function VipPage() {
   const selectedVip = vipPlans.find((p) => p._id === selectedVipId) || heroPlan;
   const selectedCoin = coinPlans.find((p) => p._id === selectedCoinId) || coinPlans[0];
 
-  const stripeKey = settings?.stripePublishableKey || '';
-  const hasStripeKey = typeof stripeKey === 'string' && stripeKey.startsWith('pk_');
-  // L16：可售状态以服务端 payments.stripe.enabled 为准（开关 + 服务端支付配置）
-  const paymentsEnabled = settings?.payments?.stripe?.enabled === true;
-  const canCheckout = paymentsEnabled && hasStripeKey;
-  // L30：未接通渠道只展示状态，不产生购买入口
-  const paymentProviders = Array.isArray(settings?.payments?.providers)
-    ? settings.payments.providers
-    : [];
+  const { stripeKey, canCheckout } = checkoutOptions(settings);
 
   const balance = user?.coins ?? user?.coin ?? 0;
 
@@ -528,12 +520,7 @@ export default function VipPage() {
               </form>
             </div>
           )}
-          {!canCheckout && (
-            <p className="mpage__warn">
-              {paymentsEnabled ? t('common.stripeNotConfigured') : t('common.paymentDisabled')}
-            </p>
-          )}
-          <PaymentChannels providers={paymentProviders} t={t} />
+          <PaymentChannels />
           <p className="v-note paynote paynote--stmt">{t('vip.billingNote')}</p>
           <p className="v-note paynote paynote--after">
             {t('vip.paymentTerms')}{' '}
@@ -661,6 +648,7 @@ export default function VipPage() {
                 </form>
               </div>
             )}
+            <PaymentChannels />
             <p className="v-note paynote paynote--stmt">{t('vip.billingNote')}</p>
             <p className="v-note paynote paynote--after">
               {t('vip.paymentTerms')}{' '}

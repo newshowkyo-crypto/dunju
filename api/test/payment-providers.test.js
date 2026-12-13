@@ -20,6 +20,7 @@ const { resolveTestMongoUri, connectTestMongoose, createTestConnection, dropGuar
 
 const {
   describePaymentProviders,
+  describeWebCheckout,
   PAYMENT_PROVIDER_IDS,
 } = require('../lib/payment-providers');
 
@@ -93,6 +94,31 @@ test('单元：渠道目录字段不含私密配置名', () => {
   }
 });
 
+test('H5 结账同时校验服务端开关、覆盖来源和公钥环境，私钥误填时拒绝写入与下发', () => {
+  const { toPublicSetting } = require('../lib/public-settings');
+  const { pickSettingUpdate } = require('../lib/setting-policy');
+  const env = { PAYMENT_GATEWAY_MODE: 'test', STRIPE_PUBLISHABLE_KEY: 'pk_test_abc' };
+  const override = { stripePublishableKey: 'pk_live_abc' };
+  assert.deepEqual(describeWebCheckout({}, true, env), {
+    enabled: true, mode: 'test', source: 'runtime', issue: '',
+  });
+  assert.equal(describeWebCheckout({}, false, env).enabled, false);
+  assert.equal(describeWebCheckout({}, true, { NODE_ENV: 'test' }).issue, 'missing');
+  assert.deepEqual(describeWebCheckout(override, true, env), {
+    enabled: false, mode: 'test', source: 'setting', issue: 'mismatch',
+  });
+  assert.equal(describeWebCheckout(override, true, { NODE_ENV: 'production' }).enabled, true);
+  assert.equal(pickSettingUpdate({ stripePublishableKey: '' }).ok, true);
+  assert.equal(pickSettingUpdate(override).ok, true);
+  for (const key of [SECRET_MARKERS[0], {}, 'pk_test_', 'pk_fake_abc']) {
+    const bad = { stripePublishableKey: key };
+    assert.equal(describeWebCheckout(bad, true, env).issue, 'invalid');
+    assert.equal(toPublicSetting(bad, env).stripePublishableKey, '');
+    assert.equal(toPublicSetting({}, { STRIPE_PUBLISHABLE_KEY: key }).stripePublishableKey, '');
+    assert.equal(pickSettingUpdate(bad).ok, false);
+  }
+});
+
 // ---------- 隔离集成（self-boot） ----------
 
 before(async () => {
@@ -161,7 +187,7 @@ after(async () => {
   }
 });
 
-test('集成：客户端渠道目录含六个渠道，仅 Stripe 可购买且不带私密值', async (t) => {
+test('集成：客户端渠道目录完整，仅 Stripe 可购买且不带私密值', async (t) => {
   if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
   const res = await fetch(`${BASE}/api/client/setting/retrieveSettingsForUser`, {
     headers: { key: CLIENT_KEY },
@@ -169,6 +195,7 @@ test('集成：客户端渠道目录含六个渠道，仅 Stripe 可购买且不
   assert.equal(res.status, 200);
   const text = await res.text();
   const body = JSON.parse(text);
+  assert.equal(body.setting.payments.stripe.webEnabled, true);
   const providers = body.setting.payments.providers;
   assert.deepEqual(providers.map((p) => p.id), PAYMENT_PROVIDER_IDS);
   const purchasable = providers.filter((p) => p.purchasable).map((p) => p.id);
@@ -178,7 +205,7 @@ test('集成：客户端渠道目录含六个渠道，仅 Stripe 可购买且不
   }
 });
 
-test('集成：后台可读到同一渠道目录并保留私密配置', async (t) => {
+test('集成：后台可读到同一渠道目录与 H5 状态，私密配置仅在数据库保留', async (t) => {
   if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
   const Admin = require(path.join(API_DIR, 'models', 'Admin'));
   // Admin 的 pre-save 会自行哈希，这里必须传明文（与 L10/L27 夹具一致）
@@ -198,5 +225,13 @@ test('集成：后台可读到同一渠道目录并保留私密配置', async (t
   assert.equal(res.status, 200);
   const body = await res.json();
   assert.deepEqual(body.data.paymentProviders.map((p) => p.id), PAYMENT_PROVIDER_IDS);
-  assert.equal(body.data.stripeSecretKey, SECRET_MARKERS[0], '后台仍应可读私密配置');
+  assert.equal(body.data.webCheckout.enabled, true);
+  assert.equal(body.data.webCheckout.source, 'setting');
+  const stored = await conn.db.collection('settings').findOne({});
+  for (const [i, key] of ['stripeSecretKey', 'razorSecretKey'].entries()) {
+    assert.equal(stored[key], SECRET_MARKERS[i]);
+    assert.equal(body.data.configuredSecrets[key], true);
+    assert.equal(Object.hasOwn(body.data, key), false);
+    assert.equal(JSON.stringify(body).includes(SECRET_MARKERS[i]), false);
+  }
 });

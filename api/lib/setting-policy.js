@@ -8,6 +8,8 @@
  * 限制可写字段，并对数值、布尔、字符串、数组做稳定校验；非法输入统一 4xx。
  */
 
+const { stripePublicKey } = require('./public-settings');
+
 const SETTING_EDITABLE_FIELDS = new Set([
   // 通用
   'settingId',
@@ -153,6 +155,12 @@ function reject(message) {
 const STORE_HOSTS = { appStoreUrl: 'apps.apple.com', googlePlayUrl: 'play.google.com' };
 
 function validateValue(field, value) {
+  if (field === 'stripePublishableKey') {
+    if (typeof value !== 'string' || value.length > STRING_MAX_LENGTH || (value.trim() && !stripePublicKey(value))) {
+      return reject('Stripe publishable key invalid');
+    }
+    return { ok: true, value: value.trim() };
+  }
   if (Object.hasOwn(STORE_HOSTS, field) || ['tgChannelUrl', 'tgSupportUrl', 'waSupportUrl'].includes(field)) {
     if (value === '') return { ok: true, value };
     if (typeof value !== 'string' || value.length > 2000) return reject(field + ' URL invalid');
