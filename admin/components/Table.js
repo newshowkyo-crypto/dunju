@@ -1,48 +1,41 @@
-// 原版通用表格：primeMain table-custom > primeTable text-center
-// columns: [{ Header, body?, Cell? }]；rows: 数据数组
-export default function Table({ columns, rows, rowKey, emptyText = '暂无数据！', colSpan }) {
+export default function Table({
+  columns, rows, rowKey, emptyText = '暂无数据', loading, error, onRetry, lang = 'zh',
+}) {
+  const zh = lang === 'zh';
+  if (loading || error || !rows?.length) {
+    return (
+      <div className="ops-table-state" role={error ? 'alert' : 'status'}>
+        {loading ? (zh ? '正在加载…' : 'Loading…') : error || emptyText}
+        {!loading && error && onRetry && (
+          <button type="button" className="ops-primary" onClick={onRetry}>{zh ? '重试' : 'Retry'}</button>
+        )}
+      </div>
+    );
+  }
   return (
-    <div className="primeMain table-custom">
-      <table width="100%" className="primeTable text-center">
-        <thead className="" style={{ zIndex: 1, position: 'sticky', top: 0 }}>
-          <tr className="text-black">
+    <div className="primeMain table-custom ops-table">
+      <table className="primeTable text-center" role="table">
+        <thead role="rowgroup">
+          <tr role="row">
             {columns.map((c, i) => (
-              <th className=" text-nowrap" key={i}>
-                <div className="table-head"> {c.Header}</div>
-              </th>
+              <th scope="col" role="columnheader" key={i}>{c.Header}</th>
             ))}
           </tr>
         </thead>
-        <tbody>
-          {rows && rows.length > 0 ? (
-            rows.map((row, rIdx) => (
-              <tr key={rowKey ? row[rowKey] : rIdx}>
-                {columns.map((c, cIdx) => (
-                  <td key={cIdx}>
-                    {c.Cell ? (
-                      c.Cell({ row, index: rIdx })
-                    ) : (
-                      <span className="text-capitalize cursorPointer">
-                        {row[c.body] != null && row[c.body] !== ''
-                          ? String(row[c.body])
-                          : '-'}
-                      </span>
-                    )}
-                  </td>
-                ))}
-              </tr>
-            ))
-          ) : (
-            <tr>
-              <td
-                colSpan={colSpan || columns.length}
-                className="text-center"
-                style={{ borderBottom: 'none', padding: 20 }}
-              >
-                {emptyText}
-              </td>
+        <tbody role="rowgroup">
+          {rows.map((row, index) => (
+            <tr key={row[rowKey || '_id'] ?? index} role="row">
+              {columns.map((c, i) => (
+                <td key={i} role="cell">
+                  <span className="ops-cell-label" aria-hidden="true">{c.Header}</span>
+                  <div className="ops-cell-value">
+                    {c.Cell ? c.Cell({ row, index }) : row[c.body] != null && row[c.body] !== ''
+                      ? String(row[c.body]) : '—'}
+                  </div>
+                </td>
+              ))}
             </tr>
-          )}
+          ))}
         </tbody>
       </table>
     </div>

@@ -273,11 +273,10 @@ export default function OrderHistory() {
     <Layout t={t} lang={lang} setLang={setLang}>
       <div className="userPage" style={{ height: '80vh' }}>
         <MultiButton
-          value={labels[TAB_KEYS.indexOf(tabKey)] || labels[0]}
-          setValue={(label) => {
-            const idx = labels.indexOf(label);
-            if (idx >= 0) setTabKey(TAB_KEYS[idx]);
-          }}
+          value={tabKey}
+          setValue={setTabKey}
+          label={lang === 'zh' ? '订单类型' : 'Order type'}
+          options={TAB_KEYS}
           labels={labels}
           storageKey="orderHistoryTab"
         />

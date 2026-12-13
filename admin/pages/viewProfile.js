@@ -1,132 +1,97 @@
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import Layout from '../components/Layout';
 import TablerIcon from '../components/TablerIcon';
-import Input from '../components/Input';
-import Button from '../components/Button';
 import { api, API_BASE_URL } from '../lib/api';
 import { i18n } from '../lib/i18n';
 import useLang from '../lib/useLang';
-import { toast } from '../components/Toast';
 
 const DEFAULT_AVATAR = '/media/defaultImage.23e7bd5e.png';
-
-// 原版数值映射：1=Mobile 2=Google 3=Quick 其它=Apple
-// [推测] 复刻 API 额外返回 loginTypeText 字符串，这里兼容数字与字符串两种
-const loginTypeText = (v, t) => {
-  if (v === 1 || v === 'MOBILE_NUMBER') return t.user.loginTypeMobile;
-  if (v === 2 || v === 'GOOGLE') return t.user.loginTypeGoogle;
-  if (v === 3 || v === 'QUICK') return t.user.loginTypeQuick;
-  return t.user.loginTypeApple;
-};
 
 export default function ViewProfile() {
   const router = useRouter();
   const userId = router.query.userId;
   const [lang, setLang] = useLang('zh');
   const t = i18n[lang];
-  const [info, setInfo] = useState(null);
+  const zh = lang === 'zh';
+  const [result, setResult] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+  const valid = typeof userId === 'string' && /^[a-f0-9]{24}$/i.test(userId);
+  const account = result?.id === userId ? result : null;
+  const info = account?.info;
 
   useEffect(() => {
-    if (!userId) return;
-    api
-      .get(`/api/admin/user/retriveUserProfile?userId=${userId}`)
+    if (!valid) return;
+    let active = true;
+    setResult(null);
+    api.get('/api/admin/user/retriveUserProfile?userId=' + userId)
       .then((res) => {
-        if (res.status) setInfo(res.data?.userInfo || null);
-        else toast.error(res.message);
+        if (active) setResult({ id: userId, info: res.status && res.data?.userInfo, missing: res.message === 'User not found' });
       })
-      .catch((err) => toast.error(err.message));
-  }, [userId]);
+      .catch(() => { if (active) setResult({ id: userId }); });
+    return () => { active = false; };
+  }, [userId, valid, attempt]);
 
-  const src = info?.profilePic
-    ? info.profilePic.startsWith('http')
-      ? info.profilePic
-      : API_BASE_URL + info.profilePic
-    : DEFAULT_AVATAR;
+  const pic = info?.profilePic;
+  const src = !pic ? DEFAULT_AVATAR : pic.startsWith('http') ? pic : API_BASE_URL + pic;
+  const date = (v) => v ? new Date(v).toLocaleString(zh ? 'zh-CN' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—';
+  const method = {
+    EMAIL: zh ? '邮箱' : 'Email', GOOGLE: 'Google', APPLE: 'Apple', QUICK: t.user.loginTypeQuick,
+  }[info?.loginTypeText];
+  const entry = (label, value) => <div><dt>{label}</dt><dd>{value || '—'}</dd></div>;
 
   return (
     <Layout t={t} lang={lang} setLang={setLang}>
-      <div className="userPage">
-        <div className="card1">
-          <div className="cardHeader p-3 ">
-            <div className="align-items-center d-flex justify-content-between">
-              <h5 className="mb-0">{t.user.profile}</h5>
-              {/* 原版返回按钮用 Material ArrowBack（chevron 形），复刻用 tabler chevron-left */}
-              <Button
-                btnName={t.common.back}
-                newClass="back-btn"
-                btnIcon={<TablerIcon name="chevron-left" size={20} />}
-                onClick={() => router.back()}
-              />
-            </div>
-          </div>
-          <div>
-            <div className="row px-3 py-2" style={{ borderRadius: '5px' }}>
-              <div className="avatar-setting col-sm-12 col-xl-3">
-                <div className="mb-4 text-center">
-                  <div className="image-avatar-box">
-                    <div className="cover-img-user"></div>
-                    <div className="avatar-img-user" style={{ cursor: 'pointer' }}>
-                      <div className="profile-img">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
-                        <img
-                          src={src}
-                          alt="profile"
-                          onError={(e) => {
-                            e.currentTarget.src = DEFAULT_AVATAR;
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-              <div className="general-setting fake-user col-sm-12 col-xl-9">
-                <div className=" userSettingBox">
-                  <form>
-                    <div className="row mt-3">
-                      <div className="col-12 col-sm-12 col-md-6 col-lg-6 mt-2">
-                        <Input
-                          type="text"
-                          label={t.user.name}
-                          name="name"
-                          placeholder={t.user.enterDetails}
-                          value={info?.name || '-'}
-                          readOnly
-                        />
-                      </div>
-                      <div className="col-12 col-sm-12 col-md-6 col-lg-6 mt-2">
-                        <Input
-                          label={t.user.email}
-                          name="email"
-                          value={info?.email || ''}
-                          readOnly
-                        />
-                      </div>
-                      <div className="col-12 col-sm-12 col-md-6 col-lg-6 mt-2">
-                        <Input
-                          label={t.user.loginType}
-                          name="loginType"
-                          value={info ? loginTypeText(info.loginTypeText || info.loginType, t) : ''}
-                          readOnly
-                        />
-                      </div>
-                      <div className="col-12 col-sm-12 col-md-6 col-lg-6 mt-2">
-                        <Input
-                          label={t.user.coin}
-                          name="coin"
-                          value={info?.coin ?? ''}
-                          readOnly
-                        />
-                      </div>
-                    </div>
-                  </form>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
+      <div className="ops-heading">
+        <h1>{zh ? '用户详情' : 'User details'}</h1>
+        <button className="back-btn" type="button" onClick={() => window.history.length > 1 ? router.back() : router.replace('/user')}>
+          <TablerIcon name="chevron-left" size={18} />{t.common.back}
+        </button>
       </div>
+      {router.isReady && (!valid || account?.missing) ? (
+        <div className="ops-table-state">{zh ? '找不到该账号' : 'Account not found'}
+          <Link href="/user" className="reward-action">{t.user.userTable}</Link>
+        </div>
+      ) : !account ? <div className="ops-table-state" role="status">{zh ? '正在加载…' : 'Loading…'}</div>
+        : !info ? <div className="ops-table-state" role="alert">
+          {zh ? '用户详情读取失败' : 'Could not load account details'}
+          <button className="ops-primary" onClick={() => setAttempt((n) => n + 1)}>{zh ? '重试' : 'Retry'}</button>
+        </div> : <>
+          <section className="cfg-group ops-profile-head">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={src} width="64" height="64" alt=""
+              onError={(e) => { if (!e.currentTarget.src.endsWith(DEFAULT_AVATAR)) e.currentTarget.src = DEFAULT_AVATAR; }} />
+            <div>
+              <h2>{info.name}</h2>
+              <p className="ops-user-id">ID · {info._id}</p>
+            </div>
+            <strong data-blocked={!!info.isBlocked}>{info.isBlocked
+              ? (zh ? '已封禁' : 'Blocked') : (zh ? '正常' : 'Active')}</strong>
+            <Link className="reward-action" href={{ pathname: '/viewProfileHistory', query: { userId } }}>
+              {zh ? '交易记录' : 'Transaction history'}
+            </Link>
+          </section>
+          <section className="cfg-group">
+            <h2>{zh ? '账户与会员' : 'Balance and membership'}</h2>
+            <dl className="ops-facts">
+              {entry(t.user.coins, Number(info.coin).toLocaleString(zh ? 'zh-CN' : 'en-US'))}
+              {entry(t.user.plan, info.isVip ? t.user.vip : t.user.free)}
+              {entry(zh ? '会员到期' : 'VIP expiry', date(info.planExpiry))}
+            </dl>
+          </section>
+          <section className="cfg-group">
+            <h2>{zh ? '账号资料' : 'Account details'}</h2>
+            <dl className="ops-facts">
+              {entry(t.user.email, info.email)}
+              {entry(zh ? '邮箱验证' : 'Email verification', info.emailVerified ? (zh ? '已验证' : 'Verified') : (zh ? '未验证' : 'Unverified'))}
+              {entry(zh ? '登录方式' : 'Sign-in method', method)}
+              {entry(zh ? '注册时间' : 'Joined', date(info.createdAt))}
+              {entry(zh ? '上次登录' : 'Last sign-in', date(info.lastLogin))}
+              {entry(zh ? '用户编号' : 'User number', info.uniqueId)}
+            </dl>
+          </section>
+        </>}
     </Layout>
   );
 }

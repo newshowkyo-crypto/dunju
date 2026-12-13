@@ -6,11 +6,14 @@ export default function Button({
   onClick,
   style,
   btnIcon,
+  label,
   disabled,
-  type,
+  type = 'button',
 }) {
   return (
     <button
+      aria-label={label}
+      title={label}
       className={`themeBtn text-center ${newClass || ''} ${btnColor || ''}`}
       onClick={onClick}
       style={style}

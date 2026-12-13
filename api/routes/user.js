@@ -1,5 +1,6 @@
 const express = require('express');
 const User = require('../models/User');
+const { isVipActive } = require('../services/playback-policy');
 const { adminAuth } = require('../middlewares/auth');
 const { validId, parsePage } = require('../lib/read-policy');
 
@@ -22,8 +23,8 @@ function toAdminUser(u) {
     gender: u.gender || '',
     profilePic: u.profilePic || u.profileImage || u.image || '',
     uniqueId: u.uniqueId || '',
-    coin: u.coin,
-    isVip: u.isVip,
+    coin: u.coins ?? u.coin ?? 0,
+    isVip: isVipActive(u),
     isBlock: u.isBlocked,
     date: u.date || u.createdAt,
     lastLogin: u.lastLogin || '',
@@ -71,6 +72,7 @@ router.get('/getUsersByAdmin', async (req, res) => {
         { name: { $regex: safe, $options: 'i' } },
         { email: { $regex: safe, $options: 'i' } },
         { uniqueId: { $regex: safe, $options: 'i' } },
+        ...(validId(search) ? [{ _id: search }] : []),
       ];
     }
     const dateFilter = buildDateFilter(req.query.startDate, req.query.endDate);
@@ -82,7 +84,7 @@ router.get('/getUsersByAdmin', async (req, res) => {
     const totalUsers = await User.countDocuments(filter);
     const rows = await User.find(filter)
       .select('-password')
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .skip((start - 1) * limit)
       .limit(limit);
     res.json({ status: true, message: 'Retrive Users Successfully.', data: { user: rows.map(toAdminUser), totalUsers } });
@@ -101,9 +103,9 @@ router.get('/retriveUserProfile', async (req, res) => {
     if (!u) return res.json({ status: false, message: 'User not found' });
     const doc = u.toObject();
     doc.profilePic = doc.profilePic || doc.profileImage || doc.image || '';
-    doc.coin = doc.coin ?? doc.coins ?? 0;
-    doc.isVip = doc.isVip || !!doc.planExpiry;
-    doc.loginTypeText = ['', 'MOBILE_NUMBER', 'GOOGLE', 'QUICK', 'APPLE'][doc.loginType] || 'MOBILE_NUMBER';
+    doc.coin = doc.coins ?? doc.coin ?? 0;
+    doc.isVip = isVipActive(doc);
+    doc.loginTypeText = doc.isAnonymouse ? 'QUICK' : ['', 'EMAIL', 'GOOGLE', 'QUICK', 'APPLE'][doc.loginType] || '';
     res.json({ status: true, message: 'Retrive User Profile Successfully.', data: { userInfo: doc } });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });

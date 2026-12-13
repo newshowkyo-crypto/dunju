@@ -665,6 +665,17 @@ test('集成：后台用户管理非法参数稳定 400，合法操作可用', a
   assert.equal(listBody.data.totalUsers, 4); // A/B/C/new-user
   assert.ok(listBody.data.user.length <= 100);
 
+  await conn.db.collection('users').updateOne({ _id: userA }, {
+    $set: { isVip: true, plan: 'expired', planExpiry: new Date(Date.now() - 1000), coin: 1 },
+  });
+  const exact = await fetch(`${BASE}/api/admin/user/getUsersByAdmin?search=${userA}`, {
+    headers: adminHeaders(admin),
+  });
+  const exactBody = await exact.json();
+  assert.equal(exactBody.data.totalUsers, 1);
+  assert.equal(exactBody.data.user[0].isVip, false);
+  assert.equal(exactBody.data.user[0].coin, (await dbUser(userA)).coins);
+
   const badProfile = await fetch(`${BASE}/api/admin/user/retriveUserProfile?userId=abc`, {
     headers: adminHeaders(admin),
   });
@@ -675,7 +686,14 @@ test('集成：后台用户管理非法参数稳定 400，合法操作可用', a
     headers: adminHeaders(admin),
   });
   assert.equal(profile.status, 200);
-  assert.equal((await profile.json()).data.userInfo.email, 'writer-a@example.test');
+  const info = (await profile.json()).data.userInfo;
+  assert.equal(info.email, 'writer-a@example.test');
+  assert.equal(info.isVip, false);
+  assert.equal(info.coin, (await dbUser(userA)).coins);
+  assert.equal(info.loginTypeText, 'EMAIL');
+  await conn.db.collection('users').updateOne({ _id: userA }, {
+    $set: { isVip: false, plan: '', planExpiry: null, coin: info.coin },
+  });
 
   const badModify = await fetch(`${BASE}/api/admin/user/modifyUserInfo`, {
     method: 'PUT',

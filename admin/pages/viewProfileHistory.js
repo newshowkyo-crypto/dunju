@@ -437,7 +437,9 @@ export default function ViewProfileHistory() {
             </div>
             <div className="d-flex align-items-center justify-content-between mt-3">
               <div className="multi-user-btn ">
-                <MultiButton value={tab} setValue={setTab} labels={TABS} />
+                <MultiButton value={tab} setValue={setTab} options={TABS}
+                  label={lang === 'zh' ? '记录类型' : 'History type'} storageKey="userHistoryTab"
+                  labels={lang === 'zh' ? ['金币流水', '金币订单', '会员订单'] : TABS} />
               </div>
               {/* 原版返回按钮用 Material ArrowBack（chevron 形），复刻用 tabler chevron-left */}
               <Button

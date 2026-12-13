@@ -263,6 +263,8 @@ export default function Profile() {
                               name="oldPassword"
                               value={oldPassword}
                               errorMessage={errors.oldPassword}
+                              lang={lang}
+                              autoComplete="current-password"
                               type="password"
                               placeholder={t.profile.enterOldPassword}
                               onChange={(e) => {
@@ -277,6 +279,8 @@ export default function Profile() {
                               name="newPassword"
                               value={newPassword}
                               errorMessage={errors.newPassword}
+                              lang={lang}
+                              autoComplete="new-password"
                               type="password"
                               placeholder={t.profile.enterNewPassword}
                               onChange={(e) => {
@@ -291,6 +295,8 @@ export default function Profile() {
                               name="confirmPassword"
                               value={confirmPassword}
                               errorMessage={errors.confirmPassword}
+                              lang={lang}
+                              autoComplete="new-password"
                               type="password"
                               placeholder={t.profile.enterConfirmPassword}
                               onChange={(e) => {

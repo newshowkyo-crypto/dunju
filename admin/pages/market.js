@@ -317,10 +317,12 @@ export default function Market() {
       Cell: ({ row }) => (
         <div className="action-button">
           <Button
+            label={t.common.edit + ' · ' + (row.name || row.title || row.productKey || row.code || row._id)}
             btnIcon={<TablerIcon name="pencil" size={18} className="text-secondary" />}
             onClick={() => openEdit(row)}
           />
           <Button
+            label={t.common.delete + ' · ' + (row.name || row.title || row.productKey || row.code || row._id)}
             btnIcon={<TablerIcon name="trash" size={18} className="text-secondary" />}
             onClick={() => handleDelete(row)}
           />
@@ -406,10 +408,12 @@ export default function Market() {
       Cell: ({ row }) => (
         <div className="action-button">
           <Button
+            label={t.common.edit + ' · ' + (row.name || row.title || row.productKey || row.code || row._id)}
             btnIcon={<TablerIcon name="pencil" size={18} className="text-secondary" />}
             onClick={() => openEdit(row)}
           />
           <Button
+            label={t.common.delete + ' · ' + (row.name || row.title || row.productKey || row.code || row._id)}
             btnIcon={<TablerIcon name="trash" size={18} className="text-secondary" />}
             onClick={() => handleDelete(row)}
           />

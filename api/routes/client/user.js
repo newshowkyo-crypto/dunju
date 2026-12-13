@@ -1,3 +1,4 @@
+const { isVipActive } = require('../../services/playback-policy');
 const express = require('express');
 const User = require('../../models/User');
 const Setting = require('../../models/Setting');
@@ -92,12 +93,12 @@ const publicUser = (u) => ({
   email: u.email,
   image: u.image || u.profileImage || '',
   coins: u.coins,
-  coin: u.coin ?? u.coins,
+  coin: u.coins ?? u.coin,
   rewardCoin: u.rewardCoin || 0,
   purchasedCoin: u.purchasedCoin || 0,
   plan: u.plan || '',
   planExpiry: u.planExpiry || null,
-  isVip: !!u.isVip,
+  isVip: isVipActive(u),
   vipPlanEndDate: u.vipPlanEndDate || null,
   referralCode: u.referralCode || '',
   hasAppliedReferral: !!u.referredBy,

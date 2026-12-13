@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useId, useState } from 'react';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
 
@@ -25,16 +25,14 @@ export default function Input({
   accept,
   fieldClass,
   labelShow,
+  lang = 'zh',
+  autoComplete,
+  maxLength,
 }) {
-  const [curType, setCurType] = useState(type);
-
-  useEffect(() => {
-    const prevent = (e) => {
-      if (document.activeElement.type === 'number') e.preventDefault();
-    };
-    document.addEventListener('wheel', prevent, { passive: false });
-    return () => document.removeEventListener('wheel', prevent);
-  }, []);
+  const [visible, setVisible] = useState(false);
+  const uid = useId();
+  const inputId = id || name || uid;
+  const errorId = uid + '-error';
 
   return (
     <div
@@ -43,13 +41,17 @@ export default function Input({
       {false === labelShow ? (
         ' '
       ) : (
-        <label className="m-0" htmlFor={id || name}>
+        <label className="m-0" htmlFor={inputId}>
           {label}
         </label>
       )}
       <input
-        type={curType}
-        id={id || name}
+        type={type === 'password' && visible ? 'text' : type}
+        id={inputId}
+        aria-label={labelShow === false ? label || placeholder : undefined}
+        aria-invalid={errorMessage ? true : undefined}
+        aria-describedby={errorMessage ? errorId : undefined}
+        maxLength={maxLength}
         className={`${type === 'file' ? 'form-control' : 'form-input'}  ${fieldClass || ''}`}
         onChange={onChange}
         value={value}
@@ -65,20 +67,20 @@ export default function Input({
         onFocus={onFocus}
         style={style}
         accept={accept}
-        autoComplete="off"
+        autoComplete={autoComplete || 'off'}
       />
-      {type !== 'search' && errorMessage && <p className="errorMessage">{errorMessage}</p>}
+      {errorMessage && <p id={errorId} className="errorMessage" role="alert">{errorMessage}</p>}
       {type === 'password' && (
-        <div
+        <button
+          type="button"
+          aria-label={lang === 'zh' ? '显示密码' : 'Show password'}
+          aria-pressed={visible}
+          disabled={disabled}
           className="passHideShow"
-          onClick={() => setCurType(curType === 'password' ? 'text' : 'password')}
+          onClick={() => setVisible(!visible)}
         >
-          {curType === 'password' ? (
-            <VisibilityOff sx={{ fill: '#c9c9c9' }} />
-          ) : (
-            <Visibility sx={{ fill: '#c9c9c9' }} />
-          )}
-        </div>
+          {visible ? <Visibility /> : <VisibilityOff />}
+        </button>
       )}
       {type === 'search' && !value && (
         <div className="searching">

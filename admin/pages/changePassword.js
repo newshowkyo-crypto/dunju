@@ -59,6 +59,8 @@ export default function ChangePassword() {
                   <div className="login-form">
                     <h6>{t.profile.changePassword}</h6>
                     <Input
+                      lang={lang}
+                      autoComplete="current-password"
                       type="password"
                       id="oldPassword"
                       label={t.profile.oldPassword}
@@ -66,6 +68,8 @@ export default function ChangePassword() {
                       onChange={(e) => setOldPassword(e.target.value)}
                     />
                     <Input
+                      lang={lang}
+                      autoComplete="new-password"
                       type="password"
                       id="newPassword"
                       label={t.profile.newPassword}
@@ -73,6 +77,8 @@ export default function ChangePassword() {
                       onChange={(e) => setNewPassword(e.target.value)}
                     />
                     <Input
+                      lang={lang}
+                      autoComplete="new-password"
                       type="password"
                       id="confirmPassword"
                       label={t.profile.confirmPassword}

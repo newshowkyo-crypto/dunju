@@ -1,38 +1,29 @@
 import { useEffect } from 'react';
-import ToggleButton from '@mui/material/ToggleButton';
-import ToggleButtonGroup from '@mui/material/ToggleButtonGroup';
 
-// 原版 multiButton：MUI ToggleButtonGroup，值持久化到 localStorage.multiButton
-export default function MultiButton({ value, setValue, labels = [], storageKey = 'multiButton' }) {
+// Persist the selected key, independent of the translated button text.
+export default function MultiButton({ value, setValue, labels, options = labels, storageKey, label }) {
   useEffect(() => {
-    const saved = localStorage.getItem(storageKey);
-    if (saved) {
-      try {
-        setValue(JSON.parse(saved));
-        return;
-      } catch (e) {
-        /* ignore */
-      }
-    }
-    setValue(labels[0]);
+    if (!storageKey) return;
+    try {
+      const saved = JSON.parse(localStorage.getItem(storageKey));
+      if (options.includes(saved)) setValue(saved);
+    } catch { /* Storage may be unavailable. */ }
+    // Restore once per list, never on a language change.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [storageKey]);
 
-  const handle = (e, v) => {
-    if (v == null) return;
-    setValue(v);
-    if (v === 'Fake User' || v === 'User' || v === 'Profile' || v === 'Avatar' || v === '') return;
-    localStorage.setItem(storageKey, JSON.stringify(v || labels[0]));
-  };
+  function select(next) {
+    setValue(next);
+    if (!storageKey) return;
+    try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Session only. */ }
+  }
 
   return (
-    <div className="multiButton">
-      {labels.map((label, i) => (
-        <ToggleButtonGroup key={label} value={value} exclusive onChange={handle} aria-label="text alignment">
-          <ToggleButton value={label} aria-label={label}>
-            <span className="text-capitalize">{label}</span>
-          </ToggleButton>
-        </ToggleButtonGroup>
+    <div className="ops-segments" role="group" aria-label={label}>
+      {options.map((key, i) => (
+        <button type="button" key={key} aria-pressed={value === key} onClick={() => select(key)}>
+          {labels[i]}
+        </button>
       ))}
     </div>
   );
