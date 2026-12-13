@@ -38,6 +38,7 @@ router.get('/fetchVipPlanByUser', clientOptionalAuth, async (req, res) => {
     if (ctx.market) {
       offers = await findActiveOffers({
         marketId: ctx.market._id,
+        currencyCode: ctx.market.quoteCurrencyCode,
         productType: 'vip',
         productIds: vipPlan.map((row) => row._id),
       });

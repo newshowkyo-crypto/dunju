@@ -26,7 +26,7 @@ function quoteFail(status, message) {
 async function findMarketByRegion(region) {
   if (!region) return null;
   return Market.findOne({ countryCode: String(region).toUpperCase() })
-    .sort({ createdAt: 1 })
+    .sort({ createdAt: 1, _id: 1 })
     .lean();
 }
 
@@ -48,12 +48,12 @@ async function findActiveOffer({ marketId, productType, productId, now = new Dat
     productId: String(productId),
     ...activeOfferWindow(now),
   })
-    .sort({ priceVersion: -1, createdAt: -1 })
+    .sort({ priceVersion: -1, createdAt: -1, _id: -1 })
     .lean();
 }
 
 /** 批量取一组产品的最高版本报价，key=productId。 */
-async function findActiveOffers({ marketId, productType, productIds, now = new Date() }) {
+async function findActiveOffers({ marketId, productType, productIds, currencyCode, now = new Date() }) {
   const ids = [...new Set((productIds || []).map(String))];
   if (!ids.length) return new Map();
   const rows = await OfferPrice.find({
@@ -62,14 +62,24 @@ async function findActiveOffers({ marketId, productType, productIds, now = new D
     productId: { $in: ids },
     ...activeOfferWindow(now),
   })
-    .sort({ priceVersion: -1, createdAt: -1 })
+    .sort({ priceVersion: -1, createdAt: -1, _id: -1 })
     .lean();
   const map = new Map();
   for (const row of rows) {
     const key = String(row.productId);
     if (!map.has(key)) map.set(key, row);
   }
+  // A market currency change must never reinterpret an old price.
+  for (const [key, offer] of map) {
+    if (currencyCode && !usableOffer(offer, currencyCode)) map.delete(key);
+  }
   return map;
+}
+
+function usableOffer(offer, code) {
+  return !!offer && offer.currencyCode === code && Number.isSafeInteger(offer.amountMinor)
+    && offer.amountMinor > 0 && Number.isSafeInteger(offer.offerAmountMinor ?? 0)
+    && (offer.offerAmountMinor ?? 0) >= 0 && (offer.offerAmountMinor ?? 0) <= offer.amountMinor;
 }
 
 /** 订单权益快照：履约只认这份数据，不回读当前套餐。 */
@@ -136,7 +146,7 @@ async function resolveCheckoutQuote({ req = null, setting = null, plan = null, k
       productType: kind,
       productId: String(plan?._id ?? ''),
     });
-    if (!offerPrice) return quoteFail(400, 'Not available in your region');
+    if (!usableOffer(offerPrice, market.quoteCurrencyCode)) return quoteFail(400, 'Not available in your region');
 
     const list = Math.max(0, Math.round(Number(offerPrice.amountMinor) || 0));
     const offer = Math.max(0, Math.round(Number(offerPrice.offerAmountMinor) || 0));
@@ -200,6 +210,8 @@ async function loadSetting() {
 }
 
 module.exports = {
+  usableOffer,
+  activeOfferWindow,
   findMarketByRegion,
   findActiveOffer,
   findActiveOffers,

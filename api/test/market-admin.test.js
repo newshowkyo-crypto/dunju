@@ -388,6 +388,37 @@ test('后台：撤销市场后展示显式不可售且不回退伪造金额', as
   assert.equal(activeRow.amountMinor, 23000);
   assert.equal(activeRow.available, true);
 
+  const base = `http://127.0.0.1:${PORT}/api/admin/market`;
+  const headers = adminHeaders();
+  const overview = async () => (await (await fetch(base + '/overview', { headers })).json()).data;
+  const initial = await overview();
+  const firstOffer = initial.offers.find((v) => v.productId === String(planId));
+  assert.equal(firstOffer.state, 'live');
+  assert.equal(firstOffer.scale, 0);
+  const conflict = await fetch(base + '/update/' + market._id, {
+    method: 'PUT', headers, body: JSON.stringify({ ...market, quoteCurrencyCode: 'USD' }),
+  });
+  assert.equal(conflict.status, 409);
+  const next = await fetch(base + '/offer/store', {
+    method: 'POST', headers, body: JSON.stringify({
+      market: market._id, productType: 'coin', productId: String(planId), currencyCode: 'VND',
+      amountMinor: 25000, priceVersion: 2, effectiveTo: new Date(Date.now() + 86400000),
+    }),
+  });
+  const newest = (await next.json()).data;
+  assert.equal((await show()).amountMinor, 25000);
+  const latest = await overview();
+  assert.equal(latest.offers.find((v) => v._id === firstOffer._id).state, 'superseded');
+  assert.equal(latest.markets.find((v) => v._id === market._id).liveCount, 1);
+  const cleared = await fetch(base + '/offer/update/' + newest._id, {
+    method: 'PUT', headers, body: JSON.stringify({ effectiveTo: '' }),
+  });
+  assert.equal((await cleared.json()).data.effectiveTo, null);
+  await conn.db.collection('offerprices').updateOne({ _id: new mongoose.Types.ObjectId(newest._id) },
+    { $set: { currencyCode: 'USD' } });
+  assert.equal((await show()).available, false);
+  assert.equal((await overview()).offers.find((v) => v._id === newest._id).state, 'mismatch');
+
   const toggle = await fetch(
     `http://127.0.0.1:${PORT}/api/admin/market/handleSwitch/${market._id}`,
     { method: 'PUT', headers: adminHeaders() }

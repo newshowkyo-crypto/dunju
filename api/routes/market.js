@@ -12,6 +12,11 @@ const express = require('express');
 const mongoose = require('mongoose');
 const Market = require('../models/Market');
 const OfferPrice = require('../models/OfferPrice');
+const CoinPlan = require('../models/CoinPlan');
+const VipPlan = require('../models/VipPlan');
+const { activeOfferWindow, usableOffer } = require('../lib/market-quote');
+const { currencyScale } = require('../lib/market-pricing');
+const { resolveRequestMarketRegion } = require('../services/market-region');
 const { adminAuth } = require('../middlewares/auth');
 
 const router = express.Router();
@@ -68,7 +73,7 @@ function validateMarketInput(body = {}) {
 
 function integerAmount(value, label) {
   const n = Number(value);
-  if (!Number.isFinite(n) || !Number.isInteger(n) || n < 0) {
+  if (!Number.isFinite(n) || !Number.isSafeInteger(n) || n < 0) {
     return { ok: false, error: `${label} 必须是非负整数最小单位` };
   }
   return { ok: true, value: n };
@@ -96,6 +101,7 @@ function validateOfferInput(body = {}, market) {
 
   const amount = integerAmount(body.amountMinor, 'amountMinor');
   if (!amount.ok) return amount;
+  if (!amount.value) return { ok: false, error: 'amountMinor 必须大于 0' };
 
   const offerValue = body.offerAmountMinor === undefined ? 0 : body.offerAmountMinor;
   const offer = integerAmount(offerValue, 'offerAmountMinor');
@@ -105,7 +111,7 @@ function validateOfferInput(body = {}, market) {
 
   const versionValue = body.priceVersion === undefined ? 1 : body.priceVersion;
   const version = Number(versionValue);
-  if (!Number.isFinite(version) || !Number.isInteger(version) || version < 1)
+  if (!Number.isFinite(version) || !Number.isSafeInteger(version) || version < 1)
     return { ok: false, error: 'priceVersion 必须是大于 0 的整数' };
 
   const effectiveFrom = parseDate(body.effectiveFrom);
@@ -138,6 +144,61 @@ function validateOfferInput(body = {}, market) {
 }
 
 // ---------- Market ----------
+
+// One read for the management screen. The public API and checkout select
+// the first country match and then the latest active version per product.
+router.get('/overview', async (req, res) => {
+  try {
+    const now = new Date();
+    const [markets, offers, live, coin, vip] = await Promise.all([
+      Market.find().sort({ createdAt: 1, _id: 1 }).lean(),
+      OfferPrice.find().sort({ priceVersion: -1, createdAt: -1, _id: -1 }).lean(),
+      OfferPrice.find(activeOfferWindow(now)).distinct('_id'),
+      CoinPlan.find().select('productKey coin bonusCoin isActive').sort({ coin: 1 }).lean(),
+      VipPlan.find().select('productKey validity validityType tags isActive').sort({ price: 1 }).lean(),
+    ]);
+    const countries = new Set();
+    const byMarket = new Map();
+    const active = new Set(live.map(String));
+    const chosen = new Set();
+    const products = {
+      coin: new Map(coin.map((row) => [String(row._id), row])),
+      vip: new Map(vip.map((row) => [String(row._id), row])),
+    };
+    for (const market of markets) {
+      const region = resolveRequestMarketRegion({ query: { region: market.countryCode } });
+      market.selected = !countries.has(market.countryCode);
+      market.approved = region.approved;
+      market.scale = currencyScale(market.quoteCurrencyCode);
+      market.liveCount = 0;
+      countries.add(market.countryCode);
+      byMarket.set(String(market._id), market);
+    }
+    for (const offer of offers) {
+      const market = byMarket.get(String(offer.market));
+      const product = products[offer.productType]?.get(offer.productId);
+      const group = [offer.market, offer.productType, offer.productId].join(':');
+      offer.scale = currencyScale(offer.currencyCode);
+      if (!offer.isActive) offer.state = 'inactive';
+      else if (!market) offer.state = 'missingMarket';
+      else if (!market.approved) offer.state = 'unapproved';
+      else if (!market.selected) offer.state = 'secondary';
+      else if (!market.isActive) offer.state = 'marketOff';
+      else if (!product?.isActive) offer.state = 'productOff';
+      else if (!active.has(String(offer._id))) offer.state = offer.effectiveFrom > now ? 'scheduled' : 'expired';
+      else if (chosen.has(group)) offer.state = 'superseded';
+      else {
+        chosen.add(group);
+        offer.state = usableOffer(offer, market.quoteCurrencyCode) ? 'live' : 'mismatch';
+        if (offer.state === 'live') market.liveCount++;
+      }
+    }
+    res.set('Cache-Control', 'private, no-store');
+    res.json({ status: true, data: { markets, offers, coin, vip, now } });
+  } catch {
+    fail(res, 500, 'Could not load market overview');
+  }
+});
 
 router.get('/get', async (req, res) => {
   try {
@@ -194,6 +255,9 @@ router.put('/update/:id', async (req, res) => {
       _id: { $ne: req.params.id },
     });
     if (duplicated) return fail(res, 409, '该国家与语言的市场已存在');
+    if (await OfferPrice.exists({ market: req.params.id, currencyCode: { $ne: checked.data.quoteCurrencyCode } })) {
+      return fail(res, 409, 'Remove incompatible offers before changing currency');
+    }
     const data = await Market.findByIdAndUpdate(req.params.id, checked.data, {
       new: true,
       runValidators: true,
@@ -303,6 +367,8 @@ router.put('/offer/update/:id', async (req, res) => {
     if (!market) return fail(res, 404, 'Market not found');
     const checked = validateOfferInput(body, market);
     if (!checked.ok) return fail(res, 400, checked.error);
+    if (req.body?.effectiveTo === '' || req.body?.effectiveTo === null) checked.data.effectiveTo = null;
+    if (req.body?.effectiveFrom === '' || req.body?.effectiveFrom === null) checked.data.effectiveFrom = new Date();
     const data = await OfferPrice.findByIdAndUpdate(req.params.id, checked.data, {
       new: true,
       runValidators: true,
