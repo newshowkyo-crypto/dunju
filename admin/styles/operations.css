@@ -1037,3 +1037,13 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
   .ops-checks.checks-message {min-height:52px}
   .episode-list .catalog-toolbar form {flex-basis:100%}
 }
+@media (forced-colors: active) {
+  /* Let the system draw the check mark when it overrides both switch colors. */
+  .cfg-toggle input { appearance: auto; width: 24px; padding: 0; }
+  .cfg-toggle input::after { content: none; }
+  :is(a, button)[aria-current], button[aria-pressed="true"] {
+    text-decoration: underline;
+    text-decoration-thickness: 2px;
+    text-underline-offset: 3px;
+  }
+}
