@@ -495,7 +495,14 @@
       "reportSuccess": "Report submitted",
       "reportFailed": "Could not submit report",
       "tabRecommend": "For You",
-      "tabSaved": "Saved"
+      "tabSaved": "Saved",
+      "describe": "Describe the issue or add details",
+      "likeFailed": "Could not update like. Try again.",
+      "unavailable": "Could not load recommendations",
+      "play": "Play",
+      "pause": "Pause",
+      "mute": "Mute",
+      "unmute": "Unmute"
     },
     "ranking": {
       "title": "Ranking",
@@ -1248,7 +1255,14 @@
       "reportSuccess": "举报已提交",
       "reportFailed": "举报提交失败",
       "tabRecommend": "推荐",
-      "tabSaved": "收藏"
+      "tabSaved": "收藏",
+      "describe": "补充说明（也可单独填写）",
+      "likeFailed": "未能更新点赞，请重试",
+      "unavailable": "暂时无法加载推荐",
+      "play": "播放",
+      "pause": "暂停",
+      "mute": "静音",
+      "unmute": "打开声音"
     },
     "ranking": {
       "title": "排行榜",
@@ -2132,17 +2146,18 @@
   "ar": {
     "appName": "س토리 بوكس",
     "nav": {
-      "home": "بيت",
+      "home": "الرئيسية",
       "forYou": "لك",
       "rewards": "المكافآت",
       "myList": "قائمة",
-      "account": "حساب تعريفي",
+      "account": "حسابي",
       "search": "بحث",
       "genres": "التصنيفات",
       "ranking": "الترتيب",
       "new": "جديد",
-      "signIn": "تواصل مع الضيف",
-      "signOut": "تسجيل الخروج"
+      "signIn": "تسجيل الدخول",
+      "signOut": "تسجيل الخروج",
+      "newHot": "الجديد"
     },
     "navigation": {
       "home": "الرئيسية",
@@ -2183,7 +2198,8 @@
       "newReleases": "إصدارات جديدة",
       "newMovies": "أفلام جديدة",
       "emptyTitle": "لا توجد أفلام للعرض (حتى الآن)",
-      "emptySubtitle": "نحن نختار محتوى جديدًا. عد لاحقًا، أو تصفّح التصنيفات التي قد تعجبك."
+      "emptySubtitle": "نحن نختار محتوى جديدًا. عد لاحقًا، أو تصفّح التصنيفات التي قد تعجبك.",
+      "save": "قائمتي"
     },
     "auth": {
       "profile": "الملف الشخصي",
@@ -2324,7 +2340,9 @@
       "stripeNotConfigured": "Stripe غير مُعد في إعدادات المسؤول.",
       "copyFailed": "فشل النسخ",
       "notFoundTitle": "الصفحة غير موجودة",
-      "notFoundDesc": "الصفحة التي تبحث عنها غير موجودة."
+      "notFoundDesc": "الصفحة التي تبحث عنها غير موجودة.",
+      "retry": "إعادة المحاولة",
+      "backHome": "العودة للرئيسية"
     },
     "movieDetails": {
       "play": "تشغيل",
@@ -2335,9 +2353,9 @@
       "pleaseLoginToAddToList": "يرجى تسجيل الدخول للإضافة إلى قائمتك"
     },
     "episode": {
-      "allEpisodes": "جميع الحلقات",
+      "allEpisodes": "كل الحلقات",
       "unlockNow": "افتح الآن",
-      "locked": "انتباه",
+      "locked": "حلقة مقفلة",
       "label": "حلقة",
       "episodesCount": "{count} حلقة",
       "unlockTitle": "افتح الحلقات التالية",
@@ -2362,7 +2380,9 @@
       "adLimitReached": "تم الوصول إلى الحد اليومي للإعلانات لهذا المسلسل",
       "adClosed": "تم إغلاق الإعلان قبل اكتماله",
       "adLoadFailed": "فشل تحميل الإعلان. يرجى المحاولة مرة أخرى.",
-      "watchOnApp": "شاهد الحلقات كاملة على {appName}."
+      "watchOnApp": "شاهد الحلقات كاملة على {appName}.",
+      "like": "إعجاب",
+      "share": "مشاركة"
     },
     "vip": {
       "title": "خطط VIP",
@@ -2398,7 +2418,22 @@
     "forYou": {
       "title": "لك",
       "subtitle": "اختيارات مخصصة",
-      "empty": "لا توجد توصيات بعد"
+      "empty": "لا توجد توصيات بعد",
+      "report": "إبلاغ",
+      "reportTitle": "الإبلاغ عن محتوى",
+      "reportReason": "سبب الإبلاغ",
+      "reportSending": "جارٍ الإرسال…",
+      "reportSuccess": "تم إرسال البلاغ",
+      "reportFailed": "تعذر إرسال البلاغ",
+      "tabRecommend": "لك",
+      "tabSaved": "المحفوظات",
+      "describe": "صِف المشكلة أو أضف تفاصيل",
+      "likeFailed": "تعذر تحديث الإعجاب. حاول مجددًا.",
+      "unavailable": "تعذر تحميل الاقتراحات",
+      "play": "تشغيل",
+      "pause": "إيقاف مؤقت",
+      "mute": "كتم الصوت",
+      "unmute": "تشغيل الصوت"
     },
     "ranking": {
       "title": "الترتيب",
@@ -9174,13 +9209,14 @@
       "forYou": "آپ کے لیے",
       "rewards": "انعامات",
       "myList": "فہرست",
-      "account": "پروفائل",
+      "account": "میرا اکاؤنٹ",
       "search": "تلاش",
       "genres": "اقسام",
       "ranking": "درجہ بندی",
       "new": "نیا",
       "signIn": "مہمان کے ساتھ جاری رکھیں",
-      "signOut": "لاگ آؤٹ"
+      "signOut": "لاگ آؤٹ",
+      "newHot": "نئی پیشکش"
     },
     "navigation": {
       "home": "ہوم",
@@ -9221,7 +9257,8 @@
       "newReleases": "نئی ریلیز",
       "newMovies": "نئی فلمیں",
       "emptyTitle": "دکھانے کے لیے کوئی فلم نہیں (ابھی)",
-      "emptySubtitle": "ہم نیا مواد منتخب کر رہے ہیں۔ جلد واپس آئیں، یا اپنی پسند کے زمرے دیکھیں۔"
+      "emptySubtitle": "ہم نیا مواد منتخب کر رہے ہیں۔ جلد واپس آئیں، یا اپنی پسند کے زمرے دیکھیں۔",
+      "save": "میری فہرست"
     },
     "auth": {
       "profile": "پروفائل",
@@ -9362,7 +9399,9 @@
       "stripeNotConfigured": "ایڈمن سیٹنگز میں Stripe ترتیب نہیں۔",
       "copyFailed": "کاپی ناکام",
       "notFoundTitle": "صفحہ نہیں ملا",
-      "notFoundDesc": "آپ جو صفحہ ڈھونڈ رہے ہیں وہ موجود نہیں۔"
+      "notFoundDesc": "آپ جو صفحہ ڈھونڈ رہے ہیں وہ موجود نہیں۔",
+      "retry": "دوبارہ کوشش کریں",
+      "backHome": "ہوم پر جائیں"
     },
     "movieDetails": {
       "play": "چلائیں",
@@ -9373,9 +9412,9 @@
       "pleaseLoginToAddToList": "فہرست میں شامل کرنے کے لیے سائن ان کریں"
     },
     "episode": {
-      "allEpisodes": "تمام قسطیں",
+      "allEpisodes": "تمام اقساط",
       "unlockNow": "ابھی غیر مقفل کریں۔",
-      "locked": "توجہ",
+      "locked": "قفل شدہ قسط",
       "label": "قسط",
       "episodesCount": "{count} قسطیں",
       "unlockTitle": "اگلی قسطیں کھولیں",
@@ -9400,7 +9439,9 @@
       "adLimitReached": "اس سیریز کے لیے آج کی اشتہار حد پوری",
       "adClosed": "مکمل ہونے سے پہلے اشتہار بند",
       "adLoadFailed": "اشتہار لوڈ نہیں ہوا۔ دوبارہ کوشش کریں۔",
-      "watchOnApp": "{appName} پر مکمل قسطیں دیکھیں۔"
+      "watchOnApp": "{appName} پر مکمل قسطیں دیکھیں۔",
+      "like": "پسند",
+      "share": "شیئر کریں"
     },
     "vip": {
       "title": "VIP منصوبے",
@@ -9436,7 +9477,22 @@
     "forYou": {
       "title": "آپ کے لیے",
       "subtitle": "ذاتی نوعیت کی تجاویز",
-      "empty": "ابھی کوئی سفارشات نہیں"
+      "empty": "ابھی کوئی سفارشات نہیں",
+      "report": "رپورٹ کریں",
+      "reportTitle": "مواد کی رپورٹ کریں",
+      "reportReason": "رپورٹ کی وجہ",
+      "reportSending": "رپورٹ بھیجی جا رہی ہے…",
+      "reportSuccess": "رپورٹ بھیج دی گئی",
+      "reportFailed": "رپورٹ نہیں بھیجی جا سکی",
+      "tabRecommend": "آپ کے لیے",
+      "tabSaved": "محفوظ",
+      "describe": "مسئلہ بیان کریں یا تفصیل شامل کریں",
+      "likeFailed": "پسند محفوظ نہیں ہوئی۔ دوبارہ کوشش کریں۔",
+      "unavailable": "تجاویز لوڈ نہیں ہو سکیں",
+      "play": "چلائیں",
+      "pause": "روکیں",
+      "mute": "آواز بند کریں",
+      "unmute": "آواز کھولیں"
     },
     "ranking": {
       "title": "درجہ بندی",

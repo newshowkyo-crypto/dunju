@@ -219,7 +219,7 @@ test('projectVideo：已授权输出字幕轨道，锁定态清空 track 与 Map
 
 // ---------- HTTP：后台录入 ----------
 
-before(async () => {
+test('后台上传字幕并验证轨道保存和更新', async () => {
   process.env.ADMIN_KEY = ADMIN_KEY;
   process.env.CLIENT_KEY = CLIENT_KEY;
   process.env.JWT_SECRET = JWT_SECRET;
@@ -323,7 +323,7 @@ before(async () => {
 
 // ---------- HTTP：C 端受控分发 ----------
 
-before(async () => {
+test('详情与推荐流按授权返回字幕轨道', async () => {
   const User = require('../models/User');
   const MovieSeries = require('../models/MovieSeries');
   const ShortVideo = require('../models/ShortVideo');

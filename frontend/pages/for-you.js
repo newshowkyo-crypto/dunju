@@ -3,8 +3,9 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useApp } from '../lib/store';
 import { useUI } from '../lib/ui';
+import useDialog from '../lib/useDialog';
 import { useCollection } from '../lib/collection';
-import { assetUrl, episodeHref, fetchForYouFeed, fetchLatestContentPage, fetchReportReasons, fetchVideosForSeries, createReport, likeVideo, fetchRenditions, pickRendition } from '../lib/api';
+import { assetUrl, episodeHref, fetchForYouFeed, fetchReportReasons, fetchVideosForSeries, createReport, likeOrDislike, fetchRenditions, pickRendition } from '../lib/api';
 // L38：与播放页共用同一份 SRT→WebVTT 转换，避免两处副本漂移
 import { srtToVtt } from '../lib/subtitle';
 // L103：竖屏信息流同样走有界回退（选中档→其它档→原始媒体→直链）
@@ -49,6 +50,7 @@ function EpisodeGrid({ videos, loading, onPick }) {
           key={v._id || i}
           type="button"
           onClick={() => onPick(v, i)}
+          aria-label={t('episode.label') + ' ' + v.episodeNumber + (v.isLocked ? ' · ' + t('episode.locked') : '')}
           className={`py-3 rounded-lg text-sm font-medium flex items-center justify-center gap-1 ${
             v.isLocked ? 'bg-demo-chip text-white/50' : 'bg-white/10 text-white hover:bg-white/15'
           }`}
@@ -61,196 +63,126 @@ function EpisodeGrid({ videos, loading, onPick }) {
   );
 }
 
-// ===== 选集弹层（原版 f） =====
-function EpisodePicker({ open, onClose, reel, userId }) {
+function EpisodePicker({ onClose, reel, userId }) {
   const { t } = useApp();
-  const { push } = useRouter();
-  const [loading, setLoading] = useState(false);
+  const router = useRouter();
+  const dialog = useDialog(true);
+  const [reload, setReload] = useState(0);
   const [data, setData] = useState(null);
-
-  const seriesId = reel?._id || reel?.movieSeriesId;
+  const seriesId = reel._id;
 
   useEffect(() => {
-    if (!open || !seriesId) return undefined;
     let alive = true;
-    setLoading(true);
     setData(null);
     fetchVideosForSeries(seriesId, userId)
-      .then((res) => {
-        if (!alive) return;
-        if (res?.status && res?.data) setData(res.data);
-      })
-      .catch((e) => console.error('Load episodes failed:', e))
-      .finally(() => {
-        if (alive) setLoading(false);
-      });
-    return () => {
-      alive = false;
-    };
-  }, [open, seriesId, userId]);
+      .then((res) => { if (alive) setData(res?.status && res.data ? res.data : false); })
+      .catch(() => { if (alive) setData(false); });
+    return () => { alive = false; };
+  }, [seriesId, userId, reload]);
 
-  if (!open || !reel) return null;
-
-  const list = data?.videos || [];
-  const title = data?.movieSeriesName || reel.movieSeriesName || reel.name;
-  const desc = data?.movieSeriesDescription || reel.movieSeriesDescription || reel.description;
-
+  const list = (data?.videos || []).filter((v) => v.episodeNumber > 0);
+  const title = data?.localized?.name || reel.movieSeriesName;
   const pick = (v) => {
-    const ep = v.episodeNumber || 1;
-    const path = episodeHref({ _id: seriesId, name: title }, ep);
     onClose();
-    push(path);
+    router.push(episodeHref({ _id: seriesId, name: title }, v.episodeNumber));
   };
 
   return (
-    <div className="fixed inset-0 z-[9999]">
-      <button type="button" className="absolute inset-0 bg-black/50" aria-label="Close" onClick={onClose} />
-      <div
-        className="hidden md:flex absolute top-0 right-0 h-full w-full max-w-md bg-[#0b0b0b] flex-col overflow-hidden animate-slideInRight"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="p-6 border-b border-white/10 flex justify-between items-start gap-3">
-          <div className="min-w-0">
-            <h3 className="text-xl font-bold text-white capitalize line-clamp-2">{title}</h3>
-            {desc && <p className="text-white/60 text-sm mt-2 line-clamp-4">{desc}</p>}
-          </div>
-          <button type="button" onClick={onClose} className="text-white/60 shrink-0">
-            <CloseIcon />
-          </button>
-        </div>
-        <div className="flex-1 overflow-y-auto p-6 main-scrollbar">
-          <h4 className="text-sm text-white/50 mb-4">{t('episode.allEpisodes')}</h4>
-          <EpisodeGrid videos={list} loading={loading} onPick={pick} />
-        </div>
-      </div>
-      <div
-        className="md:hidden absolute bottom-0 left-0 right-0 bg-[#0b0b0b] rounded-t-2xl max-h-[60vh] flex flex-col animate-slideUp"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="px-4 pt-5 pb-3 border-b border-white/10 flex justify-between items-start gap-3">
-          <div className="min-w-0">
-            <h3 className="text-lg font-bold text-white capitalize line-clamp-2">{title}</h3>
-            {desc && <p className="text-white/60 text-xs mt-1 line-clamp-2">{desc}</p>}
-          </div>
-          <button type="button" onClick={onClose} className="text-white/60 shrink-0">
-            <CloseIcon />
-          </button>
-        </div>
-        <div className="p-4 overflow-y-auto flex-1 main-scrollbar">
-          <EpisodeGrid videos={list} loading={loading} onPick={pick} />
-        </div>
-      </div>
-    </div>
+    <dialog ref={dialog} className="episode-dialog feed-dialog" onCancel={onClose}
+      aria-labelledby="feed-episodes-title" onClick={(e) => { if (e.target === dialog.current) onClose(); }}>
+      <section>
+        <header>
+          <h2 id="feed-episodes-title">{t('episode.allEpisodes')}</h2>
+          <button onClick={onClose} aria-label={t('common.cancel')}><CloseIcon /></button>
+        </header>
+        <p dir="auto">{title}</p>
+        {data === false ? <button className="feed-retry" onClick={() => setReload((v) => v + 1)}>{t('common.retry')}</button>
+          : <EpisodeGrid videos={list} loading={data === null} onPick={pick} />}
+      </section>
+    </dialog>
   );
 }
 
-// ===== 举报弹层（原版 g） =====
-function ReportDialog({ open, onClose, videoId, contentTitle, userId }) {
+function ReportDialog({ onClose, videoId, contentTitle, userId }) {
   const { t, showToast } = useApp();
-  const [reasons, setReasons] = useState([]);
-  const [active, setActive] = useState(0);
-  const [loading, setLoading] = useState(false);
+  const dialog = useDialog(true);
+  const [reasons, setReasons] = useState(null);
+  const [active, setActive] = useState('');
+  const [details, setDetails] = useState('');
   const [submitting, setSubmitting] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const reason = [active, details.trim()].filter(Boolean).join(' · ');
 
   useEffect(() => {
-    if (!open) return;
-    setActive(0);
-    setLoading(true);
+    let alive = true;
+    setReasons(null);
     fetchReportReasons()
-      .then((res) => setReasons(res?.data || []))
-      .catch(() => setReasons([]))
-      .finally(() => setLoading(false));
-  }, [open]);
+      .then((res) => {
+        if (alive) setReasons(res?.status && Array.isArray(res.data)
+          ? res.data.filter((v) => v.title?.trim() && v.title.length <= 500) : false);
+      })
+      .catch(() => { if (alive) setReasons(false); });
+    return () => { alive = false; };
+  }, [revision]);
 
-  if (!open) return null;
-
-  const submit = async () => {
-    if (!userId || !videoId) return;
-    const reason = reasons[active]?.title;
-    if (!reason) return;
+  const submit = async (e) => {
+    e.preventDefault();
+    if (!userId || !videoId || !reason || submitting) return;
     setSubmitting(true);
-    showToast(t('forYou.reportSending'), 'default');
+    setFailed(false);
     try {
       const res = await createReport({ userId, type: 'video', reportReason: reason, videoId });
-      if (res?.status) {
-        showToast(t('forYou.reportSuccess'), 'success');
-        onClose();
-      } else {
-        showToast(t('forYou.reportFailed'), 'error');
-      }
-    } catch (e) {
-      showToast(t('forYou.reportFailed'), 'error');
-    } finally {
+      if (!res?.status || !res.data?.reportId) throw Error();
+      onClose();
+      showToast(t('forYou.reportSuccess'), 'success');
+    } catch {
+      setFailed(true);
       setSubmitting(false);
     }
   };
 
   return (
-    <div className="fixed inset-0 z-[10000] flex items-end md:items-center justify-center">
-      <button type="button" className="absolute inset-0 bg-black/60" aria-label={t('common.cancel')} onClick={onClose} />
-      <div
-        className="relative w-full md:max-w-md bg-[#1a1a1a] rounded-t-2xl md:rounded-2xl p-6 max-h-[80vh] overflow-y-auto animate-slideUp md:animate-scaleIn"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="w-10 h-1 bg-white/30 rounded-full mx-auto mb-4 md:hidden" />
-        <h3 className="text-white text-lg font-semibold text-center mb-1">{t('forYou.reportTitle')}</h3>
-        {contentTitle && (
-          <p className="text-white/60 text-sm text-center mb-4 line-clamp-2">{contentTitle}</p>
-        )}
-        <p className="text-white/80 text-sm mb-3">{t('forYou.reportReason')}</p>
-        {loading ? (
-          <div className="space-y-2">
-            {[1, 2, 3].map((i) => (
-              <div key={i} className="h-10 bg-white/5 rounded-lg animate-pulse" />
-            ))}
-          </div>
-        ) : (
-          <div className="space-y-2 mb-6">
-            {reasons.map((r, i) => (
-              <button
-                key={r._id || i}
-                type="button"
-                onClick={() => setActive(i)}
-                className={`w-full text-left px-4 py-3 rounded-lg border transition-colors ${
-                  active === i
-                    ? 'border-[#f5315e] bg-[#f5315e]/10 text-white'
-                    : 'border-white/10 text-white/80 hover:border-white/30'
-                }`}
-              >
+    <dialog ref={dialog} className="episode-dialog feed-dialog" aria-labelledby="feed-report-title"
+      onCancel={(e) => submitting ? e.preventDefault() : onClose()}
+      onClick={(e) => { if (!submitting && e.target === dialog.current) onClose(); }}>
+      <form onSubmit={submit}>
+        <header>
+          <h2 id="feed-report-title">{t('forYou.reportTitle')}</h2>
+          <button type="button" aria-label={t('common.cancel')} onClick={onClose} disabled={submitting}><CloseIcon /></button>
+        </header>
+        <p dir="auto">{contentTitle}</p>
+        <fieldset disabled={submitting}>
+          <legend>{t('forYou.reportReason')}</legend>
+          {reasons === null ? <p role="status">{t('common.loading')}</p> : reasons === false ?
+            <button className="feed-retry" type="button" onClick={() => setRevision((v) => v + 1)}>
+              {t('common.retry')}
+            </button> : reasons.map((r) => (
+              <button key={r._id} type="button" className="feed-reason" dir="auto" aria-pressed={active === r.title}
+                onClick={() => { setActive(active === r.title ? '' : r.title); setFailed(false); }}>
                 {r.title}
               </button>
             ))}
-            {!reasons.length && <p className="text-white/50 text-sm text-center py-4">{t('common.loading')}</p>}
-          </div>
-        )}
-        <div className="flex gap-3">
-          <button
-            type="button"
-            onClick={onClose}
-            className="flex-1 py-3 rounded-lg border border-white/20 text-white/80 hover:bg-white/5"
-          >
-            {t('common.cancel')}
-          </button>
-          <button
-            type="button"
-            onClick={submit}
-            disabled={submitting || loading || !reasons.length}
-            className="flex-1 py-3 rounded-lg text-white font-medium disabled:opacity-50"
-            style={{ background: 'linear-gradient(90deg,#f5315e,#ff512c)' }}
-          >
-            {t('forYou.report')}
-          </button>
-        </div>
-      </div>
-    </div>
+          <label>{t('forYou.describe')}
+            <textarea rows={3} dir="auto" maxLength={500} value={details}
+              onChange={(e) => { setDetails(e.target.value); setFailed(false); }} />
+          </label>
+          <small role={reason.length > 500 ? 'alert' : undefined}><bdi dir="ltr">{reason.length} / 500</bdi></small>
+        </fieldset>
+        {failed && <p role="alert">{t('forYou.reportFailed')}</p>}
+        <button className="feed-submit" type="submit" disabled={submitting || !reason || reason.length > 500}>
+          {submitting ? t('forYou.reportSending') : t('forYou.report')}
+        </button>
+      </form>
+    </dialog>
   );
 }
 
-// ===== Reel 幻灯片（原版 j） =====
 function ReelSlide({
   reel,
   index,
   isActive,
+  covered,
   setRef,
   userId,
   onLike,
@@ -270,18 +202,27 @@ function ReelSlide({
   const video = reel.videos;
   // L86：竖屏信息流按默认最高档播放（不额外增加控件）；拉档失败回退原地址
   const [renditions, setRenditions] = useState([]);
+  const [pauseRequested, setPauseRequested] = useState(false);
+  const [posterFailed, setPosterFailed] = useState(false);
+  const [guestFailed, setGuestFailed] = useState(false);
+  const [reload, setReload] = useState(0);
+  const resumeRef = useRef(0);
   // L103：档位/凭证/媒体流失败时有界回退；候选用尽后显示最终反馈
   const {
-    src,
+    src: stream,
+    retry,
     status: playbackStatus,
     handleMediaError,
   } = usePlaybackSource({
     videoId: String(video?._id || ''),
     videoUrl: String(video?.videoUrl || ''),
-    locked: !!video?.isLocked,
+    locked: !isActive || !userId || !!video?.isLocked,
     renditions,
     preferredUrl: pickRendition(renditions)?.url || '',
   });
+  const src = userId ? stream : isActive && !video?.isLocked && !guestFailed ? assetUrl(video?.videoUrl) : '';
+  const exhausted = guestFailed || playbackStatus === PLAYBACK_STATUS.exhausted
+    || (!video?.isLocked && !video?.videoUrl && !renditions.length);
   const poster = assetUrl(video?.videoImage || reel.thumbnail);
   // L38：优先消费后端新结构 subtitles（已按授权过滤），旧 subtitleUrls 仅兼容回退。
   const subtitleOptions = [];
@@ -316,8 +257,7 @@ function ReelSlide({
   // L86：拉取该集已发布的真实档位；未授权/未完成/失败保持空列表，由回退链使用原始地址
   useEffect(() => {
     let alive = true;
-    setRenditions([]);
-    if (!video?._id || video?.isLocked) return () => { alive = false; };
+    if (!isActive || !userId || !video?._id || video?.isLocked) return () => { alive = false; };
     (async () => {
       try {
         const list = await fetchRenditions(video._id);
@@ -328,22 +268,7 @@ function ReelSlide({
       }
     })();
     return () => { alive = false; };
-  }, [video?._id, video?.isLocked]);
-
-  // L103：同一 reel 内换源（回退）不清零进度；仅切换 reel 时从头开始
-  const lastReelRef = useRef(null);
-  const resumeRef = useRef(0);
-  useEffect(() => {
-    const el = videoRef.current;
-    if (!el) return undefined;
-    const onTime = () => {
-      if (Number.isFinite(el.currentTime) && el.currentTime > 0) {
-        resumeRef.current = el.currentTime;
-      }
-    };
-    el.addEventListener('timeupdate', onTime);
-    return () => el.removeEventListener('timeupdate', onTime);
-  }, []);
+  }, [video?._id, video?.isLocked, userId, isActive, reload]);
 
   useEffect(() => {
     if (!isActive || !subtitleUrl) {
@@ -370,66 +295,26 @@ function ReelSlide({
 
   useEffect(() => {
     const el = videoRef.current;
-    if (!el || !src) return undefined;
-    const restore = () => {
-      if (resumeRef.current > 0 && Number.isFinite(resumeRef.current)) {
-        try {
-          el.currentTime = resumeRef.current;
-        } catch {
-          /* 元数据未就绪时忽略，等待下次 loadedmetadata */
-        }
-      }
-    };
-    el.addEventListener('loadedmetadata', restore, { once: true });
-    // L103：持续记录播放点，回退换源后恢复到最近位置（仅同一 reel 内）
-    const onTime = () => {
-      if (el.src && Number.isFinite(el.currentTime) && el.currentTime > 0) {
-        resumeRef.current = el.currentTime;
-      }
-    };
-    el.addEventListener('timeupdate', onTime);
-    if (isActive) {
-      if (lastReelRef.current !== reel._id) {
-        lastReelRef.current = reel._id;
-        resumeRef.current = 0;
-        try {
-          el.currentTime = 0;
-        } catch {
-          /* ignore */
-        }
-      }
-      el.play()
-        .then(() => setPlaying(true))
-        .catch(() => setPlaying(false));
-    } else {
+    if (!el || !src || !isActive) return;
+    if (covered || pauseRequested) {
       el.pause();
-      setPlaying(false);
-      setProgress(0);
+    } else {
+      el.play().catch(() => { if (videoRef.current === el) setPlaying(false); });
     }
-    return () => {
-      el.removeEventListener('loadedmetadata', restore);
-      el.removeEventListener('timeupdate', onTime);
-    };
-  }, [isActive, src, reel._id]);
+    return () => el.pause();
+  }, [src, covered, pauseRequested, isActive]);
 
-  useEffect(() => {
+  const togglePlayback = () => {
     const el = videoRef.current;
-    if (!el) return undefined;
-    const onTime = () => {
-      if (!el.duration || Number.isNaN(el.duration)) return;
-      setProgress((el.currentTime / el.duration) * 100);
-    };
-    const onPlay = () => setPlaying(true);
-    const onPause = () => setPlaying(false);
-    el.addEventListener('timeupdate', onTime);
-    el.addEventListener('play', onPlay);
-    el.addEventListener('pause', onPause);
-    return () => {
-      el.removeEventListener('timeupdate', onTime);
-      el.removeEventListener('play', onPlay);
-      el.removeEventListener('pause', onPause);
-    };
-  }, []);
+    if (!el) return;
+    if (el.paused) {
+      setPauseRequested(false);
+      el.play().catch(() => setPlaying(false));
+    } else {
+      setPauseRequested(true);
+      el.pause();
+    }
+  };
 
   const guard = (fn) => () => {
     if (!userId) {
@@ -443,7 +328,7 @@ function ReelSlide({
   const isFav = reel.isAddedList;
 
   return (
-    <div ref={setRef(index)} data-index={index} className="reel-slide">
+    <div ref={setRef(index)} data-index={index} className="reel-slide" inert={isActive ? undefined : ''} aria-hidden={!isActive}>
       <div className="reel-frame relative bg-black">
         <div className="absolute bottom-0 left-0 right-0 z-30 h-[3px] bg-white/20">
           <div
@@ -457,55 +342,59 @@ function ReelSlide({
             ref={videoRef}
             crossOrigin="anonymous"
             src={src}
-            poster={poster}
+            poster={poster || undefined}
             className="h-full w-full object-cover md:object-contain"
             loop
             playsInline
             muted={muted}
-            onError={handleMediaError}
-            onClick={() => {
-              const el = videoRef.current;
-              if (!el) return;
-              if (el.paused) {
-                el.play()
-                  .then(() => setPlaying(true))
-                  .catch(() => {});
-              } else {
-                el.pause();
-                setPlaying(false);
+            onError={userId ? handleMediaError : () => setGuestFailed(true)}
+            onPlaying={() => setPlaying(true)}
+            onPause={() => setPlaying(false)}
+            onLoadedMetadata={(e) => {
+              if (resumeRef.current > 0 && resumeRef.current < e.currentTarget.duration) {
+                e.currentTarget.currentTime = resumeRef.current;
+              }
+            }}
+            onTimeUpdate={(e) => {
+              const el = e.currentTarget;
+              if (el.duration > 0 && el.currentTime > 0) {
+                resumeRef.current = el.currentTime;
+                setProgress(el.currentTime / el.duration * 100);
               }
             }}
           >
             {subBlob && <track kind="subtitles" src={subBlob} srcLang={activeSubLang} default />}
           </video>
-        ) : (
-          /* eslint-disable-next-line @next/next/no-img-element */
-          <img src={poster} alt={reel.movieSeriesName || reel.name} className="h-full w-full object-cover" />
-        )}
-
-        {!playing && src && (
-          <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src="/assets/images/playCircle.svg" alt="" className="w-16 h-16" />
-          </div>
-        )}
-
-        {/* L103：候选全部不可用时的最终反馈 */}
-        {playbackStatus === PLAYBACK_STATUS.exhausted && (
-          <div
-            data-playback-status="exhausted"
-            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 rounded bg-black/70 px-4 py-2 text-sm text-white"
-          >
+        ) : poster && !posterFailed ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={poster} loading="lazy" onError={() => setPosterFailed(true)} alt="" className="h-full w-full object-cover" />
+        ) : null}
+        {src && <button type="button" className="feed-play" aria-label={playing ? t('forYou.pause') : t('forYou.play')}
+          onClick={togglePlayback}>
+          {!playing && <svg viewBox="0 0 48 48" width="58" height="58" aria-hidden="true">
+            <circle cx="24" cy="24" r="23" fill="#0008" stroke="#fffc" />
+            <path d="M19 14L34 24 19 34Z" fill="white" />
+          </svg>}
+        </button>}
+        {isActive && video?.isLocked ? <Link className="feed-status" href={reel.episodePath}>
+          <LockIcon className="w-5 h-5" />{t('episode.locked')}
+        </Link> : isActive && exhausted && (
+          <div className="feed-status" data-playback-status="exhausted" role="alert">
             {t('playback.unavailable')}
+            <button className="feed-retry" onClick={() => {
+              if (userId) retry();
+              setReload((v) => v + 1);
+              setGuestFailed(false);
+            }}>{t('common.retry')}</button>
           </div>
         )}
-
-        <div className="absolute right-3 bottom-[20%] flex flex-col justify-center gap-4 z-30">
+        <div className="feed-tools">
           <button
             type="button"
             onClick={guard(() => onLike(reel._id, video?._id))}
             className="reel-btn"
-            aria-label="Like"
+            aria-label={t('episode.like')}
+            aria-pressed={!!isLiked}
             disabled={isLiking}
           >
             {isLiking ? (
@@ -520,7 +409,7 @@ function ReelSlide({
             aria-pressed={isFav}
             onClick={guard(() => onFav(reel._id))}
             className="reel-btn"
-            aria-label="Favourite"
+            aria-label={t('home.save')}
             disabled={isAddingToList}
           >
             {isAddingToList ? (
@@ -530,11 +419,11 @@ function ReelSlide({
               <img src={isFav ? '/assets/images/fav.png' : '/assets/images/unfav.png'} alt="" className="w-6 h-6" />
             )}
           </button>
-          <button type="button" onClick={() => onOpenEpisodes(reel)} className="reel-btn" aria-label="Episodes">
+          <button type="button" onClick={() => onOpenEpisodes(reel)} className="reel-btn" aria-label={t('episode.allEpisodes')}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/assets/images/epiList.png" alt="" className="w-6 h-6" />
           </button>
-          <button type="button" onClick={() => onShare(reel)} className="reel-btn" aria-label="Share">
+          <button type="button" onClick={() => onShare(reel)} className="reel-btn" aria-label={t('episode.share')}>
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/assets/images/share.png" alt="" className="w-6 h-6" />
           </button>
@@ -553,7 +442,8 @@ function ReelSlide({
             type="button"
             onClick={() => setMuted((m) => !m)}
             className="reel-btn"
-            aria-label={muted ? 'Unmute' : 'Mute'}
+            aria-label={muted ? t('forYou.unmute') : t('forYou.mute')}
+            disabled={!src}
           >
             {muted ? (
               <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="white" strokeWidth="2">
@@ -571,33 +461,20 @@ function ReelSlide({
           </button>
         </div>
 
-        <div className="absolute bottom-0 left-0 right-0 p-4 bg-gradient-to-t from-black/90 z-20">
-          <h3 className="text-white text-lg font-semibold capitalize line-clamp-2">
-            {reel.movieSeriesName || reel.name}
-          </h3>
-          {(reel.movieSeriesDescription || reel.description) && (
-            <p className="text-white/80 text-sm mt-1 line-clamp-3">
-              {reel.movieSeriesDescription || reel.description}
-            </p>
-          )}
-          <div className="mt-3 flex items-center gap-2">
-            <button
-              type="button"
-              onClick={() => onOpenEpisodes(reel)}
-              className="group flex items-center gap-2 text-white px-10 py-3 rounded-lg text-sm md:text-base hover:brightness-110 transition-all duration-300 transform hover:scale-105"
-              style={{ background: 'linear-gradient(90deg,#f5315e,#f5315e,#ff512c)' }}
-            >
-              {t('profile.watchFullDrama')}
-            </button>
-          </div>
+        <div className="feed-info">
+          <Link href={'/series/' + reel._id} prefetch={false} dir="auto">{reel.movieSeriesName || reel.name}</Link>
+          {reel.description && <p dir="auto">{reel.description}</p>}
+          <Link className="feed-watch" prefetch={false} href={reel.episodePath}>
+            <svg viewBox="0 0 16 16" width="15" height="15" aria-hidden="true"><path d="M3 1L15 8 3 15Z" fill="currentColor" /></svg>
+            {t('profile.watchFullDrama')}
+          </Link>
         </div>
       </div>
     </div>
   );
 }
 
-// ===== 信息流（原版 w） =====
-function ReelsFeed({ items, loading, loadingMore, onLoadMore, hasMore, onItemChange }) {
+function ReelsFeed({ items, loading, loadingMore, onLoadMore, hasMore, failed, onItemChange }) {
   const router = useRouter();
   const { push } = router;
   const { t, user, showToast } = useApp();
@@ -611,7 +488,7 @@ function ReelsFeed({ items, loading, loadingMore, onLoadMore, hasMore, onItemCha
     const observer = new IntersectionObserver(
       (entries) => {
         const visible = entries
-          .filter((e) => e.isIntersecting)
+          .filter((e) => e.isIntersecting && e.intersectionRatio >= 0.6)
           .sort((a, b) => (b.intersectionRatio || 0) - (a.intersectionRatio || 0))[0];
         if (visible) setActiveIndex(Number(visible.target.dataset.index));
       },
@@ -633,22 +510,24 @@ function ReelsFeed({ items, loading, loadingMore, onLoadMore, hasMore, onItemCha
   const [reportReel, setReportReel] = useState(null);
 
   useEffect(() => {
-    if (activeIndex >= Math.max(0, items.length - 2) && hasMore && !loading && !loadingMore) {
+    if (activeIndex >= Math.max(0, items.length - 2) && hasMore && !failed && !loading && !loadingMore) {
       onLoadMore && onLoadMore();
     }
-  }, [activeIndex, items.length, hasMore, loading, loadingMore, onLoadMore]);
+  }, [activeIndex, items.length, hasMore, failed, loading, loadingMore, onLoadMore]);
 
   const handleLike = async (reelId, videoId) => {
     if (!userId || !videoId) return;
     setLiking(true);
     try {
-      await likeVideo(userId, videoId);
+      const current = items.find((v) => v._id === reelId)?.videos?.isLike;
+      const res = await likeOrDislike(videoId, !current);
+      if (!res.status || typeof res.data?.isLike !== 'boolean') throw Error();
       onItemChange && onItemChange(reelId, (r) => ({
         ...r,
-        videos: r.videos ? { ...r.videos, isLike: !r.videos.isLike } : r.videos,
+        videos: r.videos ? { ...r.videos, isLike: res.data.isLike } : r.videos,
       }));
     } catch (e) {
-      console.error('Like failed:', e);
+      showToast(t('forYou.likeFailed'), 'error');
     } finally {
       setLiking(false);
     }
@@ -674,36 +553,29 @@ function ReelsFeed({ items, loading, loadingMore, onLoadMore, hasMore, onItemCha
   const share = async (reel) => {
     const title = reel.movieSeriesName || reel.name;
     const text = reel.movieSeriesDescription || reel.description || title;
-    const url = window.location.origin + (reel.episodePath || '/for-you');
+    const url = window.location.origin + (router.locale && router.locale !== router.defaultLocale ? '/' + router.locale : '') + (reel.episodePath || '/for-you');
     try {
       if (navigator.share) {
         await navigator.share({ title, text, url });
-      } else if (navigator.clipboard) {
+      } else {
         await navigator.clipboard.writeText(url);
         showToast(t('common.copied'), 'success');
       }
     } catch (e) {
-      if (e?.name !== 'AbortError') console.error('Share failed:', e);
+      if (e?.name !== 'AbortError') showToast(t('common.copyFailed'), 'error');
     }
   };
 
-  if (loading && !items.length) {
-    return (
-      <main className="reels-root">
-        <div className="reels-container flex items-center justify-center">
-          <p className="text-white/50 text-sm">{t('common.loading')}</p>
-        </div>
-      </main>
-    );
-  }
-
   if (!items.length) {
     return (
-      <main className="reels-root">
-        <div className="reels-container flex items-center justify-center px-6 text-center">
-          <p className="text-white/50">{t('forYou.empty')}</p>
-        </div>
-      </main>
+      <section className="reels-root feed-empty">
+        <h1>{t('forYou.title')}</h1>
+        <p role={failed ? 'alert' : 'status'}>
+          {failed ? t('forYou.unavailable') : loading ? t('common.loading') : t('forYou.empty')}
+        </p>
+        {failed && <button className="feed-retry" onClick={onLoadMore}>{t('common.retry')}</button>}
+        {!loading && <Link href="/">{t('common.backHome')}</Link>}
+      </section>
     );
   }
 
@@ -719,9 +591,9 @@ function ReelsFeed({ items, loading, loadingMore, onLoadMore, hasMore, onItemCha
           <path d="M19 12H5M12 19l-7-7 7-7" />
         </svg>
       </button>
-      <main className="reels-root">
+      <section className="reels-root" aria-label={t('forYou.title')}>
         {/* 线上实测（2026-11-14）：原版 /for-you 顶栏是「推荐 / 收藏」标签 + 右侧搜索，无返回键 */}
-        <nav className="feedtop md:hidden" aria-label="为你推荐">
+        <nav className="feedtop md:hidden" aria-label={t('forYou.title')}>
           <Link
             href="/for-you"
             className={`feedtop__tab ${router.pathname === '/for-you' ? 'is-on' : ''}`}
@@ -746,6 +618,7 @@ function ReelsFeed({ items, loading, loadingMore, onLoadMore, hasMore, onItemCha
               reel={{ ...reel, isAddedList: collection.saved(reel._id) }}
               index={i}
               isActive={i === activeIndex}
+              covered={episodesOpen || reportOpen}
               setRef={setRef}
               userId={userId}
               onLike={handleLike}
@@ -758,116 +631,60 @@ function ReelsFeed({ items, loading, loadingMore, onLoadMore, hasMore, onItemCha
               pushLogin={openLogin}
             />
           ))}
-          {loadingMore && [0, 1, 2].map((i) => (
-            <div key={`sk-${i}`} className="reel-slide reel-slide--skeleton animate-pulse bg-white/5" />
-          ))}
+          {loadingMore && <span className="feed-progress" role="status">{t('common.loading')}</span>}
+          {failed && <button className="feed-progress feed-retry" onClick={onLoadMore}>{t('common.retry')}</button>}
         </div>
-      </main>
-      <EpisodePicker
-        open={episodesOpen}
-        onClose={() => setEpisodesOpen(false)}
-        reel={activeReel}
-        userId={userId}
-      />
-      <ReportDialog
-        open={reportOpen}
-        onClose={() => setReportOpen(false)}
-        videoId={reportReel?.videos?._id || reportReel?._id}
-        contentTitle={reportReel?.movieSeriesName || reportReel?.name}
-        userId={userId}
-      />
+      </section>
+      {episodesOpen && <EpisodePicker onClose={() => setEpisodesOpen(false)} reel={activeReel} userId={userId} />}
+      {reportOpen && <ReportDialog onClose={() => setReportOpen(false)} videoId={reportReel.videos._id}
+        contentTitle={reportReel.movieSeriesName || reportReel.name} userId={userId} />}
     </>
   );
 }
 
-// ===== 页面（原版 N） =====
-export default function ForYouPage() {
-  const { user, isAuth } = useApp();
-  const [raw, setRaw] = useState([]);
-  const [page, setPage] = useState(1);
-  const [total, setTotal] = useState(0);
-  const [hasMore, setHasMore] = useState(false);
+function FeedPage({ userId }) {
+  const [items, setItems] = useState([]);
+  const [next, setNext] = useState(1);
   const [loading, setLoading] = useState(true);
-  const [loadingMore, setLoadingMore] = useState(false);
-
-  const userId = isAuth && user?._id ? user._id : null;
-
-  const load = useCallback(
-    async (start, append) => {
-      if (append) setLoadingMore(true);
-      else setLoading(true);
-      try {
-        if (userId) {
-          const res = await fetchForYouFeed(start, 5, userId);
-          if (res?.status) {
-            const list = res.data || [];
-            setRaw((prev) => (append ? [...prev, ...list] : list));
-            setTotal(res.totalResults ?? res.total ?? list.length);
-            // 对齐原版：接口不返回总数，按“当页是否满”推断是否还有下一页
-            setHasMore(list.length >= 5);
-            setPage(start);
-            return;
-          }
-        }
-        // 对齐原版：/for-you 未登录时调用 fetchLatestContentForUser 取「最新内容」列表
-        const res = await fetchLatestContentPage(1, userId || '', 50);
-        const list = res?.rows || (res?.status && res.videos ? res.videos : []);
-        setRaw(list);
-        setTotal(res?.total ?? list.length);
-        setHasMore(!!userId && list.length >= 50);
-        setPage(1);
-      } finally {
-        setLoading(false);
-        setLoadingMore(false);
-      }
-    },
-    [userId]
-  );
-
+  const [failed, setFailed] = useState(false);
+  const request = useRef(0);
+  const load = useCallback(async (start) => {
+    if (!start) return;
+    const id = ++request.current;
+    setLoading(true);
+    setFailed(false);
+    try {
+      const res = await fetchForYouFeed(start, 5, userId);
+      if (id !== request.current) return;
+      if (!res?.status || !Array.isArray(res.data)) throw Error();
+      const rows = normalizeList(res.data);
+      setItems((prev) => {
+        const known = new Set(prev.map((v) => v._id));
+        return [...prev, ...rows.filter((v) => !known.has(v._id))];
+      });
+      setNext(res.nextStart === undefined ? (res.data.length === 5 ? start + 5 : null) : res.nextStart);
+    } catch {
+      if (id === request.current) setFailed(true);
+    } finally {
+      if (id === request.current) setLoading(false);
+    }
+  }, [userId]);
   useEffect(() => {
-    setRaw([]);
-    setPage(1);
-    setTotal(0);
-    setHasMore(false);
-    load(1, false);
+    load(1);
+    return () => { request.current += 1; };
   }, [load]);
-
-  const items = normalizeList(raw);
-  const handleLoadMore = useCallback(() => {
-    if (!hasMore || loadingMore || loading) return;
-    load(page + 1, true);
-  }, [hasMore, loadingMore, loading, load, page]);
-
-  const handleItemChange = useCallback((reelId, updater) => {
-    setRaw((prev) =>
-      prev.map((item) => {
-        const id = item._id || item.movieSeriesDetails?._id;
-        if (id !== reelId) return item;
-        const before = normalizeList([item])[0];
-        const first = Array.isArray(item.videos) ? item.videos[0] : item.videos;
-        const after = updater(before);
-        if (after.videos && first) {
-          return {
-            ...item,
-            isAddedList: after.isAddedList,
-            videos: Array.isArray(item.videos)
-              ? [{ ...first, isLike: after.videos.isLike }]
-              : { ...first, isLike: after.videos.isLike },
-          };
-        }
-        return { ...item, isAddedList: after.isAddedList };
-      })
-    );
+  const loadMore = useCallback(() => { if (!loading) load(next); }, [loading, load, next]);
+  const change = useCallback((id, update) => {
+    setItems((prev) => prev.map((item) => item._id === id ? update(item) : item));
   }, []);
 
-  return (
-    <ReelsFeed
-      items={items}
-      loading={loading}
-      loadingMore={loadingMore}
-      onLoadMore={handleLoadMore}
-      hasMore={hasMore}
-      onItemChange={handleItemChange}
-    />
-  );
+  return <ReelsFeed items={items} loading={loading && !items.length} loadingMore={loading && !!items.length}
+    failed={failed} onLoadMore={loadMore} hasMore={!!next} onItemChange={change} />;
+}
+
+export default function ForYouPage() {
+  const { user, lang, mounted, t } = useApp();
+  if (!mounted) return <section className="reels-root feed-empty" role="status">{t('common.loading')}</section>;
+  const id = user?._id || '';
+  return <FeedPage key={id + ':' + lang} userId={id} />;
 }

@@ -2,6 +2,8 @@ const express = require('express');
 const ReportReason = require('../models/ReportReason');
 const { adminAuth } = require('../middlewares/auth');
 
+const { validId } = require('../lib/read-policy');
+
 const router = express.Router();
 router.use(adminAuth);
 
@@ -15,38 +17,26 @@ router.get('/get', async (req, res) => {
   }
 });
 
-// 新增
-router.post('/store', async (req, res) => {
-  try {
-    const data = await ReportReason.create(req.body);
-    res.json({ status: true, message: 'ReportReason created', data });
-  } catch (err) {
-    res.status(500).json({ status: false, message: err.message });
+// Presets must be valid input to the client report form.
+async function saveReason(req, res) {
+  const id = req.params.id || req.query.reportReasonId || req.body?.reportReasonId;
+  const raw = req.body?.data?.title ?? req.body?.title;
+  const title = typeof raw === 'string' && raw.trim();
+  if (!title || title.length > 500 || (req.method === 'PUT' && !validId(id))) {
+    return res.status(400).json({ status: false, message: 'Invalid report reason' });
   }
-});
-
-// 更新（兼容原版：?reportReasonId=，body {data:{title}} 或 {title}）
-router.put('/update/:id', async (req, res) => {
   try {
-    const data = await ReportReason.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    res.json({ status: true, message: 'ReportReason updated', data });
-  } catch (err) {
-    res.status(500).json({ status: false, message: err.message });
+    const data = req.method === 'POST' ? await ReportReason.create({ title })
+      : await ReportReason.findByIdAndUpdate(id, { title }, { new: true, runValidators: true });
+    if (!data) return res.status(404).json({ status: false, message: 'Report reason not found' });
+    res.json({ status: true, message: 'Report reason saved', data });
+  } catch {
+    res.status(500).json({ status: false, message: 'Unable to save report reason' });
   }
-});
-
-router.put('/update', async (req, res) => {
-  try {
-    const reportReasonId = req.query.reportReasonId;
-    if (!reportReasonId) return res.json({ status: false, message: 'Oops ! Invalid details!' });
-    const title = req.body?.data?.title ?? req.body?.title;
-    const data = await ReportReason.findByIdAndUpdate(reportReasonId, { title }, { new: true });
-    if (!data) return res.json({ status: false, message: 'ReportReason not found' });
-    res.json({ status: true, message: 'ReportReason updated successfully', data });
-  } catch (err) {
-    res.status(500).json({ status: false, message: err.message });
-  }
-});
+}
+router.post('/store', saveReason);
+router.put('/update/:id', saveReason);
+router.put('/update', saveReason);
 
 // 删除（兼容原版：?reportReasonId=）
 router.delete('/delete/:id', async (req, res) => {

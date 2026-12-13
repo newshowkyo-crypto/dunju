@@ -251,6 +251,33 @@ test('推荐分组：有效会话返回本人状态，伪造 userId 被忽略', 
   assert.equal(otherRow.videos.isLike, false);
 });
 
+test('推荐分页在跳过空剧、预告、撤下、排期和地区限制之后按偏移量返回', async () => {
+  const MovieSeries = require('../models/MovieSeries');
+  const ShortVideo = require('../models/ShortVideo');
+  const docs = await MovieSeries.create([
+    { name: '空剧' }, { name: '预告' }, { name: '撤下', takedownStatus: 'takedown' },
+    { name: '排期', publishAt: new Date(Date.now() + 86400000) }, { name: '授权', allowedRegions: ['JP'] },
+    { name: '新剧', nameLocalized: { 'en-US': 'New show' } },
+  ]);
+  const ids = docs.map((v) => v._id);
+  try {
+    await ShortVideo.create(docs.slice(1).map((doc, i) => ({
+      movieSeries: { _id: doc._id }, episodeNumber: i ? 1 : 0, videoUrl: '/media/a1.mp4',
+    })));
+    const list = async (start) => (await get('/api/client/shortVideo/getVideosGroupedByMovieSeries?limit=2&locale=en-US&region=US&start=' + start)).body;
+    const a = await list(1);
+    assert.equal(a.nextStart, 3);
+    const b = await list(a.nextStart);
+    assert.equal(b.nextStart, null);
+    const all = [...a.data, ...b.data];
+    assert.deepEqual(all.map((v) => v._id).sort(), [SERIES_A, SERIES_B, docs[5]._id].map(String).sort());
+    assert.equal(all.find((v) => v._id === String(docs[5]._id)).movieSeriesName, 'New show');
+  } finally {
+    await ShortVideo.deleteMany({ 'movieSeries._id': { $in: ids } });
+    await MovieSeries.deleteMany({ _id: { $in: ids } });
+  }
+});
+
 test('媒体合集：观看历史必须持有效会话且只取本人', async () => {
   const anon = await get(`/api/client/movieSeries/fetchMediaCollection?userId=${USER_1}`);
   assert.equal(anon.status, 401, '匿名不得读取观看历史');

@@ -56,6 +56,18 @@ test('无字幕的剧集不产生伪造字幕字段', () => {
   assert.equal(reel.subtitleUrls, undefined);
 });
 
+test('推荐流保留锁定标识，缺少剧集时不会把剧 ID 当成视频 ID', () => {
+  const list = normalizeList([
+    { _id: 'empty', videos: null }, { _id: 'empty2', videos: [] },
+    { _id: 's1', movieSeriesName: 'A/B?#', videos: { _id: 'v1', isLocked: true, videoUrl: '/private.mp4' } },
+  ]);
+  assert.equal(list.length, 1);
+  assert.equal(list[0].videos.isLocked, true);
+  assert.equal(list[0].videos.videoUrl, '');
+  assert.equal(list[0].videoUrl, '');
+  assert.equal(list[0].episodePath, '/episodes/episode-1-A%2FB%3F%23-s1');
+});
+
 test('normalizeList 过滤无 id 项且保留字幕透传', () => {
   const list = normalizeList([
     { _id: 's1', videos: { _id: 'v1', videoUrl: '/x.mp4', subtitles: SUBTITLES } },

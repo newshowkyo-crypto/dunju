@@ -4,7 +4,6 @@ import Layout from '../components/Layout';
 import Table from '../components/Table';
 import Pagination from '../components/Pagination';
 import Modal from '../components/Modal';
-import Input from '../components/Input';
 import Button from '../components/Button';
 import TablerIcon from '../components/TablerIcon';
 import { toast } from '../components/Toast';
@@ -299,144 +298,94 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
   );
 }
 
-function ReportReasonTab({ t, reasons, loadReasons }) {
+function ReportReasonTab({ t, lang, reasons, loadReasons, busy, setBusy }) {
+  const tr = (zh, en) => lang === 'zh' ? zh : en;
   const [modal, setModal] = useState(null);
-  const [form, setForm] = useState({ title: '' });
-  const [errors, setErrors] = useState({});
-
-  const openModal = (row) => {
-    setForm(row ? { title: row.title || '' } : { title: '' });
-    setErrors({});
-    setModal({ mode: row ? 'edit' : 'add', row });
+  const [value, setValue] = useState('');
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const open = (row, remove = false) => {
+    setValue(row?.title || '');
+    setNotice('');
+    setError('');
+    setModal({ id: row?._id, remove });
   };
-
-  const submit = () => {
-    if (!form.title) {
-      setErrors({ title: t.setting.titleRequired });
-      return;
+  const submit = async (event) => {
+    event.preventDefault();
+    if (busy) return;
+    const { id, remove } = modal;
+    const title = value.trim();
+    if (!remove && !title) return setError(t.setting.titleRequired);
+    if (!remove && reasons.some((v) => v._id !== id && v.title === title)) {
+      return setError(tr('该原因已存在，请检查列表。', 'This reason already exists.'));
     }
-    const req =
-      modal.mode === 'edit'
-        ? api.put('/api/admin/reportReason/update', {
-            data: { title: form.title },
-            reportReasonId: modal.row._id,
-          })
-        : api.post('/api/admin/reportReason/store', { title: form.title });
-    req
-      .then((res) => {
-        if (res.status) {
-          setModal(null);
-          loadReasons();
-        }
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  const remove = (row) => {
-    if (!window.confirm(t.common.areYouSure)) return;
-    api
-      .del(`/api/admin/reportReason/delete?reportReasonId=${row._id}`)
-      .then((res) => {
-        if (res.status) loadReasons();
-      })
-      .catch((err) => toast.error(err.message));
+    setBusy(true);
+    setError('');
+    try {
+      const res = remove ? await api.del('/api/admin/reportReason/delete?reportReasonId=' + id) :
+        id ? await api.put('/api/admin/reportReason/update?reportReasonId=' + id, { title }) :
+          await api.post('/api/admin/reportReason/store', { title });
+      if (!res.status || (!remove && (res.data?.title !== title || (id && res.data?._id !== id)))) throw Error();
+      setModal(null);
+      setNotice(remove ? tr('原因已删除，历史举报已保留。', 'Removed. Previous reports are unchanged.')
+        : tr('已保存，用户下次打开举报窗口时可见。', 'Saved. Visible next time the report dialog opens.'));
+      loadReasons();
+    } catch {
+      setError(tr('未收到确认，请刷新列表核对后再试。', 'Could not confirm. Refresh the list before retrying.'));
+    } finally {
+      setBusy(false);
+    }
   };
 
   const columns = [
-    { Header: t.common.no, Cell: ({ index }) => <span>{index + 1}</span> },
-    {
-      Header: t.setting.title,
-      Cell: ({ row }) => <span className="text-capitalize">{row.title}</span>,
-    },
-    {
-      Header: t.common.action,
-      Cell: ({ row }) => (
-        <div className="action-button">
-          <Button
-            label={t.common.edit + ' · ' + (row.name || row.title || row.productKey || row.code || row._id)}
-            btnIcon={<TablerIcon name="pencil" size={18} className="text-secondary" />}
-            onClick={() => openModal(row)}
-          />
-          <Button
-            label={t.common.delete + ' · ' + (row.name || row.title || row.productKey || row.code || row._id)}
-            btnIcon={<TablerIcon name="trash" size={18} className="text-secondary" />}
-            onClick={() => remove(row)}
-          />
-        </div>
-      ),
-    },
+    { Header: t.common.no, Cell: ({ index }) => index + 1 },
+    { Header: t.setting.title, Cell: ({ row }) => <span dir="auto">{row.title}</span> },
+    { Header: t.common.action, Cell: ({ row }) => <div className="action-button">
+      <Button label={t.common.edit + ' · ' + row.title} btnIcon={<TablerIcon name="pencil" size={18} />}
+        onClick={() => open(row)} />
+      <Button label={t.common.delete + ' · ' + row.title} btnIcon={<TablerIcon name="trash" size={18} />}
+        onClick={() => open(row, true)} />
+    </div> },
   ];
 
   return (
     <>
-      <div className="user-table real-user mb-3">
-        <div className="user-table-top">
-          <div style={{ width: '100%' }}>
-            <h5
-              style={{
-                fontWeight: '500',
-                fontSize: '20px',
-                marginTop: '5px',
-                marginBottom: '4px',
-              }}
-            >
-              {t.setting.reportReason}
-            </h5>
-          </div>
-          <div className="col-6 d-flex justify-content-end">
-            <div className="ms-auto">
-              <div className="new-fake-btn d-flex ">
-                <Button
-                  btnIcon={<TablerIcon name="plus" size={20} className="" />}
-                  btnName={t.setting.new}
-                  onClick={() => openModal(null)}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-        <Table
-          columns={columns}
-          rows={reasons}
-          rowKey="_id"
-          colSpan={3}
-          emptyText={t.common.noDataFound}
-        />
+      <div className="ops-heading">
+        <h2>{t.setting.reportReason} · {reasons.length}</h2>
+        <button className="ops-primary plans-add" onClick={() => open(null)}>
+          <TablerIcon name="plus" size={18} />{t.setting.addReason}
+        </button>
       </div>
-
-      <Modal
-        open={!!modal}
-        onClose={() => setModal(null)}
-        title={modal?.mode === 'edit' ? t.setting.editReason : t.setting.addReason}
-        footer={
-          <div className="m-3 d-flex justify-content-end">
-            <Button btnName={t.common.close} newClass="close-model-btn" onClick={() => setModal(null)} />
-            <Button
-              btnName={modal?.mode === 'edit' ? t.setting.update : t.common.submit}
-              type="button"
-              newClass="submit-btn"
-              style={{ borderRadius: '0.5rem', width: '88px', marginLeft: '10px' }}
-              onClick={submit}
-            />
-          </div>
-        }
-      >
-        <form>
-          <div className="row sound-add-box" style={{ overflowX: 'hidden' }}>
-            <div className="col-12 mt-2">
-              <Input
-                label={t.setting.title}
-                name="Title"
-                placeholder={t.setting.enterTitle}
-                value={form.title}
-                type="text"
-                errorMessage={errors.title}
-                onChange={(e) => {
-                  setForm({ ...form, title: e.target.value });
-                  setErrors({ ...errors, title: '' });
-                }}
-              />
-            </div>
+      <section className="cfg-group plan-context">
+        <div className="reward-line">
+          <h2>{tr('推荐流举报选项', 'Feed report options')}</h2>
+          <div><Link href="/reports">{tr('查看举报', 'Review reports')} →</Link></div>
+        </div>
+        <p>{tr('用户可以选择以下原因或填写具体情况。所有地区使用相同的选项，修改不影响历史举报。',
+          'Viewers can choose a reason or enter details. Options are shared across regions. Earlier reports stay unchanged.')}</p>
+      </section>
+      {notice && <p className="ops-result" role="status">{notice}</p>}
+      <div className="user-table">
+        <Table columns={columns} rows={reasons} lang={lang}
+          emptyText={tr('还没有预设原因，用户可以填写举报内容。', 'No preset reasons. Viewers can still describe the issue.')} />
+      </div>
+      <Modal open={!!modal} onClose={() => !busy && setModal(null)} width={460}
+        title={modal?.remove ? t.common.delete : modal?.id ? t.setting.editReason : t.setting.addReason}>
+        <form className="reward-editor" id="report-reason-editor" onSubmit={submit}>
+          {modal?.remove ? <>
+            <strong dir="auto">{value}</strong>
+            <p>{tr('确认删除该选项？已提交的举报会保留。', 'Remove this option? Existing reports will be kept.')}</p>
+          </> : <label>{t.setting.title}
+            <input autoFocus required maxLength={500} dir="auto" disabled={busy} value={value}
+              placeholder={t.setting.enterTitle} onChange={(e) => { setError(''); setValue(e.target.value); }} />
+            <small>{value.length} / 500</small>
+          </label>}
+          {error && <p role="alert">{error}</p>}
+          <div className="reward-line">
+            <button type="button" disabled={busy} onClick={() => setModal(null)}>{t.common.close}</button>
+            <button type="submit" disabled={busy} className={modal?.remove ? 'reward-delete' : 'reward-submit'}>
+              {modal?.remove ? t.common.delete : t.common.save}
+            </button>
           </div>
         </form>
       </Modal>
@@ -635,7 +584,7 @@ export default function Setting() {
         {zh ? '无法读取设置，请检查访问权限和网络。' : 'Could not load settings. Check your access and connection.'}
         <button onClick={reload}>{zh ? '重试' : 'Retry'}</button>
       </div> : !(list ? rows : setting) ? <div className="ops-feedback" role="status">{zh ? '读取设置中…' : 'Loading…'}</div>
-        : tab === 'reportReason' ? <ReportReasonTab t={t} reasons={rows} loadReasons={reload} />
+        : tab === 'reportReason' ? <ReportReasonTab {...{ t, lang, busy, setBusy }} reasons={rows} loadReasons={reload} />
         : tab === 'currency' ? <CurrencyTab t={t} lang={lang} currencies={rows} site={setting} loadCurrencies={reload} busy={busy} setBusy={setBusy} />
         : <SettingsForm key={tab} {...{ t, lang, tab, setting, setSetting, draft, setDraft, busy, setBusy }} />}
     </Layout>

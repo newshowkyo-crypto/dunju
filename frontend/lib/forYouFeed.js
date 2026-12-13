@@ -11,7 +11,7 @@ export function normalizeReel(e) {
     thumbnail: e.movieSeriesThumbnail || e.thumbnail,
     description: e.movieSeriesDescription || e.description,
   };
-  const first = Array.isArray(e.videos) ? e.videos[0] : e.videos || e;
+  const first = Array.isArray(e.videos) ? e.videos[0] : e.videos ?? (e.videoUrl ? e : null);
   const episodeNumber = first?.episodeNumber || e.currentEpisode || 1;
   return {
     _id: seriesId || first?._id || e._id,
@@ -25,7 +25,8 @@ export function normalizeReel(e) {
     videos: first
       ? {
           _id: first._id,
-          videoUrl: first.videoUrl,
+          videoUrl: first.isLocked ? '' : first.videoUrl,
+          isLocked: !!first.isLocked,
           videoImage: first.videoImage || movie.thumbnail || e.thumbnail,
           isLike: !!first.isLike,
           episodeNumber,
@@ -36,7 +37,7 @@ export function normalizeReel(e) {
     movie,
     name: movie.name,
     thumbnail: first?.videoImage || movie.thumbnail || e.thumbnail,
-    videoUrl: first?.videoUrl,
+    videoUrl: first?.isLocked ? '' : first?.videoUrl,
     episodeNumber,
     description: movie.description || first?.description,
     episodePath: seriesId ? episodeHref({ ...movie, currentEpisode: episodeNumber }, episodeNumber) : '/',
@@ -44,11 +45,11 @@ export function normalizeReel(e) {
 }
 
 function episodeHref(movie, episode = 1) {
-  const name = (movie?.name || movie?.movieSeriesName || 'movie').replace(/\s+/g, '-');
+  const name = encodeURIComponent((movie?.name || movie?.movieSeriesName || 'movie').replace(/\s+/g, '-'));
   const id = movie?._id || movie?.movieSeriesId;
   return `/episodes/episode-${episode}-${name}-${id}`;
 }
 
 export function normalizeList(list = []) {
-  return list.map(normalizeReel).filter((r) => r._id);
+  return list.map(normalizeReel).filter((r) => r._id && r.videos?._id);
 }

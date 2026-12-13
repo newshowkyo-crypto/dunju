@@ -1,4 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import usePlayerDialog from '../../lib/useDialog';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { useApp } from '../../lib/store';
@@ -271,21 +272,6 @@ function EpisodeSidebar({ series, videos, current, currentIndex, onSelectEpisode
 }
 
 // ===== 解锁弹窗（原版 _） =====
-function usePlayerDialog(open) {
-  const ref = useRef(null);
-  useEffect(() => {
-    if (!open || !ref.current) return undefined;
-    const dialog = ref.current;
-    const previous = document.activeElement;
-    dialog.showModal();
-    return () => {
-      dialog.close();
-      previous?.focus({ preventScroll: true });
-    };
-  }, [open]);
-  return ref;
-}
-
 function UnlockModal({
   open,
   onClose,

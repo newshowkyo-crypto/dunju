@@ -259,9 +259,9 @@ test('L88 H5 真机举报提交 → 隔离库落账', async (t) => {
     const reasonButton = page.getByRole('button', { name: REASONS[0] });
     await reasonButton.waitFor({ timeout: 15_000 });
     await reasonButton.click();
-    const dialog = page.locator(
-      'xpath=//h3[contains(normalize-space(.),"Report content") or contains(normalize-space(.),"举报内容")]/ancestor::div[contains(@class,"z-[10000]")]'
-    ).last();
+    const dialog = page.getByRole('dialog', { name: /Report content|举报内容/ });
+    assert.equal(await reasonButton.getAttribute('aria-pressed'), 'true');
+    assert.equal(await dialog.isVisible(), true);
     await dialog.locator('button').filter({ hasText: /^Report$|^举报$/ }).click();
 
     const row = await waitFor('举报落账', async () => {

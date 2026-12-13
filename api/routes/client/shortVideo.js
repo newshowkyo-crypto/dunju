@@ -21,7 +21,7 @@ const { validId } = require('../../lib/read-policy');
 // L68：地区授权唯一口径（显式市场信号 / 部署默认，不从语言推导）
 const { resolveRequestMarketRegion } = require('../../services/market-region');
 // L73：单文档公开可见性（与目录查询同一口径），供 SSR 区分隐藏与故障
-const { resolvePublicAccess } = require('../../lib/catalog-search');
+const { applyAvailability, resolvePublicAccess } = require('../../lib/catalog-search');
 
 const router = express.Router();
 
@@ -188,24 +188,35 @@ router.get('/getVideosGroupedByMovieSeries', clientOptionalAuth, async (req, res
   markSessionScoped(res);
   try {
     const start = toInt(req.query.start, 1);
-    const limit = toInt(req.query.limit, 5);
+    const limit = Math.min(50, toInt(req.query.limit, 5));
     // L67：请求 userId 不参与授权；无有效会话时退回公开投影（点赞/片单/解锁态为空）。
     const userId = sessionUserId(req);
 
-    const seriesList = await MovieSeries.find({ isActive: true })
-      .sort({ createdAt: -1 })
-      .skip(start - 1)
-      .limit(limit)
-      .lean();
+    const region = resolveRequestMarketRegion(req).region;
+    const locale = resolveRequestLocale(req);
+    // start is a 1-based offset. Filter before paging so empty series cannot
+    // displace playable titles or be mistaken for video IDs.
+    const page = await MovieSeries.aggregate([
+      { $match: applyAvailability({}, { region, strictUnknown: true }) },
+      { $sort: { createdAt: -1, _id: -1 } },
+      { $lookup: {
+        from: ShortVideo.collection.name, localField: '_id', foreignField: 'movieSeries._id',
+        pipeline: [{ $match: { episodeNumber: { $gt: 0 } } }, { $limit: 1 }, { $project: { _id: 1 } }],
+        as: 'episodes',
+      } },
+      { $match: { 'episodes.0': { $exists: true } } },
+      { $skip: start - 1 },
+      { $limit: limit + 1 },
+    ]);
+    const seriesList = page.slice(0, limit);
 
     // L20：推荐分组与详情共用同一授权口径（含付费墙地址隐藏）
     const setting = await Setting.findOne().lean();
-    // L68：地区来源与目录 / 详情 / 凭证一致，未知时保守拒绝。
-    const region = resolveRequestMarketRegion(req).region;
     const allVideos = await ShortVideo.find({
       'movieSeries._id': { $in: seriesList.map((s) => s._id) },
+      episodeNumber: { $gt: 0 },
     })
-      .sort({ episodeNumber: 1 })
+      .sort({ episodeNumber: 1, _id: 1 })
       .lean();
     const videosBySeries = new Map();
     for (const v of allVideos) {
@@ -244,20 +255,22 @@ router.get('/getVideosGroupedByMovieSeries', clientOptionalAuth, async (req, res
     for (const series of seriesList) {
       const seriesVideos = videosBySeries.get(String(series._id)) || [];
       const first = seriesVideos[0];
+      if (!first) continue;
+      const thumbnail = pickLocalized(series, 'thumbnail', locale).value;
       const ctx = { user, series, setting, unlockedVideoIds: [...groupUnlockedSet], region };
       const rep = first ? projectVideo(first, ctx) : null;
       data.push({
         _id: series._id,
-        movieSeriesName: series.name,
-        movieSeriesDescription: series.description || '',
-        movieSeriesThumbnail: series.thumbnail || '',
+        movieSeriesName: pickLocalized(series, 'name', locale).value,
+        movieSeriesDescription: pickLocalized(series, 'description', locale).value,
+        movieSeriesThumbnail: thumbnail,
         isAddedList: mySeriesIds.has(String(series._id)),
         totalAddedToList: totalAddedMap[String(series._id)] || 0,
         videos: rep
           ? {
               _id: rep._id,
               episodeNumber: rep.episodeNumber,
-              videoImage: first.videoImage || series.thumbnail,
+              videoImage: first.videoImage || thumbnail,
               videoUrl: rep.videoUrl,
               isLocked: rep.isLocked,
               isLike: likedVideoIds.has(String(first._id)),
@@ -277,6 +290,7 @@ router.get('/getVideosGroupedByMovieSeries', clientOptionalAuth, async (req, res
     res.json({
       status: true,
       message: 'Retrieved grouped videos by movie series.',
+      nextStart: page.length > limit ? start + limit : null,
       data,
     });
   } catch (err) {

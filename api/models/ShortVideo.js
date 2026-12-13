@@ -43,6 +43,8 @@ const shortVideoSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+shortVideoSchema.index({ 'movieSeries._id': 1, episodeNumber: 1 });
+
 // 显式写入 subtitles 时同步旧字段，保证按 Map 读取的存量调用方不丢数据。
 shortVideoSchema.pre('save', async function syncSubtitleLegacy() {
   if (this.isModified('subtitles')) {

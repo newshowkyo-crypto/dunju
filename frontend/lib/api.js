@@ -635,7 +635,7 @@ export async function searchContent(query) {
 
 // 播放地址：/episodes/episode-<ep>-<name>-<id>
 export function episodeHref(movie, episode = 1) {
-  const name = (movie?.name || movie?.movieSeriesName || 'movie').replace(/\s+/g, '-');
+  const name = encodeURIComponent((movie?.name || movie?.movieSeriesName || 'movie').replace(/\s+/g, '-'));
   const id = movie?._id || movie?.movieSeriesId;
   return `/episodes/episode-${episode}-${name}-${id}`;
 }
