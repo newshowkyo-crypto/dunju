@@ -1,61 +1,39 @@
-// 后台 API 封装
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://127.0.0.1:81';
 const ADMIN_KEY = process.env.NEXT_PUBLIC_ADMIN_KEY || '';
 
-export const getHeaders = () => {
-  const token = typeof window !== 'undefined' ? localStorage.getItem('admin_token') : '';
-  return {
-    'Content-Type': 'application/json',
-    Authorization: token,
-    key: ADMIN_KEY,
-  };
-};
+export const getHeaders = () => ({
+  'Content-Type': 'application/json',
+  Authorization: typeof window !== 'undefined' ? localStorage.getItem('admin_token') || '' : '',
+  key: ADMIN_KEY,
+});
+
+export function clearAdminSession() {
+  sessionStorage.removeItem('isAuth');
+  localStorage.removeItem('admin_token');
+}
+
+async function request(method, path, body, upload = false) {
+  const headers = getHeaders();
+  if (upload) delete headers['Content-Type'];
+  const res = await fetch(API_BASE + path, {
+    method, headers, body: upload ? body : JSON.stringify(body), cache: 'no-store',
+  });
+  const data = await res.json();
+  if (res.status === 401 && ['UNAUTHORIZED', 'SESSION_REVOKED'].includes(data?.code)
+    && headers.Authorization && headers.Authorization === localStorage.getItem('admin_token')) {
+    clearAdminSession();
+    window.dispatchEvent(new Event('admin-session-expired'));
+  }
+  return data;
+}
 
 export const api = {
-  get: async (path) => {
-    const res = await fetch(`${API_BASE}${path}`, { headers: getHeaders() });
-    return res.json();
-  },
-  post: async (path, body) => {
-    const res = await fetch(`${API_BASE}${path}`, {
-      method: 'POST',
-      headers: getHeaders(),
-      body: JSON.stringify(body),
-    });
-    return res.json();
-  },
-  put: async (path, body) => {
-    const res = await fetch(`${API_BASE}${path}`, {
-      method: 'PUT',
-      headers: getHeaders(),
-      body: JSON.stringify(body),
-    });
-    return res.json();
-  },
-  patch: async (path, body) => {
-    const res = await fetch(`${API_BASE}${path}`, {
-      method: 'PATCH',
-      headers: getHeaders(),
-      body: JSON.stringify(body),
-    });
-    return res.json();
-  },
-  del: async (path) => {
-    const res = await fetch(`${API_BASE}${path}`, {
-      method: 'DELETE',
-      headers: getHeaders(),
-    });
-    return res.json();
-  },
-  upload: async (path, formData) => {
-    const token = localStorage.getItem('admin_token');
-    const res = await fetch(`${API_BASE}${path}`, {
-      method: 'POST',
-      headers: { Authorization: token, key: ADMIN_KEY },
-      body: formData,
-    });
-    return res.json();
-  },
+  get: (path) => request('GET', path),
+  post: (path, body) => request('POST', path, body),
+  put: (path, body) => request('PUT', path, body),
+  patch: (path, body) => request('PATCH', path, body),
+  del: (path) => request('DELETE', path),
+  upload: (path, formData) => request('POST', path, formData, true),
 };
 
 export const API_BASE_URL = API_BASE;

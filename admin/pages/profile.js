@@ -1,333 +1,171 @@
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/router';
+import { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import Layout from '../components/Layout';
-import TablerIcon from '../components/TablerIcon';
-import Input from '../components/Input';
-import Button from '../components/Button';
 import { api, API_BASE_URL } from '../lib/api';
 import { i18n } from '../lib/i18n';
 import useLang from '../lib/useLang';
-import { toast } from '../components/Toast';
 
-const DEFAULT_AVATAR = '/media/defaultImage.23e7bd5e.png';
-const FOLDER = 'LumeDrama/admin/adminImage';
+const fallback = '/media/defaultImage.23e7bd5e.png';
 
 export default function Profile() {
-  const router = useRouter();
-  const [lang, setLang] = useLang('zh');
+  const [lang, setLang] = useLang();
   const t = i18n[lang];
-
-  const [name, setName] = useState('');
-  const [email, setEmail] = useState('');
-  const [originalEmail, setOriginalEmail] = useState('');
-  const [image, setImage] = useState('');
-  const [imgError, setImgError] = useState(false);
-  const [errors, setErrors] = useState({});
-  const [oldPassword, setOldPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-
-  const load = () => {
-    api
-      .get('/api/admin/admin/getProfile')
-      .then((res) => {
-        if (res.status) {
-          const d = res.data || {};
-          setName(d.name || '');
-          setEmail(d.email || '');
-          setOriginalEmail(d.email || '');
-          setImage(d.image || '');
-          setImgError(false);
-        } else {
-          toast.error(res.message);
-        }
-      })
-      .catch((err) => toast.error(err.message));
-  };
+  const zh = lang === 'zh';
+  const tr = (cn, en) => zh ? cn : en;
+  const [saved, setSaved] = useState(null);
+  const [draft, setDraft] = useState({});
+  const [file, setFile] = useState(null);
+  const [preview, setPreview] = useState('');
+  const [feedback, setFeedback] = useState(null);
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const pending = useRef(false);
+  const upload = useRef(null);
+  const dirty = !!file || !!saved && (saved.name !== draft.name || saved.email !== draft.email);
+  const image = saved?.image;
+  const avatar = !image ? fallback : image.startsWith('http') ? image : API_BASE_URL + image;
 
   useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+    let active = true;
+    setFailed(false);
+    api.get('/api/admin/admin/getProfile').then((res) => {
+      if (!active) return;
+      if (!res.status || !res.data?._id) throw new Error();
+      setSaved(res.data);
+      setDraft(res.data);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [attempt]);
 
-  const avatarSrc = image
-    ? image.startsWith('http')
-      ? image
-      : API_BASE_URL + image
-    : DEFAULT_AVATAR;
-
-  // 原版 label[for=image] 上的 onChange（隐藏 input 事件冒泡触发）
-  const onUpload = async (e) => {
-    const file = e.target.files?.[0];
+  useEffect(() => {
     if (!file) return;
-    const fd = new FormData();
-    fd.append('folderStructure', FOLDER);
-    fd.append('keyName', file.name);
-    fd.append('content', file);
+    const url = URL.createObjectURL(file);
+    setPreview(url);
+    return () => URL.revokeObjectURL(url);
+  }, [file]);
+
+  const reset = () => {
+    setDraft(saved);
+    setFile(null);
+    setFeedback(null);
+  };
+  const warn = (message) => setFeedback({ error: true, message });
+  function select(e) {
+    const next = e.target.files?.[0];
+    e.target.value = '';
+    if (!next) return;
+    if (!['image/png', 'image/jpeg', 'image/webp'].includes(next.type)) {
+      return warn(tr('请选择 PNG、JPG 或 WebP 图片。', 'Select a PNG, JPG or WebP image.'));
+    }
+    upload.current = null;
+    setFile(next);
+    setFeedback(null);
+  }
+
+  async function save(e) {
+    e.preventDefault();
+    if (!dirty || pending.current) return;
+    const email = draft.email.trim().toLowerCase();
+    const name = draft.name.trim();
+    const patch = {};
+    if (!name) return warn(tr('请填写姓名。', 'Enter your name.'));
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return warn(tr('请检查邮箱格式。', 'Check your email address.'));
+    if (name !== saved.name) patch.name = name;
+    if (email !== saved.email) {
+      if (!window.confirm(tr('新邮箱将用于登录和密码找回，旧的重置链接将失效。确认继续？', 'The new email will be used for login and recovery. Old reset links will expire. Continue?'))) return;
+      patch.email = email;
+    }
+    pending.current = true;
+    setBusy(true);
+    setFeedback(null);
     try {
-      const res = await api.upload('/api/admin/file/upload-file', fd);
-      if (res.status && res.data?.url) {
-        setImage(res.data.url);
-        setImgError(false);
-        const upd = await api.put('/api/admin/admin/updateProfile', {
-          image: res.data.url,
-        });
-        if (upd.status) {
-          toast.success(upd.message);
-          load();
-        } else {
-          toast.error(upd.message);
-        }
-      } else {
-        toast.error(res.message || 'Upload failed');
+      if (file && !upload.current) {
+        const body = new FormData();
+        body.append('folderStructure', 'LumeDrama/admin/adminImage');
+        body.append('keyName', file.name);
+        body.append('content', file);
+        const result = await api.upload('/api/admin/file/upload-file', body);
+        if (!result.status || !result.data?.url) return warn(tr('头像上传失败，请重试。', 'Avatar upload failed. Try again.'));
+        upload.current = result.data.url;
       }
-    } catch (err) {
-      toast.error(err.message);
-    }
-  };
-
-  const saveProfile = () => {
-    if (email && name) {
-      api
-        .put('/api/admin/admin/updateProfile', { name, email })
-        .then((res) => {
-          if (res.status) {
-            toast.success(res.message);
-            // 原版：邮箱变更后跳回登录页
-            if (email !== originalEmail) router.push('/login');
-            load();
-          } else {
-            toast.error(res.message);
-          }
-        })
-        .catch((err) => toast.error(err.message));
-    } else {
-      const e = {};
-      if (!email) e.email = t.profile.emailRequired;
-      if (!name) e.name = t.profile.nameRequired;
-      setErrors(e);
-    }
-  };
-
-  const savePassword = () => {
-    if (newPassword && oldPassword && confirmPassword) {
-      // [推测] 原版此处仅设置错误提示，仍会继续调用接口
-      if (newPassword !== confirmPassword) {
-        setErrors((p) => ({ ...p, confirmPassword: t.profile.passwordMismatch }));
+      if (file) patch.image = upload.current;
+      const res = await api.put('/api/admin/admin/updateProfile', patch);
+      if (!res.status || !res.data?._id) {
+        return warn(tr('资料未能确认保存。请核实邮箱是否可用，或刷新后重试。', 'Could not confirm the update. Check the email or refresh and try again.'));
       }
-      api
-        .put('/api/admin/admin/updatePassword', {
-          oldPass: oldPassword,
-          newPass: newPassword,
-          confirmPass: confirmPassword,
-        })
-        .then((res) => {
-          if (res.status) {
-            toast.success(res.message);
-            router.push('/login');
-            load();
-          } else {
-            toast.error(res.message);
-          }
-        })
-        .catch((err) => toast.error(err.message));
-    } else {
-      const e = {};
-      if (!newPassword) e.newPassword = t.profile.newPasswordRequired;
-      if (!oldPassword) e.oldPassword = t.profile.oldPasswordRequired;
-      if (!confirmPassword) e.confirmPassword = t.profile.confirmPasswordRequired;
-      setErrors(e);
+      setSaved(res.data);
+      setDraft(res.data);
+      setFile(null);
+      upload.current = null;
+      setFeedback({ message: tr('个人资料已更新', 'Profile updated') });
+    } catch {
+      warn(tr('连接中断，未收到确认。请核对资料后重试。', 'Connection interrupted. Check the details before retrying.'));
+    } finally {
+      setBusy(false);
+      pending.current = false;
     }
-  };
+  }
 
+  function field(key, label, type, autoComplete) {
+    return (
+      <label className="cfg-input">
+        <span>{label}</span>
+        <input required type={type} autoComplete={autoComplete} name={key} maxLength={type === 'email' ? 200 : undefined}
+          value={draft[key] || ''} onChange={(e) => {
+            setDraft({ ...draft, [key]: e.target.value });
+            setFeedback(null);
+          }} />
+      </label>
+    );
+  }
   return (
     <Layout t={t} lang={lang} setLang={setLang}>
-      <div className="userPage">
-        <div className="profile-page payment-setting card1 p-0">
-          <div className="cardHeader">
-            <div className=" align-items-center d-flex flex-wrap justify-content-between p-3">
+      <div className="ops-heading"><h1>{t.sidebar.profile}</h1></div>
+      {failed ? <div className="ops-table-state" role="alert">
+        {tr('个人资料读取失败', 'Could not load profile')}
+        <button type="button" className="ops-primary" onClick={() => setAttempt((n) => n + 1)}>{tr('重试', 'Retry')}</button>
+      </div> : !saved ? <p role="status">{tr('加载中…', 'Loading…')}</p> : (
+        <form onSubmit={save} className="cfg-form ops-self">
+          <fieldset disabled={busy}>
+            <section className="cfg-group">
+              <div className="ops-profile-head">
+                {/* eslint-disable-next-line @next/next/no-img-element */}
+                <img src={file && preview ? preview : avatar} alt="" width="76" height="76"
+                  onError={(e) => { if (!e.currentTarget.src.endsWith(fallback)) e.currentTarget.src = fallback; }} />
+                <div>
+                  <h2>{saved.name || saved.email}</h2>
+                  <p>{tr('运营管理员', 'Administrator')} · {file ? tr('头像预览，保存后生效', 'Preview, save to apply') : 'PNG / JPG / WebP'}</p>
+                </div>
+                <label className="reward-action">
+                  {tr('更换头像', 'Change avatar')}
+                  <input type="file" name="image" className="visually-hidden" accept="image/png,image/jpeg,image/webp" onChange={select} />
+                </label>
+              </div>
+              <div className="cfg-fields">
+                {field('name', t.profile.name, 'text', 'name')}
+                {field('email', t.profile.email, 'email', 'email')}
+              </div>
+            </section>
+            <section className="cfg-group reward-line">
               <div>
-                <p className="m-0 fs-5 fw-medium">{t.profile.details}</p>
+                <h2>{tr('登录密码', 'Sign-in password')}</h2>
+                <p>{tr('改密需要验证当前密码。修改后需要重新登录。', 'Verify the current password first. Sign in again after the change.')}</p>
               </div>
-            </div>
+              <Link className="reward-action" href="/changePassword" onClick={(e) => {
+                if (busy || (dirty && !window.confirm(tr('放弃未保存的修改？', 'Discard unsaved changes?')))) e.preventDefault();
+              }}>{t.profile.changePassword}</Link>
+            </section>
+          </fieldset>
+          <div className="cfg-actions" data-active={dirty || !!feedback}>
+            <span role={feedback?.error ? 'alert' : 'status'}>
+              {busy ? tr('保存中…', 'Saving…') : feedback?.message || (dirty && tr('有未保存的更改', 'Unsaved changes'))}
+            </span>
+            <button type="button" disabled={!dirty || busy} onClick={reset}>{tr('撤销', 'Discard')}</button>
+            <button type="submit" className="ops-primary" disabled={!dirty || busy}>{tr('保存资料', 'Save profile')}</button>
           </div>
-          <div className="payment-setting-box p-3">
-            <div className="row">
-              {/* 头像 */}
-              <div className="col-lg-6 col-sm-12 ">
-                <div className="mb-4 ">
-                  <div className="withdrawal-box  profile-img d-flex flex-column align-items-center">
-                    <h6 className="text-start">{t.profile.avatar}</h6>
-                    <div style={{ paddingTop: '14px' }}>
-                      <label htmlFor="image" onChange={onUpload}>
-                        <div className="avatar-img-icon">
-                          <TablerIcon name="camera" size={20} />
-                        </div>
-                        <input
-                          type="file"
-                          name="image"
-                          id="image"
-                          style={{ display: 'none' }}
-                        />
-                        {imgError || !image ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={DEFAULT_AVATAR}
-                            width={100}
-                            height={150}
-                            alt="Fallback Image"
-                          />
-                        ) : (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img
-                            src={avatarSrc}
-                            width={100}
-                            height={150}
-                            alt="Thumbnail"
-                            onError={() => setImgError(true)}
-                          />
-                        )}
-                      </label>
-                    </div>
-                    <h5 className="fw-semibold boxCenter mt-2 text-black">{name}</h5>
-                  </div>
-                </div>
-              </div>
-
-              {/* 编辑资料 */}
-              <div className="col-lg-6 col-sm-12">
-                <div className="mb-4">
-                  <div className="withdrawal-box payment-box">
-                    <h6 className="mb-0">{t.profile.editProfile}</h6>
-                    <div className="row">
-                      <form>
-                        <div className="row">
-                          <div className="col-12 withdrawal-input">
-                            <Input
-                              label={t.profile.name}
-                              name="name"
-                              type="text"
-                              value={name}
-                              errorMessage={errors.name}
-                              placeholder={t.profile.enterDetail}
-                              onChange={(e) => {
-                                setName(e.target.value);
-                                setErrors((p) => ({ ...p, name: '' }));
-                              }}
-                            />
-                          </div>
-                          <div className="col-12 withdrawal-input border-0 mt-2">
-                            <Input
-                              label={t.profile.email}
-                              name="email"
-                              value={email}
-                              errorMessage={errors.email}
-                              placeholder={t.profile.enterDetail}
-                              onChange={(e) => {
-                                setEmail(e.target.value);
-                                setErrors((p) => ({ ...p, email: '' }));
-                              }}
-                            />
-                          </div>
-                          <div className="col-12 d-flex mt-3 justify-content-end">
-                            <Button
-                              btnName={t.common.submit}
-                              type="button"
-                              onClick={saveProfile}
-                              newClass="submit-btn"
-                              style={{
-                                borderRadius: '0.5rem',
-                                width: '88px',
-                                marginLeft: 10,
-                              }}
-                            />
-                          </div>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              {/* 修改密码 */}
-              <div className="col-lg-6 col-sm-12">
-                <div className="mb-4">
-                  <div className="withdrawal-box payment-box">
-                    <h6 className="mb-0">{t.profile.changePassword}</h6>
-                    <div className="row">
-                      <form>
-                        <div className="row">
-                          <div className="col-12 withdrawal-input">
-                            <Input
-                              label={t.profile.oldPassword}
-                              name="oldPassword"
-                              value={oldPassword}
-                              errorMessage={errors.oldPassword}
-                              lang={lang}
-                              autoComplete="current-password"
-                              type="password"
-                              placeholder={t.profile.enterOldPassword}
-                              onChange={(e) => {
-                                setOldPassword(e.target.value);
-                                setErrors((p) => ({ ...p, oldPassword: '' }));
-                              }}
-                            />
-                          </div>
-                          <div className="col-12 col-sm-12 col-md-6 col-lg-6 withdrawal-input border-0 mt-2">
-                            <Input
-                              label={t.profile.newPassword}
-                              name="newPassword"
-                              value={newPassword}
-                              errorMessage={errors.newPassword}
-                              lang={lang}
-                              autoComplete="new-password"
-                              type="password"
-                              placeholder={t.profile.enterNewPassword}
-                              onChange={(e) => {
-                                setNewPassword(e.target.value);
-                                setErrors((p) => ({ ...p, newPassword: '' }));
-                              }}
-                            />
-                          </div>
-                          <div className="col-12 col-sm-12 col-md-6 col-lg-6 withdrawal-input border-0 mt-2">
-                            <Input
-                              label={t.profile.confirmPassword}
-                              name="confirmPassword"
-                              value={confirmPassword}
-                              errorMessage={errors.confirmPassword}
-                              lang={lang}
-                              autoComplete="new-password"
-                              type="password"
-                              placeholder={t.profile.enterConfirmPassword}
-                              onChange={(e) => {
-                                setConfirmPassword(e.target.value);
-                                setErrors((p) => ({ ...p, confirmPassword: '' }));
-                              }}
-                            />
-                          </div>
-                          <div className="col-12 d-flex mt-3 justify-content-end">
-                            <Button
-                              btnName={t.common.submit}
-                              type="button"
-                              onClick={savePassword}
-                              newClass="submit-btn"
-                              style={{
-                                borderRadius: '0.5rem',
-                                width: '88px',
-                                marginLeft: 10,
-                              }}
-                            />
-                          </div>
-                        </div>
-                      </form>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
+        </form>
+      )}
     </Layout>
   );
 }

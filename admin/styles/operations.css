@@ -815,3 +815,16 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
   .txn-detail dl { grid-template-columns: 1fr; gap: 9px; }
   .txn-detail .ops-facts div:has(dd) { grid-template-columns: 34% minmax(0,1fr); }
 }
+
+.ops-login form > p:not([role=alert]), .ops-login-done p { color: #555d76; line-height: 1.7; font-size: 15px; margin: 0 0 16px; }
+.ops-login .ops-password + button[type=submit], .ops-login input + button[type=submit] { margin-top: 26px; }
+.ops-login [role=alert] + button { margin-top: 16px; }
+.ops-login-done button { background: #eeecfc; color: #493995; border: none; border-radius: 9px; min-height: 42px; padding: 8px 14px; }
+.ops-self .ops-profile-head { border-bottom: 1px solid var(--line); margin-bottom: 22px; padding-bottom: 22px; }
+.ops-self .reward-action { cursor: pointer; margin: 0; }
+.ops-self .reward-action:focus-within { outline: 3px solid #998fdc; outline-offset: 3px; }
+@media (max-width: 520px) {
+  .ops-login form { width: 100%; }
+  .ops-login .ops-brand { gap: 8px; }
+  .ops-login .ops-brand select { padding-inline: 5px; }
+}

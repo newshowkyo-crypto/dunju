@@ -1,20 +1,41 @@
-import { useEffect } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 
-// 原版 AuthCheck：未登录（sessionStorage.isAuth !== 'true'）则跳回 /
-const PUBLIC_PATHS = ['/', '/login', '/forgotPassword', '/reset-password', '/changePassword', '/Registration'];
+const PUBLIC_PATHS = ['/', '/login', '/forgotPassword', '/reset-password', '/Registration'];
 
 export default function AuthCheck({ children }) {
   const router = useRouter();
-  useEffect(() => {
-    if (PUBLIC_PATHS.includes(router.pathname)) return;
-    if (sessionStorage.getItem('isAuth') !== 'true') {
-      router.push('/');
-    }
-  }, [router.pathname]);
+  const isPublic = PUBLIC_PATHS.includes(router.pathname);
+  const [active, setActive] = useState(false);
 
-  if (typeof window !== 'undefined' && !PUBLIC_PATHS.includes(router.pathname)) {
-    if (sessionStorage.getItem('isAuth') !== 'true') return null;
-  }
-  return children;
+  useEffect(() => {
+    if (!router.isReady || isPublic) {
+      setActive(false);
+      return;
+    }
+    const redirect = (reason) => {
+      setActive(false);
+      sessionStorage.removeItem('isAuth');
+      if (router.pathname !== '/AuthCheck') sessionStorage.setItem('adminReturn', router.asPath);
+      router.replace(reason ? '/login?expired=1' : '/login');
+    };
+    const expired = () => redirect(true);
+    const changed = (e) => {
+      if (e.key === 'admin_token' && e.newValue !== e.oldValue) expired();
+    };
+    if (sessionStorage.getItem('isAuth') !== 'true' || !localStorage.getItem('admin_token')) {
+      redirect(false);
+      return;
+    }
+    setActive(true);
+    window.addEventListener('admin-session-expired', expired);
+    window.addEventListener('storage', changed);
+    return () => {
+      window.removeEventListener('admin-session-expired', expired);
+      window.removeEventListener('storage', changed);
+    };
+  }, [router.isReady, isPublic, router.pathname, router.asPath]);
+
+  if (isPublic || active) return children;
+  return <main className="ops-login" role="status">LumeDrama…</main>;
 }
