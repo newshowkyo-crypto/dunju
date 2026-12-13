@@ -833,7 +833,7 @@ function EpisodePlayerView({
                       {renditions.map((item) => (
                         <option key={item.name} value={item.name}>
                           {item.name}
-                          {item.height ? ` (${item.height}p)` : ''}
+                          {item.height && item.name !== `${item.height}p` ? ` (${item.height}p)` : ''}
                         </option>
                       ))}
                     </select>

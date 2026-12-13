@@ -285,7 +285,8 @@ router.post('/upload-file', uploadHandler, async (req, res) => {
     if (files.length === 0) return res.json({ status: false, message: 'No file uploaded' });
     const folder = String(req.body?.folderStructure || req.query.folderStructure || 'LumeDrama/admin/ui');
     const [committed] = commitUploads(req, folder);
-    const queued = await queueMediaTranscode([committed]);
+    // 剧集编辑器在保存后按 sv:<id> 统一排队，避免上传和绑定分别生成相同档位。
+    const queued = req.body?.purpose === 'episode-source' ? [] : await queueMediaTranscode([committed]);
     res.json({
       status: true,
       message: 'File uploaded',

@@ -3,7 +3,9 @@ const fs = require('fs');
 const ShortVideo = require('../models/ShortVideo');
 const MovieSeries = require('../models/MovieSeries');
 const { adminAuth } = require('../middlewares/auth');
-const { resolveUploadsFile } = require('../services/media-storage');
+const { parsePage } = require('../lib/read-policy');
+const TranscodeJob = require('../models/TranscodeJob');
+const { resolveUploadsFile, issueMediaCredential, parseUploadsPath, isVideoPath } = require('../services/media-storage');
 const {
   normalizeSubtitleTracks,
   legacySubtitleMap,
@@ -187,25 +189,80 @@ router.get('/fetchShortVideos/:movieSeriesId', async (req, res) => {
 });
 
 // 原版合约：fetchShortVideos?start=&limit=&movieSeriesId= → {status,message,data,total}
-router.get('/fetchShortVideos', async (req, res) => {
+// 按页批量读取任务。只显示状态和已发布档数，原始日志及文件路径留在运维端。
+async function listEpisodes(req, res) {
   try {
-    const start = Math.max(1, Number(req.query.start) || 1);
-    const limit = Math.max(1, Number(req.query.limit) || 20);
+    const { start, limit } = parsePage(req.query, { defaultLimit: 20 });
     const filter = {};
     if (req.query.movieSeriesId) filter['movieSeries._id'] = req.query.movieSeriesId;
-    if (req.query.search) filter['movieSeries.name'] = { $regex: req.query.search, $options: 'i' };
-    const total = await ShortVideo.countDocuments(filter);
-    const data = await ShortVideo.find(filter)
-      .sort({ episodeNumber: 1 })
-      .skip((start - 1) * limit)
-      .limit(limit);
+    const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 80) : '';
+    if (search) filter['movieSeries.name'] = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+    const [total, videos] = await Promise.all([
+      ShortVideo.countDocuments(filter),
+      ShortVideo.find(filter).sort({ episodeNumber: 1, _id: 1 }).skip((start - 1) * limit).limit(limit),
+    ]);
+    const jobs = await TranscodeJob.find({ videoId: { $in: videos.map((v) => 'sv:' + v._id) } })
+      .select('videoId status inputKey attempts publishedOutputs.name').lean();
+    const byVideo = new Map(jobs.map((job) => [job.videoId, job]));
+    const data = videos.map((video) => {
+      const job = byVideo.get('sv:' + video._id);
+      const current = job && job.inputKey === video.videoUrl;
+      const transcode = {
+        status: current ? job.status : 'untracked',
+        attempts: current ? job.attempts : 0,
+        published: job?.publishedOutputs?.length || 0,
+      };
+      return { ...video.toJSON(), transcode };
+    });
     res.json({ status: true, message: 'Success', total, data });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
+}
+router.get('/fetchShortVideos', listEpisodes);
+
+router.post('/:id/retryTranscode', async (req, res) => {
+  try {
+    const video = await ShortVideo.findById(req.params.id).lean();
+    if (!video?.videoUrl) return res.status(404).json({ status: false, message: 'Missing source' });
+    const videoId = 'sv:' + video._id;
+    // 失败任务才可重置，活跃租约和已发布的档位不受影响。
+    const reset = await TranscodeJob.findOneAndUpdate(
+      { videoId, inputKey: video.videoUrl, status: 'failed' },
+      { $set: {
+        status: 'pending', attempts: 0, lastError: '', startedAt: null, completedAt: null,
+        leaseOwner: '', leaseExpiresAt: null, sourceVersion: sourceVersionForMedia(video.videoUrl),
+      } },
+      { returnDocument: 'after' }
+    );
+    if (reset) return res.json({ status: true, data: { status: 'pending', duplicate: false } });
+    const data = await enqueueShortVideoTranscode(video);
+    res.json({ status: data.status !== 'failed', data: { status: data.status, duplicate: !!data.duplicate } });
+  } catch {
+    res.status(500).json({ status: false, message: 'Could not requeue episode' });
+  }
 });
 
-// 原版合约：createShortVideo
+// 管理员审核本地素材也沿用有时限、按剧集签发的媒体凭证，不开放直接下载地址。
+router.post('/:id/preview', async (req, res) => {
+  try {
+    const video = await ShortVideo.findById(req.params.id).lean();
+    const rel = parseUploadsPath(video?.videoUrl);
+    if (!rel || !isVideoPath(rel)) return res.status(404).json({ status: false, message: 'Missing local video' });
+    const credential = issueMediaCredential({
+      user: req.admin, video, series: video.movieSeries,
+      secret: process.env.MEDIA_CREDENTIAL_SECRET || process.env.JWT_SECRET, ttlMs: 5 * 60 * 1000,
+    });
+    res.set('Cache-Control', 'private, no-store');
+    res.json({ status: true, data: {
+      url: '/api/client/media/stream?token=' + encodeURIComponent(credential.token),
+      expiresAt: credential.expiresAt,
+    } });
+  } catch {
+    res.status(500).json({ status: false, message: 'Preview unavailable' });
+  }
+});
+
 router.post('/createShortVideo', async (req, res) => {
   try {
     const body = req.body || {};
@@ -277,21 +334,7 @@ router.delete('/removeShortMedia', async (req, res) => {
 });
 
 // 原版合约：retrieveMovieSeriesVideoData?start=&limit=&movieSeriesId= → {status,message,data,total}
-router.get('/retrieveMovieSeriesVideoData', async (req, res) => {
-  try {
-    const start = Math.max(1, Number(req.query.start) || 1);
-    const limit = Math.max(1, Number(req.query.limit) || 20);
-    const filter = req.query.movieSeriesId ? { 'movieSeries._id': req.query.movieSeriesId } : {};
-    const total = await ShortVideo.countDocuments(filter);
-    const data = await ShortVideo.find(filter)
-      .sort({ episodeNumber: 1 })
-      .skip((start - 1) * limit)
-      .limit(limit);
-    res.json({ status: true, message: 'Success', total, data });
-  } catch (err) {
-    res.status(500).json({ status: false, message: err.message });
-  }
-});
+router.get('/retrieveMovieSeriesVideoData', listEpisodes);
 
 // 原版合约：editShortVideo?movieSeriesId=&shortVideoId=&newEpisodePosition=（拖拽排序）
 router.patch('/editShortVideo', async (req, res) => {
@@ -300,15 +343,23 @@ router.patch('/editShortVideo', async (req, res) => {
     if (!movieSeriesId || !shortVideoId || newEpisodePosition === undefined) {
       return res.json({ status: false, message: 'Oops ! Invalid details!' });
     }
-    const videos = await ShortVideo.find({ 'movieSeries._id': movieSeriesId }).sort({ episodeNumber: 1 });
+    const videos = await ShortVideo.find({ 'movieSeries._id': movieSeriesId }).sort({ episodeNumber: 1, _id: 1 });
     const idx = videos.findIndex((v) => String(v._id) === String(shortVideoId));
-    if (idx < 0) return res.json({ status: false, message: 'Video not found' });
+    const first = videos.filter((v) => v.episodeNumber === 0).length;
+    const position = Number(newEpisodePosition);
+    if (idx < first || !Number.isInteger(position) || position < first || position >= videos.length) {
+      return res.status(400).json({ status: false, message: 'Invalid episode position' });
+    }
     const [moved] = videos.splice(idx, 1);
-    const pos = Math.max(0, Math.min(Number(newEpisodePosition), videos.length));
-    videos.splice(pos, 0, moved);
-    await Promise.all(
-      videos.map((v, i) => ShortVideo.findByIdAndUpdate(v._id, { episodeNumber: v.episodeNumber === 0 ? 0 : i + 1 }))
-    );
+    videos.splice(position, 0, moved);
+    const changes = [];
+    for (let i = first; i < videos.length; i++) {
+      const episodeNumber = i - first + 1;
+      if (videos[i].episodeNumber !== episodeNumber) {
+        changes.push({ updateOne: { filter: { _id: videos[i]._id }, update: { $set: { episodeNumber } } } });
+      }
+    }
+    if (changes.length) await ShortVideo.bulkWrite(changes);
     res.json({ status: true, message: 'Episode position updated successfully.' });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });

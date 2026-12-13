@@ -1,3 +1,4 @@
+import { useState } from 'react';
 import TablerIcon from './TablerIcon';
 import { SUBTITLE_LOCALES, SUBTITLE_STATUS_OPTIONS } from '../lib/subtitleLocales';
 
@@ -18,11 +19,13 @@ const normalize = (list) =>
     sortOrder: Number.isFinite(Number(track.sortOrder)) ? Number(track.sortOrder) : index,
   }));
 
-export default function SubtitleTrackEditor({ value, onChange, t, uploadFile }) {
+export default function SubtitleTrackEditor({ value, onChange, t, uploadFile, setUploading, uploadError }) {
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
   const tracks = normalize(value);
   const film = t.film || {};
 
-  const commit = (next) => onChange(normalize(next));
+  const commit = (next) => { setFailed(false); onChange(normalize(next)); };
 
   const patch = (index, changes) => {
     commit(tracks.map((track, i) => (i === index ? { ...track, ...changes } : track)));
@@ -40,12 +43,14 @@ export default function SubtitleTrackEditor({ value, onChange, t, uploadFile }) 
   };
 
   const handlePick = async (index, file) => {
-    if (!file) return;
+    if (!file || busy) return;
+    setFailed(false);
     if (!isSubtitleFile(file.name)) {
-      patch(index, { status: 'failed', url: '' });
+      setFailed(true);
       return;
     }
-    patch(index, { status: 'processing' });
+    setUploading?.(true);
+    setBusy(true);
     try {
       const url = await uploadFile(file);
       if (url) {
@@ -56,10 +61,13 @@ export default function SubtitleTrackEditor({ value, onChange, t, uploadFile }) 
           label: tracks[index].label || (locale ? locale.name : ''),
         });
       } else {
-        patch(index, { status: 'failed', url: '' });
+        setFailed(true);
       }
     } catch {
-      patch(index, { status: 'failed', url: '' });
+      setFailed(true);
+    } finally {
+      setBusy(false);
+      setUploading?.(false);
     }
   };
 
@@ -71,7 +79,9 @@ export default function SubtitleTrackEditor({ value, onChange, t, uploadFile }) 
   };
 
   return (
-    <div className="mt-2">
+    <fieldset className="mt-2 subtitle-fields" disabled={busy}>
+      {failed && <p role="alert" className="episode-form-error">{uploadError}</p>}
+      {busy && <p role="status">{film.subtitleUploading}</p>}
       <label className="m-0 mb-2">{film.subtitleTracks || 'Subtitle tracks'}</label>
       {tracks.length === 0 ? (
         <p className="m-0 mb-2 text-muted" style={{ fontSize: 12 }}>
@@ -181,7 +191,7 @@ export default function SubtitleTrackEditor({ value, onChange, t, uploadFile }) 
         <TablerIcon name="plus" size={18} className="me-1" />
         {film.addSubtitle || 'Add subtitle'}
       </button>
-    </div>
+    </fieldset>
   );
 }
 

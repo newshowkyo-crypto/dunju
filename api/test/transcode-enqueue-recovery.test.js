@@ -112,9 +112,10 @@ async function loginHeaders() {
   return { key: ADMIN_KEY, Authorization: json.token, 'Content-Type': 'application/json' };
 }
 
-async function uploadVideo(headers, filename) {
+async function uploadVideo(headers, filename, purpose = '') {
   const form = new FormData();
   form.append('folderStructure', 'LumeDrama/test/l101');
+  if (purpose) form.append('purpose', purpose);
   form.append('content', new Blob([ftyp()], { type: 'video/mp4' }), filename);
   const { 'Content-Type': _drop, ...uploadHeaders } = headers;
   const res = await fetch(`${BASE}/api/admin/file/upload-file`, { method: 'POST', headers: uploadHeaders, body: form });
@@ -326,4 +327,68 @@ test('L101 恢复入口拒绝非法参数与路径穿越', async () => {
   assert.equal(traversal.status, 400);
   const external = await opsFetch('/transcode/enqueue', { uploadUrl: 'https://cdn.example/x.mp4' });
   assert.equal(external.status, 400);
+});
+
+test('运营列表保留预告片顺序、区分转码失败并允许单次重试，锁集可供管理员预览', async () => {
+  const headers = await loginHeaders();
+  const MovieSeries = require('../models/MovieSeries');
+  const ShortVideo = require('../models/ShortVideo');
+  const Job = require('../models/TranscodeJob');
+  const series = await MovieSeries.create({ name: '排期与预览 [A]' });
+  const upload = await uploadVideo(headers, 'preview-locked.mp4');
+  const url = upload.body.data.url;
+  const docs = await ShortVideo.insertMany([0, 1, 2, 3].map((episodeNumber) => ({
+    movieSeries: { _id: series._id, name: series.name }, episodeNumber,
+    isLocked: episodeNumber === 3, videoUrl: episodeNumber === 3 ? url : '',
+  })));
+  const target = docs[3]._id;
+  const job = await Job.create({ videoId: 'sv:' + target, inputKey: url, status: 'failed', attempts: 3, lastError: 'private detail' });
+  const call = async (route, method = 'GET') => {
+    const response = await fetch(BASE + '/api/admin/shortVideo/' + route, { headers, method });
+    return response.json();
+  };
+  const list = () => call('retrieveMovieSeriesVideoData?movieSeriesId=' + series._id);
+  const before = await list();
+  assert.equal(before.data[3].transcode.status, 'failed');
+  assert.equal(before.data[3].transcode.lastError, undefined);
+  const moved = await call('editShortVideo?movieSeriesId=' + series._id + '&shortVideoId=' + target + '&newEpisodePosition=1', 'PATCH');
+  assert.equal(moved.status, true);
+  const sorted = await list();
+  assert.deepEqual(sorted.data.map((row) => row.episodeNumber), [0, 1, 2, 3]);
+  assert.equal(sorted.data[1]._id, String(target));
+  const retry = () => call(target + '/retryTranscode', 'POST');
+  const retried = await Promise.all([retry(), retry()]);
+  assert.equal(retried.filter((r) => r.status && !r.data.duplicate).length, 1);
+  const latest = await Job.findById(job._id);
+  assert.equal(latest.status, 'pending');
+  assert.equal(latest.attempts, 0);
+  assert.equal((await list()).data[1].transcode.status, 'pending');
+  const preview = await call(target + '/preview', 'POST');
+  assert.equal(preview.status, true);
+  const media = await fetch(BASE + preview.data.url, { headers: { Range: 'bytes=0-15' } });
+  assert.equal(media.status, 206);
+  assert.equal((await media.arrayBuffer()).byteLength, 16);
+  const guest = await fetch(BASE + '/api/admin/shortVideo/' + target + '/preview', { method: 'POST' });
+  assert.equal((await guest.json()).status, false);
+});
+
+
+test('剧集专用上传由保存剧集时入队，避免同一源视频二次转码', async () => {
+  const headers = await loginHeaders();
+  const Job = require('../models/TranscodeJob');
+  const Series = require('../models/MovieSeries');
+  const series = await Series.create({ name: '专用上传' });
+  const uploaded = await uploadVideo(headers, 'single.mp4', 'episode-source');
+  assert.equal(uploaded.body.status, true);
+  const url = uploaded.body.data.url;
+  assert.equal(await Job.countDocuments({ inputKey: url }), 0);
+  const res = await fetch(BASE + '/api/admin/shortVideo/createShortVideo', {
+    method: 'POST', headers,
+    body: JSON.stringify({ movieSeriesId: series._id, videoUrl: url, episodeNumber: 1 }),
+  });
+  const created = await res.json();
+  assert.equal(created.status, true);
+  assert.equal(created.data.transcode.status, 'pending');
+  assert.equal(await Job.countDocuments({ inputKey: url }), 1);
+  assert.equal((await Job.findOne({ inputKey: url })).videoId, 'sv:' + created.data._id);
 });

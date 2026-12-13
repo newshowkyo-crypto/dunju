@@ -517,7 +517,7 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
 .catalog-list article .catalog-actions { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); }
 .catalog-list article .catalog-actions > * { font-size: 13px; padding: 8px 5px; text-align: center; }
 .catalog-form .sound-add-box { margin: 0; }
-.catalog-form input, .catalog-form select, .catalog-form textarea { max-width: 100%; min-height: 42px; }
+.catalog-form input:not([type=checkbox]), .catalog-form select, .catalog-form textarea { max-width: 100%; min-height: 42px; }
 .catalog-form input[type=radio] { min-height: 0; }
 @container (max-width: 820px) {
   .catalog-list article { grid-template-columns: 76px minmax(0,1fr); padding: 16px; gap: 12px 16px; }
@@ -552,3 +552,49 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
 .ops-modal .model-footer .themeBtn.close-model-btn { background: white; border: 1px solid #d8dce9; color: #383d56; }
 .ops-shell .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track,
 .ops-modal .MuiSwitch-switchBase.Mui-checked + .MuiSwitch-track { background-color: #5543b9 !important; }
+
+.episode-list { container-type: inline-size; background: #fff; border-radius: 16px; border: 1px solid var(--line); }
+.episode-list .catalog-toolbar { justify-content: space-between; font-size: 14px; }
+.episode-list .catalog-toolbar span { color: var(--muted); }
+.episode-list article {
+  padding: 16px 20px; border-top: 1px solid #e5e7ef; background: #fff;
+  display: grid; grid-template-columns: 72px minmax(0,1fr) minmax(180px,25%) auto; align-items: center; gap: 16px;
+}
+.episode-order article { grid-template-columns: 28px 72px minmax(0,1fr) minmax(180px,25%) auto; }
+.episode-list article:hover { background: #fbfaff; }
+.episode-grip { display: grid; place-items: center; font-size: 20px; color: #717691; min-height: 60px; }
+.episode-poster {
+  width: 100%; aspect-ratio: 3/4; position: relative; display: grid; align-items: center; justify-items: center;
+  background: #282640; border-radius: 10px; overflow: hidden; border: none; padding: 0; color: #fff;
+}
+.episode-poster img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; opacity: .75; }
+.episode-poster i { position: relative; font-size: 28px; filter: drop-shadow(0 2px 6px #0009); }
+.episode-meta { min-width: 0; overflow-wrap: anywhere; }
+.episode-meta h2 { margin: 0 0 6px; font-size: 16px; font-weight: 650; line-height: 1.5; color: #1a1b30; }
+.episode-meta a { color: inherit; text-decoration: none; }
+.episode-meta a:hover { text-decoration: underline; color: var(--accent); }
+.episode-meta p, .episode-meta time, .episode-job small { margin: 2px 0; font-size: 13px; color: var(--muted); }
+.episode-job { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; font-size: 13px; }
+.episode-job strong { padding: 5px 8px; border-radius: 7px; color: #443595; background: #eeeaff; font-weight: 600; }
+.episode-job .job-untracked { color: #50566c; background: #f0f1f5; }
+.episode-job .job-succeeded { color: #165e4b; background: #e5f8f2; }
+.episode-job .job-failed { color: #ae1939; background: #ffebee; }
+.episode-job button { padding: 6px; min-height: 40px; border: none; color: #5142b4; background: transparent; font-weight: 600; }
+.episode-job button:hover { text-decoration: underline; }
+.episode-preview { display: block; width: 100%; max-height: 60dvh; background: #08080c; border-radius: 10px; }
+.episode-receipt { background: #efecff; color: #453792; font-size: 14px; padding: 14px 18px; border-radius: 12px; }
+@container (max-width: 700px) {
+  .episode-list article { grid-template-columns: 68px minmax(0,1fr); gap: 8px 12px; padding: 14px 12px; }
+  .episode-order article { grid-template-columns: 24px 64px minmax(0,1fr); gap: 8px; }
+  .episode-list .catalog-actions { grid-column: 1/-1; }
+  .episode-list .catalog-actions button { min-height: 44px; }
+  .episode-list .catalog-actions button:first-child { flex: 1; }
+  .episode-job { grid-column: 1/-1; }
+  .episode-job button { margin-inline-start: auto; }
+}
+
+.episode-form-error { font-size: 14px; background: #fff0f2; color: #9d2140; padding: 10px 12px; border-radius: 8px; overflow-wrap: anywhere; }
+.subtitle-fields { min-width: 0; }
+.subtitle-fields button { min-width: 40px; min-height: 42px; }
+.subtitle-fields > div > div { max-width: 100%; min-width: 0; }
+.subtitle-fields button.themeBtn { border-radius: 8px; background: #eeebff; color: #4a37ae; padding: 6px 12px; }
