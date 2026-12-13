@@ -470,7 +470,7 @@ function MobileEpisodeSheet({ open, onClose, videos, currentIndex, onSelectEpiso
                 onClick={() => onSelectEpisode(i)}
                 className={`py-3 rounded-lg text-sm font-medium flex items-center justify-center gap-1 ${
                   i === currentIndex
-                    ? 'bg-demo-pink text-white'
+                    ? 'episode-current'
                     : ep.isLocked
                     ? 'bg-demo-chip text-white/50'
                     : 'bg-white/10 text-white'
@@ -929,9 +929,11 @@ function EpisodePlayerView({
                       <button
                         key={ep._id}
                         type="button"
+                        aria-current={idx === currentIndex ? 'step' : undefined}
+                        aria-label={t('episode.label') + ' ' + ep.episodeNumber + (ep.isLocked ? ' · ' + t('episode.locked') : '')}
                         onClick={() => onSelectEpisode(idx)}
                         className={`shrink-0 min-h-11 min-w-11 px-4 py-2 rounded-lg text-sm font-medium flex items-center justify-center gap-1 ${
-                          idx === currentIndex ? 'bg-demo-pink text-white' : 'bg-demo-action text-white/70'
+                          idx === currentIndex ? 'episode-current' : 'bg-demo-action text-white/70'
                         }`}
                       >
                         {ep.isLocked && <LockIcon className="w-3 h-3 opacity-80" />}
