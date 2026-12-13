@@ -263,9 +263,9 @@ export default function Market() {
       <MultiButton options={tabs} value={offers ? 'offers' : 'markets'} label={t.sidebar.market}
         labels={[tr('地区市场', 'Markets'), tr('套餐报价', 'Prices')]}
         setValue={(tab) => changeQuery({ tab, market: '', state: '' })} />
-      {data && <section className="cfg-group plan-context">
+      <section className="cfg-group plan-context">
         <div className="reward-line">
-          <h2>{markets.length} {tr('个市场', 'markets')} · {current} {prices.filter((v) => v.state === 'live').length}</h2>
+          <h2>{data ? markets.length : '—'} {tr('个市场', 'markets')} · {current} {data ? prices.filter((v) => v.state === 'live').length : '—'}</h2>
           <div>
             <Link href="/coinPlan">{t.plan.coinPlan}</Link>
             <Link href="/vipPlan">{t.plan.vipPlan}</Link>
@@ -282,7 +282,7 @@ export default function Market() {
             {Object.entries(stateNames).map(([value, name]) => <option value={value} key={value}>{name}</option>)}
           </select>
         </div>}
-      </section>}
+      </section>
       {notice && <p role="status" className="ops-result">{notice}</p>}
       <div className="user-table txn-list">
         <div className="user-table-top">

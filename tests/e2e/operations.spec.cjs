@@ -134,6 +134,17 @@ test('三应用启动：健康检查与前后台页面外壳', async () => {
   const adminLogin = await stack.request('admin', 'GET', '/login');
   assert.equal(adminLogin.status, 200, adminLogin.text.slice(0, 200));
   assert.match(adminLogin.text, /<html/i);
+  const noIndex = /<meta name="robots" content="noindex,nofollow"/i;
+  assert.match(adminLogin.text, noIndex);
+  assert.match(home.text, noIndex);
+  assert.match(home.text, /<title[^>]*>LumeDrama<\/title>/);
+  assert.equal((home.text.match(/hreflang=/gi) || []).length, 23);
+  for (const path of ['/en-US/account/settings', '/en-US/watch', '/en-US/messages']) {
+    const response = await stack.request('frontend', 'GET', path);
+    assert.equal(response.status, 200);
+    assert.match(response.text, noIndex);
+    assert.match(response.text, /<title[^>]*>[^<]+ · LumeDrama<\/title>/);
+  }
 });
 
 test('账户与会话权限矩阵', async () => {

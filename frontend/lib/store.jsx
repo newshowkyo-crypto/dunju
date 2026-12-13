@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/router';
-import { t as translate, DEFAULT_LANG, getLangMeta, getLangDir } from './i18n';
+import { t as translate, DEFAULT_LANG, getLangDir } from './i18n';
 import {
   DEFAULT_LOCALE,
   LOCALE_COOKIE,
@@ -87,11 +87,9 @@ export function AppProvider({ children }) {
     const code = getLangCode(tag);
     setLangState(code);
     persistLocale(tag);
-    const meta = getLangMeta(tag);
     if (typeof document !== 'undefined') {
       document.documentElement.lang = tag;
       document.documentElement.dir = getLangDir(tag);
-      document.title = meta.name + ' · LumeDrama';
     }
   }, []);
 

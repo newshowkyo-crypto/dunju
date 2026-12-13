@@ -8,29 +8,12 @@ import { searchContentPage, fetchMostSearchedPage, fetchTrendingPage } from '../
 
 const VP = 10;
 
-// 复刻原版模块 7073 的加载骨架
 function SearchSkeleton() {
-  return (
-    <div className="space-y-5">
-      {[...Array(6)].map((_, i) => (
-        <div
-          key={i}
-          className="flex flex-col sm:flex-row items-start gap-5 w-full rounded-lg bg-[#1f1f1f] md:bg-transparent"
-        >
-          <div className="w-full sm:w-48 md:w-44 aspect-video sm:aspect-[2/3] flex-shrink-0">
-            <div className="w-full h-full bg-[#0f0f0f] rounded-t-lg animate-pulse" />
-          </div>
-          <div className="flex flex-col w-full gap-4 p-2 md:p-0">
-            <div className="h-6 bg-[#0f0f0f] rounded w-3/4 animate-pulse" />
-            <div className="hidden md:block space-y-2">
-              <div className="h-4 bg-[#0f0f0f] rounded w-full animate-pulse" />
-              <div className="h-4 bg-[#0f0f0f] rounded w-5/6 animate-pulse" />
-            </div>
-          </div>
-        </div>
-      ))}
-    </div>
-  );
+  const { t } = useApp();
+  return <div className="search-skeleton" role="status">
+    <span className="sr-only">{t('common.loading')}</span>
+    {Array.from({ length: 5 }, (_, index) => <div key={index} aria-hidden="true"><i /><span /></div>)}
+  </div>;
 }
 
 export default function SearchPage() {
@@ -43,6 +26,7 @@ export default function SearchPage() {
   const [mostSearched, setMostSearched] = useState([]);
   const [mostTotal, setMostTotal] = useState(0);
   const [mostPage, setMostPage] = useState(1);
+  const [pendingTopics, setPendingTopics] = useState(true);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
   const [draft, setDraft] = useState(keyword);
@@ -75,7 +59,7 @@ export default function SearchPage() {
   useEffect(() => {
     if (keyword || !router.isReady) return;
     let alive = true;
-    setLoadingMore(true);
+    setPendingTopics(true);
     (async () => {
       const { items, total } = await fetchMostSearchedPage(1, 10);
       const rows = items.length ? items : (await fetchTrendingPage(1, 10)).rows;
@@ -84,7 +68,7 @@ export default function SearchPage() {
       setMostTotal(items.length ? total : rows.length);
       setMostPage(1);
     })().catch(() => { if (alive) setMostSearched([]); })
-      .finally(() => { if (alive) setLoadingMore(false); });
+      .finally(() => { if (alive) setPendingTopics(false); });
     return () => { alive = false; };
   }, [keyword, locale, router.isReady]);
 
@@ -130,6 +114,7 @@ export default function SearchPage() {
 
   return (
     <div className="catalog-search px-[4vw]">
+          <h1 className="sr-only">{t('navigation.search')}</h1>
           <p className="homeClass hidden md:block text-[#878787] pb-5">
             <Link href="/">{t('navigation.home')}</Link> /{' '}
             <span className="text-white capitalize">{t('navigation.search')}</span>
@@ -161,7 +146,7 @@ export default function SearchPage() {
                 <button
                   type="button"
                   onClick={() => goSearch('', true)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
+                  className="absolute right-1 w-11 h-11 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
                   aria-label={t('search.clear')}
                 >
                   ✖
@@ -170,9 +155,10 @@ export default function SearchPage() {
             </div>
           </div>
 
-          {!keyword && mostSearched.length > 0 && (
+          {showRecommended && pendingTopics && <div className="topic-placeholder" aria-hidden="true" />}
+          {showRecommended && !pendingTopics && mostSearched.length > 0 && (
             <div className="pt-6">
-              <h4 className="text-white text-base font-semibold mb-3">{t('search.mostSearched')}</h4>
+              <h2 className="text-white text-base font-semibold mb-3">{t('search.mostSearched')}</h2>
               <div className="flex flex-wrap items-center gap-2">
                 {mostSearched.map((item) => {
                   const label =
@@ -194,7 +180,7 @@ export default function SearchPage() {
                     type="button"
                     onClick={loadMoreSearched}
                     disabled={loadingMore}
-                    className="text-red-500 hover:text-red-400 text-sm underline mx-3 disabled:opacity-50"
+                    className="text-[#ff829a] hover:text-red-400 min-h-11 text-sm underline mx-3 disabled:opacity-50"
                   >
                     {t(loadingMore ? 'common.loading' : 'home.moreMovies')}
                   </button>
@@ -208,14 +194,12 @@ export default function SearchPage() {
               {/* eslint-disable-next-line @next/next/no-img-element */}
               {/* 原版该图标无 className，按 natural 18×18 渲染 */}
               <img src="/assets/images/saveMovie.png" alt="" />
-              <h1 className="text-xl text-white font-bold ml-3">{t('search.recommendedForYou')}</h1>
+              <h2 className="text-xl text-white font-bold ml-3">{t('search.recommendedForYou')}</h2>
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-5 my-6">
-            {loading ? (
-              <SearchSkeleton />
-            ) : failed ? (
+          {loading ? <SearchSkeleton /> : <div className="grid grid-cols-1 gap-5 my-6">
+            {failed ? (
               <div role="alert" className="catalog-alert">
                 {t('content.loadFailed')}<button onClick={() => setRetry((n) => n + 1)}>{t('common.retry')}</button>
               </div>
@@ -224,7 +208,7 @@ export default function SearchPage() {
             ) : (
               <p className="text-white text-center col-span-full py-12">{t('search.noMoviesFound')}</p>
             )}
-          </div>
+          </div>}
 
           <div className="pb-10 md:pb-[72px] pt-[30px]">
             {results.length > VP && (

@@ -174,9 +174,9 @@ export default function Plans({ kind }) {
           <TablerIcon name="plus" size={18} />{add}
         </button>
       </div>
-      {current && <section className="cfg-group plan-context">
+      <section className="cfg-group plan-context">
         <div className="reward-line">
-          <h2>{tr('站点报价币种', 'Site currency')} · {code || tr('未配置', 'Not configured')}</h2>
+          <h2>{tr('站点报价币种', 'Site currency')} · {!current ? '—' : code || tr('未配置', 'Not configured')}</h2>
           <div>
             <Link href="/setting?tab=currency">{tr('货币设置', 'Currency settings')}</Link>
             <Link href="/market">{tr('地区报价', 'Market prices')}</Link>
@@ -184,10 +184,10 @@ export default function Plans({ kind }) {
         </div>
         <p>{tr('站点价适用于未配置市场的地区。已配置市场需另设有效报价，实际支付还取决于渠道开关。',
           'Site prices apply outside configured markets. Configured markets need a live offer and an enabled payment channel.')}</p>
-        {vip && current.rows.some((r) => r.bonusCoin > 0) && <p className="reward-note">
+        {vip && current?.rows.some((r) => r.bonusCoin > 0) && <p className="reward-note">
           {tr('部分旧套餐保留赠币字段。当前会员订单仅发放会员时长。', 'Legacy bonus fields are retained. VIP orders grant membership time only.')}
         </p>}
-      </section>}
+      </section>
       {notice && <p className="ops-result" role="status">{notice}</p>}
       <div className="user-table">
         <Table columns={columns} rows={current?.rows} lang={lang} loading={!current && !failed} onRetry={refresh}

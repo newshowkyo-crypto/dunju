@@ -11,7 +11,6 @@ import {
   resolvePublishPolicy,
   buildCanonical,
   buildHreflangAlternates,
-  SITE_NAME,
 } from '../lib/site-meta';
 import { fetchServerJson } from '../lib/server-fetch';
 import {
@@ -56,8 +55,9 @@ export async function getServerSideProps(context) {
       initialWeek,
       initialGenres,
       seo: {
-        title: SITE_NAME,
-        description: 'Watch trending short dramas and episodes online.',
+        title: '',
+        description: locale === 'zh-CN' ? '在线观看热门短剧，浏览最新剧集、排行榜和分类片单。'
+          : 'Watch trending short dramas and episodes online.',
         canonical: buildCanonical(siteUrl, locale, '/'),
         alternates: buildHreflangAlternates(siteUrl, locale, '/'),
         image: `${siteUrl}/assets/brand/lume.svg`,

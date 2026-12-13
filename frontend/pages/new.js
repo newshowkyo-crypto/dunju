@@ -43,7 +43,11 @@ export default function NewPage() {
             href={{ pathname: '/new', query: { ...router.query, tab: key } }} shallow>{t(label)}</Link>
         )}
       </nav>
-      {loading ? <div className="catalog-empty" role="status">{t('common.loading')}</div> :
+      {loading ? <section className="release-grid" role="status">
+        <span className="sr-only">{t('common.loading')}</span>
+        {Array.from({ length: 14 }, (_, index) =>
+          <div key={index} className="release-placeholder" aria-hidden="true"><div className="film-art" /><span /></div>)}
+      </section> :
         failed ? <div role="alert" className="catalog-alert">{t('content.loadFailed')}
           <button onClick={() => setRetry((n) => n + 1)}>{t('common.retry')}</button></div> :
         !items.length ? <div className="catalog-empty">

@@ -167,7 +167,7 @@ function EpisodeSidebar({ series, videos, current, currentIndex, onSelectEpisode
     <aside className="hidden lg:flex lg:w-[400px] xl:w-[440px] shrink-0 h-full flex-col bg-[#0b0b0b] border-l border-white/10">
       <div className="flex-1 overflow-y-auto main-scrollbar">
         <div className="px-5 pt-5 pb-2 flex items-center gap-1.5 text-xs text-white/40 min-w-0">
-          <Link href="/" className="hover:text-white/70 shrink-0">
+          <Link href="/" className="hover:text-white/70 shrink-0 inline-flex items-center min-h-9">
             {t('episode.breadcrumbHome')}
           </Link>
           <span className="shrink-0">/</span>
@@ -186,7 +186,7 @@ function EpisodeSidebar({ series, videos, current, currentIndex, onSelectEpisode
             <button
               type="button"
               aria-label={t('episode.like')} aria-pressed={!!current?.isLike} onClick={onLike}
-              className="flex items-center gap-1.5 text-white/70 hover:text-white transition"
+              className="inline-flex min-h-11 min-w-11 items-center gap-1.5 text-white/80 hover:text-white transition"
             >
               <LikeIcon filled={current?.isLike} className="w-5 h-5" />
               <span className="text-sm">{current?.totalLikes || 0}</span>
@@ -194,7 +194,7 @@ function EpisodeSidebar({ series, videos, current, currentIndex, onSelectEpisode
             <button
               type="button"
               onClick={onShare}
-              className="flex items-center gap-1.5 text-white/70 hover:text-white transition"
+              className="inline-flex min-h-11 min-w-11 items-center gap-1.5 text-white/80 hover:text-white transition"
             >
               <ShareIcon className="w-5 h-5" />
               <span className="text-sm">{t('episode.share')}</span>
@@ -207,7 +207,7 @@ function EpisodeSidebar({ series, videos, current, currentIndex, onSelectEpisode
             {t('episode.synopsis')} {seriesName}
           </h2>
           <p className="text-sm text-white/55 leading-relaxed line-clamp-6">
-            {series?.movieSeriesDescription || t('episode.watchOnApp', { appName: t('appName') })}
+            {series?.localized?.description || series?.movieSeriesDescription || t('content.noContent')}
           </p>
         </div>
 
@@ -1614,7 +1614,7 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
 
   return (
     <div className="episode-stage overflow-hidden">
-      <SeoHead {...seo} />
+      <SeoHead {...seo} title={seo.title || displaySeries?.movieSeriesName || t('navigation.series')} />
       <EpisodePlayerView
         series={displaySeries}
         videos={videos}

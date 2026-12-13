@@ -63,9 +63,9 @@ export default function DeletePage() {
   };
   return <AccountLayout active="delete" title={t('settings.deleteAccount')}>
     <div className="viewer-delete">
-      {mounted && !stage && <section>
+      {!stage && <section>
         <p>{t('settings.deleteDesc')}</p>
-        {user ? <>
+        {!mounted ? <span className="viewer-wait" role="status">{t('common.loading')}</span> : user ? <>
           <strong dir="auto">{user.email || user.name}</strong>
           <button disabled={busy} className="viewer-secondary viewer-danger"
             onClick={() => setConfirmation({ id: user._id, token: getToken() })}>{t('settings.deleteAccount')}</button>

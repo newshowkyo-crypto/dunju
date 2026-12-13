@@ -686,5 +686,5 @@ export default function ForYouPage() {
   const { user, lang, mounted, t } = useApp();
   if (!mounted) return <section className="reels-root feed-empty" role="status">{t('common.loading')}</section>;
   const id = user?._id || '';
-  return <FeedPage key={id + ':' + lang} userId={id} />;
+  return <><h1 className="sr-only">{t('forYou.title')}</h1><FeedPage key={id + ':' + lang} userId={id} /></>;
 }

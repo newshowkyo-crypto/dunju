@@ -908,3 +908,14 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
 .channel-preview>div { max-width:390px; margin:16px auto 0; padding:20px; background:#16151a; display:flex; align-items:center; flex-wrap:wrap; justify-content:center; gap:12px 16px; border-radius:16px; text-align:center; color:white; overflow-wrap:anywhere; font-size:14px; }
 .channel-preview strong { background:#28262e; padding:12px; border-radius:12px; flex-basis:100%; }
 .channel-preview small { display:block; color:#cbc9d3; flex-basis:100%; }
+
+.txn-placeholder { padding:22px; background:white; border-radius:16px; border:1px solid #e3e6ef; margin-bottom:20px; color:var(--muted); }
+.txn-placeholder div { height:125px; max-width:410px; margin-top:18px; border-radius:8px; background:linear-gradient(#f0f1f7 0 28px,transparent 28px 44px,#f4f5fa 44px 60px,transparent 60px 76px,#f4f5fa 76px 92px,transparent 92px 108px,#f4f5fa 108px); }
+.txn-list[hidden] { display:none!important; }
+
+.ops-main :is(.catalog-info h2 a,.episode-meta h2 a,.txn-scope a,.ops-user-name) {
+  display:inline-flex; align-items:center; min-height:36px; min-width:32px; max-width:100%; overflow-wrap:anywhere;
+}
+@media(pointer:coarse) {
+  .ops-main :is(.catalog-info h2 a,.episode-meta h2 a,.txn-scope a,.ops-user-name) { min-height:44px; }
+}

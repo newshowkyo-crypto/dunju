@@ -1,4 +1,7 @@
 import Head from 'next/head';
+import { useRouter } from 'next/router';
+import { useApp } from '../lib/store';
+import { useSiteBrand } from '../lib/brand';
 import { SITE_NAME } from '../lib/site-meta';
 
 /**
@@ -11,11 +14,14 @@ export default function SeoHead({
   canonical,
   alternates = [],
   image = '',
-  indexable = true,
-  siteName = SITE_NAME,
+  indexable = false,
+  siteName: initialName,
   type = 'website',
 }) {
-  const fullTitle = title ? `${title} - ${siteName}` : siteName;
+  const { t, settings } = useApp();
+  const { name } = useSiteBrand(settings);
+  const siteName = name || initialName || t('appName') || SITE_NAME;
+  const fullTitle = title && title !== siteName ? `${title} - ${siteName}` : siteName;
   return (
     <Head>
       <title>{fullTitle}</title>
@@ -25,8 +31,7 @@ export default function SeoHead({
         <link
           key={alt.hreflang}
           rel="alternate"
-          // HTML 属性名统一小写输出，保证抓取端按 hreflang 精确匹配
-          hreflang={alt.hreflang}
+          hrefLang={alt.hreflang}
           href={alt.href}
         />
       ))}
@@ -43,4 +48,30 @@ export default function SeoHead({
       {image ? <meta name="twitter:image" content={image} /> : null}
     </Head>
   );
+}
+
+
+const titles = {
+  '/account': 'auth.profile', '/account/profile': 'auth.profile', '/account/settings': 'account.settings',
+  '/account/delete': 'settings.deleteAccount', '/account/wallet': 'dashboard.wallet',
+  '/account/history': 'dashboard.transactionHistory', '/account/vip': 'vip.pageTitle',
+  '/dashboard': 'dashboard.subtitle', '/my-list': 'dashboard.myList', '/messages': 'messages.title',
+  '/watch': 'navigation.series', '/shopping': 'shopping.pageTitle', '/for-you': 'forYou.title', '/filter': 'filter.discoverTitle',
+  '/genres': 'navigation.genre', '/movie-genres/[slug]': 'navigation.genre',
+  '/new': 'nav.newHot', '/ranking': 'navigation.ranking', '/search': 'navigation.search',
+  '/rewards': 'rewards.title', '/share': 'share.title', '/mobile': 'navigation.download',
+  '/terms-of-service': 'settings.termsOfService', '/404': 'common.notFoundTitle',
+};
+
+// Only publicly listed catalog pages receive index permission from server props.
+export function RouteHead() {
+  const { pathname } = useRouter();
+  const { t, settings } = useApp();
+  const { name } = useSiteBrand(settings);
+  if (['/', '/series/[id]', '/episodes/[slug]'].includes(pathname)) return null;
+  const key = titles[pathname];
+  return <Head>
+    {key && <title>{t(key) + ' · ' + (name || t('appName'))}</title>}
+    <meta name="robots" content="noindex,nofollow" />
+  </Head>;
 }

@@ -356,7 +356,10 @@ export default function VipPage() {
       </div>
 
       <PaymentNotice checkout={checkout} />
-      {loading && <p role="status" className="mpage__loading">{t('common.loading')}</p>}
+      {loading && <div role="status" className="membership-wait">
+        <p>{t('common.loading')}</p>
+        <div aria-hidden="true" /><div aria-hidden="true" />
+      </div>}
       {!loading && (failed || !vipPlans.length) &&
         <OfferNotice failed={failed} onRetry={reload} vipOnly={coinPlans.length > 0} />}
 

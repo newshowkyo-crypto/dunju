@@ -204,6 +204,10 @@ export default function Transactions({ accountOnly = false, coinOnly = false }) 
           </div>
           {invalid && <p role="alert">{tr('请同时填写起止日期，结束日期不能早于开始日期，最多选 92 天。', 'Select both dates in order, up to 92 days.')}</p>}
         </form>
+        {orders && !data && !failed && <div className="txn-placeholder" role="status">
+          <span>{tr('汇总订单中…', 'Loading totals…')}</span>
+          <div aria-hidden="true" />
+        </div>}
         {orders && data && <>
           <div className="txn-summaries">
             {data.totals.map((row) => <section key={row.currencyCode}>
@@ -227,7 +231,7 @@ export default function Transactions({ accountOnly = false, coinOnly = false }) 
         {kind === 'payments' && <p className="txn-note">
           {tr('仅展示历史发放记录，退款后的净额与订单状态请查看订单记录。', 'Historical grants only. See Orders for current status and net amounts.')}
         </p>}
-        <div className="user-table txn-list">
+        <div className="user-table txn-list" hidden={orders && !data && !failed}>
           <div className="user-table-top">
             <h2>{orders ? tr('订单明细', 'Order details') : coins ? coinTitle : paymentsTitle}
               {data && <span> · {data.total}</span>}</h2>

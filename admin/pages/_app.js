@@ -1,3 +1,4 @@
+import Head from 'next/head';
 import 'bootstrap/dist/css/bootstrap.min.css';
 import 'bootstrap-icons/font/bootstrap-icons.css';
 import 'bootstrap4-toggle/css/bootstrap4-toggle.min.css';
@@ -10,8 +11,14 @@ import AuthCheck from '../components/AuthCheck';
 
 export default function App({ Component, pageProps }) {
   return (
-    <AuthCheck>
-      <Component {...pageProps} />
-    </AuthCheck>
+    <>
+      <Head>
+        <title>LumeDrama</title>
+        <meta name="robots" content="noindex,nofollow" />
+      </Head>
+      <AuthCheck>
+        <Component {...pageProps} />
+      </AuthCheck>
+    </>
   );
 }

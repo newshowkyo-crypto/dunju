@@ -1,6 +1,7 @@
 import React from 'react';
 import { useRouter } from 'next/router';
 import Header from './Header';
+import { RouteHead } from './SeoHead';
 import Footer from './Footer';
 import BottomNav from './BottomNav';
 
@@ -58,10 +59,7 @@ export default function Layout({ children }) {
     router.pathname.startsWith('/fandom/');
 
   let mainClass = 'flex-1 pt-[88px] md:pt-[56px]';
-  // 线上实测（2026-11-13）：/account/profile 的 main 只有 lg 下才 flex-1，
-  // 移动端按内容高度撑开，页脚紧随其后（其余路由为 flex-1）
-  if (router.pathname === '/account/profile') mainClass = 'lg:flex-1';
-  else if (isForYou) mainClass = 'flex-1 pt-0 pb-0 overflow-hidden';
+  if (isForYou) mainClass = 'flex-1 pt-0 pb-0 overflow-hidden';
   else if (isEpisode) mainClass = 'flex-1 lg:pt-[68px] overflow-hidden';
   else if (isMessages) mainClass = 'flex-1 overflow-hidden';
   else if (
@@ -77,6 +75,7 @@ export default function Layout({ children }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-surface">
+      <RouteHead />
       {!hideHeader && (isEpisode ? <div className="hidden lg:block"><Header /></div> : <Header />)}
       <main className={mainClass}>{children}</main>
       {!hideFooter && <Footer />}

@@ -1,3 +1,4 @@
+import Head from 'next/head';
 import { useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -57,6 +58,12 @@ export default function Layout({ children, t = i18n.zh, lang = 'zh', setLang }) 
   const current = PARENT[router.pathname] || router.pathname;
   const section = SECTIONS.find(({ items }) => items.some(({ href }) => href === current));
   const labels = t.sidebar;
+  const detailTitle = {
+    '/viewProfile': lang === 'zh' ? '用户资料' : 'User profile',
+    '/viewProfileHistory': lang === 'zh' ? '用户流水' : 'Account history',
+    '/ViewShortVideo': lang === 'zh' ? '剧集详情' : 'Episodes',
+    '/coinPlanHistory': lang === 'zh' ? '套餐记录' : 'Plan history',
+  }[router.pathname];
   const close = () => drawer.current?.close();
 
   useEffect(() => {
@@ -102,6 +109,7 @@ export default function Layout({ children, t = i18n.zh, lang = 'zh', setLang }) 
 
   return (
     <div className="ops-shell" lang={lang}>
+      <Head><title>{(detailTitle || labels[current.slice(1)] || labels.menu) + ' · LumeDrama'}</title></Head>
       <aside className="ops-rail">{navigation}</aside>
       <dialog className="ops-drawer" ref={drawer} aria-label={labels.menu}
         onClick={(e) => { if (e.target === drawer.current) close(); }}>

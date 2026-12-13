@@ -63,7 +63,7 @@ export default function MovieGrid({
 
   return (
     <div className="movies-grid-section">
-      {title && <h2 className={titleClassName}>{title}</h2>}
+      {title && <h1 className={titleClassName}>{title}</h1>}
       <div className={`grid ${gridClass} ${gridGap} px-[4vw]`}>
         {cards.map((m, i) => (
           <MovieCard key={m._id} movie={m} variant={isRanking ? 'rank' : variant} rank={isRanking ? i + 1 : null} />

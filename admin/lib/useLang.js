@@ -8,6 +8,9 @@ export default function useLang(initial = 'zh') {
     const saved = localStorage.getItem('admin_lang');
     if (Object.hasOwn(i18n, saved)) setLangState(saved);
   }, []);
+  useEffect(() => {
+    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
+  }, [lang]);
   const setLang = (l) => {
     setLangState(l);
     localStorage.setItem('admin_lang', l);
