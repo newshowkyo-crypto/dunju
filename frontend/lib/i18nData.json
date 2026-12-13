@@ -71,7 +71,18 @@
       "vipExclusiveTag": "30+ new titles / month",
       "vipExclusiveSub": "Join any plan to watch · from US$13.99 / month",
       "viewPlans": "View plans",
-      "memberBadge": "VIP"
+      "memberBadge": "VIP",
+      "saved": "Saved to your list",
+      "removed": "Removed from your list",
+      "featured": "Featured",
+      "previous": "Previous title",
+      "next": "Next title",
+      "pause": "Pause slideshow",
+      "resume": "Resume slideshow",
+      "popular": "Trending",
+      "recent": "New releases",
+      "save": "My list",
+      "inList": "Saved"
     },
     "auth": {
       "profile": "Profile",
@@ -445,13 +456,14 @@
     },
     "search": {
       "title": "Search",
-      "placeholder": "Search by title, theme...",
+      "placeholder": "Search titles, descriptions or aliases",
       "button": "Search",
       "searching": "Searching...",
       "mostSearched": "Most searched",
       "recommendedForYou": "Recommended for you",
       "noMoviesFound": "No movies found",
-      "viewAllResults": "View all results"
+      "viewAllResults": "View all results",
+      "clear": "Clear search"
     },
     "myList": {
       "title": "My List",
@@ -794,7 +806,18 @@
       "vipExclusiveTag": "每月更新 30 部+",
       "vipExclusiveSub": "加入任一会员即可观看，每月 US$13.99 起",
       "viewPlans": "查看方案",
-      "memberBadge": "会员"
+      "memberBadge": "会员",
+      "saved": "已加入片单",
+      "removed": "已从片单移除",
+      "featured": "精选短剧",
+      "previous": "上一部",
+      "next": "下一部",
+      "pause": "暂停轮播",
+      "resume": "继续轮播",
+      "popular": "热播榜",
+      "recent": "新剧上架",
+      "save": "加入片单",
+      "inList": "已收藏"
     },
     "auth": {
       "profile": "个人资料",
@@ -1168,13 +1191,14 @@
     },
     "search": {
       "title": "人们正在寻找",
-      "placeholder": "按标题、主题搜索...",
+      "placeholder": "搜索剧名、简介或别名",
       "button": "搜索",
       "searching": "搜索中...",
       "mostSearched": "热门搜索",
       "recommendedForYou": "为你推荐",
       "noMoviesFound": "没有找到影片",
-      "viewAllResults": "查看全部结果"
+      "viewAllResults": "查看全部结果",
+      "clear": "清除搜索"
     },
     "myList": {
       "title": "我的片单",

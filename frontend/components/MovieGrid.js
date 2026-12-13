@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import MovieCard from './MovieCard';
 import { useApp } from '../lib/store';
 
@@ -37,23 +37,23 @@ function GridEmpty() {
  */
 export default function MovieGrid({
   title,
-  titleClassName = 'text-xl md:text-2xl font-bold text-white mb-6 px-[4vw] hidden md:block',
+  titleClassName = 'text-xl md:text-2xl font-bold text-white mb-6 px-[4vw]',
   items = [],
   loading,
   hasMore,
   onLoadMore,
+  failed,
   loadingMore,
   variant = 'ranking',
   gridGap = 'gap-3',
 }) {
   const { t } = useApp();
-  const [hovered, setHovered] = useState(null);
 
   const cards = items.filter((m) => m && m._id);
   const isRanking = variant === 'ranking';
 
   if (loading) return <GridSkeleton />;
-  if (!cards.length) return <GridEmpty />;
+  if (!cards.length && !failed) return <GridEmpty />;
 
   const gridClass = isRanking
     ? 'grid-cols-1 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7'
@@ -63,21 +63,12 @@ export default function MovieGrid({
     <div className="movies-grid-section">
       {title && <h2 className={titleClassName}>{title}</h2>}
       <div className={`grid ${gridClass} ${gridGap} px-[4vw]`}>
-        {cards.map((m) => (
-          <div
-            key={m._id}
-            onMouseEnter={() => setHovered(m._id)}
-            onMouseLeave={() => setHovered(null)}
-          >
-            <MovieCard
-              movie={m}
-              variant={isRanking ? 'rank' : 'poster'}
-              dimTitle={hovered === m._id}
-            />
-          </div>
+        {cards.map((m, i) => (
+          <MovieCard key={m._id} movie={m} variant={isRanking ? 'rank' : 'poster'} rank={isRanking ? i + 1 : null} />
         ))}
       </div>
-      {hasMore && (
+      {failed && <div className="catalog-alert" role="alert">{t('content.loadFailed')}<button onClick={onLoadMore}>{t('common.retry')}</button></div>}
+      {!failed && hasMore && (
         <div className="flex justify-center mt-8">
           <button
             type="button"
@@ -91,4 +82,36 @@ export default function MovieGrid({
       )}
     </div>
   );
+}
+
+
+// Ignore old requests on a filter change or after navigation. Retry the same page on failure.
+export function PagedCatalog({ fetchPage, title, variant }) {
+  const [items, setItems] = useState([]);
+  const [page, setPage] = useState(1);
+  const [hasMore, setHasMore] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+
+  useEffect(() => {
+    let alive = true;
+    setLoading(true);
+    setFailed(false);
+    fetchPage(page).then(({ rows, ok, hasMore }) => {
+      if (!alive) return;
+      if (!ok) throw new Error();
+      setItems((prev) => {
+        const seen = new Set(prev.map((m) => m._id));
+        return [...prev, ...rows.filter((m) => !seen.has(m._id))];
+      });
+      setHasMore(hasMore);
+    }).catch(() => { if (alive) setFailed(true); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [page, retry, fetchPage]);
+
+  return <MovieGrid title={title} variant={variant} items={items}
+    loading={loading && page === 1} loadingMore={loading} hasMore={hasMore} failed={failed}
+    onLoadMore={() => failed ? setRetry((n) => n + 1) : setPage((n) => n + 1)} />;
 }

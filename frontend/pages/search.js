@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import MovieCard from '../components/MovieCard';
@@ -34,7 +34,7 @@ function SearchSkeleton() {
 }
 
 export default function SearchPage() {
-  const { t, user } = useApp();
+  const { t, locale } = useApp();
   const router = useRouter();
 
   const keyword = typeof router.query.keyword === 'string' ? router.query.keyword : '';
@@ -45,52 +45,70 @@ export default function SearchPage() {
   const [mostPage, setMostPage] = useState(1);
   const [loadingMore, setLoadingMore] = useState(false);
   const [loading, setLoading] = useState(true);
-  const [page, setPage] = useState(1);
+  const [draft, setDraft] = useState(keyword);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const composing = useRef(false);
+  const timer = useRef();
+  const lastQuery = useRef('');
+  const page = Math.max(1, Math.min(Math.ceil(results.length / VP), parseInt(router.query.page, 10) || 1));
 
+  useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
     if (!router.isReady) return;
-    setPage(1);
+    if (lastQuery.current !== keyword) {
+      clearTimeout(timer.current);
+      setDraft(keyword);
+      lastQuery.current = keyword;
+    }
+    let alive = true;
     setLoading(true);
-    // 原版无关键字时传字面量 'All'（区分大小写，后端据此返回全部影片）
-    const q = keyword.trim() || 'All';
-    searchContentPage({ query: q, userId: user?._id })
-      .then(setResults)
-      .catch(() => setResults([]))
-      .finally(() => setLoading(false));
-  }, [router.isReady, keyword, user?._id]);
+    setFailed(false);
+    setResults([]);
+    searchContentPage({ query: keyword.trim() || 'All' })
+      .then((rows) => { if (alive) setResults(rows); })
+      .catch(() => { if (alive) setFailed(true); })
+      .finally(() => { if (alive) setLoading(false); });
+    return () => { alive = false; };
+  }, [router.isReady, keyword, retry, locale]);
 
   useEffect(() => {
-    if (keyword) return;
+    if (keyword || !router.isReady) return;
+    let alive = true;
     setLoadingMore(true);
-    // 线上实测（2026-11-13）：原版 /search 会调用 getMostSearched，但该接口在原版
-    // 服务端并不存在（返回 404），页面实际回退到 getTrendingMoviesSeries ——
-    // 「热门搜索」的 10 个词条就是 trending 榜单的剧名。复刻版同样兜底到 trending。
-    fetchMostSearchedPage(1, 10)
-      .then(({ items, total }) => {
-        if (items.length) {
-          setMostSearched(items);
-          setMostTotal(total);
-          setMostPage(1);
-          return null;
-        }
-        return fetchTrendingPage(1, 10).then(({ rows }) => {
-          setMostSearched(rows);
-          setMostTotal(rows.length);
-          setMostPage(1);
-        });
-      })
-      .finally(() => setLoadingMore(false));
-  }, [keyword]);
+    (async () => {
+      const { items, total } = await fetchMostSearchedPage(1, 10);
+      const rows = items.length ? items : (await fetchTrendingPage(1, 10)).rows;
+      if (!alive) return;
+      setMostSearched(rows);
+      setMostTotal(items.length ? total : rows.length);
+      setMostPage(1);
+    })().catch(() => { if (alive) setMostSearched([]); })
+      .finally(() => { if (alive) setLoadingMore(false); });
+    return () => { alive = false; };
+  }, [keyword, locale, router.isReady]);
 
   const visible = useMemo(() => {
     const start = (page - 1) * VP;
     return results.slice(start, start + VP);
   }, [results, page]);
 
-  const goSearch = (value) => {
+  const goSearch = (value, now = false) => {
+    setDraft(value);
+    clearTimeout(timer.current);
+    if (composing.current) return;
     const q = value.trim();
-    if (q) router.push(`/search?keyword=${encodeURIComponent(q)}`);
-    else router.push('/search');
+    const submit = () => {
+      lastQuery.current = q;
+      const query = { ...router.query };
+      delete query.page;
+      if (q) query.keyword = q;
+      else delete query.keyword;
+      router.replace({ pathname: '/search', query }, undefined, { shallow: true, scroll: false });
+      window.scrollTo(0, 0);
+    };
+    if (now) submit();
+    else timer.current = setTimeout(submit, 300);
   };
 
   const loadMoreSearched = async () => {
@@ -101,6 +119,8 @@ export default function SearchPage() {
       setMostSearched((prev) => [...prev, ...items]);
       setMostTotal(total);
       setMostPage(next);
+    } catch {
+      setMostTotal(mostSearched.length);
     } finally {
       setLoadingMore(false);
     }
@@ -109,13 +129,13 @@ export default function SearchPage() {
   const showRecommended = !keyword;
 
   return (
-    <div className="mainDiv pt-24 px-[4vw]">
+    <div className="catalog-search px-[4vw]">
           <p className="homeClass hidden md:block text-[#878787] pb-5">
             <Link href="/">{t('navigation.home')}</Link> /{' '}
             <span className="text-white capitalize">{t('navigation.search')}</span>
           </p>
 
-          <div className="sticky top-24 md:top-[65px] z-10 pb-4 pt-3 bg-surface">
+          <div className="catalog-search-box">
             <div className="relative">
               <span className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 pointer-events-none">
                 {/* eslint-disable-next-line @next/next/no-img-element */}
@@ -124,16 +144,25 @@ export default function SearchPage() {
               <input
                 type="text"
                 placeholder={t('search.placeholder')}
-                value={keyword}
+                aria-label={t('navigation.search')}
+                maxLength={160}
+                value={draft}
+                onCompositionStart={() => { composing.current = true; clearTimeout(timer.current); }}
+                onCompositionEnd={(e) => { composing.current = false; goSearch(e.currentTarget.value); }}
                 onChange={(e) => goSearch(e.target.value)}
-                className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-[8px] text-white pl-12 py-3 focus:outline-none focus:border-demo-pink/40"
+                onKeyDown={(e) => {
+                  if (e.nativeEvent.isComposing || composing.current || e.keyCode === 229) return;
+                  if (e.key === 'Enter') goSearch(draft, true);
+                  if (e.key === 'Escape') goSearch('', true);
+                }}
+                className="w-full bg-[#1a1a1a] border border-[#2a2a2a] rounded-[8px] text-white pl-12 pr-12 py-3 focus:outline-none focus:border-demo-pink/40"
               />
-              {keyword.length > 0 && (
+              {draft.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => router.push('/search')}
+                  onClick={() => goSearch('', true)}
                   className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
-                  aria-label="Clear"
+                  aria-label={t('search.clear')}
                 >
                   ✖
                 </button>
@@ -147,16 +176,14 @@ export default function SearchPage() {
               <div className="flex flex-wrap items-center gap-2">
                 {mostSearched.map((item) => {
                   const label =
-                    item?.movieSeriesId?.name || item?.name || item?.title;
+                    item?.keyword || item?.localized?.name || item?.name || item?.title;
                   if (!label) return null;
                   return (
                     <button
                       key={item._id || label}
                       type="button"
                       className="text-white bg-[#1a1a1a] rounded-lg px-3 py-2 cursor-pointer hover:bg-[#2a2a2a] text-sm transition-colors capitalize"
-                      onClick={() =>
-                        router.push(`/search?keyword=${encodeURIComponent(label)}`)
-                      }
+                      onClick={() => goSearch(label, true)}
                     >
                       {label}
                     </button>
@@ -185,9 +212,13 @@ export default function SearchPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-2 md:grid-cols-1 gap-5 my-6">
+          <div className="grid grid-cols-1 gap-5 my-6">
             {loading ? (
               <SearchSkeleton />
+            ) : failed ? (
+              <div role="alert" className="catalog-alert">
+                {t('content.loadFailed')}<button onClick={() => setRetry((n) => n + 1)}>{t('common.retry')}</button>
+              </div>
             ) : visible.length > 0 ? (
               visible.map((movie) => <MovieCard key={movie._id} movie={movie} variant="row" />)
             ) : (
@@ -201,7 +232,10 @@ export default function SearchPage() {
                 totalItems={results.length}
                 itemsPerPage={VP}
                 currentPage={page}
-                onPageChange={setPage}
+                onPageChange={(page) => {
+                  router.push({ pathname: '/search', query: { ...router.query, page } }, undefined, { shallow: true });
+                  window.scrollTo(0, 0);
+                }}
               />
             )}
           </div>

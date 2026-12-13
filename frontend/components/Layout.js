@@ -5,11 +5,10 @@ import Footer from './Footer';
 import BottomNav from './BottomNav';
 
 // 复刻原版模块 V（站点外壳）：按路由决定是否渲染 Header/Footer/BottomNav 以及 main 的留白
-// 已核对线上原版：/new、/account/vip、/shopping、/for-you 不渲染站头与页脚；
+// 已核对线上原版：/account/vip、/shopping、/for-you 不渲染站头与页脚；
 // /search 经实测渲染站头 + 底部导航 + 页脚（页脚含 /fandom、/mobile、/cms 等链接），故不在此列
 const ROUTE_RULES = [
   { match: '/for-you', hideHeader: true, hideFooter: true },
-  { match: '/new', hideHeader: true, hideFooter: true },
   { match: '/account/vip', hideHeader: true, hideFooter: true },
   { match: '/shopping', hideHeader: true, hideFooter: true },
   { match: '/episodes/', hideFooter: true, hideBottomNav: true },

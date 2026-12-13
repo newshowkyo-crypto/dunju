@@ -4,14 +4,14 @@ import { useRouter } from 'next/router';
 import { useApp } from '../lib/store';
 import { useMediaQuery, useUI } from '../lib/ui';
 import { LANGS } from '../lib/i18n';
-import { api, episodeHref, listCategory, searchContent, fetchInboxUnreadCount } from '../lib/api';
+import { api, assetUrl, episodeHref, listCategory, searchContent, fetchInboxUnreadCount } from '../lib/api';
 import { useSiteBrand } from '../lib/brand';
 
 // 复刻原版模块 6775（Header 及其子组件 I/S/A/N/D/x/v）与模块 6628（useMediaQuery）
 // 资源映射对齐原版模块 1811 的 k.HN / k.o_
 
 const ASSETS = {
-  logo: '/assets/images/mainLogo.png',
+  logo: '/assets/brand/lume.svg',
   profileImage: '/assets/images/profileImage.png',
   home: '/assets/images/home.png',
   homeActive: '/assets/images/homeFill.png',
@@ -145,6 +145,15 @@ function SearchBox() {
   const [loading, setLoading] = useState(false);
   const inputRef = useRef(null);
   const timerRef = useRef(null);
+  const [composing, setComposing] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const searchRef = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const close = (e) => { if (!searchRef.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', close);
+    return () => document.removeEventListener('pointerdown', close);
+  }, [open]);
 
   useEffect(() => {
     if (!open || isMobile) return undefined;
@@ -156,8 +165,9 @@ function SearchBox() {
 
   useEffect(() => {
     if (!open || isMobile) return undefined;
-    if (timerRef.current) clearTimeout(timerRef.current);
-    if (!query.trim()) {
+    let alive = true;
+    setFailed(false);
+    if (!query.trim() || composing) {
       setResults([]);
       setLoading(false);
       return undefined;
@@ -165,14 +175,18 @@ function SearchBox() {
     setLoading(true);
     timerRef.current = setTimeout(() => {
       searchContent(query.trim())
-        .then((res) => setResults((res?.searchData || res?.data || []).slice(0, 8)))
-        .catch(() => setResults([]))
-        .finally(() => setLoading(false));
+        .then((res) => {
+          if (!res?.status) throw new Error();
+          if (alive) setResults((res.searchData || res.data || []).slice(0, 8));
+        })
+        .catch(() => { if (alive) { setFailed(true); setResults([]); } })
+        .finally(() => { if (alive) setLoading(false); });
     }, 350);
     return () => {
+      alive = false;
       if (timerRef.current) clearTimeout(timerRef.current);
     };
-  }, [query, open, isMobile, user?._id]);
+  }, [query, open, isMobile, user?._id, composing]);
 
   const pick = (movie) => {
     push(episodeHref(movie, 1));
@@ -192,8 +206,8 @@ function SearchBox() {
   return (
     <div
       className="relative"
-      onMouseEnter={() => !isMobile && setOpen(true)}
-      onMouseLeave={() => !isMobile && setOpen(false)}
+      ref={searchRef}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
     >
       <button
         type="button"
@@ -220,9 +234,14 @@ function SearchBox() {
             <input
               ref={inputRef}
               type="search"
+              aria-label={t('navigation.search')}
+              maxLength={160}
+              onCompositionStart={() => setComposing(true)}
+              onCompositionEnd={() => setComposing(false)}
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               onKeyDown={(e) => {
+                if (composing || e.nativeEvent.isComposing || e.keyCode === 229) return;
                 if (e.key === 'Enter') viewAll();
                 if (e.key === 'Escape') setOpen(false);
               }}
@@ -232,8 +251,8 @@ function SearchBox() {
           </div>
           <div className="mt-2 max-h-[320px] overflow-y-auto">
             {loading && <p className="text-white/50 text-sm px-2 py-3">{t('common.loading')}</p>}
-            {!loading && query.trim() && results.length === 0 && (
-              <p className="text-white/50 text-sm px-2 py-3">{t('search.noMoviesFound')}</p>
+            {!composing && !loading && query.trim() && results.length === 0 && (
+              <p className="text-white/50 text-sm px-2 py-3">{t(failed ? 'content.loadFailed' : 'search.noMoviesFound')}</p>
             )}
             {!loading &&
               results.map((m) => (
@@ -245,11 +264,11 @@ function SearchBox() {
                 >
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={m.thumbnail || ASSETS.nothing}
+                    src={assetUrl(m.localized?.thumbnail || m.thumbnail) || ASSETS.nothing}
                     alt=""
                     className="w-10 h-14 object-cover rounded"
                   />
-                  <span className="text-white text-sm line-clamp-2 flex-1">{m.name}</span>
+                  <span className="text-white text-sm line-clamp-2 flex-1">{m.localized?.name || m.name}</span>
                 </button>
               ))}
           </div>
@@ -286,6 +305,7 @@ function DownloadButton() {
     >
       <button
         type="button"
+        aria-label={t('navigation.download')}
         onClick={() => push('/mobile')}
         className="text-white hover:text-gray-300 flex flex-col items-center"
       >
@@ -379,6 +399,8 @@ function HistoryPanel() {
         type="button"
         className="text-white hover:text-gray-300 flex flex-col items-center justify-center"
         aria-expanded={open}
+        aria-label={t('navigation.history')}
+        onClick={() => setOpen((prev) => !prev)}
       >
         <ClockIcon />
         <span className="hidden xl:block text-sm font-normal">{t('navigation.history')}</span>
@@ -613,7 +635,10 @@ function LanguageSwitcher({ className = '' }) {
 
 // 原版 D：筛选弹窗（类型 / 语言 / 排序）
 function FilterModal({ isOpen, onClose }) {
-  const { push } = useRouter();
+  const { push, query, asPath } = useRouter();
+  const dialog = useRef(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
   const { t } = useApp();
   const [categories, setCategories] = useState([]);
   const [selectedCats, setSelectedCats] = useState([]);
@@ -626,14 +651,34 @@ function FilterModal({ isOpen, onClose }) {
 
   useEffect(() => {
     if (!isOpen) return;
+    const split = (values) => [values || ''].flat().flatMap((v) => v.split(',')).filter(Boolean);
+    setSelectedCats(split(query.categories));
+    setSelectedLangs(split(query.languages));
+    setSortBy(query.sortBy || '');
+    const el = dialog.current;
+    const before = document.body.style.overflow;
+    el.showModal();
+    document.body.style.overflow = 'hidden';
+    return () => {
+      el.close();
+      document.body.style.overflow = before;
+    };
+  }, [isOpen, asPath]);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    let alive = true;
     setCatLoading(true);
-    listCategory()
+    setFailed(false);
+    listCategory(1, 100)
       .then((res) => {
-        if (res && res.status) setCategories(res.data || []);
+        if (!res?.status) throw new Error();
+        if (alive) setCategories(res.data || []);
       })
-      .catch(() => {})
-      .finally(() => setCatLoading(false));
-  }, [isOpen]);
+      .catch(() => { if (alive) setFailed(true); })
+      .finally(() => { if (alive) setCatLoading(false); });
+    return () => { alive = false; };
+  }, [isOpen, retry]);
 
   const hasFilter = selectedCats.length > 0 || selectedLangs.length > 0 || sortBy !== '';
   const toggleCat = (id) =>
@@ -644,16 +689,14 @@ function FilterModal({ isOpen, onClose }) {
   if (!isOpen) return null;
 
   return (
-    <div
-      className="fixed inset-0 bg-black/80 z-[100] flex items-end md:items-center justify-center"
-      onClick={onClose}
-    >
+    <dialog ref={dialog} className="discovery-filter" aria-labelledby="discovery-filter-title"
+      onCancel={onClose} onClick={(e) => { if (e.target === e.currentTarget) onClose(); }}>
       <div
-        className="bg-black/10 border-2 border-white/5 backdrop-blur-md w-[90%] md:w-[600px] max-h-[70vh] md:max-h-[80vh] rounded-t-3xl md:rounded-3xl overflow-hidden flex flex-col mb-[60px] md:mb-0"
+        className="discovery-filter-panel"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between p-6 border-b border-gray-700">
-          <h2 className="text-lg md:text-xl font-bold text-white">{t('filter.title')}</h2>
+          <h2 id="discovery-filter-title" className="text-lg md:text-xl font-bold text-white">{t('filter.title')}</h2>
           <button
             type="button"
             onClick={onClose}
@@ -667,6 +710,7 @@ function FilterModal({ isOpen, onClose }) {
           <div>
             <button
               type="button"
+              aria-expanded={genreOpen}
               onClick={() => setGenreOpen((v) => !v)}
               className="w-full flex items-center justify-between text-white mb-4"
             >
@@ -680,7 +724,7 @@ function FilterModal({ isOpen, onClose }) {
                     <button
                       key={c._id}
                       type="button"
-                      onClick={() => toggleCat(c._id)}
+                      aria-pressed={selectedCats.includes(c._id)} onClick={() => toggleCat(c._id)}
                       className={`px-4 py-2 rounded-full text-sm capitalize text-white ${
                         selectedCats.includes(c._id) ? 'bg-[#f5315e]' : 'bg-[#272727]'
                       }`}
@@ -689,6 +733,7 @@ function FilterModal({ isOpen, onClose }) {
                     </button>
                   ))}
                 </div>
+                {failed && <button className="catalog-alert" onClick={() => setRetry((n) => n + 1)}>{t('content.loadFailed')} · {t('common.retry')}</button>}
                 {catLoading && <p className="text-gray-400 text-xs mt-2">{t('common.loading')}</p>}
               </div>
             )}
@@ -696,6 +741,7 @@ function FilterModal({ isOpen, onClose }) {
           <div>
             <button
               type="button"
+              aria-expanded={langOpen}
               onClick={() => setLangOpen((v) => !v)}
               className="w-full flex items-center justify-between text-white mb-4"
             >
@@ -709,7 +755,7 @@ function FilterModal({ isOpen, onClose }) {
                     <button
                       key={l.code}
                       type="button"
-                      onClick={() => toggleLang(l.code)}
+                      aria-pressed={selectedLangs.includes(l.code)} onClick={() => toggleLang(l.code)}
                       className={`px-4 py-2 rounded-full text-sm capitalize text-white ${
                         selectedLangs.includes(l.code) ? 'bg-[#f5315e]' : 'bg-[#272727]'
                       }`}
@@ -724,6 +770,7 @@ function FilterModal({ isOpen, onClose }) {
           <div>
             <button
               type="button"
+              aria-expanded={sortOpen}
               onClick={() => setSortOpen((v) => !v)}
               className="w-full flex items-center justify-between text-white mb-4"
             >
@@ -736,12 +783,12 @@ function FilterModal({ isOpen, onClose }) {
                   <button
                     key={s}
                     type="button"
-                    onClick={() => setSortBy(s)}
+                    aria-pressed={sortBy === s} onClick={() => setSortBy(s)}
                     className={`px-4 py-2 rounded-full text-sm capitalize text-white ${
                       sortBy === s ? 'bg-[#f5315e]' : 'bg-[#272727]'
                     }`}
                   >
-                    {s}
+                    {t('filter.' + s)}
                   </button>
                 ))}
               </div>
@@ -755,7 +802,7 @@ function FilterModal({ isOpen, onClose }) {
               setSelectedCats([]);
               setSelectedLangs([]);
               setSortBy('');
-              push('/');
+              push('/filter');
               onClose();
             }}
             disabled={!hasFilter}
@@ -787,7 +834,7 @@ function FilterModal({ isOpen, onClose }) {
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -910,45 +957,11 @@ useEffect(() => {
       />
       <div className="relative z-[90] md:z-50 pointer-events-auto px-[2vw] py-3 h-auto flex items-center justify-between">
         <div className="flex items-center min-w-0">
-          <Link href="/" className="flex items-center mr-4 md:mr-6 lg:mr-10 shrink-0">
-            {/* 线上原版实测（2026-11-14）：仅 /movie-genres/All-movies 用另一套站头品牌——
-                固定 mainLogo.png + 白色 i18n appName（如「故事盒」），不走 settings 品牌 */}
-            {isAllMovies ? (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                <img
-                  src="/assets/images/mainLogo.png"
-                  alt=""
-                  width="40"
-                  height="40"
-                  className="rounded-lg object-contain shrink-0"
-                />
-                <span className="font-bold text-white text-2xl ml-2 mb-1 leading-none">
-                  {t('appName')}
-                </span>
-              </>
-            ) : (
-              <>
-                {/* eslint-disable-next-line @next/next/no-img-element */}
-                {brandLogo ? (
-                  <img
-                    src={brandLogo}
-                    alt=""
-                    width="40"
-                    height="40"
-                    className="rounded-lg object-contain shrink-0"
-                  />
-                ) : null}
-                <span
-                  className={
-                    'font-bold text-2xl mb-1 leading-none ' + (brandLogo ? 'ml-2' : '')
-                  }
-                  style={{ color: '#e83a57' }}
-                >
-                  {brandName}
-                </span>
-              </>
-            )}
+          <Link href="/" className="site-brand" aria-label={brandName || t('appName')}>
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src={assetUrl(brandLogo) || ASSETS.logo} alt="" width="36" height="36"
+              onError={(e) => { if (e.currentTarget.getAttribute('src') !== ASSETS.logo) e.currentTarget.src = ASSETS.logo; }} />
+            <span>{brandName || t('appName')}</span>
           </Link>
           <nav className="hidden md:flex gap-3 lg:gap-5 xl:gap-8 items-center">{desktopNav}</nav>
         </div>

@@ -2,6 +2,7 @@ import '../styles/globals.css';
 import { useEffect } from 'react';
 import { AppProvider } from '../lib/store';
 import { UIProvider } from '../lib/ui';
+import { CollectionProvider } from '../lib/collection';
 import Layout from '../components/Layout';
 // L46：归因事件统一入口（仅客户端执行，未授权分析用途时不上报）
 import { initAnalytics } from '../lib/analytics';
@@ -18,13 +19,15 @@ export default function App({ Component, pageProps }) {
   return (
     <AppProvider>
       <UIProvider>
-        {noLayout ? (
-          <Component {...pageProps} />
-        ) : (
-          <Layout>
+        <CollectionProvider>
+          {noLayout ? (
             <Component {...pageProps} />
-          </Layout>
-        )}
+          ) : (
+            <Layout>
+              <Component {...pageProps} />
+            </Layout>
+          )}
+        </CollectionProvider>
       </UIProvider>
     </AppProvider>
   );

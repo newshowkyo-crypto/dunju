@@ -304,7 +304,7 @@ export async function fetchTrendingPage(page = 1, limit = 10) {
     `/api/client/movieSeries/getTrendingMoviesSeries?start=${start}&limit=${limit}`
   );
   const rows = (res && (res.data || res.trending)) || [];
-  return { rows, total: res && res.total, hasMore: rows.length >= limit };
+  return { ok: !!res?.status, rows, total: res && res.total, hasMore: rows.length >= limit };
 }
 
 export async function fetchNewReleases(userId = '', limit = 20) {
@@ -322,7 +322,7 @@ export async function fetchLatestContentPage(page = 1, userId = '', limit = 50) 
     `/api/client/movieSeries/fetchLatestContentForUser?${qs.toString()}`
   );
   const rows = (res && (res.videos || res.data)) || [];
-  return { rows, total: res && res.total };
+  return { ok: !!res?.status, rows, total: res && res.total };
 }
 
 // 对齐原版 movieSeries/getContentBySearch?searchString=
@@ -331,7 +331,8 @@ export async function searchContentPage({ query, userId } = {}) {
   const qs = new URLSearchParams({ searchString: query || 'All' });
   if (userId) qs.set('userId', userId);
   const res = await api.get(`/api/client/movieSeries/getContentBySearch?${qs.toString()}`);
-  return (res && (res.searchData || res.data)) || [];
+  if (!res?.status) throw new Error('Search failed');
+  return res.searchData || res.data || [];
 }
 
 // 对齐原版 movieSeries/getFilterContent?start=&limit=&categories=&sortBy=
@@ -345,7 +346,7 @@ export async function fetchFilterContent({ page = 1, categories = [], languages 
   const rows = (res && (res.filterData || res.data)) || [];
   const total = (res && (res.totalCount || res.totalResults)) || 0;
   const hasMore = total ? start + rows.length - 1 < total : rows.length >= 10;
-  return { rows, hasMore, total };
+  return { ok: !!res?.status, rows, hasMore, total };
 }
 
 // 对齐原版 movieSeries/fetchMediaCollection?start=&limit=&userId=
