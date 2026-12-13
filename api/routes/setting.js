@@ -9,7 +9,7 @@ const {
 } = require('../lib/setting-policy');
 const { validId } = require('../lib/read-policy');
 // L30：后台支付页展示的渠道状态目录（与客户端同一份数据）
-const { stripePublicKey } = require('../lib/public-settings');
+const { stripePublicKey, menuLocales } = require('../lib/public-settings');
 const { runtimeValue, hasActiveCredential } = require('../lib/runtime-credentials');
 const { describePaymentProviders, describeWebCheckout } = require('../lib/payment-providers');
 
@@ -29,6 +29,7 @@ const WRITE_ONLY = [
 function forAdmin(setting) {
   const data = setting.toObject();
   data.stripePublishableKey = stripePublicKey(data.stripePublishableKey);
+  data.enabledLocales = menuLocales(data.enabledLocales);
   data.configuredSecrets = {};
   for (const key of WRITE_ONLY) {
     const value = data[key];

@@ -23,6 +23,7 @@ const {
   normalizeLocale,
   isSupportedLocale,
   getLangMeta,
+  getMenuLanguages,
   getLangCode,
   getTagForCode,
   getLangDir,
@@ -36,6 +37,15 @@ const {
 } = require('../lib/locale');
 
 // ===== 单元层 =====
+
+test('语言选择只展示运营勾选项，不修改路由与字幕目录', () => {
+  assert.deepEqual(getMenuLanguages(), LANGS);
+  assert.deepEqual(getMenuLanguages([]), LANGS);
+  assert.deepEqual(getMenuLanguages(['invalid']), LANGS);
+  assert.deepEqual(getMenuLanguages(['ar-SA', 'en', 'ar', 'invalid']).map((l) => l.tag), ['en-US', 'ar-SA']);
+  assert.equal(getLangMeta('ur-PK').rtl, true);
+  assert.equal(getLocales().length, 22);
+});
 
 test('单元：标准区域标签归一化与旧内部代码迁移', () => {
   assert.equal(normalizeLocale('zh-Hant'), 'zh-Hant');

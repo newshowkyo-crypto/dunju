@@ -237,3 +237,15 @@ test('下载配置校验官方商店域名，可独立清空，外部客服地�
   assert.equal(pickSettingUpdate({ tgSupportUrl: 'javascript:void(0)' }).ok, false);
   assert.equal(pickSettingUpdate({ waSupportUrl: 'https://wa.me/123' }).ok, true);
 });
+
+
+test('语言菜单按目录校验并合并旧代码，空列表仍表示默认全量', () => {
+  const { toPublicSetting } = require('../lib/public-settings');
+  const enabledLocales = ['zh', 'en-US', 'en', 'ar-SA', 'zht'];
+  const tags = ['zh-CN', 'en-US', 'ar-SA', 'zh-Hant'];
+  assert.deepEqual(pickSettingUpdate({ enabledLocales }).update.enabledLocales, tags);
+  assert.equal(pickSettingUpdate({ enabledLocales: ['en-US', 'unknown'] }).ok, false);
+  assert.deepEqual(toPublicSetting({ enabledLocales: [...enabledLocales, 'unknown'] }, {}).enabledLocales, tags);
+  assert.deepEqual(toPublicSetting({ enabledLocales: [] }, {}).enabledLocales, []);
+  assert.equal(pickSettingUpdate({ enabledLocales: [] }).ok, true);
+});

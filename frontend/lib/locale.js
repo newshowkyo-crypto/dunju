@@ -85,6 +85,14 @@ function isSupportedLocale(input) {
   return normalizeLocale(input) !== null;
 }
 
+// 仅控制站点语言菜单。直达链接、内容筛选和字幕仍使用完整目录。
+function getMenuLanguages(tags) {
+  if (!Array.isArray(tags) || !tags.length) return LANGS;
+  const allowed = new Set(tags.map(normalizeLocale));
+  const options = LANGS.filter((item) => allowed.has(item.tag));
+  return options.length ? options : LANGS;
+}
+
 function getLangMeta(locale) {
   const tag = normalizeLocale(locale) || DEFAULT_LOCALE;
   return TAG_TO_LANG.get(tag) || TAG_TO_LANG.get(DEFAULT_LOCALE);
@@ -236,6 +244,7 @@ module.exports = {
   normalizeLocale,
   isSupportedLocale,
   getLangMeta,
+  getMenuLanguages,
   getLangCode,
   getTagForCode,
   getLangDir,

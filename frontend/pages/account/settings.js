@@ -5,7 +5,7 @@ import AccountLayout from '../../components/AccountLayout';
 import ConsentSettings from '../../components/ConsentSettings';
 import { useApp } from '../../lib/store';
 import { useUI } from '../../lib/ui';
-import { LANGS } from '../../lib/i18n';
+import { getLangMeta, getMenuLanguages } from '../../lib/locale';
 import { api, getToken, LEGAL_LINKS } from '../../lib/api';
 import { ChevronRightSmall } from '../../components/Icons';
 
@@ -60,6 +60,7 @@ export default function SettingsPage() {
   const { openLogout, openLogin } = useUI();
   const [privacy, setPrivacy] = useState(false);
   const support = String(settings?.contactEmail || '').trim();
+  const languages = getMenuLanguages(settings?.enabledLocales);
   const links = [
     [t('settings.termsOfService'), settings?.termsOfUsePolicyLink, LEGAL_LINKS.terms],
     [t('settings.privacyPolicy'), settings?.privacyPolicyLink, LEGAL_LINKS.privacy],
@@ -72,7 +73,9 @@ export default function SettingsPage() {
           <label>
             {t('settings.language')}
             <select value={lang} onChange={(e) => setLang(e.target.value)}>
-              {LANGS.map((v) => <option value={v.code} key={v.code} lang={v.tag}>{v.name}</option>)}
+              {!languages.some((v) => v.code === lang) &&
+                <option value={lang} hidden>{getLangMeta(lang).name}</option>}
+              {languages.map((v) => <option value={v.code} key={v.code} lang={v.tag}>{v.name}</option>)}
             </select>
           </label>
           <button onClick={() => setPrivacy(true)}>{t('privacy.title')}<ChevronRightSmall /></button>

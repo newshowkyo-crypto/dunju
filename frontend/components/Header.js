@@ -5,6 +5,7 @@ import { useRouter } from 'next/router';
 import { useApp } from '../lib/store';
 import { useMediaQuery, useUI } from '../lib/ui';
 import { LANGS } from '../lib/i18n';
+import { getLangMeta, getMenuLanguages } from '../lib/locale';
 import { Cover, displayMovie } from './MovieCard';
 import { useCollection, useRecentTitles } from '../lib/collection';
 import { assetUrl, episodeHref, listCategory, searchContent, fetchInboxUnreadCount } from '../lib/api';
@@ -443,72 +444,53 @@ function ProfilePopover({ onClose }) {
   );
 }
 
-// 原版 v（header 变体）：语言切换 hover 下拉
 function LanguageSwitcher({ className = '' }) {
-  const { t, lang, setLang } = useApp();
-  const router = useRouter();
+  const { t, lang, setLang, settings } = useApp();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
-  const current = LANGS.find((l) => l.code === lang) || LANGS[0];
+  const trigger = useRef(null);
+  const current = getLangMeta(lang);
+  const options = getMenuLanguages(settings?.enabledLocales);
 
   useEffect(() => {
-    const onDown = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
+    if (!open) return;
+    const closeOutside = (event) => {
+      if (!ref.current?.contains(event.target)) setOpen(false);
     };
-    document.addEventListener('mousedown', onDown);
-    return () => document.removeEventListener('mousedown', onDown);
-  }, []);
+    document.addEventListener('pointerdown', closeOutside);
+    return () => document.removeEventListener('pointerdown', closeOutside);
+  }, [open]);
 
   return (
-    <div className={`relative ${className}`} ref={ref} onMouseLeave={() => setOpen(false)}>
-      <button
-        type="button"
-        onClick={() => setOpen(true)}
-        onMouseEnter={() => setOpen(true)}
-        className="flex items-center space-x-2 text-white hover:text-gray-300 transition-colors duration-200 p-1.5 md:p-2 rounded-lg hover:bg-white/10"
-        title={t('common.language')}
-        aria-label={t('common.language')}
-      >
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src={`https://flagcdn.com/w40/${current.flag || 'us'}.png`}
-          alt=""
-          className="w-6 h-4 object-cover"
-        />
-        <span className="hidden lg:block text-sm font-medium">{current.name}</span>
+    <div ref={ref} className={`site-language ${className}`}
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+      onKeyDown={(e) => {
+        if (open && e.key === 'Escape') {
+          e.stopPropagation();
+          setOpen(false);
+          trigger.current.focus();
+        }
+      }}>
+      <button type="button" ref={trigger} onClick={() => setOpen(!open)} aria-expanded={open}
+        title={t('common.language')} aria-label={t('common.language') + ' · ' + current.name}>
+        <svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.65" aria-hidden="true">
+          <circle cx="12" cy="12" r="9.5" /><ellipse cx="12" cy="12" rx="4" ry="9.5" /><path d="M3 12h18" />
+        </svg>
+        <span lang={current.tag}>{current.name}</span>
       </button>
-      {open && (
-        <div
-          className="absolute right-0 top-full mt-1 z-[100] w-48 max-h-64 overflow-y-auto main-scrollbar rounded-xl border border-white/10 shadow-xl py-1"
-          style={{ backgroundColor: '#222222' }}
-        >
-          {LANGS.map((l) => (
-            <button
-              key={l.code}
-              type="button"
-              onClick={() => {
-                setLang(l.code);
-                setOpen(false);
-                // L33：手选语言同步到标准地区 URL，链接可分享且刷新后保持。
-                if (router.locale !== l.tag) {
-                  router.push(router.asPath, router.asPath, { locale: l.tag });
-                }
-              }}
-              className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-white/10 font-normal ${
-                l.code === lang ? 'text-demo-pink' : 'text-white/80'
-              }`}
-            >
-              {/* eslint-disable-next-line @next/next/no-img-element */}
-              <img
-                src={`https://flagcdn.com/w20/${l.flag || 'us'}.png`}
-                alt=""
-                className="w-5 h-3 object-cover"
-              />
-              <span className="truncate">{l.name}</span>
-            </button>
-          ))}
-        </div>
-      )}
+      {open && <div className="site-language-menu main-scrollbar" role="group" aria-label={t('common.language')}>
+        {options.map((item) => (
+          <button key={item.code} type="button" lang={item.tag} aria-pressed={item.code === lang}
+            onClick={() => {
+              setOpen(false);
+              trigger.current.focus();
+              setLang(item.tag);
+            }}>
+            <bdi>{item.name}</bdi>
+            {item.code === lang && <span aria-hidden="true">✓</span>}
+          </button>
+        ))}
+      </div>}
     </div>
   );
 }

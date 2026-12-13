@@ -939,3 +939,17 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
   .cfg-checkout dl > div { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 10px; justify-content: space-between; padding: 12px; border-radius: 4px; }
   .cfg-checkout dd { margin: 0; font-size: 14px; }
 }
+
+.cfg-languages summary, .cfg-language-tools { display: flex; align-items: center; gap: 12px; list-style: none; }
+.cfg-languages summary { font-size: 17px; font-weight: 650; min-height: 40px; cursor: pointer; }
+.cfg-languages summary::-webkit-details-marker { display: none; }
+.cfg-languages summary b { color: var(--accent); background: #f1efff; padding: 4px 10px; border-radius: 7px; font-size: 14px; }
+.cfg-languages summary i { margin-left: auto; }
+.cfg-languages[open] summary i { transform: rotate(180deg); }
+.cfg-language-tools { margin-top: 12px; justify-content: space-between; font-size: 14px; }
+.cfg-language-tools button { color: var(--accent); background: transparent; border: none; min-height: 42px; }
+.cfg-language-tools button:disabled { color: #676c7c; }
+.cfg-language-preview { display: flex; flex-wrap: wrap; gap: 6px 18px; font-size: 14px; border-radius: 10px; padding: 14px 16px; color: #f4f3fa; background: #252630; }
+.cfg-languages .cfg-options { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(198px,100%),1fr)); }
+.cfg-languages .cfg-options label { border-radius: 9px; min-height: 46px; border: 1px solid var(--line); }
+.cfg-languages .cfg-options small { margin-left: auto; font-size: 12px; color: #545974; }

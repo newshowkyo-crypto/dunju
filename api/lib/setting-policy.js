@@ -8,6 +8,7 @@
  * 限制可写字段，并对数值、布尔、字符串、数组做稳定校验；非法输入统一 4xx。
  */
 
+const { normalizeLocale } = require('./localized');
 const { stripePublicKey } = require('./public-settings');
 
 const SETTING_EDITABLE_FIELDS = new Set([
@@ -203,6 +204,11 @@ function validateValue(field, value) {
     }
     if (!value.every((item) => typeof item === 'string' && item.length <= 16)) {
       return reject(`${field} 含非法条目`);
+    }
+    if (field === 'enabledLocales') {
+      const tags = value.map(normalizeLocale);
+      if (tags.includes(null)) return reject('Unsupported menu language');
+      return { ok: true, value: [...new Set(tags)] };
     }
     return { ok: true, value };
   }

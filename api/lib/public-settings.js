@@ -8,7 +8,12 @@
  * Google 服务账号 JSON 等只保留在服务端（后台管理接口经 adminAuth 使用）。
  */
 
+const { normalizeLocale } = require('./localized');
 const { PREFIX_POLICY } = require('./credential-policy');
+
+function menuLocales(tags) {
+  return Array.isArray(tags) ? [...new Set(tags.map(normalizeLocale).filter(Boolean))] : [];
+}
 
 function stripePublicKey(value) {
   const key = typeof value === 'string' ? value.trim() : '';
@@ -101,13 +106,17 @@ function toPublicSetting(setting, env = process.env) {
     if (source[key] !== undefined) publicSetting[key] = source[key];
   }
   // 后台覆盖值优先。历史误填或运行环境中的私钥绝不能作为公钥回传。
-  publicSetting.stripePublishableKey = stripePublicKey(
-    source.stripePublishableKey || env.STRIPE_PUBLISHABLE_KEY
-  );
+  if (source.stripePublishableKey !== undefined || env.STRIPE_PUBLISHABLE_KEY) {
+    publicSetting.stripePublishableKey = stripePublicKey(
+      source.stripePublishableKey || env.STRIPE_PUBLISHABLE_KEY
+    );
+  }
+  if (source.enabledLocales !== undefined) publicSetting.enabledLocales = menuLocales(source.enabledLocales);
   return publicSetting;
 }
 
 module.exports = {
+  menuLocales,
   stripePublicKey,
   PUBLIC_SETTING_PATHS,
   PRIVATE_SETTING_PATHS,

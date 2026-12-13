@@ -10,6 +10,7 @@ import TablerIcon from '../components/TablerIcon';
 import { toast } from '../components/Toast';
 import { api } from '../lib/api';
 import { i18n } from '../lib/i18n';
+import { LOCALE_LABELS, LOCALE_TAGS } from '../lib/locales';
 import useLang from '../lib/useLang';
 
 // 原版 moment().format('DD MMMM YYYY') 的替代（后台未安装 moment）
@@ -129,6 +130,45 @@ async function readSettings() {
   return res.data;
 }
 
+function MenuLanguages({ selected, onChange, zh }) {
+  const active = selected?.length ? selected : LOCALE_TAGS;
+  const all = active.length === LOCALE_TAGS.length;
+  const count = active.length;
+  function toggle(tag, checked) {
+    const next = LOCALE_TAGS.filter((item) => item === tag ? checked : active.includes(item));
+    if (next.length) onChange(next.length === LOCALE_TAGS.length ? [] : next);
+  }
+  return (
+    <details className="cfg-group cfg-languages">
+      <summary>
+        <span>{zh ? '前台语言菜单' : 'Site language menu'}</span>
+        <b>{count} / {LOCALE_TAGS.length}</b>
+        <i className="bi bi-chevron-down" aria-hidden="true" />
+      </summary>
+      <p>{zh ? '勾选顶部和账号设置中可选的界面语言，至少保留一种。保存后刷新前台即可查看。现有链接、字幕和影片筛选不受影响。'
+        : 'Select at least one language for the header and account settings. Refresh the site after saving. Existing links, subtitles and content filters stay available.'}</p>
+      <div className="cfg-language-tools">
+        <span>{zh ? '菜单预览' : 'Menu preview'}</span>
+        <button type="button" disabled={all} onClick={() => onChange([])}>{zh ? '全部显示' : 'Show all'}</button>
+      </div>
+      <div className="cfg-language-preview">
+        {LOCALE_TAGS.filter((tag) => active.includes(tag)).map((tag) =>
+          <bdi lang={tag} key={tag}>{LOCALE_LABELS[tag]}</bdi>)}
+      </div>
+      <div className="cfg-options">
+        {LOCALE_TAGS.map((tag) => (
+          <label key={tag}>
+            <input type="checkbox" name="enabledLocales" value={tag} checked={active.includes(tag)}
+              disabled={count === 1 && active.includes(tag)} onChange={(e) => toggle(tag, e.target.checked)} />
+            <bdi lang={tag}>{LOCALE_LABELS[tag]}</bdi>
+            <small>{tag}</small>
+          </label>
+        ))}
+      </div>
+    </details>
+  );
+}
+
 function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy, setBusy }) {
   const zh = lang === 'zh';
   const copy = t.setting;
@@ -177,6 +217,8 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
       const fresh = await readSettings();
       if (field && field.split('.').reduce((obj, key) => obj?.[key], fresh) !== value) throw new Error();
       if (tab === 'channels' && !field && Object.keys(values).some((key) => fresh[key] !== values[key])) throw new Error();
+      if (!field && values.enabledLocales &&
+        JSON.stringify(values.enabledLocales) !== JSON.stringify(fresh.enabledLocales)) throw new Error();
       if (!field && Object.hasOwn(values, 'stripePublishableKey')
         && fresh.stripePublishableKey !== values.stripePublishableKey.trim()) throw new Error();
       setSetting(fresh);
@@ -250,6 +292,8 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
             {input('siteLogo', zh ? '站点标志链接' : 'Logo URL', { ...website, placeholder: 'https://…' })}
             {input('footerCopyright', zh ? '页脚版权信息' : 'Footer copyright')}
           </>)}
+          <MenuLanguages zh={zh} selected={draft.enabledLocales ?? setting.enabledLocales}
+            onChange={(value) => change('enabledLocales', value)} />
           {group(zh ? '观看规则' : 'Viewing rules', <>
             {input('freeEpisodesForNonVip', copy.freeEpisodesForNonVip, { type: 'number', required: true, min: 0, max: 100000 })}
             {input('durationOfShorts', copy.durationOfShorts, { type: 'number', required: true, min: 1, max: 86400 })}

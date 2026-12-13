@@ -3902,3 +3902,13 @@ dialog.access-card::backdrop { background: #07060ac9; backdrop-filter: blur(7px)
 
 .catalog-search .homeClass a,.benefits-page a[href="/shopping"],.v-note a {display:inline-flex;align-items:center;min-height:36px;max-width:100%;overflow-wrap:anywhere}
 @media(pointer:coarse) {.catalog-search .homeClass a,.benefits-page a[href="/shopping"],.v-note a {min-height:44px}}
+
+.site-language { position: relative; }
+.site-language > button { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 42px; min-height: 44px; color: white; font-size: 14px; }
+.site-language > button:is(:hover,[aria-expanded=true]) { color: #ff869a; }
+.site-language-menu { position: absolute; inset-inline-end: 0; top: 100%; z-index: 110; width: 204px; max-height: min(60dvh,348px); overflow-y: auto; overscroll-behavior: contain; background: #212126; border: 1px solid #414047; box-shadow: 0 12px 44px #0008; border-radius: 14px; padding: 6px; }
+.site-language-menu button { display: flex; justify-content: space-between; align-items: center; width: 100%; min-height: 44px; padding: 7px 13px; border-radius: 9px; font-size: 15px; font-weight: 500; color: #e1e1e7; }
+.site-language-menu button:hover { background: #303036; }
+.site-language-menu button[aria-pressed=true] { color: #ff9eac; background: #ff567322; }
+.site-language button:focus-visible { outline: 2px solid #ff859b; outline-offset: -2px; border-radius: 8px; }
+@media (max-width: 1099px) { .site-language > button span { display: none; } }
