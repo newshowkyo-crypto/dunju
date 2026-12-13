@@ -432,6 +432,8 @@ async function rollback({ provider, key, version }, actor) {
   }
   const nextVersion = record.version + 1;
   const snapshot = target.valueSnapshot;
+  // 先验证历史密文可读，再按目标值重算掩码，避免沿用轮换后的尾号。
+  const restoredMask = vault.mask(await loadPlain({ provider, key, value: snapshot }), field.secret);
   await recordHistory({
     provider,
     key,
@@ -444,6 +446,7 @@ async function rollback({ provider, key, version }, actor) {
     actorName: actor.name,
   });
   record.value = snapshot;
+  record.tailMask = restoredMask;
   record.version = nextVersion;
   record.status = 'draft';
   record.lastTestResult = null;

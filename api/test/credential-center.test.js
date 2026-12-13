@@ -207,6 +207,9 @@ test('P1 轮换与回滚保留版本并写审计历史', async () => {
     version: v1.version,
   });
   assert.equal(rollback.status, 200);
+  assert.equal(rollback.body.data.tailMask, v1.tailMask);
+  assert.equal(rollback.body.data.status, 'draft');
+  assert.equal(rollback.body.data.lastTestResult, null);
   const center = require('../services/credential-center');
   assert.equal(await center.resolve('smtp', 'smtpPassword'), SECRET);
 
