@@ -369,63 +369,67 @@ function validReportId(id) {
 
 router.get('/reports', adminAuth, async (req, res) => {
   try {
-    const filter = {};
-    if (typeof req.query.status === 'string' && ['open', 'assigned', 'closed'].includes(req.query.status)) {
-      filter.status = req.query.status;
+    const start = Math.max(1, Math.min(1_000_000, parseInt(req.query.start, 10) || 1));
+    const limit = Math.max(1, Math.min(200, parseInt(req.query.limit, 10) || 200));
+    const status = ['open', 'assigned', 'closed'].includes(req.query.status) ? req.query.status : '';
+    const q = typeof req.query.q === 'string' ? req.query.q.trim().slice(0, 80) : '';
+    const match = {};
+    if (q) {
+      const literal = new RegExp(q.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      match.$or = [{ reason: literal }, { assignee: literal }, { videoId: q }];
+      if (validReportId(q)) {
+        const id = new mongoose.Types.ObjectId(q);
+        match.$or.push({ _id: id }, { userId: id });
+      }
     }
-    const reports = await Report.find(filter).sort({ createdAt: -1 }).limit(200).lean();
-    res.json({ status: true, message: 'Success', data: reports });
+    const filter = status ? { ...match, status } : match;
+    const [data, groups] = await Promise.all([
+      Report.find(filter).sort({ createdAt: -1, _id: -1 }).skip((start - 1) * limit).limit(limit).lean(),
+      Report.aggregate([{ $match: match }, { $group: { _id: '$status', count: { $sum: 1 } } }]),
+    ]);
+    const counts = { open: 0, assigned: 0, closed: 0 };
+    for (const group of groups) counts[group._id] = group.count;
+    const total = status ? counts[status] : groups.reduce((sum, group) => sum + group.count, 0);
+    res.json({ status: true, message: 'Success', data, total, counts, start, limit });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
 });
 
-router.post('/reports/:id/assign', adminAuth, async (req, res) => {
-  try {
-    const { id } = req.params;
-    if (!validReportId(id)) return res.json(INVALID);
-    const report = await Report.findById(id);
-    if (!report) return res.json({ status: false, message: 'Report not found' });
-    if (report.status === 'closed') {
-      return res.json({ status: false, message: 'Report already closed' });
+// 状态条件和时间线在同一次写入中提交，过期页面不能重新分派或重复结案。
+function updateReport(action) {
+  return async (req, res) => {
+    try {
+      const { id } = req.params;
+      if (!validReportId(id)) return res.json(INVALID);
+      const report = await Report.findById(id).select('status assignee').lean();
+      if (!report) return res.json({ status: false, message: 'Report not found' });
+      if (report.status === 'closed') return res.json({ status: false, message: 'Report already closed' });
+      if ((action === 'assign' && report.status !== 'open') ||
+          (req.body?.expectedStatus && req.body.expectedStatus !== report.status)) {
+        return res.json({ status: false, message: 'Report changed' });
+      }
+      const status = action === 'assign' ? 'assigned' : 'closed';
+      const assignee = report.assignee || req.admin.name || req.admin.email || String(req.admin.id);
+      const updated = await Report.findOneAndUpdate(
+        { _id: id, status: report.status },
+        {
+          $set: { status, assignee },
+          $push: { timeline: {
+            at: new Date(), by: String(req.admin.id), action, note: String(req.body?.note ?? '').slice(0, 500),
+          } },
+        },
+        { new: true }
+      ).select('status').lean();
+      if (!updated) return res.json({ status: false, message: 'Report changed' });
+      res.json({ status: true, message: 'Report ' + status, data: updated });
+    } catch (err) {
+      res.status(500).json({ status: false, message: err.message });
     }
-    report.assignee = req.admin.name || req.admin.email || String(req.admin.id);
-    report.status = 'assigned';
-    report.timeline.push({
-      at: new Date(),
-      by: String(req.admin.id),
-      action: 'assign',
-      note: String(req.body?.note ?? '').slice(0, 500),
-    });
-    await report.save();
-    res.json({ status: true, message: 'Report assigned', data: { _id: report._id, status: report.status } });
-  } catch (err) {
-    res.status(500).json({ status: false, message: err.message });
-  }
-});
+  };
+}
 
-router.post('/reports/:id/close', adminAuth, async (req, res) => {
-  try {
-    const { id } = req.params;
-    if (!validReportId(id)) return res.json(INVALID);
-    const report = await Report.findById(id);
-    if (!report) return res.json({ status: false, message: 'Report not found' });
-    if (report.status === 'closed') {
-      return res.json({ status: false, message: 'Report already closed' });
-    }
-    report.status = 'closed';
-    if (!report.assignee) report.assignee = req.admin.name || req.admin.email || String(req.admin.id);
-    report.timeline.push({
-      at: new Date(),
-      by: String(req.admin.id),
-      action: 'close',
-      note: String(req.body?.note ?? '').slice(0, 500),
-    });
-    await report.save();
-    res.json({ status: true, message: 'Report closed', data: { _id: report._id, status: report.status } });
-  } catch (err) {
-    res.status(500).json({ status: false, message: err.message });
-  }
-});
+router.post('/reports/:id/assign', adminAuth, updateReport('assign'));
+router.post('/reports/:id/close', adminAuth, updateReport('close'));
 
 module.exports = router;

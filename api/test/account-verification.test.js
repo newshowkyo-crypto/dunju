@@ -294,3 +294,33 @@ test('L42 举报落库并可在后台分派、结案审计', async () => {
   const actions = final.timeline.map((e) => e.action);
   assert.ok(actions.includes('assign') && actions.includes('close'));
 });
+
+test('管理端能翻到第 201 条举报，筛选、检索与并发分派不遗漏也不重复', async () => {
+  const Report = require('../models/Report');
+  const Admin = require('../models/Admin');
+  const email = 'queue@example.test';
+  await Admin.create({ name: 'Queue Admin', email, password: PASSWORD });
+  const login = await adminFetch('/login', { method: 'POST', body: { email, password: PASSWORD } });
+  const token = login.body.token;
+  const userId = new mongoose.Types.ObjectId();
+  const rows = await Report.insertMany(Array.from({ length: 201 }, (_, i) => ({
+    userId, type: 'series', reason: 'Queue [' + i + ']', createdAt: new Date(1_700_000_000_000 + i),
+  })));
+  const query = { status: 'open', limit: 20, start: 11 };
+  const last = await adminFetch('/reports', { token, query });
+  assert.equal(last.body.total, 201);
+  assert.equal(last.body.data.length, 1);
+  const id = String(rows[0]._id);
+  assert.equal(last.body.data[0]._id, id);
+  assert.equal(last.body.counts.open, 201);
+  const found = await adminFetch('/reports', { token, query: { q: '[0]' } });
+  assert.deepEqual(found.body.data.map((row) => row._id), [id]);
+  const assign = () => adminFetch('/reports/' + id + '/assign', { method: 'POST', token, body: { note: '复核' } });
+  const attempts = await Promise.all([assign(), assign()]);
+  assert.equal(attempts.filter((r) => r.body.status).length, 1);
+  assert.equal((await Report.findById(id)).timeline.length, 1);
+  const filtered = await adminFetch('/reports', { token, query: { q: id, status: 'assigned' } });
+  assert.equal(filtered.body.counts.open, 0);
+  assert.equal(filtered.body.total, 1);
+  assert.equal(filtered.body.data[0].status, 'assigned');
+});
