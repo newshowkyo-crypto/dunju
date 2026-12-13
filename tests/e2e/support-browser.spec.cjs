@@ -695,7 +695,9 @@ test('L88 后台真机分派 → 结案 → HTTP 复核', async (t) => {
     await page.setViewportSize({ width: 360, height: 844 });
     await page.goto('/reports?status=open&q=队列回归', { waitUntil: 'networkidle' });
     const queue = page.locator('.report-queue');
-    await queue.locator('.ops-pagination a').filter({ hasText: /^11$/ }).click();
+    await queue.locator('.ops-pagination button').filter({ hasText: /^11$/ }).press('Enter');
+    await queue.locator('.ops-pagination button[aria-current=page]').filter({ hasText: /^11$/ }).waitFor();
+    assert.equal(await queue.locator('.ops-pagination .next button').isDisabled(), true);
     await page.waitForURL(/page=11/);
     await page.reload({ waitUntil: 'networkidle' });
     assert.equal(await queue.locator('article').count(), 1);
@@ -1016,6 +1018,13 @@ test('后台预览、发布与下架专题，下载开关与 H5 配置同步', a
     };
     await change('on', '保存并发布');
     await reader.locator('article').getByText('阅读幕后故事').waitFor();
+    const direct = await browser.newPage({ baseURL: stack.bases.frontend, locale: 'en-US' });
+    const errors = [];
+    direct.on('pageerror', (err) => errors.push(err.message));
+    await direct.goto('/fandom/' + slug, { waitUntil: 'networkidle' });
+    await direct.waitForURL('**/en-US/fandom/' + slug);
+    assert.deepEqual(errors, []);
+    await direct.close();
     const gap = await reader.evaluate(() => document.querySelector('.reader-page nav a').getBoundingClientRect().top
       - document.getElementById('site-header').getBoundingClientRect().bottom);
     assert.ok(gap >= 0);

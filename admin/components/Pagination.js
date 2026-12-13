@@ -1,4 +1,10 @@
-import ReactPaginate from 'react-paginate';
+// 固定最多五个数字或跳页位置，窄屏下也能在一行保留首页与末页。
+function pageSlots(page, count) {
+  if (count <= 5) return Array.from({ length: count }, (_, i) => i + 1);
+  if (page < 3) return [1, 2, 3, 'forward', count];
+  if (page > count - 2) return [1, 'back', count - 2, count - 1, count];
+  return [1, page === 3 ? 2 : 'back', page, page === count - 2 ? count - 1 : 'forward', count];
+}
 
 export default function Pagination({
   type = 'server',
@@ -27,20 +33,30 @@ export default function Pagination({
         </select>
       </label>
       <span aria-live="polite">{(page - 1) * rowsPerPage + 1}–{Math.min(page * rowsPerPage, total)} / {total}</span>
-      {count > 1 && <ReactPaginate
-        pageCount={count}
-        forcePage={page - 1}
-        disableInitialCallback
-        marginPagesDisplayed={1}
-        pageRangeDisplayed={2}
-        previousLabel="‹"
-        nextLabel="›"
-        previousAriaLabel={zh ? '上一页' : 'Previous page'}
-        nextAriaLabel={zh ? '下一页' : 'Next page'}
-        breakAriaLabels={{ forward: zh ? '向后翻页' : 'Skip ahead', backward: zh ? '向前翻页' : 'Skip back' }}
-        ariaLabelBuilder={(n) => zh ? '第 ' + n + ' 页' : 'Page ' + n}
-        onPageChange={({ selected }) => onPageChange(selected + 1)}
-      />}
+      {count > 1 && <ul>
+        <li className="previous">
+          <button type="button" aria-label={zh ? '上一页' : 'Previous page'} disabled={page === 1}
+            onClick={() => onPageChange(page - 1)}>‹</button>
+        </li>
+        {pageSlots(page, count).map((slot) => {
+          const jump = typeof slot !== 'number';
+          const n = !jump ? slot : slot === 'back' ? Math.max(2, page - 3) : Math.min(count - 1, page + 3);
+          const label = zh ? '第 ' + n + ' 页' : 'Page ' + n;
+          return (
+            <li key={slot} className={page === n ? 'selected' : undefined}>
+              <button type="button" aria-current={page === n ? 'page' : undefined}
+                aria-label={jump ? (zh ? '跳至' : 'Jump to ') + label : label}
+                onClick={() => { if (page !== n) onPageChange(n); }}>
+                {jump ? '…' : n}
+              </button>
+            </li>
+          );
+        })}
+        <li className="next">
+          <button type="button" aria-label={zh ? '下一页' : 'Next page'} disabled={page === count}
+            onClick={() => onPageChange(page + 1)}>›</button>
+        </li>
+      </ul>}
     </nav>
   );
 }
