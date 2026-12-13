@@ -1,382 +1,170 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import { useRouter } from 'next/router';
+import { useEffect, useState } from 'react';
+import Link from 'next/link';
 import Layout from '../components/Layout';
-import TablerIcon from '../components/TablerIcon';
+import DateRangePicker from '../components/DateRangePicker';
 import { api } from '../lib/api';
 import { i18n } from '../lib/i18n';
-import {
-  Chart as ChartJS,
-  CategoryScale,
-  LinearScale,
-  PointElement,
-  LineElement,
-  Tooltip,
-  Filler,
-} from 'chart.js';
+import useLang from '../lib/useLang';
+import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler } from 'chart.js';
 import { Line } from 'react-chartjs-2';
 
 ChartJS.register(CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler);
 
-const fmt = (d) => {
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
+const labels = {
+  zh: {
+    title: '经营概览', users: '注册用户', series: '影片', episodes: '剧集', categories: '全部分类',
+    orders: '已核实订单', net: '净实收', gross: '订单实收', refunds: '退款', disputes: '拒付',
+    finance: '收入明细', currency: '币种', trend: '每日趋势', detail: '查看每日数据',
+    empty: '该时段暂无记录', noSales: '该时段暂无已核实订单', review: '笔订单的币种待核实，未计入收入',
+    retry: '重试', failed: '数据加载失败，请检查网络及访问权限。', loading: '正在读取经营数据…',
+    policy: '按订单创建日（UTC）归集。净实收已扣除成功退款及处理中、已败诉的拒付。',
+    filter: '切换趋势指标', recorded: '仅显示有记录的日期', refresh: '刷新数据',
+  },
+  en: {
+    title: 'Overview', users: 'Registrations', series: 'Series', episodes: 'Episodes', categories: 'All categories',
+    orders: 'Verified orders', net: 'Net revenue', gross: 'Gross receipts', refunds: 'Refunds', disputes: 'Disputes',
+    finance: 'Revenue breakdown', currency: 'Currency', trend: 'Daily trends', detail: 'Daily figures',
+    empty: 'No records for this period', noSales: 'No verified orders in this period', review: 'orders excluded due to unverified currency',
+    retry: 'Retry', failed: 'Unable to load data. Check access and connection.', loading: 'Loading data…',
+    policy: 'Grouped by order creation day (UTC). Net revenue excludes successful refunds and open or lost disputes.',
+    filter: 'Trend metric', recorded: 'Only dates with records are shown', refresh: 'Refresh',
+  },
 };
 
-// 与原版 DateRangePicker 的预设区间一致
-const RANGES = [
-  { key: 'All', label: 'All', start: 'All', end: 'All' },
-  { key: 'Today', label: 'Today', start: () => fmt(new Date()), end: () => fmt(new Date()) },
-  {
-    key: 'Yesterday',
-    label: 'Yesterday',
-    start: () => fmt(new Date(Date.now() - 86400000)),
-    end: () => fmt(new Date(Date.now() - 86400000)),
-  },
-  {
-    key: 'Last 7 Days',
-    label: 'Last 7 Days',
-    start: () => fmt(new Date(Date.now() - 6 * 86400000)),
-    end: () => fmt(new Date()),
-  },
-  {
-    key: 'Last 30 Days',
-    label: 'Last 30 Days',
-    start: () => fmt(new Date(Date.now() - 29 * 86400000)),
-    end: () => fmt(new Date()),
-  },
-  {
-    key: 'This Month',
-    label: 'This Month',
-    start: () => fmt(new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
-    end: () => fmt(new Date()),
-  },
-  {
-    key: 'Last Month',
-    label: 'Last Month',
-    start: () => fmt(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1)),
-    end: () => fmt(new Date(new Date().getFullYear(), new Date().getMonth(), 0)),
-  },
-];
-
-function DateRangePicker({ startDate, endDate, setStartDate, setEndDate, t }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  const [customStart, setCustomStart] = useState(startDate === 'All' ? '' : startDate);
-  const [customEnd, setCustomEnd] = useState(endDate === 'All' ? '' : endDate);
-
-  useEffect(() => {
-    const onDoc = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, []);
-
-  const pick = (r) => {
-    const s = typeof r.start === 'function' ? r.start() : r.start;
-    const e = typeof r.end === 'function' ? r.end() : r.end;
-    setStartDate(s);
-    setEndDate(e);
-    setOpen(false);
+function Trend({ rows, name, c, format }) {
+  if (!rows.length) return <div className="metric-empty"><i className="bi bi-graph-up" />{c.empty}</div>;
+  const data = {
+    labels: rows.map(([day]) => day),
+    datasets: [{
+      label: name, data: rows.map(([, value]) => value),
+      borderColor: '#6050c8', backgroundColor: '#6050c815', borderWidth: 2.5,
+      pointRadius: rows.length < 25 ? 3 : 0, pointHoverRadius: 5, fill: true,
+    }],
   };
-
-  const applyCustom = () => {
-    if (customStart && customEnd) {
-      setStartDate(customStart);
-      setEndDate(customEnd);
-      setOpen(false);
-    }
+  const options = {
+    responsive: true, maintainAspectRatio: false, animation: false,
+    interaction: { intersect: false, mode: 'index' },
+    plugins: { tooltip: { callbacks: { label: (ctx) => name + '  ' + format(ctx.parsed.y) } } },
+    scales: {
+      x: { grid: { display: false }, ticks: { maxTicksLimit: 5, maxRotation: 0 } },
+      y: { beginAtZero: true, ticks: { maxTicksLimit: 6, precision: 0, callback: format }, grid: { color: '#ebecf3' } },
+    },
   };
-
-  const label =
-    startDate === 'All' && endDate === 'All'
-      ? t.common.allRange || 'All'
-      : `${startDate} ~ ${endDate}`;
-
-  return (
-    <div className="date-range-box" ref={ref} style={{ position: 'relative' }}>
-      <input
-        type="text"
-        readOnly
-        placeholder="选择日期范围"
-        className="daterange float-right  mr-4  text-center undefined undefined"
-        style={{
-          fontWeight: 500,
-          cursor: 'pointer',
-          background: 'white',
-          color: 'rgba(0, 0, 0, 0.87)',
-          display: 'flex',
-          width: '100%',
-          justifyContent: 'end',
-          fontSize: 13,
-          padding: 7,
-          maxWidth: 250,
-          borderRadius: 5,
-          border: '1px solid #e83a57',
-        }}
-        value={label}
-        onClick={() => setOpen((v) => !v)}
-      />
-      {open && (
-        <div className="date-range-panel">
-          {RANGES.map((r) => (
-            <div
-              key={r.key}
-              className={`date-range-item${
-                startDate === r.start && endDate === r.end ? ' active' : ''
-              }`}
-              onClick={() => pick(r)}
-            >
-              {r.label}
-            </div>
-          ))}
-          <div className="date-range-custom">
-            <input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} />
-            <span>~</span>
-            <input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} />
-            <button type="button" className="themeBtn py-1 px-2" onClick={applyCustom}>
-              OK
-            </button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
+  return <>
+    <div className="metric-plot"><Line data={data} options={options} aria-label={name} /></div>
+    <details>
+      <summary>{c.detail}</summary>
+      <dl>{rows.map(([day, value]) => <div key={day}><dt>{day}</dt><dd>{format(value)}</dd></div>)}</dl>
+    </details>
+  </>;
 }
 
 export default function Dashboard() {
-  const router = useRouter();
-  const [lang, setLang] = useState('zh');
+  const [lang, setLang] = useLang('zh');
   const t = i18n[lang];
-  const [stats, setStats] = useState(null);
-  const [users, setUsers] = useState([]);
-  const [revenue, setRevenue] = useState([]);
+  const c = labels[lang];
   const [startDate, setStartDate] = useState('All');
   const [endDate, setEndDate] = useState('All');
-  const [loaded, setLoaded] = useState(false);
-
+  const [data, setData] = useState(null);
+  const [retry, setRetry] = useState(0);
+  const [failed, setFailed] = useState(false);
+  const [selected, setSelected] = useState('');
+  const [metric, setMetric] = useState('net');
+  const refresh = () => setRetry((v) => v + 1);
   useEffect(() => {
-    const saved = localStorage.getItem('admin_lang');
-    if (saved) setLang(saved);
-  }, []);
+    let active = true;
+    const query = new URLSearchParams({ startDate, endDate });
+    const base = '/api/admin/dashboard/';
+    setData(null);
+    setFailed(false);
+    Promise.all([
+      api.get(base + 'dashboardCount?' + query),
+      api.get(base + 'chartAnalytic?type=User&' + query),
+    ]).then(([counts, registrations]) => {
+      if (!counts.status || !registrations.status) throw new Error();
+      if (active) setData({ ...counts.data, users: registrations.chartAnalyticOfUsers });
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [startDate, endDate, retry]);
 
-  useEffect(() => {
-    if (!startDate || !endDate) return;
-    setLoaded(false);
-    api
-      .get(`/api/admin/dashboard/dashboardCount?startDate=${startDate}&endDate=${endDate}`)
-      .then((res) => {
-        if (res.status) setStats(res.data);
-      });
-    api
-      .get(
-        `/api/admin/dashboard/chartAnalytic?startDate=${startDate}&endDate=${endDate}&type=User`
-      )
-      .then((res) => {
-        if (res.status) setUsers(res.chartAnalyticOfUsers || []);
-      });
-    api
-      .get(
-        `/api/admin/dashboard/chartAnalytic?startDate=${startDate}&endDate=${endDate}&type=revenue`
-      )
-      .then((res) => {
-        if (res.status) setRevenue(res.chartAnalyticOfRevenue || []);
-      })
-      .finally(() => setLoaded(true));
-  }, [startDate, endDate]);
-
-  const handleSetLang = (l) => {
-    setLang(l);
-    localStorage.setItem('admin_lang', l);
-  };
-
-  const cards = useMemo(() => {
-    if (!stats) return [];
-    return [
-      { title: t.dashboard.totalUser, count: stats.totalUsers, icon: 'users', href: '/user' },
-      {
-        title: t.dashboard.totalFilmCategory,
-        count: stats.totalCategory,
-        icon: 'movie',
-        href: '/filmCategory',
-      },
-      {
-        title: t.dashboard.totalShortVideo,
-        count: stats.totalShortVideos,
-        icon: 'clipboard-data',
-        href: '/filmList',
-      },
-      {
-        title: t.dashboard.totalMovieSeries,
-        count: stats.totalMovieSeries,
-        icon: 'video',
-        href: '/episodeList',
-      },
-      {
-        title: t.dashboard.totalRevenue,
-        count: stats.totalRevenue,
-        icon: 'history',
-        href: '/orderHistory',
-      },
-    ];
-  }, [stats, t]);
-
-  const chartData = useMemo(() => {
-    const labels = Array.from(
-      new Set([
-        ...users.map((u) => u._id),
-        ...revenue.map((r) => r._id),
-      ])
-    ).sort();
-    const userMap = Object.fromEntries(users.map((u) => [u._id, u.count]));
-    const revenueMap = Object.fromEntries(revenue.map((r) => [r._id, r.count]));
-    return {
-      labels,
-      datasets: [
-        {
-          name: 'Total User',
-          data: labels.map((l) => userMap[l] || 0),
-        },
-        {
-          name: 'Total Revenue',
-          data: labels.map((l) => revenueMap[l] || 0),
-        },
-      ],
-    };
-  }, [users, revenue]);
+  const currencies = data?.recognizedCurrencies || [];
+  const currency = currencies.includes(selected) ? selected : currencies[0];
+  const sales = data?.netRevenueByCurrency?.[currency];
+  const scale = sales?.scale;
+  const showRevenue = metric === 'net' && !!sales;
+  const locale = lang === 'zh' ? 'zh-CN' : 'en-US';
+  const amount = (n) => (n / 10 ** scale).toLocaleString(locale, {
+    minimumFractionDigits: scale, maximumFractionDigits: scale,
+  });
+  const trend = showRevenue
+    ? Object.entries(sales.dailyNetMinor || {}).sort(([a], [b]) => a.localeCompare(b))
+    : (data?.users || []).map((row) => [row._id, row.count]);
+  const cards = [
+    ['users', 'totalUsers', 'people', '/user'],
+    ['series', 'totalMovieSeries', 'collection-play', '/filmList'],
+    ['episodes', 'totalShortVideos', 'film', '/episodeList'],
+    ['categories', 'totalCategory', 'grid', '/filmCategory'],
+  ];
 
   return (
-    <Layout t={t} lang={lang} setLang={handleSetLang}>
-      <div className="dashboard " style={{ padding: 15, marginTop: 0 }}>
-        <div className="dashboardHeader primeHeader !mb-0 !p-0">
-          <h4 className="heading-dashboard fw-semibold d-block">{t.dashboard.welcomeAdmin}</h4>
-          <div>
-            <div className="row align-items-center" style={{ color: 'white' }}>
-              <div className="text-black  col-12 col-sm-12 col-md-12 col-lg-6">
-                <div className="boxBetween ">
-                  <div className="title">
-                    <h4
-                      className="mb-0  text-capitalize text-nowrap"
-                      style={{ fontSize: 20, fontWeight: 500 }}
-                    >
-                      {t.dashboard.title}
-                    </h4>
-                  </div>
-                </div>
-              </div>
-              <div
-                className="col-12 col-sm-12 col-md-12 col-lg-4 pl-0 col-lg-6"
-                style={{ paddingRight: 10, paddingLeft: 0 }}
-              >
-                <div className="dayAnalytics">
-                  <DateRangePicker
-                    startDate={startDate}
-                    endDate={endDate}
-                    setStartDate={setStartDate}
-                    setEndDate={setEndDate}
-                    t={t}
-                  />
-                </div>
-              </div>
-              <div className="d-flex align-items-center justify-content-between mt-3"></div>
-            </div>
-          </div>
+    <Layout t={t} lang={lang} setLang={setLang}>
+      <header className="ops-heading">
+        <h1>{c.title}</h1>
+        <div className="metric-toolbar">
+          <span>UTC</span>
+          <DateRangePicker {...{ startDate, endDate, setStartDate, setEndDate, t }} utc />
+          <button className="ops-period" aria-label={c.refresh} onClick={refresh} disabled={!data && !failed}>
+            <i className="bi bi-arrow-clockwise" />
+          </button>
         </div>
-
-        <div className="dashBoardMain px-4 mt-4">
-          <div className="row dashboard-count-box mt-2">
-            {cards.map((c, i) => (
-              <div
-                className="col-xl-4 col-sm-6 col-12 cursor-pointer"
-                key={i}
-                onClick={() => router.push(c.href)}
-              >
-                <div className="card">
-                  <div className="card-content cursor-pointer">
-                    <div className="card-body p-4">
-                      <div className="align-content-center d-flex justify-content-between media">
-                        <div className="media-body text-left">
-                          <h3 className="warning">{c.count ?? 0}</h3>
-                          <span className="fw-medium">{c.title}</span>
-                        </div>
-                        <div className="align-self-center">
-                          <TablerIcon name={c.icon} className=" icon-color" />
-                        </div>
-                      </div>
-                      <div className="progress mt-2 mb-0" style={{ height: 7 }}>
-                        <div
-                          className="progress-bar"
-                          role="progressbar"
-                          style={{ width: '50%' }}
-                          aria-valuenow={50}
-                          aria-valuemin={0}
-                          aria-valuemax={100}
-                        ></div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
+      </header>
+      {failed ? <div className="ops-feedback" role="alert">{c.failed}<button onClick={refresh}>{c.retry}</button></div>
+        : !data ? <div className="ops-feedback" role="status">{c.loading}</div> : <>
+          <div className="metric-cards">
+            {cards.map(([key, prop, icon, href]) => <Link href={href} key={key}>
+              <span><i className={'bi bi-' + icon} />{c[key]}</span>
+              <strong>{data[prop].toLocaleString(locale)}</strong>
+              <i className="bi bi-arrow-up-right" aria-hidden="true" />
+            </Link>)}
           </div>
-
-          <div className="dashboard-analytics">
-            <h6 className="heading-dashboard">{t.dashboard.dataAnalytics}</h6>
-            <div className="row dashboard-chart justify-content-between">
-              <div
-                className="col-lg-12 col-md-12 col-sm-12 mt-lg-0 mt-4 dashboard-chart-box"
-                style={{ position: 'relative' }}
-              >
-                <div id="chart" className="dashboard-user-count" style={{ height: '100%' }}>
-                  <div className="mt-3">
-                    {loaded && chartData.labels.length > 0 ? (
-                      <Line
-                        data={{
-                          labels: chartData.labels,
-                          datasets: chartData.datasets.map((ds, idx) => ({
-                            label: ds.name,
-                            data: ds.data,
-                            borderColor: idx === 0 ? '#e83a57' : '#786D81',
-                            backgroundColor: (ctx) => {
-                              const { chart } = ctx;
-                              const { ctx: c, chartArea } = chart;
-                              if (!chartArea) return 'rgba(232,58,87,0.15)';
-                              const g = c.createLinearGradient(0, chartArea.top, 0, chartArea.bottom);
-                              const base = idx === 0 ? '232,58,87' : '120,109,129';
-                              g.addColorStop(0, `rgba(${base},0.45)`);
-                              g.addColorStop(1, `rgba(${base},0.02)`);
-                              return g;
-                            },
-                            fill: true,
-                            tension: 0.35,
-                            pointRadius: 0,
-                            borderWidth: 2,
-                          })),
-                        }}
-                        options={{
-                          responsive: true,
-                          maintainAspectRatio: false,
-                          height: 380,
-                          plugins: {
-                            legend: { position: 'top', align: 'end', display: true },
-                            tooltip: { mode: 'index', intersect: false },
-                          },
-                          scales: {
-                            y: { beginAtZero: true, ticks: { precision: 0 } },
-                            x: { grid: { display: false } },
-                          },
-                        }}
-                      />
-                    ) : (
-                      <p className="text-muted text-center mb-0">{t.common.noDataFound}</p>
-                    )}
-                  </div>
+          <div className="metric-grid">
+            <section className="metric-money">
+              <header>
+                <h2>{c.finance}</h2>
+                {sales && <select aria-label={c.currency} value={currency} onChange={(e) => setSelected(e.target.value)}>
+                  {currencies.map((code) => <option key={code}>{code}</option>)}
+                </select>}
+              </header>
+              {sales ? <>
+                <span>{c.net} · {currency}</span>
+                <strong className="metric-net">{amount(sales.netMinor)}</strong>
+                <dl>
+                  <div><dt>{c.orders}</dt><dd>{sales.orderCount.toLocaleString(locale)}</dd></div>
+                  <div><dt>{c.gross}</dt><dd>{amount(sales.orderGrossMinor)}</dd></div>
+                  <div><dt>{c.refunds}</dt><dd>{amount(sales.refundedMinor)}</dd></div>
+                  <div><dt>{c.disputes}</dt><dd>{amount(sales.disputedMinor)}</dd></div>
+                </dl>
+              </> : <div className="metric-empty"><i className="bi bi-receipt" />{c.noSales}</div>}
+              {data.unverifiedOrders > 0 && <p className="metric-review">{data.unverifiedOrders} {c.review}</p>}
+              <Link href="/orderHistory">{t.sidebar.orderHistory} <i className="bi bi-arrow-right" /></Link>
+            </section>
+            <section className="metric-trend">
+              <header>
+                <h2>{c.trend}</h2>
+                <div role="group" aria-label={c.filter}>
+                  {['net', 'users'].map((key) => <button key={key} disabled={key === 'net' && !sales}
+                    aria-pressed={key === (showRevenue ? 'net' : 'users')} onClick={() => setMetric(key)}>
+                    {c[key]}{key === 'net' && currency ? ' · ' + currency : ''}
+                  </button>)}
                 </div>
-              </div>
-            </div>
+              </header>
+              <p>{c.recorded}</p>
+              <Trend c={c} rows={trend} name={showRevenue ? c.net + ' · ' + currency : c.users}
+                format={showRevenue ? amount : (n) => n.toLocaleString(locale)} />
+            </section>
           </div>
-        </div>
-      </div>
+          <p className="metric-policy"><i className="bi bi-info-circle" /> {c.policy}</p>
+        </>}
     </Layout>
   );
 }

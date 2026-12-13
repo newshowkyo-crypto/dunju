@@ -1,130 +1,63 @@
-import { useEffect, useRef, useState } from 'react';
+import { useId, useRef, useState } from 'react';
 
-const fmt = (d) => {
-  const p = (n) => String(n).padStart(2, '0');
-  return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}`;
-};
+export function RANGES(t, utc = false) {
+  const now = new Date();
+  const y = utc ? now.getUTCFullYear() : now.getFullYear();
+  const m = utc ? now.getUTCMonth() : now.getMonth();
+  const d = utc ? now.getUTCDate() : now.getDate();
+  const date = (day, month = m) => new Date(Date.UTC(y, month, day)).toISOString().slice(0, 10);
+  return [
+    { label: t.common.all, start: 'All', end: 'All' },
+    { label: t.misc.today, start: date(d), end: date(d) },
+    { label: t.misc.yesterday, start: date(d - 1), end: date(d - 1) },
+    { label: t.misc.last7Days, start: date(d - 6), end: date(d) },
+    { label: t.misc.last30Days, start: date(d - 29), end: date(d) },
+    { label: t.misc.thisMonth, start: date(1), end: date(d) },
+    { label: t.misc.lastMonth, start: date(1, m - 1), end: date(0) },
+  ];
+}
 
-// 与原版 DateRangePicker 的预设区间一致（i18n key: misc.today 等）
-export const RANGES = (t) => [
-  { key: 'All', label: t.misc.all, start: 'All', end: 'All' },
-  { key: 'Today', label: t.misc.today, start: () => fmt(new Date()), end: () => fmt(new Date()) },
-  {
-    key: 'Yesterday',
-    label: t.misc.yesterday,
-    start: () => fmt(new Date(Date.now() - 86400000)),
-    end: () => fmt(new Date(Date.now() - 86400000)),
-  },
-  {
-    key: 'Last 7 Days',
-    label: t.misc.last7Days,
-    start: () => fmt(new Date(Date.now() - 6 * 86400000)),
-    end: () => fmt(new Date()),
-  },
-  {
-    key: 'Last 30 Days',
-    label: t.misc.last30Days,
-    start: () => fmt(new Date(Date.now() - 29 * 86400000)),
-    end: () => fmt(new Date()),
-  },
-  {
-    key: 'This Month',
-    label: t.misc.thisMonth,
-    start: () => fmt(new Date(new Date().getFullYear(), new Date().getMonth(), 1)),
-    end: () => fmt(new Date()),
-  },
-  {
-    key: 'Last Month',
-    label: t.misc.lastMonth,
-    start: () => fmt(new Date(new Date().getFullYear(), new Date().getMonth() - 1, 1)),
-    end: () => fmt(new Date(new Date().getFullYear(), new Date().getMonth(), 0)),
-  },
-];
-
-// 原版日期区间选择器（readonly 输入框 + 预设下拉 + 自定义起止）
-export default function DateRangePicker({ startDate, endDate, setStartDate, setEndDate, t }) {
-  const [open, setOpen] = useState(false);
-  const ref = useRef(null);
-  const [customStart, setCustomStart] = useState(startDate === 'All' ? '' : startDate);
-  const [customEnd, setCustomEnd] = useState(endDate === 'All' ? '' : endDate);
-  const ranges = RANGES(t);
-
-  useEffect(() => {
-    const onDoc = (e) => {
-      if (ref.current && !ref.current.contains(e.target)) setOpen(false);
-    };
-    document.addEventListener('mousedown', onDoc);
-    return () => document.removeEventListener('mousedown', onDoc);
-  }, []);
-
-  const pick = (r) => {
-    const s = typeof r.start === 'function' ? r.start() : r.start;
-    const e = typeof r.end === 'function' ? r.end() : r.end;
-    setStartDate(s);
-    setEndDate(e);
-    setOpen(false);
+export default function DateRangePicker({ startDate, endDate, setStartDate, setEndDate, t, utc = false }) {
+  const title = useId();
+  const dialog = useRef(null);
+  const [customStart, setCustomStart] = useState('');
+  const [customEnd, setCustomEnd] = useState('');
+  const invalid = !!customEnd && customStart > customEnd;
+  const ranges = RANGES(t, utc);
+  const label = startDate === 'All' ? t.common.all : startDate + ' – ' + endDate;
+  const open = () => {
+    setCustomStart(startDate === 'All' ? '' : startDate);
+    setCustomEnd(endDate === 'All' ? '' : endDate);
+    dialog.current.showModal();
   };
-
-  const applyCustom = () => {
-    if (customStart && customEnd) {
-      setStartDate(customStart);
-      setEndDate(customEnd);
-      setOpen(false);
-    }
-  };
-
-  const label =
-    startDate === 'All' && endDate === 'All'
-      ? t.common.selectDateRange
-      : `${startDate} ~ ${endDate}`;
-
+  function pick(start, end) {
+    setStartDate(start);
+    setEndDate(end);
+    dialog.current.close();
+  }
   return (
-    <div className="date-range-box" ref={ref} style={{ position: 'relative' }}>
-      <input
-        type="text"
-        readOnly
-        placeholder={t.common.selectDateRange}
-        className="daterange float-right  mr-4  text-center undefined undefined"
-        style={{
-          fontWeight: 500,
-          cursor: 'pointer',
-          background: 'white',
-          color: 'rgba(0, 0, 0, 0.87)',
-          display: 'flex',
-          width: '100%',
-          justifyContent: 'end',
-          fontSize: 13,
-          padding: 7,
-          maxWidth: 250,
-          borderRadius: 5,
-          border: '1px solid #e83a57',
-        }}
-        value={label}
-        onClick={() => setOpen((v) => !v)}
-      />
-      {open && (
-        <div className="date-range-panel">
-          {ranges.map((r) => (
-            <div
-              key={r.key}
-              className={`date-range-item${
-                startDate === r.start && endDate === r.end ? ' active' : ''
-              }`}
-              onClick={() => pick(r)}
-            >
-              {r.label}
-            </div>
+    <>
+      <button type="button" className="ops-period" aria-haspopup="dialog" onClick={open}
+        aria-label={t.common.selectDateRange + ' · ' + label}>
+        <i className="bi bi-calendar3" aria-hidden="true" /> {label} <i className="bi bi-chevron-down" aria-hidden="true" />
+      </button>
+      <dialog ref={dialog} className="ops-period-dialog" aria-labelledby={title}>
+        <header className="ops-heading">
+          <h2 id={title}>{t.common.selectDateRange}{utc && ' · UTC'}</h2>
+          <button type="button" aria-label={t.common.close} onClick={() => dialog.current.close()}><i className="bi bi-x-lg" /></button>
+        </header>
+        <div className="ops-period-presets">
+          {ranges.map(({ start, end, label: name }) => (
+            <button type="button" key={name} aria-pressed={startDate === start && endDate === end}
+              onClick={() => pick(start, end)}>{name}</button>
           ))}
-          <div className="date-range-custom">
-            <input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} />
-            <span>~</span>
-            <input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} />
-            <button type="button" className="themeBtn py-1 px-2" onClick={applyCustom}>
-              {t.common.ok}
-            </button>
-          </div>
         </div>
-      )}
-    </div>
+        <label>{t.common.fromDate}<input type="date" value={customStart} onChange={(e) => setCustomStart(e.target.value)} /></label>
+        <label>{t.common.toDate}<input type="date" value={customEnd} onChange={(e) => setCustomEnd(e.target.value)} /></label>
+        {invalid && <p role="alert">{t.common.reversedDates}</p>}
+        <button type="button" className="ops-primary" disabled={!customStart || !customEnd || invalid}
+          onClick={() => pick(customStart, customEnd)}>{t.common.ok}</button>
+      </dialog>
+    </>
   );
 }

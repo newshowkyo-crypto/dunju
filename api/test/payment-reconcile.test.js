@@ -690,6 +690,26 @@ test('多币种汇总：未知/未证明币种不入结算', async (t) => {
   assert.equal(dashJson.data.netRevenueByCurrency.EUR.orderGrossMinor, 500);
   assert.ok(dashJson.data.recognizedCurrencies.includes('EUR'));
   assert.equal(typeof dashJson.data.totalRevenue, 'number');
+  assert.ok(dashJson.data.unverifiedOrders >= 1);
+  assert.equal(dashJson.data.netRevenueByCurrency.EUR.scale, 2);
+  assert.equal(dashJson.data.netRevenueByCurrency.XXX, undefined);
+  const chart = await fetch(
+    `${BASE}/api/admin/dashboard/chartAnalytic?startDate=All&endDate=All&type=revenue`,
+    { headers: adminHeaders(admin) }
+  );
+  const points = (await chart.json()).chartAnalyticOfRevenue;
+  assert.ok(points.some((point) => point.currencyCode === 'EUR' && point.count === 5));
+  assert.ok(!points.some((point) => point.currencyCode === 'XXX'));
+  for (const [code, row] of Object.entries(summary.byCurrency)) {
+    const sum = points.filter((point) => point.currencyCode === code)
+      .reduce((total, point) => total + point.netMinor, 0);
+    assert.equal(sum, row.netMinor, code);
+  }
+  await conn.db.collection('paymenthistories').insertMany(['JPY', 'EUR'].map((currencyCode) => ({
+    user: userId, status: 'success', currencyCode, price: 10, createdAt: new Date(),
+  })));
+  const mixed = await fetch(dash.url, { headers: adminHeaders(admin) });
+  assert.equal((await mixed.json()).data.totalRevenue, null);
 });
 
 // 供人工复核对账使用的纯服务入口冒烟（无网关侧数据时也应可生成报告）

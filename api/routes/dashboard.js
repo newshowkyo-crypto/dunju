@@ -4,6 +4,8 @@ const MovieSeries = require('../models/MovieSeries');
 const ShortVideo = require('../models/ShortVideo');
 const Category = require('../models/Category');
 const PaymentHistory = require('../models/PaymentHistory');
+const Order = require('../models/Order');
+const { currencyScale } = require('../lib/market-pricing');
 // L27：后台收入按实收、退款与币种汇总（未知币种不入结算）
 const { financialSummary } = require('../services/payments/reconcile');
 // L46：归因收入汇总（与订单实收核对）
@@ -20,7 +22,7 @@ function buildRange(startDate, endDate) {
     if (!v || v === 'All') return null;
     const d = new Date(v);
     if (Number.isNaN(d.getTime())) return null;
-    if (end) d.setHours(23, 59, 59, 999);
+    if (end) d.setUTCHours(23, 59, 59, 999);
     return d;
   };
   const s = toDate(startDate, false);
@@ -41,7 +43,7 @@ router.get('/dashboardCount', async (req, res) => {
       return res.json({ status: false, message: 'Oops ! Invalid details!' });
     }
     const range = buildRange(startDate, endDate);
-    const [totalUsers, totalCategory, totalMovieSeries, totalShortVideos, revenueAgg, finance] =
+    const [totalUsers, totalCategory, totalMovieSeries, totalShortVideos, revenueAgg, finance, unverifiedOrders] =
       await Promise.all([
         User.countDocuments(range),
         Category.countDocuments(),
@@ -49,13 +51,16 @@ router.get('/dashboardCount', async (req, res) => {
         ShortVideo.countDocuments(range),
         PaymentHistory.aggregate([
           { $match: { status: 'success', ...range } },
-          { $group: { _id: null, sum: { $sum: '$price' } } },
+          { $group: { _id: '$currencyCode', sum: { $sum: '$price' } } },
         ]),
         financialSummary({
           startAt: range.createdAt?.$gte || null,
           endAt: range.createdAt?.$lte || null,
+          includeDaily: true,
         }),
+        Order.countDocuments({ ...range, currencyProven: { $ne: true }, status: { $in: ['success', 'refunded'] } }),
       ]);
+    for (const code of finance.currencies) finance.byCurrency[code].scale = currencyScale(code);
     res.json({
       status: true,
       message: 'Retrieve dashboard count.',
@@ -66,8 +71,9 @@ router.get('/dashboardCount', async (req, res) => {
         totalShortVideos,
         // [推测] 原版无提现入口，该计数恒为 0
         totalWithdrawRequests: 0,
-        // 兼容原版口径：成功流水的标价合计（未扣退款/拒付）
-        totalRevenue: revenueAgg[0]?.sum || 0,
+        // 仅兼容单一币种旧流水。多币种不提供跨币种标价合计。
+        totalRevenue: revenueAgg.length > 1 ? null : revenueAgg[0]?.sum || 0,
+        unverifiedOrders,
         // L27：按币种的实收/退款/拒付/净额（仅 currencyProven=true 的订单）
         netRevenueByCurrency: finance.byCurrency,
         recognizedCurrencies: finance.currencies,
@@ -98,12 +104,16 @@ router.get('/chartAnalytic', async (req, res) => {
     }
 
     if (type === 'revenue') {
-      // [推测] 原版 revenue 图表项与 users 同构（{_id, count}），count 承载金额
-      const chartAnalyticOfRevenue = await PaymentHistory.aggregate([
-        { $match: { status: 'success', ...range } },
-        { $group: { _id: dayKey, count: { $sum: '$price' } } },
-        { $sort: { _id: 1 } },
-      ]);
+      const finance = await financialSummary({
+        startAt: range.createdAt?.$gte, endAt: range.createdAt?.$lte, includeDaily: true,
+      });
+      const chartAnalyticOfRevenue = finance.currencies.flatMap((currencyCode) => {
+        const row = finance.byCurrency[currencyCode];
+        const scale = currencyScale(currencyCode);
+        return Object.entries(row.dailyNetMinor || {}).map(([_id, netMinor]) => ({
+          _id, currencyCode, netMinor, count: scale === null ? null : netMinor / 10 ** scale,
+        }));
+      }).sort((a, b) => a._id.localeCompare(b._id));
       return res.json({ status: true, message: 'Success', chartAnalyticOfRevenue });
     }
 

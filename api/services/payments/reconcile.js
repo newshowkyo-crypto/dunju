@@ -690,18 +690,19 @@ function emptyCurrencyRow() {
  * 按币种汇总：实收（订单报价最小单位）- 退款 - open/lost 拒付 = 净实收。
  * 仅统计 currencyProven=true 的订单，未知币种不参与结算。
  */
-async function financialSummary({ startAt = null, endAt = null } = {}) {
+async function financialSummary({ startAt = null, endAt = null, includeDaily = false } = {}) {
   const match = { currencyProven: true, status: { $in: RECOGNIZED_ORDER_STATUSES } };
   if (startAt || endAt) {
     match.createdAt = {};
     if (startAt) match.createdAt.$gte = startAt;
     if (endAt) match.createdAt.$lte = endAt;
   }
-  const orders = await Order.find(match).lean();
-  return summarizeOrders(orders);
+  const orders = await Order.find(match)
+    .select('currencyCode paymentIntentId chargedAmountMinor amountMinor createdAt').lean();
+  return summarizeOrders(orders, includeDaily);
 }
 
-async function summarizeOrders(orders) {
+async function summarizeOrders(orders, includeDaily) {
   const intents = [
     ...new Set(orders.map((o) => String(o.paymentIntentId || '')).filter(Boolean)),
   ];
@@ -734,6 +735,11 @@ async function summarizeOrders(orders) {
     row.refundedMinor += refunded;
     row.disputedMinor += disputed;
     row.netMinor = row.orderGrossMinor - row.refundedMinor - row.disputedMinor;
+    if (includeDaily && order.createdAt) {
+      const day = order.createdAt.toISOString().slice(0, 10);
+      if (!row.dailyNetMinor) row.dailyNetMinor = {};
+      row.dailyNetMinor[day] = (row.dailyNetMinor[day] || 0) + gross - refunded - disputed;
+    }
     row.orderCount += 1;
     if (refunded > 0) row.refundCount += 1;
     if (disputed > 0) row.disputeCount += 1;
