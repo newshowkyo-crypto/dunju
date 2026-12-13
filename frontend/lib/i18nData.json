@@ -3590,6 +3590,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "গোপনীয়তার পছন্দ",
+      "desc": "ডেটার কোন ঐচ্ছিক ব্যবহারগুলোর অনুমতি দেবেন তা বেছে নিন। সাইট চালু রাখার জন্য প্রয়োজনীয় ব্যবহার বন্ধ করা যায় না।",
+      "necessary": "প্রয়োজনীয়",
+      "necessaryDesc": "লগইন, নিরাপত্তা, পছন্দ মনে রাখা ও প্রতারণা প্রতিরোধের জন্য।",
+      "analytics": "বিশ্লেষণ",
+      "analyticsDesc": "কনটেন্ট ও কার্যক্ষমতা উন্নত করতে ব্যবহারের সম্মিলিত পরিসংখ্যান।",
+      "ads": "বিজ্ঞাপন",
+      "adsDesc": "তৃতীয় পক্ষের বিজ্ঞাপন SDK-এর অনুরোধ ও ব্যক্তিগত পছন্দ অনুযায়ী বিজ্ঞাপন।",
+      "save": "পছন্দ সংরক্ষণ করুন",
+      "acceptAll": "সব গ্রহণ করুন",
+      "rejectAll": "ঐচ্ছিকগুলো প্রত্যাখ্যান করুন",
+      "saved": "গোপনীয়তার পছন্দ সংরক্ষিত হয়েছে",
+      "saveFailed": "স্টোরেজ না থাকায় পছন্দ সংরক্ষণ করা যায়নি। ঐচ্ছিক ডেটা সংগ্রহ করা হবে না।",
+      "withdrawn": "ডেটার ঐচ্ছিক ব্যবহারের সম্মতি প্রত্যাহার করা হয়েছে",
+      "versionLine": "সম্মতির সংস্করণ {version}",
+      "policyLine": "নীতির সংস্করণ {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "পেমেন্টের উপায়",
+      "state": {
+        "available": "উপলব্ধ",
+        "pending": "সংযোগের অপেক্ষায়",
+        "off": "অনুপলব্ধ"
+      },
+      "mode": "সার্ভার মোড",
+      "market": "বাজার",
+      "noButton": "সংযোগের পরেই কেনার বোতাম দেখা যাবে"
+    },
+    "newHot": {
+      "comingSoon": "শীঘ্রই আসছে",
+      "weekUpdates": "এই সপ্তাহে",
+      "weekRanking": "সাপ্তাহিক তালিকা",
+      "soonEmpty": "নতুন সিরিজ প্রস্তুত হচ্ছে। সঙ্গে থাকুন।",
+      "browseAll": "সব সিরিজ দেখুন"
+    },
+    "messages": {
+      "title": "বার্তা",
+      "subtitle": "বিজ্ঞপ্তি ও কার্যকলাপের খবর",
+      "empty": "এখনও বার্তা নেই",
+      "emptyDesc": "নতুন বিজ্ঞপ্তি এখানে দেখাবে",
+      "loadFailed": "বার্তা লোড করা যায়নি",
+      "unread": "অপঠিত",
+      "unreadAria": "{count}টি অপঠিত বার্তা",
+      "expand": "বিস্তারিত দেখুন",
+      "collapse": "গুটিয়ে নিন"
+    },
+    "playback": {
+      "unavailable": "ভিডিও চালানো যাচ্ছে না। পরে আবার চেষ্টা করুন।"
     }
   },
   "fr": {
@@ -4007,6 +4057,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "Préférences de confidentialité",
+      "desc": "Choisissez les usages facultatifs de vos données. Les usages nécessaires au fonctionnement du site restent activés.",
+      "necessary": "Nécessaires",
+      "necessaryDesc": "Connexion, sécurité, mémorisation des préférences et prévention de la fraude.",
+      "analytics": "Analyse",
+      "analyticsDesc": "Données d’usage agrégées pour améliorer les contenus et les performances.",
+      "ads": "Publicité",
+      "adsDesc": "Requêtes des SDK publicitaires tiers et publicités personnalisées.",
+      "save": "Enregistrer mes choix",
+      "acceptAll": "Tout accepter",
+      "rejectAll": "Refuser les usages facultatifs",
+      "saved": "Préférences enregistrées",
+      "saveFailed": "Enregistrement impossible. Le stockage est indisponible. Aucune donnée facultative ne sera collectée.",
+      "withdrawn": "Consentement aux usages facultatifs retiré",
+      "versionLine": "Version du consentement {version}",
+      "policyLine": "Version de la politique {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "Moyens de paiement",
+      "state": {
+        "available": "Disponible",
+        "pending": "Intégration en attente",
+        "off": "Indisponible"
+      },
+      "mode": "Mode serveur",
+      "market": "Marché",
+      "noButton": "Aucun bouton d’achat avant la connexion du service"
+    },
+    "newHot": {
+      "comingSoon": "Prochainement",
+      "weekUpdates": "Cette semaine",
+      "weekRanking": "Top de la semaine",
+      "soonEmpty": "Les prochaines séries arrivent bientôt. Restez à l’écoute.",
+      "browseAll": "Voir toutes les séries"
+    },
+    "messages": {
+      "title": "Messages",
+      "subtitle": "Annonces et actualités",
+      "empty": "Aucun message",
+      "emptyDesc": "Les prochaines annonces apparaîtront ici",
+      "loadFailed": "Impossible de charger les messages",
+      "unread": "Non lu",
+      "unreadAria": "Messages non lus ({count})",
+      "expand": "Développer",
+      "collapse": "Réduire"
+    },
+    "playback": {
+      "unavailable": "Lecture indisponible. Réessayez plus tard."
     }
   },
   "de": {
@@ -4434,6 +4534,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "Datenschutzeinstellungen",
+      "desc": "Wähle aus, welche optionalen Datennutzungen du erlaubst. Für den Betrieb der Website erforderliche Funktionen bleiben aktiviert.",
+      "necessary": "Erforderlich",
+      "necessaryDesc": "Anmeldung, Sicherheit, Speichern von Einstellungen und Betrugsprävention.",
+      "analytics": "Analyse",
+      "analyticsDesc": "Zusammengefasste Nutzungsdaten zur Verbesserung von Inhalten und Leistung.",
+      "ads": "Werbung",
+      "adsDesc": "Anfragen von Werbe-SDKs Dritter und personalisierte Werbung.",
+      "save": "Auswahl speichern",
+      "acceptAll": "Alle akzeptieren",
+      "rejectAll": "Optionale ablehnen",
+      "saved": "Datenschutzeinstellungen gespeichert",
+      "saveFailed": "Speichern fehlgeschlagen. Der Speicher ist nicht verfügbar. Es werden keine optionalen Daten erhoben.",
+      "withdrawn": "Einwilligung in die optionale Datennutzung widerrufen",
+      "versionLine": "Einwilligungsversion {version}",
+      "policyLine": "Richtlinienversion {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "Zahlungswege",
+      "state": {
+        "available": "Verfügbar",
+        "pending": "Einrichtung ausstehend",
+        "off": "Nicht verfügbar"
+      },
+      "mode": "Servermodus",
+      "market": "Markt",
+      "noButton": "Kaufschaltfläche erst nach Anbindung verfügbar"
+    },
+    "newHot": {
+      "comingSoon": "Demnächst",
+      "weekUpdates": "Diese Woche",
+      "weekRanking": "Wochencharts",
+      "soonEmpty": "Neue Serien sind in Vorbereitung. Schau bald wieder vorbei.",
+      "browseAll": "Alle Serien ansehen"
+    },
+    "messages": {
+      "title": "Nachrichten",
+      "subtitle": "Mitteilungen und Neuigkeiten",
+      "empty": "Noch keine Nachrichten",
+      "emptyDesc": "Neue Mitteilungen erscheinen hier",
+      "loadFailed": "Nachrichten konnten nicht geladen werden",
+      "unread": "Ungelesen",
+      "unreadAria": "Nachrichten, {count} ungelesen",
+      "expand": "Aufklappen",
+      "collapse": "Zuklappen"
+    },
+    "playback": {
+      "unavailable": "Wiedergabe nicht verfügbar. Versuche es später erneut."
     }
   },
   "hi": {
@@ -4851,6 +5001,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "गोपनीयता सेटिंग",
+      "desc": "चुनें कि आप अपने डेटा के किन वैकल्पिक उपयोगों की अनुमति देते हैं। साइट चलाने के लिए ज़रूरी उपयोग बंद नहीं किए जा सकते।",
+      "necessary": "ज़रूरी",
+      "necessaryDesc": "लॉगिन, सुरक्षा, सेटिंग याद रखने और धोखाधड़ी रोकने के लिए।",
+      "analytics": "विश्लेषण",
+      "analyticsDesc": "कॉन्टेंट और प्रदर्शन बेहतर बनाने के लिए इस्तेमाल के समेकित आँकड़े।",
+      "ads": "विज्ञापन",
+      "adsDesc": "तीसरे पक्ष के विज्ञापन SDK के अनुरोध और आपके लिए चुने गए विज्ञापन।",
+      "save": "सेटिंग सेव करें",
+      "acceptAll": "सभी स्वीकार करें",
+      "rejectAll": "वैकल्पिक उपयोग अस्वीकार करें",
+      "saved": "गोपनीयता सेटिंग सेव हो गई",
+      "saveFailed": "स्टोरेज उपलब्ध न होने से सेटिंग सेव नहीं हो सकी। वैकल्पिक डेटा इकट्ठा नहीं किया जाएगा।",
+      "withdrawn": "वैकल्पिक डेटा उपयोग की सहमति वापस ले ली गई",
+      "versionLine": "सहमति का संस्करण {version}",
+      "policyLine": "नीति का संस्करण {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "भुगतान के तरीके",
+      "state": {
+        "available": "उपलब्ध",
+        "pending": "जोड़ना बाकी है",
+        "off": "अनुपलब्ध"
+      },
+      "mode": "सर्वर मोड",
+      "market": "बाज़ार",
+      "noButton": "सेवा जुड़ने पर ही खरीदें बटन दिखेगा"
+    },
+    "newHot": {
+      "comingSoon": "जल्द आ रहा है",
+      "weekUpdates": "इस हफ़्ते",
+      "weekRanking": "साप्ताहिक रैंकिंग",
+      "soonEmpty": "आने वाली सीरीज़ तैयार हो रही हैं। जुड़े रहें।",
+      "browseAll": "सभी सीरीज़ देखें"
+    },
+    "messages": {
+      "title": "संदेश",
+      "subtitle": "सूचनाएँ और गतिविधि के अपडेट",
+      "empty": "अभी कोई संदेश नहीं",
+      "emptyDesc": "नई सूचनाएँ यहाँ दिखेंगी",
+      "loadFailed": "संदेश लोड नहीं हो सके",
+      "unread": "अपठित",
+      "unreadAria": "{count} अपठित संदेश",
+      "expand": "विस्तार करें",
+      "collapse": "समेटें"
+    },
+    "playback": {
+      "unavailable": "वीडियो नहीं चल पा रहा है। कृपया बाद में फिर कोशिश करें।"
     }
   },
   "it": {
@@ -5268,6 +5468,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "Preferenze sulla privacy",
+      "desc": "Scegli gli usi facoltativi dei dati che autorizzi. Quelli necessari al funzionamento del sito non possono essere disattivati.",
+      "necessary": "Necessari",
+      "necessaryDesc": "Accesso, sicurezza, memorizzazione delle preferenze e prevenzione delle frodi.",
+      "analytics": "Analisi",
+      "analyticsDesc": "Dati di utilizzo aggregati per migliorare contenuti e prestazioni.",
+      "ads": "Pubblicità",
+      "adsDesc": "Richieste di SDK pubblicitari di terze parti e pubblicità personalizzata.",
+      "save": "Salva preferenze",
+      "acceptAll": "Accetta tutto",
+      "rejectAll": "Rifiuta gli usi facoltativi",
+      "saved": "Preferenze sulla privacy salvate",
+      "saveFailed": "Impossibile salvare le preferenze. Lo spazio di archiviazione non è disponibile. Non verranno raccolti dati facoltativi.",
+      "withdrawn": "Consenso agli usi facoltativi revocato",
+      "versionLine": "Versione del consenso {version}",
+      "policyLine": "Versione dell’informativa {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "Metodi di pagamento",
+      "state": {
+        "available": "Disponibile",
+        "pending": "In attesa di integrazione",
+        "off": "Non disponibile"
+      },
+      "mode": "Modalità server",
+      "market": "Mercato",
+      "noButton": "Il pulsante di acquisto apparirà dopo il collegamento"
+    },
+    "newHot": {
+      "comingSoon": "Prossimamente",
+      "weekUpdates": "Questa settimana",
+      "weekRanking": "Classifica settimanale",
+      "soonEmpty": "Stiamo preparando le prossime uscite. Torna presto.",
+      "browseAll": "Sfoglia tutte le serie"
+    },
+    "messages": {
+      "title": "Messaggi",
+      "subtitle": "Avvisi e aggiornamenti",
+      "empty": "Ancora nessun messaggio",
+      "emptyDesc": "I nuovi avvisi appariranno qui",
+      "loadFailed": "Impossibile caricare i messaggi",
+      "unread": "Da leggere",
+      "unreadAria": "Messaggi da leggere ({count})",
+      "expand": "Espandi",
+      "collapse": "Comprimi"
+    },
+    "playback": {
+      "unavailable": "Riproduzione non disponibile. Riprova più tardi."
     }
   },
   "id": {
@@ -5685,6 +5935,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "Preferensi privasi",
+      "desc": "Pilih penggunaan data opsional yang Anda izinkan. Penggunaan yang diperlukan agar situs berfungsi tidak dapat dinonaktifkan.",
+      "necessary": "Wajib",
+      "necessaryDesc": "Login, keamanan, penyimpanan preferensi, dan pencegahan penipuan.",
+      "analytics": "Analitik",
+      "analyticsDesc": "Data penggunaan gabungan untuk meningkatkan konten dan kinerja.",
+      "ads": "Iklan",
+      "adsDesc": "Permintaan SDK iklan pihak ketiga dan iklan yang dipersonalisasi.",
+      "save": "Simpan preferensi",
+      "acceptAll": "Terima semua",
+      "rejectAll": "Tolak yang opsional",
+      "saved": "Preferensi privasi disimpan",
+      "saveFailed": "Preferensi gagal disimpan. Penyimpanan tidak tersedia. Data opsional tidak akan dikumpulkan.",
+      "withdrawn": "Persetujuan penggunaan data opsional telah dicabut",
+      "versionLine": "Versi persetujuan {version}",
+      "policyLine": "Versi kebijakan {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "Metode pembayaran",
+      "state": {
+        "available": "Tersedia",
+        "pending": "Menunggu integrasi",
+        "off": "Tidak tersedia"
+      },
+      "mode": "Mode server",
+      "market": "Pasar",
+      "noButton": "Tombol beli muncul setelah layanan terhubung"
+    },
+    "newHot": {
+      "comingSoon": "Segera hadir",
+      "weekUpdates": "Minggu ini",
+      "weekRanking": "Peringkat mingguan",
+      "soonEmpty": "Serial baru sedang disiapkan. Nantikan penayangannya.",
+      "browseAll": "Jelajahi semua serial"
+    },
+    "messages": {
+      "title": "Pesan",
+      "subtitle": "Pengumuman dan kabar terbaru",
+      "empty": "Belum ada pesan",
+      "emptyDesc": "Pemberitahuan baru akan muncul di sini",
+      "loadFailed": "Gagal memuat pesan",
+      "unread": "Belum dibaca",
+      "unreadAria": "Pesan, {count} belum dibaca",
+      "expand": "Perluas",
+      "collapse": "Ciutkan"
+    },
+    "playback": {
+      "unavailable": "Video tidak dapat diputar. Coba lagi nanti."
     }
   },
   "ja": {
@@ -6102,6 +6402,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "プライバシー設定",
+      "desc": "データの利用を許可する項目を選んでください。サイトの運営に必要な項目は無効にできません。",
+      "necessary": "必須",
+      "necessaryDesc": "ログイン、セキュリティ、設定の保存、不正防止に使用します。",
+      "analytics": "分析",
+      "analyticsDesc": "コンテンツや動作の改善に、集計した利用データを使用します。",
+      "ads": "広告",
+      "adsDesc": "第三者の広告 SDK へのリクエストと広告のパーソナライズに使用します。",
+      "save": "設定を保存",
+      "acceptAll": "すべて許可",
+      "rejectAll": "任意の項目を拒否",
+      "saved": "プライバシー設定を保存しました",
+      "saveFailed": "ストレージを利用できないため、設定を保存できませんでした。任意のデータは収集しません。",
+      "withdrawn": "任意のデータ利用への同意を取り消しました",
+      "versionLine": "同意のバージョン {version}",
+      "policyLine": "ポリシーのバージョン {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "お支払い方法",
+      "state": {
+        "available": "利用可能",
+        "pending": "連携待ち",
+        "off": "利用不可"
+      },
+      "mode": "サーバーモード",
+      "market": "対象地域",
+      "noButton": "連携が完了すると購入ボタンが表示されます"
+    },
+    "newHot": {
+      "comingSoon": "近日公開",
+      "weekUpdates": "今週の更新",
+      "weekRanking": "週間ランキング",
+      "soonEmpty": "次の作品を準備中です。公開をお楽しみに。",
+      "browseAll": "すべての作品を見る"
+    },
+    "messages": {
+      "title": "メッセージ",
+      "subtitle": "お知らせと最新情報",
+      "empty": "メッセージはまだありません",
+      "emptyDesc": "新しいお知らせはここに表示されます",
+      "loadFailed": "メッセージを読み込めませんでした",
+      "unread": "未読",
+      "unreadAria": "メッセージ、未読 {count} 件",
+      "expand": "展開",
+      "collapse": "折りたたむ"
+    },
+    "playback": {
+      "unavailable": "再生できません。しばらくしてからもう一度お試しください。"
     }
   },
   "ko": {
@@ -6519,6 +6869,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "개인정보 설정",
+      "desc": "선택 항목 중 허용할 데이터 사용 목적을 선택하세요. 사이트 운영에 필요한 필수 항목은 끌 수 없습니다.",
+      "necessary": "필수",
+      "necessaryDesc": "로그인, 보안, 설정 저장 및 부정 이용 방지에 사용합니다.",
+      "analytics": "분석",
+      "analyticsDesc": "콘텐츠와 성능을 개선하기 위해 집계된 이용 데이터를 사용합니다.",
+      "ads": "광고",
+      "adsDesc": "타사 광고 SDK 요청 및 맞춤형 광고에 사용합니다.",
+      "save": "설정 저장",
+      "acceptAll": "모두 허용",
+      "rejectAll": "선택 항목 거부",
+      "saved": "개인정보 설정을 저장했습니다",
+      "saveFailed": "저장 공간을 사용할 수 없어 설정을 저장하지 못했습니다. 선택 항목 데이터는 수집하지 않습니다.",
+      "withdrawn": "선택 항목의 데이터 사용 동의를 철회했습니다",
+      "versionLine": "동의 버전 {version}",
+      "policyLine": "정책 버전 {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "결제 수단",
+      "state": {
+        "available": "사용 가능",
+        "pending": "연동 대기 중",
+        "off": "사용 불가"
+      },
+      "mode": "서버 모드",
+      "market": "지역",
+      "noButton": "연동 후 구매 버튼이 표시됩니다"
+    },
+    "newHot": {
+      "comingSoon": "공개 예정",
+      "weekUpdates": "이번 주",
+      "weekRanking": "주간 순위",
+      "soonEmpty": "새 작품을 준비하고 있습니다. 조금만 기다려 주세요.",
+      "browseAll": "모든 시리즈 보기"
+    },
+    "messages": {
+      "title": "메시지",
+      "subtitle": "공지 및 활동 소식",
+      "empty": "아직 메시지가 없습니다",
+      "emptyDesc": "새 소식이 여기에 표시됩니다",
+      "loadFailed": "메시지를 불러오지 못했습니다",
+      "unread": "읽지 않음",
+      "unreadAria": "읽지 않은 메시지 {count}개",
+      "expand": "펼치기",
+      "collapse": "접기"
+    },
+    "playback": {
+      "unavailable": "재생할 수 없습니다. 잠시 후 다시 시도해 주세요."
     }
   },
   "mr": {
@@ -6936,6 +7336,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "गोपनीयता प्राधान्ये",
+      "desc": "डेटाच्या कोणत्या ऐच्छिक वापरांना परवानगी द्यायची ते निवडा. साइट चालू ठेवण्यासाठी आवश्यक असलेले वापर बंद करता येत नाहीत.",
+      "necessary": "आवश्यक",
+      "necessaryDesc": "लॉगिन, सुरक्षितता, प्राधान्ये लक्षात ठेवणे आणि फसवणूक रोखण्यासाठी.",
+      "analytics": "विश्लेषण",
+      "analyticsDesc": "आशय आणि कार्यक्षमता सुधारण्यासाठी वापराची एकत्रित आकडेवारी.",
+      "ads": "जाहिराती",
+      "adsDesc": "तृतीय पक्षाच्या जाहिरात SDK च्या विनंत्या आणि वैयक्तिकृत जाहिराती.",
+      "save": "प्राधान्ये जतन करा",
+      "acceptAll": "सर्व स्वीकारा",
+      "rejectAll": "ऐच्छिक वापर नाकारा",
+      "saved": "गोपनीयता प्राधान्ये जतन केली",
+      "saveFailed": "स्टोरेज उपलब्ध नसल्याने प्राधान्ये जतन करता आली नाहीत. ऐच्छिक डेटा गोळा केला जाणार नाही.",
+      "withdrawn": "डेटाच्या ऐच्छिक वापराची संमती मागे घेतली",
+      "versionLine": "संमतीची आवृत्ती {version}",
+      "policyLine": "धोरणाची आवृत्ती {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "पेमेंटचे पर्याय",
+      "state": {
+        "available": "उपलब्ध",
+        "pending": "जोडणी प्रलंबित",
+        "off": "अनुपलब्ध"
+      },
+      "mode": "सर्व्हर मोड",
+      "market": "बाजारपेठ",
+      "noButton": "जोडणीनंतरच खरेदीचे बटण दिसेल"
+    },
+    "newHot": {
+      "comingSoon": "लवकरच येत आहे",
+      "weekUpdates": "या आठवड्यात",
+      "weekRanking": "साप्ताहिक क्रमवारी",
+      "soonEmpty": "नवीन मालिका तयार होत आहेत. संपर्कात राहा.",
+      "browseAll": "सर्व मालिका पाहा"
+    },
+    "messages": {
+      "title": "संदेश",
+      "subtitle": "सूचना आणि घडामोडी",
+      "empty": "अजून संदेश नाहीत",
+      "emptyDesc": "नवीन सूचना येथे दिसतील",
+      "loadFailed": "संदेश लोड करता आले नाहीत",
+      "unread": "न वाचलेले",
+      "unreadAria": "न वाचलेले संदेश {count}",
+      "expand": "विस्तार करा",
+      "collapse": "आवरा"
+    },
+    "playback": {
+      "unavailable": "व्हिडिओ चालवता येत नाही. नंतर पुन्हा प्रयत्न करा."
     }
   },
   "pt": {
@@ -7353,6 +7803,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "Preferências de privacidade",
+      "desc": "Escolha os usos opcionais dos seus dados que você permite. Os necessários para o funcionamento do site não podem ser desativados.",
+      "necessary": "Necessários",
+      "necessaryDesc": "Login, segurança, armazenamento de preferências e prevenção de fraudes.",
+      "analytics": "Análise",
+      "analyticsDesc": "Dados de uso agregados para melhorar o conteúdo e o desempenho.",
+      "ads": "Publicidade",
+      "adsDesc": "Solicitações de SDKs de anúncios de terceiros e publicidade personalizada.",
+      "save": "Salvar preferências",
+      "acceptAll": "Aceitar tudo",
+      "rejectAll": "Recusar opcionais",
+      "saved": "Preferências de privacidade salvas",
+      "saveFailed": "Não foi possível salvar as preferências. O armazenamento está indisponível. Nenhum dado opcional será coletado.",
+      "withdrawn": "Consentimento para usos opcionais retirado",
+      "versionLine": "Versão do consentimento {version}",
+      "policyLine": "Versão da política {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "Formas de pagamento",
+      "state": {
+        "available": "Disponível",
+        "pending": "Integração pendente",
+        "off": "Indisponível"
+      },
+      "mode": "Modo do servidor",
+      "market": "Mercado",
+      "noButton": "O botão de compra aparecerá após a conexão"
+    },
+    "newHot": {
+      "comingSoon": "Em breve",
+      "weekUpdates": "Nesta semana",
+      "weekRanking": "Ranking semanal",
+      "soonEmpty": "Estamos preparando as próximas estreias. Volte em breve.",
+      "browseAll": "Ver todas as séries"
+    },
+    "messages": {
+      "title": "Mensagens",
+      "subtitle": "Avisos e novidades",
+      "empty": "Nenhuma mensagem ainda",
+      "emptyDesc": "Os novos avisos aparecerão aqui",
+      "loadFailed": "Não foi possível carregar as mensagens",
+      "unread": "Não lida",
+      "unreadAria": "Mensagens não lidas ({count})",
+      "expand": "Expandir",
+      "collapse": "Recolher"
+    },
+    "playback": {
+      "unavailable": "Reprodução indisponível. Tente novamente mais tarde."
     }
   },
   "ru": {
@@ -7770,6 +8270,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "Настройки конфиденциальности",
+      "desc": "Выберите, как можно использовать ваши данные. Обязательные функции нужны для работы сайта, их нельзя отключить.",
+      "necessary": "Обязательные",
+      "necessaryDesc": "Вход, безопасность, сохранение настроек и защита от мошенничества.",
+      "analytics": "Аналитика",
+      "analyticsDesc": "Сводные данные об использовании для улучшения контента и скорости работы.",
+      "ads": "Реклама",
+      "adsDesc": "Запросы сторонних рекламных SDK и персонализированная реклама.",
+      "save": "Сохранить выбор",
+      "acceptAll": "Разрешить всё",
+      "rejectAll": "Отклонить необязательные",
+      "saved": "Настройки конфиденциальности сохранены",
+      "saveFailed": "Не удалось сохранить настройки. Хранилище недоступно. Необязательные данные собираться не будут.",
+      "withdrawn": "Согласие на необязательную обработку данных отозвано",
+      "versionLine": "Версия согласия {version}",
+      "policyLine": "Версия политики {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "Способы оплаты",
+      "state": {
+        "available": "Доступно",
+        "pending": "Ожидает подключения",
+        "off": "Недоступно"
+      },
+      "mode": "Режим сервера",
+      "market": "Регион",
+      "noButton": "Кнопка покупки появится после подключения"
+    },
+    "newHot": {
+      "comingSoon": "Скоро",
+      "weekUpdates": "На этой неделе",
+      "weekRanking": "Топ недели",
+      "soonEmpty": "Готовим новые премьеры. Загляните позже.",
+      "browseAll": "Все сериалы"
+    },
+    "messages": {
+      "title": "Сообщения",
+      "subtitle": "Уведомления и новости",
+      "empty": "Сообщений пока нет",
+      "emptyDesc": "Здесь появятся новые уведомления",
+      "loadFailed": "Не удалось загрузить сообщения",
+      "unread": "Не прочитано",
+      "unreadAria": "Непрочитанных сообщений — {count}",
+      "expand": "Развернуть",
+      "collapse": "Свернуть"
+    },
+    "playback": {
+      "unavailable": "Воспроизведение недоступно. Повторите попытку позже."
     }
   },
   "es": {
@@ -8187,6 +8737,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "Preferencias de privacidad",
+      "desc": "Elige los usos opcionales que permites para tus datos. Los necesarios para que funcione el sitio no se pueden desactivar.",
+      "necessary": "Necesarios",
+      "necessaryDesc": "Inicio de sesión, seguridad, preferencias guardadas y prevención del fraude.",
+      "analytics": "Análisis",
+      "analyticsDesc": "Datos de uso agregados para mejorar el contenido y el rendimiento.",
+      "ads": "Publicidad",
+      "adsDesc": "Solicitudes de SDK publicitarios de terceros y publicidad personalizada.",
+      "save": "Guardar preferencias",
+      "acceptAll": "Aceptar todo",
+      "rejectAll": "Rechazar los opcionales",
+      "saved": "Preferencias de privacidad guardadas",
+      "saveFailed": "No se pudieron guardar las preferencias. No hay almacenamiento disponible. No se recopilarán datos opcionales.",
+      "withdrawn": "Se ha retirado el consentimiento para los usos opcionales",
+      "versionLine": "Versión del consentimiento {version}",
+      "policyLine": "Versión de la política {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "Medios de pago",
+      "state": {
+        "available": "Disponible",
+        "pending": "Pendiente de integración",
+        "off": "No disponible"
+      },
+      "mode": "Modo del servidor",
+      "market": "Mercado",
+      "noButton": "El botón de compra aparecerá al conectar el servicio"
+    },
+    "newHot": {
+      "comingSoon": "Próximamente",
+      "weekUpdates": "Esta semana",
+      "weekRanking": "Top semanal",
+      "soonEmpty": "Estamos preparando nuevos estrenos. Vuelve pronto.",
+      "browseAll": "Ver todas las series"
+    },
+    "messages": {
+      "title": "Mensajes",
+      "subtitle": "Avisos y novedades",
+      "empty": "Aún no hay mensajes",
+      "emptyDesc": "Los avisos nuevos aparecerán aquí",
+      "loadFailed": "No se pudieron cargar los mensajes",
+      "unread": "Sin leer",
+      "unreadAria": "Mensajes sin leer ({count})",
+      "expand": "Ampliar",
+      "collapse": "Contraer"
+    },
+    "playback": {
+      "unavailable": "No es posible reproducir el vídeo. Vuelve a intentarlo más tarde."
     }
   },
   "sw": {
@@ -8604,6 +9204,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "Mipangilio ya faragha",
+      "desc": "Chagua matumizi ya hiari ya data unayoruhusu. Matumizi ya lazima yanawezesha tovuti kufanya kazi na hayawezi kuzimwa.",
+      "necessary": "Lazima",
+      "necessaryDesc": "Kuingia, usalama, kukumbuka mipangilio na kuzuia udanganyifu.",
+      "analytics": "Uchambuzi",
+      "analyticsDesc": "Takwimu za matumizi zilizojumlishwa ili kuboresha maudhui na utendaji.",
+      "ads": "Matangazo",
+      "adsDesc": "Maombi ya SDK za matangazo za wahusika wengine na matangazo yanayokufaa.",
+      "save": "Hifadhi mipangilio",
+      "acceptAll": "Kubali yote",
+      "rejectAll": "Kataa ya hiari",
+      "saved": "Mipangilio ya faragha imehifadhiwa",
+      "saveFailed": "Imeshindikana kuhifadhi mipangilio. Hifadhi haipatikani. Data ya hiari haitakusanywa.",
+      "withdrawn": "Idhini ya matumizi ya hiari ya data imeondolewa",
+      "versionLine": "Toleo la idhini {version}",
+      "policyLine": "Toleo la sera {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "Njia za malipo",
+      "state": {
+        "available": "Inapatikana",
+        "pending": "Inasubiri kuunganishwa",
+        "off": "Haipatikani"
+      },
+      "mode": "Hali ya seva",
+      "market": "Soko",
+      "noButton": "Kitufe cha kununua kitaonekana baada ya kuunganishwa"
+    },
+    "newHot": {
+      "comingSoon": "Zinakuja hivi karibuni",
+      "weekUpdates": "Wiki hii",
+      "weekRanking": "Orodha bora ya wiki",
+      "soonEmpty": "Tunatayarisha tamthilia mpya. Endelea kufuatilia.",
+      "browseAll": "Vinjari tamthilia zote"
+    },
+    "messages": {
+      "title": "Ujumbe",
+      "subtitle": "Arifa na habari za shughuli",
+      "empty": "Bado hakuna ujumbe",
+      "emptyDesc": "Arifa mpya zitaonekana hapa",
+      "loadFailed": "Imeshindikana kupakia ujumbe",
+      "unread": "Haujasomwa",
+      "unreadAria": "Ujumbe ambao haujasomwa ni {count}",
+      "expand": "Panua",
+      "collapse": "Kunja"
+    },
+    "playback": {
+      "unavailable": "Video haipatikani. Jaribu tena baadaye."
     }
   },
   "tr": {
@@ -9021,6 +9671,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "Gizlilik tercihleri",
+      "desc": "İzin verdiğiniz isteğe bağlı veri kullanımlarını seçin. Sitenin çalışması için gerekli olanlar kapatılamaz.",
+      "necessary": "Gerekli",
+      "necessaryDesc": "Oturum açma, güvenlik, tercihleri hatırlama ve dolandırıcılığı önleme.",
+      "analytics": "Analiz",
+      "analyticsDesc": "İçeriği ve performansı iyileştirmek için toplu kullanım verileri.",
+      "ads": "Reklamlar",
+      "adsDesc": "Üçüncü taraf reklam SDK’larından gelen istekler ve kişiselleştirilmiş reklamlar.",
+      "save": "Tercihleri kaydet",
+      "acceptAll": "Tümünü kabul et",
+      "rejectAll": "İsteğe bağlı olanları reddet",
+      "saved": "Gizlilik tercihleri kaydedildi",
+      "saveFailed": "Depolama kullanılamadığı için tercihler kaydedilemedi. İsteğe bağlı veriler toplanmayacak.",
+      "withdrawn": "İsteğe bağlı veri kullanımı izni geri çekildi",
+      "versionLine": "Onay sürümü {version}",
+      "policyLine": "Politika sürümü {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "Ödeme yöntemleri",
+      "state": {
+        "available": "Kullanılabilir",
+        "pending": "Entegrasyon bekleniyor",
+        "off": "Kullanılamıyor"
+      },
+      "mode": "Sunucu modu",
+      "market": "Pazar",
+      "noButton": "Satın alma düğmesi bağlantı kurulduktan sonra görünür"
+    },
+    "newHot": {
+      "comingSoon": "Yakında",
+      "weekUpdates": "Bu hafta",
+      "weekRanking": "Haftalık sıralama",
+      "soonEmpty": "Yeni diziler hazırlanıyor. Takipte kalın.",
+      "browseAll": "Tüm dizilere göz at"
+    },
+    "messages": {
+      "title": "Mesajlar",
+      "subtitle": "Duyurular ve etkinlik haberleri",
+      "empty": "Henüz mesaj yok",
+      "emptyDesc": "Yeni duyurular burada görünecek",
+      "loadFailed": "Mesajlar yüklenemedi",
+      "unread": "Okunmadı",
+      "unreadAria": "Mesajlar, {count} okunmamış mesaj",
+      "expand": "Genişlet",
+      "collapse": "Daralt"
+    },
+    "playback": {
+      "unavailable": "Video oynatılamıyor. Lütfen daha sonra tekrar deneyin."
     }
   },
   "te": {
@@ -9448,6 +10148,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "గోప్యతా ప్రాధాన్యతలు",
+      "desc": "మీ డేటా ఐచ్ఛిక వినియోగాల్లో వేటిని అనుమతిస్తారో ఎంచుకోండి. సైట్ పని చేయడానికి అవసరమైన వాటిని ఆపలేరు.",
+      "necessary": "అవసరమైనవి",
+      "necessaryDesc": "లాగిన్, భద్రత, ప్రాధాన్యతలను గుర్తుంచుకోవడం, మోసాలను నివారించడం.",
+      "analytics": "విశ్లేషణలు",
+      "analyticsDesc": "కంటెంట్, పనితీరును మెరుగుపరచడానికి సమగ్ర వినియోగ గణాంకాలు.",
+      "ads": "ప్రకటనలు",
+      "adsDesc": "థర్డ్ పార్టీ ప్రకటనల SDK అభ్యర్థనలు, వ్యక్తిగతీకరించిన ప్రకటనలు.",
+      "save": "ప్రాధాన్యతలు సేవ్ చేయండి",
+      "acceptAll": "అన్నీ ఆమోదించండి",
+      "rejectAll": "ఐచ్ఛికమైనవి తిరస్కరించండి",
+      "saved": "గోప్యతా ప్రాధాన్యతలు సేవ్ అయ్యాయి",
+      "saveFailed": "స్టోరేజ్ అందుబాటులో లేకపోవడంతో ప్రాధాన్యతలు సేవ్ కాలేదు. ఐచ్ఛిక డేటా సేకరించబడదు.",
+      "withdrawn": "ఐచ్ఛిక డేటా వినియోగానికి సమ్మతి ఉపసంహరించబడింది",
+      "versionLine": "సమ్మతి వెర్షన్ {version}",
+      "policyLine": "విధానం వెర్షన్ {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "చెల్లింపు పద్ధతులు",
+      "state": {
+        "available": "అందుబాటులో ఉంది",
+        "pending": "అనుసంధానం పెండింగ్‌లో ఉంది",
+        "off": "అందుబాటులో లేదు"
+      },
+      "mode": "సర్వర్ మోడ్",
+      "market": "మార్కెట్",
+      "noButton": "అనుసంధానించిన తర్వాతే కొనుగోలు బటన్ కనిపిస్తుంది"
+    },
+    "newHot": {
+      "comingSoon": "త్వరలో",
+      "weekUpdates": "ఈ వారం",
+      "weekRanking": "వారపు ర్యాంకింగ్",
+      "soonEmpty": "కొత్త సిరీస్‌లు సిద్ధమవుతున్నాయి. వేచి చూడండి.",
+      "browseAll": "అన్ని సిరీస్‌లు చూడండి"
+    },
+    "messages": {
+      "title": "సందేశాలు",
+      "subtitle": "నోటీసులు, కార్యకలాపాల సమాచారం",
+      "empty": "ఇంకా సందేశాలు లేవు",
+      "emptyDesc": "కొత్త నోటీసులు ఇక్కడ కనిపిస్తాయి",
+      "loadFailed": "సందేశాలను లోడ్ చేయలేకపోయాం",
+      "unread": "చదవనివి",
+      "unreadAria": "చదవని సందేశాలు {count}",
+      "expand": "విస్తరించు",
+      "collapse": "కుదించు"
+    },
+    "playback": {
+      "unavailable": "వీడియో ప్లే కావడం లేదు. తర్వాత మళ్లీ ప్రయత్నించండి."
     }
   },
   "ta": {
@@ -9875,6 +10625,56 @@
       "mute": "Mute",
       "unmute": "Unmute",
       "openPlayer": "Continue in the player"
+    },
+    "privacy": {
+      "title": "தனியுரிமை விருப்பங்கள்",
+      "desc": "விருப்பத்திற்குரிய தரவுப் பயன்பாடுகளில் எவற்றை அனுமதிக்கிறீர்கள் எனத் தேர்வுசெய்யவும். தளம் இயங்கத் தேவையானவற்றை முடக்க முடியாது.",
+      "necessary": "அத்தியாவசியம்",
+      "necessaryDesc": "உள்நுழைவு, பாதுகாப்பு, விருப்பங்களை நினைவில் வைத்தல் மற்றும் மோசடித் தடுப்பு.",
+      "analytics": "பகுப்பாய்வு",
+      "analyticsDesc": "உள்ளடக்கத்தையும் செயல்திறனையும் மேம்படுத்தத் தொகுக்கப்பட்ட பயன்பாட்டுத் தரவு.",
+      "ads": "விளம்பரங்கள்",
+      "adsDesc": "மூன்றாம் தரப்பு விளம்பர SDK கோரிக்கைகள் மற்றும் தனிப்பயனாக்கிய விளம்பரங்கள்.",
+      "save": "விருப்பங்களைச் சேமி",
+      "acceptAll": "அனைத்தையும் ஏற்கிறேன்",
+      "rejectAll": "விருப்பப் பயன்பாடுகளை மறுக்கிறேன்",
+      "saved": "தனியுரிமை விருப்பங்கள் சேமிக்கப்பட்டன",
+      "saveFailed": "சேமிப்பிடம் கிடைக்காததால் விருப்பங்களைச் சேமிக்க முடியவில்லை. விருப்பத் தரவு சேகரிக்கப்படாது.",
+      "withdrawn": "விருப்பத் தரவுப் பயன்பாட்டுக்கான ஒப்புதல் திரும்பப் பெறப்பட்டது",
+      "versionLine": "ஒப்புதல் பதிப்பு {version}",
+      "policyLine": "கொள்கைப் பதிப்பு {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "கட்டண முறைகள்",
+      "state": {
+        "available": "கிடைக்கிறது",
+        "pending": "இணைப்பு நிலுவையில் உள்ளது",
+        "off": "கிடைக்கவில்லை"
+      },
+      "mode": "சேவையக முறை",
+      "market": "சந்தை",
+      "noButton": "இணைத்த பிறகே வாங்கும் பொத்தான் தோன்றும்"
+    },
+    "newHot": {
+      "comingSoon": "விரைவில்",
+      "weekUpdates": "இந்த வாரம்",
+      "weekRanking": "வாராந்திரத் தரவரிசை",
+      "soonEmpty": "புதிய தொடர்கள் தயாராகின்றன. காத்திருங்கள்.",
+      "browseAll": "எல்லாத் தொடர்களையும் காண்க"
+    },
+    "messages": {
+      "title": "செய்திகள்",
+      "subtitle": "அறிவிப்புகளும் நிகழ்வுகளும்",
+      "empty": "இன்னும் செய்திகள் இல்லை",
+      "emptyDesc": "புதிய அறிவிப்புகள் இங்கே தோன்றும்",
+      "loadFailed": "செய்திகளை ஏற்ற முடியவில்லை",
+      "unread": "படிக்காதவை",
+      "unreadAria": "படிக்காத செய்திகள் {count}",
+      "expand": "விரிவாக்கு",
+      "collapse": "சுருக்கு"
+    },
+    "playback": {
+      "unavailable": "வீடியோவை இயக்க முடியவில்லை. பிறகு மீண்டும் முயலவும்."
     }
   },
   "ur": {
