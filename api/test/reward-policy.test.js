@@ -345,3 +345,50 @@ test('广告奖励：次数上限、跨日重置、earned 恒为配置值', asyn
   assert.equal(user.adWatchCount, 1);
   assert.equal(user.adWatchDate, today);
 });
+
+
+test('签到展示与入账共用时区、连续第八日、断签重置及同日并发幂等', async (t) => {
+  if (mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+  const tz = 'Asia/Shanghai';
+  await Setting.updateOne({}, { $set: { dailyRewardTimezone: tz } });
+  const reg = await register(uniqueEmail('cycle'));
+  const userId = reg.body.data.user._id;
+  const headers = clientHeaders(reg.body.data.token);
+  const root = BASE + '/api/client/dailyCoinReward/';
+  const schedule = async () => (await fetch(root + 'getDailyRewardCoinByUser', { headers })).json();
+  const check = () => fetch(root + 'handleDailyCheckInReward', { method: 'PATCH', headers });
+  await User.updateOne({ _id: userId }, { $set: {
+    'dailyCheckIn.lastDate': addDays(new Date(), tz, -1), 'dailyCheckIn.streak': 7,
+  } });
+  const next = await schedule();
+  assert.equal(next.streak, 7);
+  assert.equal(next.day, 1);
+  assert.equal(next.claimed, false);
+  assert.equal(next.data.filter((row) => row.isCheckIn).length, 0);
+  assert.equal(next.timezone, tz);
+  const responses = await Promise.all([check(), check()]);
+  assert.deepEqual(responses.map((r) => r.status).sort(), [200, 400]);
+  const after = await schedule();
+  assert.equal(after.streak, 8);
+  assert.equal(after.day, 1);
+  assert.equal(after.claimed, true);
+  assert.deepEqual(after.data.filter((row) => row.isCheckIn).map((row) => row.day), [1]);
+  assert.equal(await CoinHistory.countDocuments({ bizKey: 'check-in:' + userId + ':' + next.today }), 1);
+  await User.updateOne({ _id: userId }, { $set: { 'dailyCheckIn.lastDate': addDays(new Date(), tz, -2) } });
+  assert.equal((await schedule()).streak, 0);
+  await DailyReward.deleteOne({ day: 1 });
+  assert.equal((await check()).status, 400);
+});
+
+test('后台奖励规则拒绝无效天数、空标签、负值和非整数', async () => {
+  for (const day of [0, 1.5, 8]) {
+    await assert.rejects(new DailyReward({ day, dailyRewardCoin: 10 }).validate(), { name: 'ValidationError' });
+  }
+  await new DailyReward({ day: 7, dailyRewardCoin: 0 }).validate();
+  const ad = { adLabel: 'reward', adDisplayInterval: 0, coinEarnedFromAd: 1 };
+  await new AdReward(ad).validate();
+  for (const change of [{ adLabel: ' ' }, { adDisplayInterval: -1 }, { coinEarnedFromAd: 0 }, { coinEarnedFromAd: 1.2 }]) {
+    await assert.rejects(new AdReward({ ...ad, ...change }).validate(), { name: 'ValidationError' });
+  }
+  await assert.rejects(new DailyReward({ day: 1, dailyRewardCoin: 1.2 }).validate(), { name: 'ValidationError' });
+});

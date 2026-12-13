@@ -222,6 +222,14 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
             {input('freeEpisodesForNonVip', copy.freeEpisodesForNonVip, { type: 'number', required: true, min: 0, max: 100000 })}
             {input('durationOfShorts', copy.durationOfShorts, { type: 'number', required: true, min: 1, max: 86400 })}
           </>)}
+          <section className="cfg-group reward-line">
+            <div><h2>{zh ? '奖励管理' : 'Rewards'}</h2>
+              <p>{zh ? '配置七天签到、注册与邀请奖励、广告任务和重置时区。' : 'Configure check-ins, registration, referrals, ads and the reset time zone.'}</p>
+            </div>
+            <Link className="reward-action" href="/reward" onClick={(e) => {
+              if (dirty && !window.confirm(zh ? '放弃未保存的更改？' : 'Discard unsaved changes?')) e.preventDefault();
+            }}>{zh ? '管理奖励' : 'Manage rewards'}</Link>
+          </section>
           {group(zh ? '协议与政策' : 'Policies', <>
             {input('privacyPolicyLink', copy.privacyPolicyLink, website)}
             {input('termsOfUsePolicyLink', copy.termsAndCondition, website)}

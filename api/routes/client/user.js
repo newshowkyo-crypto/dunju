@@ -100,6 +100,7 @@ const publicUser = (u) => ({
   isVip: !!u.isVip,
   vipPlanEndDate: u.vipPlanEndDate || null,
   referralCode: u.referralCode || '',
+  hasAppliedReferral: !!u.referredBy,
   uniqueId: u.uniqueId || '',
   isAnonymouse: !!u.isAnonymouse,
   emailVerified: u.emailVerified !== false,

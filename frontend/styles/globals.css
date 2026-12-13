@@ -3593,3 +3593,52 @@ video::cue {
   .sd__hero.is-playing {grid-column:1/-1;grid-row:1;aspect-ratio:4/5}
   .sd__hero.is-playing+.sd__body .sd__tt,.sd__hero.is-playing+.sd__body .sd__meta,.sd__hero.is-playing+.sd__body .sd__play {grid-column:1/-1;grid-row:auto}
 }
+
+/* Account benefits */
+.benefits-page {background:radial-gradient(ellipse at 50% 0,#361725,transparent 60%),#09090b;min-height:86vh;padding:108px 4vw 86px;color:#faf9fb}
+.benefits-content {max-width:880px;margin:auto}
+.benefits-content>header,.benefits-content>header a,.checkin-heading,.invite-entry,.invite-back,.invite-actions {display:flex;align-items:center;gap:12px;justify-content:space-between}
+.benefits-content>header {margin-bottom:26px;flex-wrap:wrap}
+.benefits-page h1 {font-size:clamp(24px,2.6vw,34px);font-weight:750;letter-spacing:-.025em}
+.benefits-content>header a {gap:7px;font-size:18px;font-weight:650;min-height:44px}
+.benefits-content>header a span {font-size:14px;color:#e2c792;margin-inline-start:4px}
+.checkin-board,.invite-entry,.reward-ads,.invite-page form {background:#17161b;border:1px solid #ffffff14;border-radius:18px;padding:clamp(16px,3vw,32px);margin-bottom:20px}
+.checkin-heading {flex-wrap:wrap;align-items:flex-start;gap:6px}
+.checkin-heading p,.reward-ads>p,.benefit-muted,.invite-page>p {color:#c6c1cc;font-size:15px;margin-block:6px 12px}
+.checkin-heading small {color:#b9b3c1}
+.benefits-page h2,.invite-entry strong {font-size:clamp(17px,2vw,21px);font-weight:650}
+.checkin-days {display:grid;grid-template-columns:repeat(7,minmax(0,1fr));list-style:none;gap:10px;margin:16px 0 24px;padding:0}
+.checkin-days li {position:relative;display:grid;align-content:center;justify-items:center;gap:10px;padding:14px 2px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff0a;color:#c1bdc6;text-align:center;font-size:14px;overflow-wrap:anywhere}
+.checkin-days strong {color:#ffdb96;font-size:18px;font-variant-numeric:tabular-nums}
+.checkin-days li[aria-current] {background:linear-gradient(#572535,#301a24);border-color:#ee526f;color:#fff;font-weight:650}
+.checkin-days li.earned {background:#162925;border-color:#2f6555;color:#aee6ca}
+.checkin-days b {position:absolute;inset-inline-end:5px;top:4px;color:#86eab8;font-weight:700}
+.benefit-primary {display:flex;width:min(100%,380px);margin-inline:auto;align-items:center;justify-content:center;min-height:48px;padding:10px 14px;font-size:16px;line-height:1.4;font-weight:650;background:linear-gradient(105deg,#e52359,#ed393b);border-radius:11px;color:white}
+.benefit-primary:hover {filter:brightness(1.1)}
+.benefit-primary:disabled {color:#c6c0c9;background:#ffffff0e;cursor:default}
+.invite-entry {background:linear-gradient(105deg,#2c1b29,#19171d);font-size:14px;color:#d1ccd6}
+.invite-entry strong {display:block;margin-bottom:7px;color:white}
+.invite-entry>span:last-child {font-size:25px;color:#ff7d99}
+.reward-ads>div>div {flex-wrap:wrap;overflow-wrap:anywhere}
+.benefits-guest {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:24px;text-align:center}
+.benefits-guest a,.invite-back,.invite-actions button {color:#ff88a2;font-weight:550;min-height:42px}
+.reward-message {font-size:15px;color:#f5d9a3;text-align:center;margin-top:18px}
+.invite-page {max-width:540px;margin:auto}
+.invite-page .checkin-board {text-align:center;margin-top:24px}
+.invite-page .checkin-board strong {display:block;margin:16px 0 22px;color:#ff94a9;font-size:clamp(21px,5vw,31px);letter-spacing:.09em;overflow-wrap:anywhere}
+.invite-actions {justify-content:center;flex-wrap:wrap;gap:6px 22px;margin-block:10px}
+.invite-actions button {font-size:14px}
+.invite-url {color:#c2beca;font-size:13px;word-break:break-all}
+.invite-page label {display:block;font-weight:600}
+.invite-page input {width:100%;background:#0e0d12;padding:12px;border-radius:10px;border:1px solid #ffffff25;margin-block:12px 18px;font-size:16px;color:#fff}
+@media(max-width:767px) {
+  .benefits-page {padding-top:126px}
+  .benefits-content>header {margin-bottom:16px}
+  .checkin-days {grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+  .checkin-days li {min-height:94px;padding:9px 2px;gap:4px;font-size:12px}
+  .checkin-days li:last-child {grid-column:span 2}
+  .checkin-days strong {font-size:16px}
+  .checkin-heading small {font-size:12px}
+  .checkin-heading p {margin-bottom:2px}
+}
+.invite-page .checkin-board[role=status] p {margin-bottom:20px;color:#d4cdda}

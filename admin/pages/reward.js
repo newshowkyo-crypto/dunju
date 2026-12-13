@@ -1,682 +1,331 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { useRouter } from 'next/router';
+import Link from 'next/link';
 import Layout from '../components/Layout';
-import MultiButton from '../components/MultiButton';
-import Table from '../components/Table';
-import Pagination from '../components/Pagination';
 import Modal from '../components/Modal';
-import Input from '../components/Input';
-import Button from '../components/Button';
 import TablerIcon from '../components/TablerIcon';
-import { toast } from '../components/Toast';
 import { api } from '../lib/api';
 import { i18n } from '../lib/i18n';
 import useLang from '../lib/useLang';
 
-// 日期显示 DD/MM/YYYY，空值 -
-const fmtDate = (d) => {
-  if (!d) return '-';
-  const dt = new Date(d);
-  if (isNaN(dt.getTime())) return '-';
-  return dt.toLocaleDateString('en-GB');
+const days = [1, 2, 3, 4, 5, 6, 7];
+const resources = {
+  daily: '/api/admin/dailyReward/getDailyReward',
+  ads: '/api/admin/adReward/getAdReward',
+  settings: '/api/admin/setting/fetchSettingByAdmin',
 };
-
-// 原版 multiButton 三个 tab：广告金币奖励 / 每日金币奖励 / 登录奖励
-const TABS = ['adsCoinReward', 'dailyCoinReward', 'loginReward'];
-const DAYS = ['1', '2', '3', '4', '5', '6', '7'];
-
-// 原版天数选择器（selector-custom > label + select.form-select）
-function DaySelector({ id, label, placeholder, value, onChange, disabled, errorMessage }) {
-  return (
-    <div className="selector-custom">
-      <label htmlFor={id} className="label-selector-custom m-0">
-        {label}
-      </label>
-      <div style={{ minWidth: 120 }} className="form-group">
-        <div className="form-outline w-100">
-          <select
-            id="formControlLg"
-            className="form-select py-2 text-capitalize"
-            value={value || ''}
-            onChange={onChange}
-            style={{ borderRadius: '5px', maxHeight: '200px' }}
-            disabled={disabled}
-          >
-            <option value="" disabled>
-              {placeholder}
-            </option>
-            {DAYS.map((d) => (
-              <option key={d} value={d}>
-                {d}
-              </option>
-            ))}
-          </select>
-        </div>
-      </div>
-      {errorMessage && <p className="errorMessage">{errorMessage}</p>}
-    </div>
-  );
-}
 
 export default function Reward() {
   const [lang, setLang] = useLang('zh');
   const t = i18n[lang];
-  const [tabKey, setTabKey] = useState('adsCoinReward');
-  const labels = TABS.map((k) => t.reward[k]);
-  const tabLabel = t.reward[tabKey];
-
-  const [setting, setSetting] = useState(null);
-  const [adRewards, setAdRewards] = useState([]);
-  const [dailyRewards, setDailyRewards] = useState([]);
-
-  // 广告金币奖励 tab
-  const [maxAdPerDay, setMaxAdPerDay] = useState('');
-  const [maxAdPerDayError, setMaxAdPerDayError] = useState('');
-  const [adPage, setAdPage] = useState(1);
-  const [adSize, setAdSize] = useState(20);
-  const [adModal, setAdModal] = useState(null);
-  const [adForm, setAdForm] = useState({ adLabel: '', adDisplayInterval: '', coinEarnedFromAd: '' });
-  const [adErrors, setAdErrors] = useState({});
-
-  // 每日金币奖励 tab
-  const [dailyPage, setDailyPage] = useState(1);
-  const [dailySize, setDailySize] = useState(20);
-  const [dailyModal, setDailyModal] = useState(null);
-  const [dailyForm, setDailyForm] = useState({ day: '', dailyRewardCoin: '' });
-  const [dailyErrors, setDailyErrors] = useState({});
-
-  // 登录奖励 tab
-  const [loginRewardCoins, setLoginRewardCoins] = useState('');
-  const [loginError, setLoginError] = useState('');
-
-  const loadSetting = () => {
-    api.get('/api/admin/setting/fetchSettingByAdmin').then((res) => {
-      if (res.status && res.data) {
-        setSetting(res.data);
-        setMaxAdPerDay(res.data.maxAdPerDay != null ? String(res.data.maxAdPerDay) : '');
-        setLoginRewardCoins(res.data.loginRewardCoins != null ? String(res.data.loginRewardCoins) : '');
-      }
-    });
+  const zh = lang === 'zh';
+  const tr = (cn, en) => zh ? cn : en;
+  const router = useRouter();
+  const tabs = {
+    daily: tr('每日签到', 'Daily check-in'),
+    accounts: tr('注册与邀请', 'Registration & referrals'),
+    ads: tr('广告奖励', 'Ad rewards'),
   };
+  const tab = Object.hasOwn(tabs, router.query.tab) ? router.query.tab : 'daily';
+  const [data, setData] = useState(null);
+  const [draft, setDraft] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+  const [editor, setEditor] = useState(null);
+  const [formError, setFormError] = useState('');
+  const requests = useRef(0);
+  const dirty = Object.keys(draft).length > 0;
 
-  const loadAdRewards = () => {
-    api.get('/api/admin/adReward/getAdReward').then((res) => {
-      if (res.status) setAdRewards(res.data || []);
-    });
-  };
-
-  const loadDailyRewards = () => {
-    api.get('/api/admin/dailyReward/getDailyReward').then((res) => {
-      if (res.status) setDailyRewards(res.data || []);
-    });
-  };
-
-  useEffect(() => {
-    loadSetting();
-    loadAdRewards();
-    loadDailyRewards();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+  const read = useCallback(async () => {
+    const seq = ++requests.current;
+    const rows = await Promise.all(Object.values(resources).map((url) => api.get(url)));
+    if (seq !== requests.current) return;
+    if (rows.some((row) => !row?.status) || !rows[2].data?._id) throw new Error();
+    const fresh = { daily: rows[0].data || [], ads: rows[1].data || [], settings: rows[2].data };
+    setData(fresh);
+    setFailed(false);
+    return fresh;
   }, []);
 
-  // 广告金币奖励：提交「每日广告展示上限」
-  const submitMaxAdPerDay = () => {
-    if (maxAdPerDay === '') {
-      setMaxAdPerDayError(t.reward.amountIsRequired);
-      return;
+  useEffect(() => {
+    read().catch(() => setFailed(true));
+    return () => { requests.current += 1; };
+  }, [read]);
+
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event) => { event.preventDefault(); event.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
+
+  useEffect(() => {
+    setDraft({});
+    setFeedback(null);
+    setEditor(null);
+  }, [tab]);
+
+  const settings = data?.settings || {};
+  const daily = data?.daily || [];
+  const ads = data?.ads || [];
+  const value = (key) => draft[key] ?? settings[key] ?? '';
+  const change = (key, v) => {
+    setFeedback(null);
+    setDraft((prev) => {
+      const next = { ...prev, [key]: v };
+      if (v === settings[key]) delete next[key];
+      return next;
+    });
+  };
+  const num = (n) => Number(n || 0).toLocaleString(zh ? 'zh-CN' : 'en-US');
+  const dayLabel = (day) => tr('第 ' + day + ' 天', 'Day ' + day);
+  const edit = (kind, row, remove = false) => {
+    setFormError('');
+    setEditor({ kind, row, remove });
+  };
+  const current = editor?.row;
+  const isDay = editor?.kind === 'daily';
+  const dailyTotal = daily.reduce((n, item) => n + item.dailyRewardCoin, 0);
+  const zone = value('dailyRewardTimezone') || 'UTC';
+  const missing = days.filter((day) => !daily.some((item) => item.day === day));
+
+  async function save(e) {
+    e.preventDefault();
+    if (busy || !data) return;
+    const form = new FormData(e.currentTarget);
+    let write;
+    let verify;
+    const invalid = tr('请检查填写内容，修正后再保存。', 'Check the values and try again.');
+    if (!editor) {
+      if (!dirty) return;
+      if (draft.dailyRewardTimezone !== undefined) {
+        try { new Intl.DateTimeFormat('en', { timeZone: draft.dailyRewardTimezone }).format(); }
+        catch { setFeedback({ error: true, message: tr('请输入有效时区，例如 Asia/Shanghai。', 'Enter a valid time zone such as Asia/Shanghai.') }); return; }
+      }
+      if ((draft.adRewardSwitch || draft.adUnlockSwitch) &&
+        !window.confirm(tr('开启前请核实广告平台接入和奖励凭证。确定启用？', 'Verify ad integration and reward validation before enabling. Continue?'))) return;
+      write = () => api.put('/api/admin/setting/updateSetting?settingId=' + settings._id, draft);
+      verify = (fresh) => Object.entries(draft).every(([key, v]) => fresh.settings[key] === v);
+    } else {
+      const id = current._id;
+      const root = isDay ? '/api/admin/dailyReward/' : '/api/admin/adReward/';
+      const type = isDay ? 'DailyReward' : 'AdReward';
+      const idKey = isDay ? 'dailyRewardCoinId' : 'adRewardId';
+      if (editor.remove) {
+        write = () => api.del(root + 'delete' + type + '?' + idKey + '=' + id);
+        verify = (fresh) => fresh[editor.kind].every((item) => item._id !== id);
+      } else {
+        const fields = isDay ? { dailyRewardCoin: Number(form.get('dailyRewardCoin')) } : {
+          adLabel: String(form.get('adLabel')).trim(),
+          adDisplayInterval: Number(form.get('adDisplayInterval')),
+          coinEarnedFromAd: Number(form.get('coinEarnedFromAd')),
+        };
+        if (!isDay && (!fields.adLabel || ads.some((ad) => ad._id !== id && ad.adLabel === fields.adLabel))) {
+          setFormError(tr('请使用不重复的广告标签。', 'Use a unique ad label.')); return;
+        }
+        if (isDay && !id) fields.day = current.day;
+        write = () => id ? api.put(root + 'update' + type, { ...fields, [idKey]: id })
+          : api.post(root + 'store' + type, fields);
+        verify = (fresh) => fresh[editor.kind].some((row) =>
+          (!id || row._id === id) && Object.entries(fields).every(([key, v]) => row[key] === v));
+      }
     }
-    const body = { maxAdPerDay: parseInt(maxAdPerDay, 10), settingId: setting?._id || '' };
-    api
-      .put(`/api/admin/setting/updateSetting?settingId=${setting?._id || ''}`, body)
-      .then((res) => {
-        if (res.status) toast.success(res.message);
-        else toast.error(res.message);
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  // 广告金币奖励：新增 / 编辑
-  const openAdModal = (row) => {
-    setAdForm(
-      row
-        ? {
-            adLabel: row.adLabel || '',
-            adDisplayInterval: row.adDisplayInterval != null ? String(row.adDisplayInterval) : '',
-            coinEarnedFromAd: row.coinEarnedFromAd != null ? String(row.coinEarnedFromAd) : '',
-          }
-        : { adLabel: '', adDisplayInterval: '', coinEarnedFromAd: '' }
-    );
-    setAdErrors({});
-    setAdModal({ mode: row ? 'edit' : 'add', row });
-  };
-
-  const submitAd = () => {
-    const e = {};
-    if (!adForm.adLabel) e.adLabel = t.reward.pleaseEnterLabel;
-    if (!adForm.adDisplayInterval) e.adDisplayInterval = t.reward.pleaseEnterDisplayInterval;
-    if (!adForm.coinEarnedFromAd) e.coinEarnedFromAd = t.reward.pleaseEnterCoin;
-    setAdErrors(e);
-    if (Object.keys(e).length) return;
-    const body = {
-      adLabel: adForm.adLabel,
-      adDisplayInterval: Number(adForm.adDisplayInterval),
-      coinEarnedFromAd: Number(adForm.coinEarnedFromAd),
-    };
-    const req =
-      adModal.mode === 'edit'
-        ? api.put('/api/admin/adReward/updateAdReward', { ...body, adRewardId: adModal.row._id })
-        : api.post('/api/admin/adReward/storeAdReward', body);
-    req
-      .then((res) => {
-        if (res.status) {
-          toast.success(res.message);
-          setAdModal(null);
-          loadAdRewards();
-        } else {
-          toast.error(res.message);
-        }
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  const removeAd = (row) => {
-    if (!window.confirm(t.common.areYouSure)) return;
-    api
-      .del(`/api/admin/adReward/deleteAdReward?adRewardId=${row._id}`)
-      .then((res) => {
-        if (res.status) {
-          toast.success(res.message);
-          loadAdRewards();
-        } else {
-          toast.error(res.message);
-        }
-      })
-      .catch(() => toast.error(t.reward.failedToDeleteReward));
-  };
-
-  // 每日金币奖励：新增 / 编辑
-  const openDailyModal = (row) => {
-    setDailyForm(
-      row
-        ? {
-            day: row.day != null ? String(row.day) : '',
-            dailyRewardCoin: row.dailyRewardCoin != null ? String(row.dailyRewardCoin) : '',
-          }
-        : { day: '', dailyRewardCoin: '' }
-    );
-    setDailyErrors({});
-    setDailyModal({ mode: row ? 'edit' : 'add', row });
-  };
-
-  const submitDaily = () => {
-    const e = {};
-    if (!dailyForm.day) e.day = t.reward.pleaseEnterDay;
-    if (!dailyForm.dailyRewardCoin) e.dailyRewardCoin = t.reward.pleaseEnterDailyRewardCoin;
-    setDailyErrors(e);
-    if (Object.keys(e).length) return;
-    const req =
-      dailyModal.mode === 'edit'
-        ? api.put('/api/admin/dailyReward/updateDailyReward', {
-            dailyRewardCoin: Number(dailyForm.dailyRewardCoin),
-            dailyRewardCoinId: dailyModal.row._id,
-          })
-        : api.post('/api/admin/dailyReward/storeDailyReward', {
-            day: Number(dailyForm.day),
-            dailyRewardCoin: Number(dailyForm.dailyRewardCoin),
-          });
-    req
-      .then((res) => {
-        if (res.status) {
-          toast.success(res.message);
-          setDailyModal(null);
-          loadDailyRewards();
-        } else {
-          toast.error(res.message);
-        }
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  const removeDaily = (row) => {
-    if (!window.confirm(t.common.areYouSure)) return;
-    api
-      .del(`/api/admin/dailyReward/deleteDailyReward?dailyRewardCoinId=${row._id}`)
-      .then((res) => {
-        if (res.status) {
-          toast.success(res.message);
-          loadDailyRewards();
-        } else {
-          toast.error(res.message);
-        }
-      })
-      .catch(() => toast.error(t.reward.failedToDeleteReward));
-  };
-
-  // 登录奖励：提交
-  const submitLoginReward = () => {
-    if (loginRewardCoins === '') {
-      setLoginError(t.reward.amountIsRequired);
-      return;
+    setBusy(true);
+    setFeedback(null);
+    setFormError('');
+    let written = false;
+    try {
+      const result = await write();
+      if (!result?.status) {
+        const message = result?.message === 'Reward day already exists'
+          ? tr('这一天已配置，请重新读取后编辑。', 'This day is configured. Refresh and edit the existing rule.') : invalid;
+        if (editor) setFormError(message);
+        else setFeedback({ error: true, message });
+        return;
+      }
+      written = true;
+      const fresh = await read();
+      if (!fresh || !verify(fresh)) throw new Error();
+      if (editor) setEditor(null);
+      else setDraft({});
+      setFeedback({ message: tr('已保存并核对生效值', 'Saved and verified') });
+    } catch {
+      const message = written ? tr('已提交，回读失败。请重新读取后核对。', 'Submitted. Reload to verify the result.')
+        : tr('未收到确认，请重新读取后核对。', 'No confirmation. Reload before trying again.');
+      setEditor(null);
+      setFeedback({ error: true, message });
+      setFailed(true);
+    } finally {
+      setBusy(false);
     }
-    const n = parseInt(loginRewardCoins, 10);
-    if (isNaN(n) || n <= 0) {
-      setLoginError(t.reward.amountInvalid);
-      return;
-    }
-    const body = { loginRewardCoins: n, settingId: setting?._id || '' };
-    api
-      .put(`/api/admin/setting/updateSetting?settingId=${setting?._id || ''}`, body)
-      .then((res) => {
-        if (res.status) toast.success(res.message);
-        else toast.error(res.message);
-      })
-      .catch((err) => toast.error(err.message));
-  };
+  }
 
-  const adRows = adRewards.slice((adPage - 1) * adSize, adPage * adSize);
-  const dailyRows = dailyRewards.slice((dailyPage - 1) * dailySize, dailyPage * dailySize);
-
-  const adColumns = [
-    {
-      Header: t.common.no,
-      Cell: ({ index }) => <span>{(adPage - 1) * adSize + parseInt(index, 10) + 1}</span>,
-    },
-    {
-      Header: t.reward.label,
-      Cell: ({ row }) => (
-        <div className="userProfile">
-          <span>{row.adLabel}</span>
-        </div>
-      ),
-    },
-    {
-      Header: t.reward.displayInterval,
-      Cell: ({ row }) => (
-        <div className="userProfile">
-          <span>{row.adDisplayInterval}</span>
-        </div>
-      ),
-    },
-    {
-      Header: t.reward.coinEarned,
-      Cell: ({ row }) => (
-        <div className="userProfile">
-          <span>{row.coinEarnedFromAd}</span>
-        </div>
-      ),
-    },
-    {
-      Header: t.common.action,
-      Cell: ({ row }) => (
-        <div className="action-button">
-          <Button
-            btnIcon={<TablerIcon name="pencil" size={18} className="text-secondary" />}
-            onClick={() => openAdModal(row)}
-          />
-          <Button
-            btnIcon={<TablerIcon name="trash" size={18} className="text-secondary" />}
-            onClick={() => removeAd(row)}
-          />
-        </div>
-      ),
-    },
-  ];
-
-  const dailyColumns = [
-    {
-      Header: t.common.no,
-      Cell: ({ index }) => <span>{(dailyPage - 1) * dailySize + parseInt(index, 10) + 1}</span>,
-    },
-    {
-      Header: t.reward.dailyReward,
-      Cell: ({ row }) => (
-        <div className="userProfile">
-          <span>{row.dailyRewardCoin}</span>
-        </div>
-      ),
-    },
-    {
-      Header: t.reward.day,
-      Cell: ({ row }) => (
-        <div className="userProfile">
-          <span>{row.day}</span>
-        </div>
-      ),
-    },
-    {
-      Header: t.reward.createdAt,
-      Cell: ({ row }) => (
-        <div className="userProfile">
-          <span>{fmtDate(row.createdAt)}</span>
-        </div>
-      ),
-    },
-    {
-      Header: t.common.action,
-      Cell: ({ row }) => (
-        <div className="action-button">
-          <Button
-            btnIcon={<TablerIcon name="pencil" size={18} className="text-secondary" />}
-            onClick={() => openDailyModal(row)}
-          />
-          <Button
-            btnIcon={<TablerIcon name="trash" size={18} className="text-secondary" />}
-            onClick={() => removeDaily(row)}
-          />
-        </div>
-      ),
-    },
-  ];
+  const field = (key, label, min = 0, max = 10000000) => (
+    <label className="cfg-input">
+      <span>{label}</span>
+      <input required type="number" min={min} max={max} step="1" name={key} value={value(key)}
+        onChange={(e) => change(key, e.target.value === '' ? '' : e.target.valueAsNumber)} />
+    </label>
+  );
+  const toggle = (key, label) => (
+    <label className="cfg-toggle">
+      <span>{label}</span>
+      <input type="checkbox" role="switch" checked={!!value(key)} name={key} onChange={(e) => change(key, e.target.checked)} />
+    </label>
+  );
+  const action = (label, onClick, danger = false) => (
+    <button type="button" disabled={busy} className={danger ? 'reward-danger' : 'reward-action'} onClick={onClick}>{label}</button>
+  );
+  const editText = tr('编辑', 'Edit');
+  const deleteText = tr('删除', 'Delete');
+  const addText = tr('新增', 'Add');
+  const editing = current?._id ? editText : addText;
+  const cancel = tr('取消', 'Cancel');
+  const submit = tr('保存', 'Save');
+  const coins = tr('金币', 'coins');
 
   return (
     <Layout t={t} lang={lang} setLang={setLang}>
-      <div className="userPage">
-        <div>
-          <MultiButton
-            value={tabLabel}
-            setValue={(v) => {
-              const k = TABS.find((x) => t.reward[x] === v);
-              if (k) setTabKey(k);
-            }}
-            labels={labels}
-          />
-
-          {tabKey === 'adsCoinReward' && (
-            <>
-              <div className="mt-3">
-                <div className="  ">
-                  <div className="card1">
-                    <div className="cardHeader p-3">
-                      <div className="align-items-center d-flex justify-content-between w-100">
-                        <h5 className=" m-0">{t.reward.adsCoinReward}</h5>
-                        <Button
-                          btnName={t.common.submit}
-                          type="button"
-                          onClick={submitMaxAdPerDay}
-                          newClass="submit-btn"
-                        />
-                      </div>
-                    </div>
-                    <div className=" p-3 withdrawal-input mt-1">
-                      <Input
-                        label={t.reward.maximumAdsPerDay}
-                        name="maxAdPerDay"
-                        type="number"
-                        value={maxAdPerDay}
-                        placeholder={t.reward.enterAmount}
-                        errorMessage={maxAdPerDayError}
-                        onChange={(e) => {
-                          setMaxAdPerDay(e.target.value);
-                          setMaxAdPerDayError(
-                            e.target.value ? '' : t.reward.maximumAdsPerDayIsRequired
-                          );
-                        }}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <div className="user-table real-user mb-3 mt-3">
-                <div className="user-table-top">
-                  <div className="col-12 d-flex justify-content-between align-items-center">
-                    <div style={{ width: '100%' }}>
-                      <h5
-                        style={{
-                          fontWeight: '500',
-                          fontSize: '20px',
-                          marginTop: '5px',
-                          marginBottom: '4px',
-                        }}
-                      >
-                        {t.reward.adsCoinReward}
-                      </h5>
-                    </div>
-                    <div className="new-fake-btn">
-                      <Button
-                        btnIcon={<TablerIcon name="plus" size={20} className="" />}
-                        btnName={t.reward.new}
-                        onClick={() => openAdModal(null)}
-                      />
-                    </div>
-                  </div>
-                </div>
-                <div className="">
-                  <Table
-                    columns={adColumns}
-                    rows={adRows}
-                    rowKey="_id"
-                    colSpan={16}
-                    emptyText={t.common.noDataFound}
-                  />
-                  <Pagination
-                    type="client"
-                    total={adRewards.length}
-                    rowsPerPage={adSize}
-                    activePage={adPage}
-                    onPageChange={setAdPage}
-                    onRowsPerPageChange={(n) => {
-                      setAdSize(n);
-                      setAdPage(1);
-                    }}
-                    lang={lang}
-                  />
-                </div>
-              </div>
-
-              <Modal
-                open={!!adModal}
-                onClose={() => setAdModal(null)}
-                title={adModal?.mode === 'edit' ? t.reward.editAdsCoinReward : t.reward.addAdsCoinReward}
-                footer={
-                  <div className="m-3 d-flex justify-content-end">
-                    <Button btnName={t.common.close} newClass="close-model-btn" onClick={() => setAdModal(null)} />
-                    <Button
-                      btnName={t.common.submit}
-                      type="button"
-                      newClass="submit-btn"
-                      style={{ borderRadius: '0.5rem', width: '80px', marginLeft: '10px' }}
-                      onClick={submitAd}
-                    />
-                  </div>
-                }
-              >
-                <form>
-                  <div className="row sound-add-box" style={{ overflowX: 'hidden' }}>
-                    <Input
-                      type="text"
-                      label={t.reward.label}
-                      name="adLabel"
-                      id="adLabel"
-                      value={adForm.adLabel}
-                      errorMessage={adErrors.adLabel}
-                      onChange={(e) => {
-                        setAdForm({ ...adForm, adLabel: e.target.value });
-                        setAdErrors({ ...adErrors, adLabel: '' });
-                      }}
-                    />
-                    <Input
-                      type="number"
-                      label={t.reward.displayInterval}
-                      name="adDisplayInterval"
-                      id="adDisplayInterval"
-                      value={adForm.adDisplayInterval}
-                      errorMessage={adErrors.adDisplayInterval}
-                      onChange={(e) => {
-                        setAdForm({ ...adForm, adDisplayInterval: e.target.value });
-                        setAdErrors({ ...adErrors, adDisplayInterval: '' });
-                      }}
-                    />
-                    <Input
-                      type="number"
-                      label={t.reward.coinEarned}
-                      name="coinEarnedFromAd"
-                      id="coinEarnedFromAd"
-                      value={adForm.coinEarnedFromAd}
-                      errorMessage={adErrors.coinEarnedFromAd}
-                      onChange={(e) => {
-                        setAdForm({ ...adForm, coinEarnedFromAd: e.target.value });
-                        setAdErrors({ ...adErrors, coinEarnedFromAd: '' });
-                      }}
-                    />
-                  </div>
-                </form>
-              </Modal>
-            </>
-          )}
-
-          {tabKey === 'dailyCoinReward' && (
-            <>
-              <div className="user-table real-user mb-3 mt-3">
-                <div className="payment-setting-box">
-                  <div className="user-table-top">
-                    <div className="col-12 d-flex justify-content-between align-items-center">
-                      <div style={{ width: '100%' }}>
-                        <h5
-                          style={{
-                            fontWeight: '500',
-                            fontSize: '20px',
-                            marginTop: '5px',
-                            marginBottom: '4px',
-                          }}
-                        >
-                          {t.reward.dailyCoinReward}
-                        </h5>
-                      </div>
-                      <div className="new-fake-btn">
-                        <Button
-                          btnIcon={<TablerIcon name="plus" size={20} className="" />}
-                          btnName={t.reward.new}
-                          onClick={() => {
-                            if (dailyRewards.length === 7) {
-                              toast.error(t.reward.allSevenDaysExist);
-                            } else if (dailyRewards.length < 7) {
-                              openDailyModal(null);
-                            }
-                          }}
-                        />
-                      </div>
-                    </div>
-                  </div>
-                  <div className="">
-                    <div className="col-1fake2">
-                      <Table
-                        columns={dailyColumns}
-                        rows={dailyRows}
-                        rowKey="_id"
-                        colSpan={16}
-                        emptyText={t.common.noDataFound}
-                      />
-                      <Pagination
-                        type="client"
-                        total={dailyRewards.length}
-                        rowsPerPage={dailySize}
-                        activePage={dailyPage}
-                        onPageChange={setDailyPage}
-                        onRowsPerPageChange={(n) => {
-                          setDailySize(n);
-                          setDailyPage(1);
-                        }}
-                        lang={lang}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-
-              <Modal
-                open={!!dailyModal}
-                onClose={() => setDailyModal(null)}
-                title={
-                  dailyModal?.mode === 'edit'
-                    ? t.reward.editDailyCoinReward
-                    : t.reward.addDailyCoinReward
-                }
-                footer={
-                  <div className="m-3 d-flex justify-content-end">
-                    <Button
-                      btnName={t.common.close}
-                      newClass="close-model-btn"
-                      onClick={() => setDailyModal(null)}
-                    />
-                    <Button
-                      btnName={t.common.submit}
-                      type="button"
-                      newClass="submit-btn"
-                      style={{ borderRadius: '0.5rem', width: '80px', marginLeft: '10px' }}
-                      onClick={submitDaily}
-                    />
-                  </div>
-                }
-              >
-                <form>
-                  <div className="row sound-add-box" style={{ overflowX: 'hidden' }}>
-                    <DaySelector
-                      id="day"
-                      label={t.reward.day}
-                      name="day"
-                      placeholder={t.reward.selectDay}
-                      value={dailyForm.day}
-                      disabled={dailyModal?.mode === 'edit'}
-                      errorMessage={dailyErrors.day}
-                      onChange={(e) => {
-                        setDailyForm({ ...dailyForm, day: e.target.value });
-                        setDailyErrors({ ...dailyErrors, day: '' });
-                      }}
-                    />
-                    <div className="mt-3">
-                      <Input
-                        type="number"
-                        label={t.reward.dailyRewardCoin}
-                        name="dailyRewardCoin"
-                        id="dailyRewardCoin"
-                        value={dailyForm.dailyRewardCoin}
-                        errorMessage={dailyErrors.dailyRewardCoin}
-                        onChange={(e) => {
-                          setDailyForm({ ...dailyForm, dailyRewardCoin: e.target.value });
-                          setDailyErrors({ ...dailyErrors, dailyRewardCoin: '' });
-                        }}
-                      />
-                    </div>
-                  </div>
-                </form>
-              </Modal>
-            </>
-          )}
-
-          {tabKey === 'loginReward' && (
-            <div className="  userPage withdrawal-page p-0" style={{ marginTop: '20px' }}>
-              <div className="">
-                <div className="card1">
-                  <div className="cardHeader p-3">
-                    <div className="align-items-center d-flex justify-content-between w-100">
-                      <h5 className="m-0">{t.reward.loginReward}</h5>
-                      <Button
-                        btnName={t.common.submit}
-                        type="button"
-                        onClick={submitLoginReward}
-                        newClass="submit-btn"
-                        style={{ borderRadius: '0.5rem', width: '88px', marginLeft: '10px' }}
-                      />
-                    </div>
-                  </div>
-                  <div className="col-12 p-3 withdrawal-input">
-                    <Input
-                      label={t.reward.loginRewardCoin}
-                      name="loginRewardCoins"
-                      type="number"
-                      value={loginRewardCoins}
-                      errorMessage={loginError}
-                      placeholder={t.reward.enterLoginRewardCoin}
-                      onChange={(e) => {
-                        setLoginRewardCoins(e.target.value);
-                        setLoginError('');
-                      }}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          )}
+      <div className="reward-admin">
+        <div className="ops-heading">
+          <h1>{tr('奖励管理', 'Rewards')}</h1>
+          <Link href="/setting" onClick={(e) => {
+            if (busy || (dirty && !window.confirm(tr('放弃未保存的修改？', 'Discard unsaved changes?')))) e.preventDefault();
+          }}>{tr('系统设置', 'Settings')}</Link>
         </div>
+        <nav className="reward-nav" aria-label={tr('奖励类型', 'Reward type')}>
+          {Object.entries(tabs).map(([key, title]) => (
+            <button type="button" key={key} aria-current={key === tab ? 'page' : undefined} disabled={busy}
+              onClick={() => {
+                if (key === tab) return;
+                if (dirty && !window.confirm(tr('放弃未保存的修改？', 'Discard unsaved changes?'))) return;
+                setDraft({});
+                setFeedback(null);
+                router.push({ pathname: '/reward', query: { tab: key } }, undefined, { shallow: true });
+              }}>{title}</button>
+          ))}
+        </nav>
+        {failed && <div className="ops-feedback" role="alert">
+          {feedback?.message || tr('奖励配置加载失败', 'Could not load reward settings')}
+          <button type="button" onClick={() => read().then(() => { setDraft({}); setFeedback(null); }).catch(() => setFailed(true))}>
+            {tr('重新读取', 'Reload')}
+          </button>
+        </div>}
+        {!data && !failed && <p role="status">{tr('加载中…', 'Loading…')}</p>}
+        {data && <form className="cfg-form" onSubmit={save}>
+          <fieldset disabled={busy || failed}>
+            {tab === 'daily' && <>
+              <section className="cfg-group">
+                <div className="reward-line">
+                  <h2>{tr('七天签到周期', 'Seven-day check-in')}</h2>
+                  <strong>{num(dailyTotal)} {coins}</strong>
+                </div>
+                <p>{tr('连续签到满七天后从第 1 天重新开始。中断后也从第 1 天计算。', 'The sequence starts over after day seven or after a missed day.')}</p>
+                <div className="reward-week">
+                  {days.map((day) => {
+                    const row = daily.find((item) => item.day === day);
+                    return <button key={day} type="button" data-ready={!!row} onClick={() => edit('daily', row || { day })}>
+                      <span>{dayLabel(day)}</span>
+                      {row ? <><strong>{num(row.dailyRewardCoin)}</strong><span>{coins}</span></> :
+                        <><TablerIcon name="plus" size={21} /><span>{tr('待配置', 'Set up')}</span></>}
+                    </button>;
+                  })}
+                </div>
+                {missing.length > 0 && <p className="reward-note">{tr('缺少第 ' + missing.join('、') + ' 天规则。缺少规则的当天无法签到。',
+                  'Missing days ' + missing.join(', ') + '. Check-in stops on an unconfigured day.')}</p>}
+              </section>
+              <section className="cfg-group">
+                <h2>{tr('每日重置', 'Daily reset')}</h2>
+                <p>{tr('签到与广告次数使用同一时区，每日零点重置。', 'Check-ins and ad limits reset together at midnight in this time zone.')}</p>
+                <div className="cfg-fields">
+                  <label className="cfg-input">
+                    <span>{tr('运营时区', 'Time zone')}</span>
+                    <input required name="dailyRewardTimezone" maxLength={64} list="reward-zones" value={value('dailyRewardTimezone')}
+                      onChange={(e) => change('dailyRewardTimezone', e.target.value)} />
+                    <datalist id="reward-zones">
+                      {['UTC','Asia/Shanghai','Asia/Bangkok','America/New_York','America/Los_Angeles','Europe/London'].map((tz) => <option key={tz} value={tz} />)}
+                    </datalist>
+                  </label>
+                </div>
+              </section>
+            </>}
+            {tab === 'accounts' && <>
+              <section className="cfg-group">
+                <h2>{tr('注册奖励', 'Welcome reward')}</h2>
+                <p>{tr('仅新账号注册成功时发放一次。', 'Granted once to a newly registered user.')}</p>
+                <div className="cfg-fields">
+                  {toggle('loginRewardSwitch', tr('启用注册奖励', 'Enable welcome reward'))}
+                  {field('loginRewardCoins', tr('每个新账号获得金币', 'Coins per new account'))}
+                </div>
+              </section>
+              <section className="cfg-group">
+                <h2>{tr('邀请奖励', 'Referral reward')}</h2>
+                <p>{tr('好友提交有效邀请码后双方各得一次奖励。', 'Each account earns the reward when a friend confirms a valid code.')}</p>
+                <div className="cfg-fields">
+                  {toggle('referralRewardSwitch', tr('启用邀请奖励', 'Enable referrals'))}
+                  {field('referralRewardCoins', tr('每人获得金币', 'Coins per person'))}
+                </div>
+                <p className="reward-note">{tr('每次有效邀请合计发放 ', 'Total per referral · ')}
+                  {num(value('referralRewardSwitch') ? 2 * value('referralRewardCoins') : 0)} {coins}</p>
+              </section>
+            </>}
+            {tab === 'ads' && <>
+              <section className="cfg-group">
+                <h2>{tr('广告开关与限额', 'Ad availability and limits')}</h2>
+                <p>{tr('启用前需核实广告平台和奖励凭证。每日零点重置，时区为 ', 'Check integration and reward validation before enabling. Midnight reset in ')}{zone}</p>
+                <div className="cfg-fields">
+                  {toggle('adRewardSwitch', tr('观看广告获得金币', 'Reward ads with coins'))}
+                  {toggle('adUnlockSwitch', tr('观看广告解锁剧集', 'Unlock episodes with ads'))}
+                  {field('maxAdPerDay', tr('每天每人领取上限', 'Daily limit per account'), 1, 100)}
+                </div>
+              </section>
+              <section className="cfg-group">
+                <div className="reward-line">
+                  <h2>{tr('广告任务', 'Ad tasks')} · {ads.length}</h2>
+                  {action(addText, () => edit('ads', {}))}
+                </div>
+                {!ads.length && <p>{tr('暂无广告任务', 'No ad tasks yet')}</p>}
+                {ads.map((ad) => <div className="reward-line reward-ad" key={ad._id}>
+                  <div><strong>{ad.adLabel}</strong>
+                    <p>{tr('展示间隔 ', 'Interval ')}{ad.adDisplayInterval} s · {num(ad.coinEarnedFromAd)} {coins}</p>
+                  </div>
+                  <div>{action(editText, () => edit('ads', ad))}{action(deleteText, () => edit('ads', ad, true), true)}</div>
+                </div>)}
+              </section>
+            </>}
+          </fieldset>
+          <div className="cfg-actions" data-active={dirty || busy || !!feedback}>
+            <span role={feedback?.error ? 'alert' : 'status'}>
+              {busy ? tr('提交中…', 'Saving…') : feedback?.message || (dirty ? tr('有未保存的更改', 'Unsaved changes') : '')}
+            </span>
+            <button type="button" disabled={!dirty || busy} onClick={() => { setDraft({}); setFeedback(null); }}>{tr('撤销修改', 'Discard')}</button>
+            <button className="ops-primary" disabled={!dirty || busy || failed}>{tr('保存设置', 'Save settings')}</button>
+          </div>
+        </form>}
+        <Modal open={!!editor} onClose={() => !busy && setEditor(null)} width={460}
+          title={(editor?.remove ? deleteText : editing) + ' · ' + (isDay ? dayLabel(current.day) : tr('广告任务', 'Ad task'))}>
+          {editor && <form key={editor.kind + (current._id || current.day || '')} onSubmit={save} className="reward-editor">
+            {editor.remove ? <p>{isDay ? tr('删除后，这一天将无法签到。确认删除？', 'Check-in will be unavailable on this day. Delete the rule?')
+              : tr('确定删除广告任务？', 'Delete this ad task?')} {current.adLabel}</p> : isDay ? (
+              <label>{tr('签到金币', 'Check-in coins')}
+                <input required autoFocus type="number" min="0" step="1" name="dailyRewardCoin" defaultValue={current.dailyRewardCoin} />
+              </label>
+            ) : <>
+              <label>{tr('广告标签', 'Ad label')}<input required autoFocus name="adLabel" maxLength={100} defaultValue={current.adLabel} /></label>
+              <label>{tr('展示间隔（秒）', 'Interval in seconds')}<input required type="number" min="0" step="1" name="adDisplayInterval" defaultValue={current.adDisplayInterval} /></label>
+              <label>{tr('奖励金币', 'Reward coins')}<input required min="1" type="number" step="1" name="coinEarnedFromAd" defaultValue={current.coinEarnedFromAd} /></label>
+            </>}
+            {formError && <p role="alert">{formError}</p>}
+            <div className="reward-line">
+              {isDay && current._id && !editor.remove && action(deleteText, () => edit('daily', current, true), true)}
+              <button type="button" disabled={busy} onClick={() => setEditor(null)}>{cancel}</button>
+              <button type="submit" disabled={busy} className={editor.remove ? 'reward-delete' : 'reward-submit'}>
+                {editor.remove ? deleteText : submit}
+              </button>
+            </div>
+          </form>}
+        </Modal>
       </div>
     </Layout>
   );

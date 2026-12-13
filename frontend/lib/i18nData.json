@@ -206,7 +206,7 @@
       "verifyEmailNotDelivered": "We could not send the verification email (mail channel not configured). Please contact support."
     },
     "rewards": {
-      "title": "Earn Rewards",
+      "title": "Rewards",
       "streak": "Streak",
       "adsToday": "Ads today",
       "dailyCheckIn": "Daily Check-in",
@@ -216,7 +216,7 @@
       "checkingIn": "Checking in...",
       "checkedInBtn": "Checked in today",
       "watchAds": "Watch Ads",
-      "watchAd": "Watch Ad",
+      "watchAd": "Watch ad",
       "watching": "Watching...",
       "noAdTasks": "No ad tasks configured",
       "topUpLink": "Top up coins",
@@ -231,7 +231,14 @@
       "coinsEarned": "+{coins} coins earned!",
       "checkInFailed": "Check-in failed",
       "adRewardFailed": "Ad reward failed",
-      "lost": "Lost"
+      "lost": "Lost",
+      "days": "Check-in streak · {count} days",
+      "day": "Day {day}",
+      "signInHint": "Sign in to check your streak and rewards",
+      "claim": "Check in for {count} coins",
+      "claimed": "Claimed",
+      "unavailable": "No check-in reward is available today.",
+      "verify": "Checking your balance after a connection problem."
     },
     "common": {
       "home": "Home",
@@ -566,10 +573,12 @@
       "enterCode": "Enter a friend's code",
       "referralPlaceholder": "Referral code",
       "applyCode": "Apply code",
-      "applied": "Applied!",
+      "applied": "Invitation accepted. Your reward is in your wallet.",
       "failed": "Failed",
       "inviteCardDesc": "Friends sign up with your link — you both earn reward coins",
-      "viewInviteDetail": "View invite details"
+      "viewInviteDetail": "View invite details",
+      "reward": "When a friend confirms your code, you each get {count} coins.",
+      "signInHint": "Sign in to review and submit the invitation code."
     },
     "footer": {
       "about": "Terms & Policies",
@@ -950,7 +959,7 @@
       "verifyEmailNotDelivered": "未能发送验证邮件：邮件通道未配置，请联系客服。"
     },
     "rewards": {
-      "title": "参与奖励",
+      "title": "奖励中心",
       "streak": "您已签到",
       "adsToday": "今天观看",
       "dailyCheckIn": "每日签到",
@@ -960,7 +969,7 @@
       "checkingIn": "签到中...",
       "checkedInBtn": "今日已签到",
       "watchAds": "观看广告",
-      "watchAd": "观看广告即可免费解锁",
+      "watchAd": "观看广告",
       "watching": "观看中...",
       "noAdTasks": "未配置广告任务",
       "topUpLink": "赚取更多",
@@ -972,10 +981,17 @@
       "consentRequired": "请先允许观看广告。",
       "allowAds": "允许广告",
       "adClosed": "广告在完成前被关闭。",
-      "coinsEarned": "+{coins} 金币已获得！",
+      "coinsEarned": "已领取 {coins} 金币",
       "checkInFailed": "签到失败",
       "adRewardFailed": "广告奖励失败",
-      "lost": "已错过"
+      "lost": "已错过",
+      "days": "已连续签到 {count} 天",
+      "day": "第 {day} 天",
+      "signInHint": "登录后查看签到进度和可领取的奖励",
+      "claim": "签到领取 {count} 金币",
+      "claimed": "已领取",
+      "unavailable": "今天暂无可领取的签到奖励",
+      "verify": "未收到签到确认，正在核对账户记录。"
     },
     "common": {
       "home": "首页",
@@ -1310,10 +1326,12 @@
       "enterCode": "输入好友邀请码",
       "referralPlaceholder": "邀请码",
       "applyCode": "提交",
-      "applied": "已应用！",
+      "applied": "邀请码已生效，奖励已到账。",
       "failed": "失败",
       "inviteCardDesc": "好友用你的链接注册，双方都可获得奖励金币",
-      "viewInviteDetail": "查看邀请明细"
+      "viewInviteDetail": "查看邀请明细",
+      "reward": "好友确认使用邀请码后，双方各得 {count} 金币。",
+      "signInHint": "请登录后核对并提交邀请码"
     },
     "footer": {
       "about": "条款与政策",

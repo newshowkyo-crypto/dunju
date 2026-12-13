@@ -1,67 +1,10 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useApp } from '../lib/store';
 import { useUI } from '../lib/ui';
-import { adWatchReward, dailyCheckIn, fetchAdReward, fetchDailyReward, fetchProfile } from '../lib/api';
+import { getToken, adWatchReward, dailyCheckIn, fetchAdReward, fetchDailyReward, fetchProfile } from '../lib/api';
 // L19：真实广告路径 + 同意门；无模拟倒计时、无默认预加载
 import { showAd, hasAdConsent, setAdConsent } from '../lib/ad';
-
-// 复刻原版模块 7695 + 4080（奖励中心）
-
-const DAY_STYLES = {
-  today: {
-    bg: 'bg-[#f14b8f]',
-    badge: 'bg-[#ff6ea9]',
-    badgeText: 'text-white',
-    dateText: 'text-white',
-  },
-  completed: {
-    bg: 'bg-white',
-    badge: 'bg-[#d1fae5]',
-    badgeText: 'text-[#065f46]',
-    dateText: 'text-[#374151]',
-  },
-  lost: {
-    bg: 'bg-[#ffe4e6]',
-    badge: 'bg-[#fecaca]',
-    badgeText: 'text-[#991b1b]',
-    dateText: 'text-[#b91c1c]',
-  },
-  upcoming: {
-    bg: 'bg-[#f3f4f6]',
-    badge: 'bg-[#e5e7eb]',
-    badgeText: 'text-[#6b7280]',
-    dateText: 'text-[#6b7280]',
-  },
-};
-
-function DayCard({ day, t }) {
-  const s = DAY_STYLES[day.status];
-  const badge = day.status === 'lost' ? t('rewards.lost') : `+${day.coins}`;
-  return (
-    <div
-      className={`${s.bg} rounded-2xl min-w-[72px] sm:min-w-[90px] h-[100px] sm:h-[120px] flex flex-col justify-between shrink-0`}
-    >
-      <div className={`${s.badge} rounded-t-2xl py-1 text-center`}>
-        <span className={`text-sm font-bold ${s.badgeText}`}>{badge}</span>
-      </div>
-      <div className="flex justify-center py-1">
-        {day.status === 'lost' ? (
-          <svg className="w-8 h-8" viewBox="0 0 34 34" fill="none" aria-hidden="true">
-            <circle cx="17" cy="17" r="15.7" stroke="#FF8585" strokeWidth="2.5" />
-            <path d="M12 12l10 10M22 12l-10 10" stroke="#FF8585" strokeWidth="2.5" strokeLinecap="round" />
-          </svg>
-        ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src="/assets/images/coinFrame.svg" alt="" className="w-8 sm:w-10" />
-        )}
-      </div>
-      <div className={`text-sm font-semibold text-center mb-2 ${s.dateText}`}>
-        {day.status === 'today' ? t('profile.today') : day.dateLabel}
-      </div>
-    </div>
-  );
-}
 
 // 广告播放遮罩（L19：仅真实平台播放期间展示，不再本地倒计时假装完成）
 function AdModal({ open }) {
@@ -80,12 +23,16 @@ function AdModal({ open }) {
 }
 
 export default function Rewards() {
-  const { t, user, isAuth, setUser, showToast, mounted, settings } = useApp();
+  const { t, user, isAuth, isAnonymous, setUser, showToast, mounted, settings } = useApp();
   const { openLogin } = useUI();
   // L19：前台状态与服务端开关同步（关闭时无任何广告请求/发奖入口）
   const adRewardEnabled = settings?.ads?.rewardEnabled === true;
-  const [daily, setDaily] = useState([]);
-  const [streak, setStreak] = useState(0);
+  const [schedule, setSchedule] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [adFailed, setAdFailed] = useState(false);
+  const requestId = useRef(0);
+  const saving = useRef(false);
+  const account = isAuth && !isAnonymous ? user?._id : null;
   const [ads, setAds] = useState([]);
   const [adCount, setAdCount] = useState(0);
   const [loading, setLoading] = useState(true);
@@ -95,79 +42,77 @@ export default function Rewards() {
   const [consentNeeded, setConsentNeeded] = useState(false);
   const [message, setMessage] = useState('');
 
-  const load = async () => {
-    if (!user?._id) return;
+  const load = useCallback(async () => {
+    if (!account) return;
+    const seq = ++requestId.current;
     setLoading(true);
-    try {
-      const [dailyRes, adRes] = await Promise.all([fetchDailyReward(), fetchAdReward()]);
-      if (dailyRes?.status) {
-        setDaily(dailyRes.data || []);
-        setStreak(dailyRes.streak || 0);
-      }
-      if (adRes?.status) {
-        setAds(adRes.data || []);
-        setAdCount(adRes?.userWatchAds?.count || 0);
-      }
-    } finally {
-      setLoading(false);
+    setFailed(false);
+    setAdFailed(false);
+    const [daily, ad] = await Promise.allSettled([
+      fetchDailyReward(), adRewardEnabled ? fetchAdReward() : null,
+    ]);
+    if (seq !== requestId.current) return;
+    if (daily.value?.status) setSchedule({ ...daily.value, account });
+    else {
+      setFailed(true);
+      setSchedule(null);
     }
-  };
+    setAdFailed(adRewardEnabled && !ad.value?.status);
+    setAds(ad.value?.data || []);
+    setAdCount(ad.value?.userWatchAds?.count || 0);
+    setLoading(false);
+  }, [account, adRewardEnabled]);
 
   useEffect(() => {
-    if (!isAuth) {
-      openLogin('/rewards');
-      return;
-    }
+    if (!mounted || !account) return;
     load();
-  }, [isAuth, user?._id, openLogin]);
-
-  if (!mounted || !isAuth) return null;
-
-  const today = (() => {
-    const d = new Date().getDay();
-    return d === 0 ? 7 : d;
-  })();
-
-  const days = daily.map((item) => {
-    let status = 'upcoming';
-    if (item.isCheckIn) status = 'completed';
-    else if (item.day === today) status = 'today';
-    else if (item.day < today) status = 'lost';
-    return {
-      day: item.day,
-      coins: item.reward,
-      status,
-      dateLabel: `${t('profile.day')} ${item.day}`,
-      isCheckIn: item.isCheckIn,
+    const refresh = () => { if (!document.hidden && !saving.current) load(); };
+    document.addEventListener('visibilitychange', refresh);
+    return () => {
+      requestId.current += 1;
+      document.removeEventListener('visibilitychange', refresh);
     };
-  });
+  }, [mounted, load, account]);
 
-  const todayReward = daily.find((item) => item.day === today);
+  if (!mounted) return null;
+  if (!account) return (
+    <section className="benefits-page benefits-guest">
+      <h1>{t('rewards.title')}</h1>
+      <p>{t('rewards.signInHint')}</p>
+      <button className="benefit-primary" onClick={() => openLogin('/rewards')}>{t('myList.signIn')}</button>
+      <Link href="/genres">{t('myList.browse')}</Link>
+    </section>
+  );
+
+  const current = schedule?.account === account ? schedule : null;
+  const todayReward = current?.data.find((row) => row.day === current.day);
+  const updateBalance = async (token) => {
+    const profile = await fetchProfile(account).catch(() => null);
+    if (profile?.status && profile.data && token === getToken()) setUser(profile.data);
+  };
 
   const checkIn = async () => {
-    if (!todayReward || todayReward.isCheckIn) return;
+    if (!todayReward || current.claimed || saving.current) return;
+    const token = getToken();
+    saving.current = true;
     setCheckingIn(true);
     setMessage('');
     try {
-      const res = await dailyCheckIn(user._id, todayReward.reward);
+      const res = await dailyCheckIn();
+      if (token !== getToken()) return;
       if (res?.status) {
-        const text = t('rewards.coinsEarned', { coins: todayReward.reward });
-        setMessage(text);
-        showToast(text, 'success');
-        const profile = await fetchProfile(user._id);
-        if (profile?.status && profile?.data) setUser(profile.data);
-        await load();
+        setSchedule((prev) => prev && { ...prev, claimed: true, streak: res.data.streak });
+        setMessage(t('rewards.coinsEarned', { coins: res.data.reward }));
+        setUser({ ...user, coin: res.data.coins });
       } else {
-        const text = res?.message || t('rewards.checkInFailed');
-        setMessage(text);
-        showToast(text, 'error');
+        setMessage(t(res?.message === 'Already checked in today' ? 'rewards.checkedInBtn' : 'rewards.checkInFailed'));
       }
-    } catch (e) {
-      const text = e?.response?.data?.message || t('rewards.checkInFailed');
-      setMessage(text);
-      showToast(text, 'error');
+    } catch {
+      setMessage(t('rewards.verify'));
     } finally {
+      if (token === getToken()) await Promise.all([load(), updateBalance(token)]);
       setCheckingIn(false);
+      saving.current = false;
     }
   };
 
@@ -183,20 +128,23 @@ export default function Rewards() {
       setMessage(t('rewards.consentRequired'));
       return;
     }
+    if (saving.current) return;
+    saving.current = true;
+    const token = getToken();
     setWatchingId(ad._id);
     setMessage('');
     setAdOpen(true);
     try {
       // L19：仅真实平台 rewarded 广告；无填充/加载失败即异常，绝不本地模拟
       await showAd();
+      if (getToken() !== token) return;
       // L15：只提交服务端认可的 adLabel，奖励金额由后端按配置发放。
       const res = await adWatchReward(user._id, undefined, ad.adLabel);
       if (res?.status) {
         const text = t('rewards.coinsEarned', { coins: res.data?.earned ?? ad.coinEarnedFromAd });
         setMessage(text);
         showToast(text, 'success');
-        const profile = await fetchProfile(user._id);
-        if (profile?.status && profile?.data) setUser(profile.data);
+        await updateBalance(token);
         await load();
       } else {
         const msg = res?.message || '';
@@ -214,6 +162,7 @@ export default function Rewards() {
         setMessage(t('rewards.adLoadFailed'));
       else setMessage(e?.response?.data?.message || t('rewards.adRewardFailed'));
     } finally {
+      saving.current = false;
       setAdOpen(false);
       setWatchingId(null);
     }
@@ -227,65 +176,61 @@ export default function Rewards() {
   };
 
   return (
-    <div className="relative min-h-screen overflow-hidden bg-[#120308]">
+    <div className="benefits-page">
       <AdModal open={adOpen} />
-
-      <div className="absolute inset-0 pointer-events-none">
-        {/* eslint-disable-next-line @next/next/no-img-element */}
-        <img
-          src="/assets/images/rewardBg.png"
-          alt=""
-          className="absolute top-0 left-1/2 -translate-x-1/2 w-[140%] sm:w-full h-[50vh] md:h-auto object-cover opacity-90 [mask-image:linear-gradient(to_bottom,black_0%,black_75%,transparent_100%)]"
-        />
-      </div>
-
-      <div className="relative max-w-6xl md:mx-auto px-4 sm:px-6 md:px-8 py-20 md:py-24">
-        <div className="md:text-center my-8 md:my-12">
-          <p className="text-white/70 text-sm md:text-base">{t('rewards.streak')}</p>
-          <h1 className="text-4xl md:text-5xl font-bold text-white mt-2">{streak}</h1>
-          <p className="text-white/50 text-sm mt-2">
-            {t('rewards.adsToday')}: {adCount}
-          </p>
-        </div>
-
-        {message && (
-          <div className="mb-6 p-3 rounded-lg bg-demo-pink/20 border border-demo-pink/40 text-sm text-center max-w-lg mx-auto">
-            {message}
-          </div>
-        )}
-
-        <section className="rounded-3xl border border-white/10 bg-black/30 p-6 space-y-6 mb-10">
-          <h2 className="text-lg font-bold text-center text-white">{t('rewards.dailyCheckIn')}</h2>
-          {loading ? (
-            <p className="text-center text-white/50">{t('common.loading')}</p>
-          ) : (
-            <div className="flex justify-center gap-2 sm:gap-3 overflow-x-auto main-scrollbar pb-2">
-              {days.map((d) => (
-                <DayCard key={d.day} day={d} t={t} />
-              ))}
+      <div className="benefits-content">
+        <header>
+          <h1>{t('rewards.title')}</h1>
+          <Link href="/account/wallet">
+            {/* eslint-disable-next-line @next/next/no-img-element */}
+            <img src="/assets/images/coinFrame.svg" alt="" width="24" height="24" />
+            {user.coin ?? user.coins ?? 0} <span>{t('profile.myWallet')} ›</span>
+          </Link>
+        </header>
+        <section className="checkin-board" aria-busy={loading}>
+          <div className="checkin-heading">
+            <div>
+              <h2>{t('rewards.dailyCheckIn')}</h2>
+              {current && <p>{t('rewards.days', { count: current.streak })}</p>}
             </div>
-          )}
-          <button
-            type="button"
-            onClick={checkIn}
-            disabled={checkingIn || todayReward?.isCheckIn}
-            className="btn-demo w-full max-w-md mx-auto block py-3 rounded-full font-bold disabled:opacity-50"
-          >
-            {checkingIn
-              ? t('rewards.checkingIn')
-              : todayReward?.isCheckIn
-                ? t('rewards.checkedInBtn')
-                : t('rewards.checkInNow')}
-          </button>
+            {current && <small dir="ltr">{current.today} · {current.timezone}</small>}
+          </div>
+          {failed ? <div role="alert" className="catalog-alert">
+            {t('content.loadFailed')}<button onClick={load}>{t('common.retry')}</button>
+          </div> : !current ? <p role="status">{t('common.loading')}</p> : <>
+            {current.data.length > 0 && <ol className="checkin-days">
+              {Array.from({ length: 7 }, (_, i) => {
+                const day = i + 1;
+                const row = current.data.find((item) => item.day === day);
+                const today = day === current.day;
+                return <li key={day} aria-current={today ? 'date' : undefined} className={row?.isCheckIn ? 'earned' : ''}>
+                  <span>{today ? t('profile.today') : t('rewards.day', { day })}</span>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  {row ? <img src="/assets/images/coinFrame.svg" alt="" width="26" height="26" /> : <span aria-hidden="true">&nbsp;</span>}
+                  <strong>{row ? '+' + row.reward : '—'}</strong>
+                  {row?.isCheckIn && <b aria-label={t('rewards.claimed')}>✓</b>}
+                </li>;
+              })}
+            </ol>}
+            {todayReward ? <button type="button" className="benefit-primary" onClick={checkIn}
+              disabled={loading || checkingIn || current.claimed || !!watchingId}>
+              {checkingIn ? t('rewards.checkingIn') : current.claimed ? t('rewards.checkedInBtn')
+                : t('rewards.claim', { count: todayReward.reward })}
+            </button> : <p className="benefit-muted">{t('rewards.unavailable')}</p>}
+          </>}
+          {message && <p className="reward-message" role="status">{message}</p>}
         </section>
-
-        <section>
-          <h2 className="text-lg font-bold mb-4 text-white">{t('rewards.watchAds')}</h2>
-          {/* L19：开关关闭时不渲染任何可触发广告的入口 */}
-          {!adRewardEnabled ? (
-            <p className="text-white/50 text-center py-8">{t('rewards.adsDisabled')}</p>
-          ) : (
-            <>
+        {settings?.referralRewardSwitch && settings.referralRewardCoins > 0 &&
+          <Link className="invite-entry" href="/share">
+            <span><strong>{t('share.title')}</strong>{t('share.reward', { count: settings.referralRewardCoins })}</span>
+            <span aria-hidden="true">›</span>
+          </Link>}
+        {adRewardEnabled && <section className="reward-ads">
+          <h2>{t('rewards.watchAds')}</h2>
+          {adFailed ? <div role="alert" className="catalog-alert">
+            {t('content.loadFailed')}<button onClick={load}>{t('common.retry')}</button>
+          </div> : <>
+              <p>{t('rewards.adsToday')} · {adCount}</p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 {ads.map((ad) => (
                   <div
@@ -303,7 +248,7 @@ export default function Rewards() {
                     <button
                       type="button"
                       onClick={() => watchAd(ad)}
-                      disabled={watchingId === ad._id}
+                      disabled={!!watchingId || checkingIn}
                       className="btn-demo px-5 py-2.5 rounded-full text-sm font-semibold disabled:opacity-50 shrink-0"
                     >
                       {watchingId === ad._id ? t('rewards.watching') : t('rewards.watchAd')}
@@ -326,12 +271,12 @@ export default function Rewards() {
                 </div>
               )}
             </>
-          )}
-        </section>
+          }
+        </section>}
 
         <p className="text-center text-white/40 text-xs mt-10">
           <Link href="/shopping" className="text-demo-pink hover:underline">
-            {t('rewards.topUpLink')}
+            {t('profile.topUp')}
           </Link>
         </p>
       </div>

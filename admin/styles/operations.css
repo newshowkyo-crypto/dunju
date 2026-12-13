@@ -598,3 +598,45 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
 .subtitle-fields button { min-width: 40px; min-height: 42px; }
 .subtitle-fields > div > div { max-width: 100%; min-width: 0; }
 .subtitle-fields button.themeBtn { border-radius: 8px; background: #eeebff; color: #4a37ae; padding: 6px 12px; }
+
+.reward-nav, .reward-line { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; }
+.reward-line { justify-content: space-between; }
+.reward-nav { margin-bottom: 18px; gap: 5px; }
+.reward-nav button, .reward-action, .reward-danger, .reward-editor button {
+  display: inline-flex; justify-content: center; align-items: center; min-height: 42px;
+  padding: 8px 15px; border: 1px solid transparent; border-radius: 9px;
+  background: transparent; font-size: 14px; font-weight: 600; color: #4e536a;
+}
+.reward-nav button[aria-current] { background: var(--accent); color: white; }
+.reward-nav button:hover:not([aria-current]), .reward-action { background: #edeaff; color: #503aa7; }
+.reward-action:hover { color: #392583; background: #dfdcfb; }
+.reward-line > strong { font-size: 21px; color: var(--accent); }
+.reward-week {
+  display: grid; grid-template-columns: repeat(7,minmax(0,1fr)); gap: 10px; margin-top: 22px;
+}
+.reward-week button {
+  border: 1px dashed #bbb6d0; color: var(--muted); background: #fcfcff; border-radius: 13px;
+  display: grid; place-items: center; gap: 6px; min-height: 119px; padding: 12px 3px;
+  font-size: 13px; overflow-wrap: anywhere;
+}
+.reward-week strong { color: #4b379a; font-size: 23px; font-weight: 700; font-variant-numeric: tabular-nums; }
+.reward-week button[data-ready=true] { background: #f6f5ff; border: 1px solid #e3dff9; color: #59547a; }
+.reward-week button:hover { border-color: var(--accent); background: #efecff; }
+.reward-admin .reward-note { background: #fff6e7; color: #845309; padding: 12px 15px; border-radius: 9px; margin-top: 18px; }
+.reward-ad { border-top: 1px solid var(--line); margin-top: 16px; padding-top: 16px; overflow-wrap: anywhere; }
+.reward-editor { display: grid; gap: 17px; color: #363950; font-size: 14px; }
+.reward-editor label { display: grid; gap: 6px; margin: 0; }
+.reward-editor input { min-width: 0; width: 100%; height: 44px; padding: 9px 12px; border-radius: 9px; border: 1px solid #d4d5e3; font-size: 16px; }
+.reward-editor input:focus { outline: 3px solid #ede9ff; border-color: #5543b9; }
+.reward-editor .reward-line { justify-content: flex-end; }
+.reward-editor button { border-color: #dddfea; }
+.reward-danger, .reward-editor .reward-danger, .reward-editor [role=alert] { color: #ac2137; }
+.reward-editor .reward-danger { margin-right: auto; }
+.reward-editor .reward-delete, .reward-editor .reward-submit { border: 0; color: white; background: #5543b9; }
+.reward-editor .reward-delete { background: #b32437; }
+@media (max-width: 850px) {
+  .reward-week { grid-template-columns: repeat(4,minmax(0,1fr)); gap: 7px; }
+  .reward-week button { min-height: 96px; gap: 2px; font-size: 12px; }
+  .reward-week strong { font-size: 19px; }
+  .reward-nav button { flex: 1; padding: 7px 3px; font-size: 13px; }
+}

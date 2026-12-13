@@ -22,6 +22,7 @@ const PUBLIC_SETTING_PATHS = [
   'minCoinForCashOut',
   'minWithdrawalRequestedCoin',
   'referralRewardCoins',
+  'referralRewardSwitch',
   'watchingVideoRewardCoins',
   'commentingRewardCoins',
   'likeVideoRewardCoins',

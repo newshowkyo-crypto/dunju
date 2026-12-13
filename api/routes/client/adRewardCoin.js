@@ -1,5 +1,7 @@
 const express = require('express');
 const AdReward = require('../../models/AdReward');
+const Setting = require('../../models/Setting');
+const { dayKey } = require('../../lib/reward-calendar');
 const User = require('../../models/User');
 const { clientUserAuth } = require('../../middlewares/auth');
 
@@ -15,7 +17,9 @@ router.get('/getAdRewardByUser', clientUserAuth, async (req, res) => {
     if (!user) return res.json({ status: false, message: 'Oops! Invalid details!' });
 
     const data = await AdReward.find().sort({ adDisplayInterval: 1 }).lean();
-    const today = new Date().toISOString().split('T')[0];
+    const setting = await Setting.findOne().select('dailyRewardTimezone').lean();
+    const today = dayKey(new Date(), setting?.dailyRewardTimezone);
+    res.set('Cache-Control', 'private, no-store');
     const count = user.adWatchDate === today ? user.adWatchCount || 0 : 0;
     res.json({
       status: true,

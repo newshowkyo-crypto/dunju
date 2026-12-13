@@ -176,6 +176,13 @@ function Shelf({ title, items, href, rank = false, more }) {
 export default function HomePage({ initialBanners, initialTrending, initialWeek, initialGenres, initialOK, initialLocale, seo }) {
   const { t, locale } = useApp();
   const router = useRouter();
+  // Keep invitations already sent with the former /?ref= route usable.
+  useEffect(() => {
+    if (router.isReady && typeof router.query.ref === 'string' && router.query.ref.trim()) {
+      router.replace({ pathname: '/share', query: { ref: router.query.ref.slice(0, 64) } });
+    }
+  }, [router.isReady, router.query.ref]);
+
   const [banners, setBanners] = useState(initialBanners);
   const [trending, setTrending] = useState(initialTrending);
   const [week, setWeek] = useState(initialWeek);

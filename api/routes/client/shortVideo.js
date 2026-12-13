@@ -324,7 +324,8 @@ router.post('/deductCoinForVideoView', clientUserAuth, async (req, res) => {
       });
     }
     if (policy.canWatch) {
-      return res.json({ status: true, message: 'Free watch', userCoin: user.coin, data: { video } });
+      const message = policy.status === PLAYBACK_STATUS.UNLOCKED ? 'Unlocked' : 'Free watch';
+      return res.json({ status: true, message, userCoin: user.coin, data: { video } });
     }
 
     // L17：扣款 + 流水 + 解锁记录走统一账本（条件余额、幂等键、事务一致）
