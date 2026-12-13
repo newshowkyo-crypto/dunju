@@ -3918,3 +3918,43 @@ dialog.access-card::backdrop { background: #07060ac9; backdrop-filter: blur(7px)
 .shelf-head a { min-height: 44px; }
 .shelf-head h2 { min-width: 0; overflow-wrap: anywhere; }
 .shelf-head > div { flex-shrink: 0; }
+
+/* Keep the native subtitle picker accessible without covering the quality control. */
+.ep-captions { display: grid; place-items: center; min-height: 44px; position: relative; }
+.ep-captions span {
+  display: flex; align-items: center; gap: 4px; padding: 6px 9px; font-size: 12px;
+  font-weight: 700; background: rgb(0 0 0 / 65%); border: 1px solid #ffffff55; border-radius: 24px;
+}
+.ep-captions bdi { font-weight: 500; max-width: min(18vw,88px); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ep-captions select { position: absolute; inset: 0; height: 100%; width: 100%; opacity: 0; cursor: pointer; }
+.ep-captions:focus-within span, .ep-balance:focus-visible { outline: 2px solid #ffda98; outline-offset: 2px; }
+.ep-toolbar { gap: 6px; }
+.ep-balance { text-shadow: 0 1px 4px #000; }
+.ep-quality select { max-width: 28vw; }
+.ep-tools button { min-width: 44px; min-height: 44px; }
+.ep-lock > div { max-height: calc(100% - 120px); overflow-y: auto; max-width: 100%; padding-inline: 58px; }
+.ep-toolbar { pointer-events: none; }
+.ep-toolbar :is(a,label) { pointer-events: auto; }
+@media (max-width:1023px) and (max-height:680px) {
+  .ep-strip { display: none; }
+  .ep-tools { bottom: 76px; gap: 6px; }
+  .ep-toolbar { padding: 8px 12px 18px; }
+  .ep-lock > div > div:first-child { margin-bottom: 8px; }
+}
+@media (max-width:1023px) and (max-height:475px) {
+  .ep-frame { max-width: none; }
+  .ep-tools { bottom: 64px; gap: 4px; }
+  .ep-tools button:first-child span { display: none; }
+  .ep-tools button { padding: 8px !important; }
+  .ep-quality { top: 58px; inset-inline: 12px auto; }
+  .ep-lock > div > div:first-child { display: none; }
+  .ep-lock p { margin-bottom: 10px; }
+  .ep-lock > div { padding-inline: 74px; }
+}
+@media (max-width:1023px) and (max-height:345px) {
+  .ep-tools { bottom: 52px; }
+  .ep-tools button span { display: none; }
+}
+@media (max-width:600px) {
+  .shop-loading { margin: 0; padding-block: 16px; }
+}

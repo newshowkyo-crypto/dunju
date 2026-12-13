@@ -317,6 +317,12 @@ test('未登录直达剧集和兼容入口均可播放免费样片，无授权�
       }, null, { timeout: 12000 });
       assert.equal(await page.locator('video').first().evaluate((v) => new URL(v.currentSrc).pathname), FIXTURE_REL);
     }
+    const captions = page.locator('.ep-captions select:visible');
+    await captions.selectOption('off');
+    await page.locator('video track').waitFor({ state: 'detached' });
+    await captions.selectOption('zh');
+    await page.waitForFunction(() => document.querySelector('video track')?.readyState === 2);
+    assert.equal(await page.locator('video track').getAttribute('label'), '中文');
     assert.deepEqual(counts, { token: 0, stream: 0, renditions: 0 });
     assert.deepEqual(errors, []);
   } finally {
@@ -587,7 +593,17 @@ test('自动解锁按账号隔离，锁集不计播放，双击仅扣一次，�
       await page.locator('.episode-stage button.btn-demo').click();
       await toggle.waitFor();
     };
+    await page.setViewportSize({ width: 667, height: 375 });
     await open(seeded.user);
+    await page.keyboard.press('Escape');
+    await page.locator('dialog[open]').waitFor({ state: 'hidden' });
+    await page.locator('.ep-balance').click({ trial: true });
+    await page.locator('.ep-tools button').nth(2).click();
+    await page.locator('.episode-sheet[open]').waitFor();
+    await page.keyboard.press('Escape');
+    await page.setViewportSize({ width: 360, height: 740 });
+    await page.locator('.episode-stage button.btn-demo').click();
+    await toggle.waitFor();
     assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
     await toggle.click();
     assert.equal(await toggle.getAttribute('aria-pressed'), 'true');

@@ -540,64 +540,20 @@ function subtitleCandidates(options, choice, lang) {
 }
 
 function SubtitleControl({ options, choice, onChoose, t }) {
-  const [open, setOpen] = useState(false);
   if (!options.length) return null;
-  const activeLabel =
-    choice === 'off'
-      ? t('episode.subtitleOff')
-      : choice === 'auto'
-      ? t('episode.subtitleAuto')
-      : options.find((o) => o.language === choice)?.label || choice;
+  const tracks = [
+    { language: 'off', label: t('episode.subtitleOff') },
+    { language: 'auto', label: t('episode.subtitleAuto') },
+    ...options,
+  ];
   return (
-    <div className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label={t('episode.subtitleTracks')}
-        title={t('episode.subtitleTracks')}
-        className="flex items-center gap-1 rounded-full bg-black/55 border border-white/20 px-2.5 py-1 text-white/90 text-xs font-semibold hover:bg-black/75"
-      >
-        CC
-        <span className="max-w-[80px] truncate text-white/70 font-normal">{activeLabel}</span>
-      </button>
-      {open && (
-        <div className="absolute right-0 top-full mt-2 z-50 w-48 overflow-hidden rounded-lg border border-white/15 bg-zinc-900/95 shadow-xl">
-          <button
-            type="button"
-            onClick={() => {
-              onChoose('off');
-              setOpen(false);
-            }}
-            className={`block w-full text-left px-3 py-2 text-sm hover:bg-white/10 ${choice === 'off' ? 'text-demo-pink' : 'text-white/85'}`}
-          >
-            {t('episode.subtitleOff')}
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              onChoose('auto');
-              setOpen(false);
-            }}
-            className={`block w-full text-left px-3 py-2 text-sm hover:bg-white/10 ${choice === 'auto' ? 'text-demo-pink' : 'text-white/85'}`}
-          >
-            {t('episode.subtitleAuto')}
-          </button>
-          {options.map((option) => (
-            <button
-              key={option.language}
-              type="button"
-              onClick={() => {
-                onChoose(option.language);
-                setOpen(false);
-              }}
-              className={`block w-full text-left px-3 py-2 text-sm hover:bg-white/10 ${choice === option.language ? 'text-demo-pink' : 'text-white/85'}`}
-            >
-              {option.label}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <label className="ep-captions">
+      <span aria-hidden="true">CC <bdi>{tracks.find((track) => track.language === choice)?.label}</bdi></span>
+      <select aria-label={t('episode.subtitleTracks')} value={choice}
+        onChange={(event) => onChoose(event.target.value)}>
+        {tracks.map((track) => <option key={track.language} value={track.language}>{track.label}</option>)}
+      </select>
+    </label>
   );
 }
 
@@ -735,7 +691,7 @@ function EpisodePlayerView({
     <div className="w-full h-full bg-black flex flex-col lg:flex-row overflow-hidden">
       <div className="flex-1 relative flex items-center justify-center bg-black min-h-0 min-w-0">
         <div
-          className="relative h-full w-full max-w-[480px] mx-auto lg:max-h-full lg:aspect-[9/16] lg:w-auto lg:h-full"
+          className="ep-frame relative h-full w-full max-w-[480px] mx-auto lg:max-h-full lg:aspect-[9/16] lg:w-auto lg:h-full"
           onTouchStart={onTouchStart}
           onTouchEnd={onTouchEnd}
         >
@@ -799,6 +755,7 @@ function EpisodePlayerView({
                         kind="subtitles"
                         src={subBlob.blob}
                         srcLang={subBlob.lang}
+                        label={subtitleOptions.find((item) => item.language === subBlob.lang)?.label}
                         default
                         key={`${current._id}-${subBlob.lang}`}
                       />
@@ -808,11 +765,11 @@ function EpisodePlayerView({
 
                 {/* L86：仅在授权且存在多档时展示清晰度切换；单档/回退不增加噪音 */}
                 {!current.isLocked && renditions.length > 1 && (
-                  <div className="absolute top-16 end-3 z-40">
+                  <div className="ep-quality absolute top-16 end-3 z-40">
                     <select
                       value={renditionName}
                       onChange={(e) => onSelectRendition?.(e.target.value)}
-                      className="bg-black/70 text-white text-xs rounded-lg px-2 min-h-10 border border-white/20"
+                      className="bg-black/70 text-white text-xs rounded-lg px-2 min-h-11 border border-white/20"
                       data-quality-picker
                       aria-label={t('episode.quality')}
                     >
@@ -829,7 +786,7 @@ function EpisodePlayerView({
 
               {(current.isLocked || needsVip) && (
                 <div
-                  className="absolute inset-0 z-20 flex items-center justify-center"
+                  className="ep-lock absolute inset-0 z-20 flex items-center justify-center"
                   style={{ background: '#170A0AE0' }}
                 >
                   <div className="text-center px-8">
@@ -860,19 +817,19 @@ function EpisodePlayerView({
               <Link
                 href="/"
                 aria-label={t('common.backHome')}
-                className="hidden lg:flex absolute top-3 left-3 z-30 w-11 h-11 rounded-full bg-black/50 items-center justify-center text-white/80 hover:text-white hover:bg-black/70 transition"
+                className="hidden lg:flex absolute top-3 start-3 z-30 w-11 h-11 rounded-full bg-black/50 items-center justify-center text-white/80 hover:text-white hover:bg-black/70 transition"
               >
                 <BackIcon className="w-5 h-5" />
               </Link>
 
-              <div className="lg:hidden absolute top-0 inset-x-0 z-30 px-4 pt-4 pb-8 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent">
+              <div className="ep-toolbar lg:hidden absolute top-0 inset-x-0 z-30 px-4 pt-4 pb-8 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent">
                 <Link href="/" aria-label={t('common.backHome')} className="episode-action-btn !p-2 w-11 h-11 grid place-items-center shrink-0">
                   <BackIcon />
                 </Link>
-                <span className="text-sm font-medium truncate max-w-[38%] capitalize">
+                <span className="min-w-0 text-sm font-medium truncate max-w-[38%] capitalize">
                   {series?.movieSeriesName}
                 </span>
-                <div className="flex items-center gap-2">
+                <div className="flex items-center gap-2 shrink-0">
                   <SubtitleControl
                     options={subtitleOptions}
                     choice={subtitleChoice}
@@ -880,16 +837,17 @@ function EpisodePlayerView({
                     t={t}
                   />
                   <Link
-                  href="/account/wallet"
-                  className="flex items-center gap-1 text-sm bg-black/50 px-3 py-1.5 rounded-full"
-                >
-                  <CoinIcon className="w-4 h-4" />
-                  {coinBalance}
+                    href="/account/wallet"
+                    aria-label={t('shopping.balance', { n: coinBalance })}
+                    className="ep-balance flex items-center gap-1 text-sm min-h-11 px-2"
+                  >
+                    <CoinIcon className="w-4 h-4 shrink-0" />
+                    <bdi className="truncate max-w-[19vw]">{coinBalance}</bdi>
                   </Link>
                 </div>
               </div>
 
-              <div className="hidden lg:block absolute top-3 right-3 z-40">
+              <div className="hidden lg:block absolute top-2 end-3 z-40">
                 <SubtitleControl
                   options={subtitleOptions}
                   choice={subtitleChoice}
@@ -926,7 +884,7 @@ function EpisodePlayerView({
                   </>}
                 </button>
               )}
-              <div className="lg:hidden absolute end-3 bottom-[23%] flex flex-col gap-3 z-30">
+              <div className="ep-tools lg:hidden absolute end-3 bottom-[23%] flex flex-col gap-3 z-30">
                 <button
                   type="button"
                   aria-label={t('episode.like')} aria-pressed={!!current?.isLike} onClick={onLike}
@@ -948,7 +906,7 @@ function EpisodePlayerView({
               </div>
 
               {(current.isLocked || !subBlob) && <div
-                className={`lg:hidden absolute bottom-14 inset-x-0 z-30 px-4 pb-2 pt-10 bg-gradient-to-t from-black via-black/80 to-transparent transition-opacity duration-300 ${
+                className={`ep-strip lg:hidden absolute bottom-14 inset-x-0 z-30 px-4 pb-2 pt-10 bg-gradient-to-t from-black via-black/80 to-transparent transition-opacity duration-300 ${
                   controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
                 }`}
               >
@@ -972,7 +930,7 @@ function EpisodePlayerView({
                         key={ep._id}
                         type="button"
                         onClick={() => onSelectEpisode(idx)}
-                        className={`shrink-0 px-4 py-2 rounded-lg text-sm font-medium flex items-center justify-center gap-1 ${
+                        className={`shrink-0 min-h-11 min-w-11 px-4 py-2 rounded-lg text-sm font-medium flex items-center justify-center gap-1 ${
                           idx === currentIndex ? 'bg-demo-pink text-white' : 'bg-demo-action text-white/70'
                         }`}
                       >
@@ -999,7 +957,7 @@ function EpisodePlayerView({
           type="button"
           onClick={() => onSelectEpisode(currentIndex - 1)}
           disabled={currentIndex <= 0}
-          className="w-10 h-10 rounded-full bg-white/10 border border-white/10 flex items-center justify-center text-white/70 hover:bg-white/15 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
+          className="w-11 h-11 rounded-full bg-white/10 border border-white/10 flex items-center justify-center text-white/70 hover:bg-white/15 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
           aria-label={t('episode.prev')}
         >
           <ChevronUp />
@@ -1008,7 +966,7 @@ function EpisodePlayerView({
           type="button"
           onClick={() => onSelectEpisode(currentIndex + 1)}
           disabled={currentIndex >= videos.length - 1}
-          className="w-10 h-10 rounded-full bg-white/10 border border-white/10 flex items-center justify-center text-white/70 hover:bg-white/15 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
+          className="w-11 h-11 rounded-full bg-white/10 border border-white/10 flex items-center justify-center text-white/70 hover:bg-white/15 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
           aria-label={t('episode.next')}
         >
           <ChevronDown />
