@@ -1,162 +1,219 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Card, Badge, Button, Form, Modal, Table, Alert, Spinner } from 'react-bootstrap';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { Modal } from 'react-bootstrap';
 import Layout from '../components/Layout';
-import PageHeader from '../components/PageHeader';
 import { api } from '../lib/api';
+import { i18n } from '../lib/i18n';
+import useLang from '../lib/useLang';
 
-// P1 后台凭证中心：分组表单 + 草稿保存 + 连接测试 + 启停 + 轮换 + 回滚 + 审计。
-// 接口只返回掩码与元数据；本页面不接收、不存储、不上传任何明文之外的值。
-
-const STATUS_STYLE = {
-  active: { variant: 'success', text: '已启用' },
-  draft: { variant: 'secondary', text: '草稿' },
-  disabled: { variant: 'warning', text: '已停用' },
+const BASE = '/api/admin/credentials';
+const FILTERS = ['all', 'active', 'review', 'failed', 'missing'];
+const ICONS = ['grid', 'check-circle', 'hourglass-split', 'exclamation-triangle', 'dash-circle'];
+const copy = {
+  zh: {
+    all: '全部配置', active: '已启用', review: '待处理', failed: '测试异常', missing: '未填写',
+    draft: '草稿', disabled: '已停用', ok: '测试通过', skipped: '已跳过', untested: '未测试',
+    format: '校验格式', test: '测试', enable: '启用', disable: '停用', rotate: '轮换', save: '保存草稿',
+    rollback: '回滚', history: '变更历史', close: '关闭', edit: '管理', add: '填写', audit: '操作审计',
+    loading: '处理中…', error: '操作未完成，请检查网络或管理员权限后重试。', retry: '重试',
+    value: '新值', search: '搜索配置名称或字段', provider: '全部分组', empty: '没有符合条件的配置', reset: '清除筛选',
+    export: '导出脱敏配置', import: '导入配置', noHistory: '暂无记录', view: '查看',
+    noTest: '此项没有自动测试，不能直接启用。', testFirst: '请先测试当前版本，通过后才能启用。',
+    change: '将停用当前值并生成新草稿，需要重新测试和启用。确认继续？',
+    apply: '将更改当前服务的配置状态，确认继续？', done: '操作完成', saved: '已保存为草稿',
+    note: '仅显示掩码。站点域名、前端 API 地址和支付公钥变更后，还需核对构建配置并重新发布对应前端。',
+    invalid: '导入失败，请检查 JSON 格式、字段名和非空值。', entries: '将写入草稿，覆盖后原配置立即停用。确认导入？',
+    noMatch: '未读取到最新状态，请重新加载。', latest: '最近测试', sensitive: '敏感', rejected: '失败',
+  },
+  en: {
+    all: 'All fields', active: 'Active', review: 'Needs review', failed: 'Test issues', missing: 'Not set',
+    draft: 'Draft', disabled: 'Disabled', ok: 'Test passed', skipped: 'Skipped', untested: 'Not tested',
+    format: 'Check format', test: 'Test', enable: 'Enable', disable: 'Disable', rotate: 'Rotate', save: 'Save draft',
+    rollback: 'Roll back', history: 'History', close: 'Close', edit: 'Manage', add: 'Set up', audit: 'Audit log',
+    loading: 'Working…', error: 'Action failed. Check your connection and admin permissions.', retry: 'Retry',
+    value: 'New value', search: 'Search name or field key', provider: 'All groups', empty: 'No matching fields', reset: 'Clear filters',
+    export: 'Export masked data', import: 'Import settings', noHistory: 'No entries', view: 'View',
+    noTest: 'No automated test available. This field cannot be enabled directly.', testFirst: 'Test this version before enabling it.',
+    change: 'This replaces the current value with a draft. You must test and enable it again. Continue?',
+    apply: 'This changes the service configuration. Continue?', done: 'Done', saved: 'Draft saved',
+    note: 'Only masked values are shown. Check build configuration and redeploy affected clients after changing domains, public API addresses or public payment keys.',
+    invalid: 'Import failed. Check the JSON format, field names and non-empty values.', entries: 'Import as drafts and deactivate existing values?',
+    noMatch: 'Reload to check the latest status.', latest: 'Last test', sensitive: 'Secret', rejected: 'Failed',
+  },
 };
 
-const TEST_STYLE = {
-  ok: { variant: 'success', text: '通过' },
-  fail: { variant: 'danger', text: '失败' },
-  skipped: { variant: 'secondary', text: '跳过' },
-};
+function matches(field, filter) {
+  const issue = !!field.lastTestResult && !['ok', 'skipped'].includes(field.lastTestResult);
+  switch (filter) {
+    case 'missing': return !field.present;
+    case 'failed': return issue;
+    case 'review': return field.present && field.status !== 'active' && !issue;
+    case 'active': return field.present && field.status === 'active';
+    default: return true;
+  }
+}
 
-function FieldRow({ group, field, onChanged, onHistory }) {
+function Status({ field, c }) {
+  const status = field.present ? field.status : 'missing';
+  return <span className={'vault-state is-' + status}>{c[status]}</span>;
+}
+
+function TestResult({ field, c }) {
+  if (!field.present) return null;
+  const result = field.lastTestResult;
+  return <div className="vault-test">
+    <span className={matches(field, 'failed') ? 'vault-warn' : result === 'ok' ? 'vault-ok' : ''}>
+      {result ? c[result] || c.failed : c.untested}
+    </span>
+    {field.lastTestAt && <time dateTime={field.lastTestAt}>{new Date(field.lastTestAt).toLocaleString()}</time>}
+    {field.lastTestMessage && <small>{field.lastTestMessage}</small>}
+  </div>;
+}
+
+function History({ target, c, rollback, busy, revision }) {
+  const [rows, setRows] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [retry, setRetry] = useState(0);
+  const { provider, key } = target || {};
+  useEffect(() => {
+    let active = true;
+    setFailed(false);
+    setRows(null);
+    const path = key ? '/history?' + new URLSearchParams({ provider, key }) : '/audit';
+    api.get(BASE + path).then((res) => {
+      if (!res.status) throw new Error();
+      if (active) setRows(res.data);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [provider, key, retry, revision]);
+  if (failed) return <div role="alert">{c.error} <button onClick={() => setRetry(retry + 1)}>{c.retry}</button></div>;
+  if (rows === null) return <div role="status">{c.loading}</div>;
+  if (!rows.length) return <p>{c.noHistory}</p>;
+  return <ol className="vault-history">
+    {rows.map((row, index) => <li key={row._id || index}>
+      <div>
+        <strong>{row.version && 'v' + row.version + ' · '}{c[row.action] || row.action}</strong>
+        {row.key && !key && <span> · {row.provider}.{row.key}</span>}
+        <small>{row.actorName} · {new Date(row.createdAt).toLocaleString()}</small>
+        {row.message && <small>{row.message}</small>}
+      </div>
+      {key && row.version < target.version && rows[index - 1]?.version !== row.version &&
+        <button disabled={busy} onClick={() => rollback(row.version)}>{c.rollback} v{row.version}</button>}
+    </li>)}
+  </ol>;
+}
+
+function CredentialEditor({ field, close, c, refresh, zh }) {
   const [value, setValue] = useState('');
-  const [busy, setBusy] = useState('');
-  const [error, setError] = useState('');
-
-  const call = async (action, payload, emptyValueOk = false) => {
-    setBusy(action);
-    setError('');
+  const [busy, setBusy] = useState(false);
+  const [feedback, setFeedback] = useState(null);
+  const [history, setHistory] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const { provider, key, present, status, tester } = field;
+  const active = status === 'active';
+  const tested = field.lastTestResult === 'ok';
+  const testable = tester !== 'none';
+  const act = async (action, params = {}) => {
+    if (busy) return;
+    if (['rotate', 'rollback'].includes(action) || (action === 'save' && present)) {
+      if (!window.confirm(c.change)) return;
+    } else if (['enable', 'disable'].includes(action) && !window.confirm(c.apply)) return;
+    setBusy(true);
+    setFeedback(null);
     try {
-      let res;
-      if (action === 'save') {
-        res = await api.put('/api/admin/credentials/save', payload);
-      } else {
-        res = await api.post(`/api/admin/credentials/${action}`, payload);
-      }
+      const res = await api[action === 'save' ? 'put' : 'post'](BASE + '/' + action, { provider, key, ...params });
       if (!res?.status) {
-        setError(res?.message || '操作失败');
+        setFeedback({ error: true, text: res?.message || c.error });
+        return;
       }
       setValue('');
-      onChanged();
-      return res;
-    } catch (err) {
-      setError(String(err?.message || err));
+      if (!(await refresh())) {
+        setFeedback({ error: true, text: c.noMatch });
+        return;
+      }
+      setRevision((n) => n + 1);
+      const result = res.data?.result;
+      setFeedback({ error: !!result && result !== 'ok', text: result ? c[result] || c.failed :
+        ['save', 'rotate', 'rollback'].includes(action) ? c.saved : c.done });
+    } catch {
+      setFeedback({ error: true, text: c.error });
     } finally {
-      setBusy('');
+      setBusy(false);
     }
   };
 
-  const base = { provider: group.id, key: field.key };
-
-  return (
-    <tr>
-      <td>
-        <div className="fw-semibold">{field.label}</div>
-        <div className="text-muted small">{field.key}{field.secret ? ' · 敏感' : ''}</div>
-      </td>
-      <td>
-        {field.present ? (
-          <>
-            <Badge bg={STATUS_STYLE[field.status]?.variant || 'secondary'}>{STATUS_STYLE[field.status]?.text || field.status}</Badge>{' '}
-            <span className="font-monospace">{field.tailMask}</span>
-            <div className="text-muted small">v{field.version}</div>
-          </>
-        ) : (
-          <Badge bg="light" text="dark">未填写</Badge>
-        )}
-        {field.lastTestResult ? (
-          <div className="small">
-            测试：<Badge bg={TEST_STYLE[field.lastTestResult]?.variant || 'secondary'}>{TEST_STYLE[field.lastTestResult]?.text || field.lastTestResult}</Badge>{' '}
-            <span className="text-muted">{field.lastTestMessage}</span>
-          </div>
-        ) : null}
-        {error ? <div className="text-danger small mt-1">{error}</div> : null}
-      </td>
-      <td style={{ minWidth: 260 }}>
-        <Form.Control
-          type={field.secret ? 'password' : 'text'}
-          size="sm"
-          placeholder={field.secret ? '输入新值（不会回显）' : '输入值'}
-          value={value}
-          onChange={(e) => setValue(e.target.value)}
-          autoComplete="off"
-        />
-        <div className="d-flex flex-wrap gap-1 mt-1">
-          <Button size="sm" variant="primary" disabled={!value || !!busy} onClick={() => call('save', { ...base, value })}>
-            {busy === 'save' ? '保存中…' : '保存草稿'}
-          </Button>
-          <Button size="sm" variant="outline-secondary" disabled={!field.present || !!busy} onClick={() => call('test', base)}>
-            测试连接
-          </Button>
-          {field.present && field.status !== 'active' ? (
-            <Button size="sm" variant="success" disabled={!!busy} onClick={() => call('enable', base)}>启用</Button>
-          ) : null}
-          {field.present && field.status === 'active' ? (
-            <Button size="sm" variant="warning" disabled={!!busy} onClick={() => call('disable', base)}>停用</Button>
-          ) : null}
-          <Button size="sm" variant="info" disabled={!field.present || !value || !!busy} onClick={() => call('rotate', { ...base, value })}>轮换</Button>
-          <Button size="sm" variant="outline-dark" disabled={!field.present || !!busy} onClick={() => onHistory(group.id, field.key)}>历史</Button>
+  return <Modal show centered scrollable onHide={() => { if (!busy) close(); }} className="vault-modal">
+    <Modal.Header closeButton={!busy} closeLabel={c.close}>
+      <Modal.Title>{zh ? field.label : key}</Modal.Title>
+    </Modal.Header>
+    <Modal.Body>
+      <div className="vault-meta"><Status field={field} c={c} /> {provider}.{key} {present && '· v' + field.version}</div>
+      <label className="cfg-input">
+        <span>{c.value} {field.secret && <small>{c.sensitive}</small>}</span>
+        <input type={field.secret ? 'password' : 'text'} value={value} autoComplete="new-password"
+          onChange={(e) => { setValue(e.target.value); setFeedback(null); }} disabled={busy} />
+      </label>
+      <div className="vault-tools">
+        <button className="ops-primary" disabled={busy || !value.trim()} onClick={() => act('save', { value })}>{c.save}</button>
+        {present && <button disabled={busy || !value.trim()} onClick={() => act('rotate', { value })}>{c.rotate}</button>}
+      </div>
+      {present && <>
+        <h3>{c.latest}</h3>
+        <TestResult field={field} c={c} />
+        {!active && !tested && <p>{testable ? c.testFirst : c.noTest}</p>}
+        <div className="vault-tools">
+          <button disabled={busy || !!value || !testable} onClick={() => act('test')}>{tester === 'format' ? c.format : c.test}</button>
+          {active ? <button disabled={busy || !!value} onClick={() => act('disable')}>{c.disable}</button>
+            : <button disabled={busy || !!value || !tested} onClick={() => act('enable')}>{c.enable}</button>}
+          <button aria-expanded={history} onClick={() => setHistory(!history)}>{c.history}</button>
         </div>
-      </td>
-    </tr>
-  );
+      </>}
+      {busy ? <p role="status">{c.loading}</p> : feedback && <p role={feedback.error ? 'alert' : 'status'}>{feedback.text}</p>}
+      {history && <History target={field} c={c} busy={busy || !!value} revision={revision} rollback={(version) => act('rollback', { version })} />}
+    </Modal.Body>
+  </Modal>;
 }
 
 export default function CredentialsPage() {
+  const [lang, setLang] = useLang('zh');
+  const zh = lang === 'zh';
+  const c = copy[lang] || copy.zh;
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [globalError, setGlobalError] = useState('');
-  const [historyFor, setHistoryFor] = useState(null);
-  const [history, setHistory] = useState([]);
-  const [historyBusy, setHistoryBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [query, setQuery] = useState('');
+  const [filter, setFilter] = useState('all');
+  const [groupId, setGroupId] = useState('');
+  const [selected, setSelected] = useState('');
+  const [audit, setAudit] = useState(false);
   const [importing, setImporting] = useState(false);
   const [importReport, setImportReport] = useState('');
   const fileRef = useRef(null);
 
   const refresh = useCallback(async () => {
     try {
-      const meta = await api.get('/api/admin/credentials/meta');
-      const state = await api.get('/api/admin/credentials');
-      if (!meta?.status || !state?.status) throw new Error(meta?.message || state?.message || '加载失败');
-      setGroups(meta.data.groups.map((group) => ({
-        ...group,
-        fields: state.data.find((item) => item.group === group.id)?.fields || group.fields,
-      })));
-    } catch (err) {
-      setGlobalError(String(err?.message || err));
+      const [meta, state] = await Promise.all([api.get(BASE + '/meta'), api.get(BASE)]);
+      if (!meta?.status || !state?.status) throw new Error();
+      setGroups(meta.data.groups.map((group) => {
+        const fields = state.data.find((item) => item.group === group.id).fields;
+        return {
+          ...group,
+          fields: fields.map((field) => ({
+            ...field, provider: group.id,
+            tester: group.fields.find((item) => item.key === field.key)?.tester,
+          })),
+        };
+      }));
+      setFailed(false);
+      return true;
+    } catch {
+      setFailed(true);
+      setSelected('');
+      return false;
     } finally {
       setLoading(false);
     }
   }, []);
-
   useEffect(() => { refresh(); }, [refresh]);
-
-  const openHistory = async (provider, key) => {
-    setHistoryFor({ provider, key });
-    setHistoryBusy(true);
-    try {
-      const res = await api.get(`/api/admin/credentials/history?provider=${encodeURIComponent(provider)}&key=${encodeURIComponent(key)}`);
-      setHistory(res?.data || []);
-    } catch (err) {
-      setHistory([]);
-      setGlobalError(String(err?.message || err));
-    } finally {
-      setHistoryBusy(false);
-    }
-  };
-
-  const rollback = async (version) => {
-    if (!historyFor || !Number.isInteger(version)) return;
-    setHistoryBusy(true);
-    try {
-      const res = await api.post('/api/admin/credentials/rollback', { ...historyFor, version });
-      if (!res?.status) setGlobalError(res?.message || '回滚失败');
-      await Promise.all([openHistory(historyFor.provider, historyFor.key), refresh()]);
-    } finally {
-      setHistoryBusy(false);
-    }
-  };
 
   // 导出：只包含目录、状态、版本与尾部掩码，永不包含明文或密文包。
   const exportSanitized = () => {
@@ -176,7 +233,7 @@ export default function CredentialsPage() {
           version: field.version,
           tailMask: field.tailMask,
           lastTestResult: field.lastTestResult,
-          lastTestMessage: field.lastTestMessage,
+          lastTestAt: field.lastTestAt,
         })),
       })),
     };
@@ -189,120 +246,105 @@ export default function CredentialsPage() {
     URL.revokeObjectURL(url);
   };
 
-  // 导入：接受 {"credentials":[{provider,key,value}]} 或 flat {"provider.key":"value"}；
-  // 空值不会被发送（后端同样拒绝空值覆盖）；导入后统一复测，失败项保持草稿。
-  const importConfig = async (file) => {
+
+  async function importConfig(file) {
     if (!file) return;
-    setImporting(true);
     setImportReport('');
+    setImporting(true);
     try {
-      const text = await file.text();
-      const parsed = JSON.parse(text);
-      let entries = [];
-      if (Array.isArray(parsed?.credentials)) {
-        entries = parsed.credentials;
-      } else if (parsed && typeof parsed === 'object') {
-        entries = Object.entries(parsed).map(([identity, value]) => {
-          const dot = identity.indexOf('.');
-          return { provider: identity.slice(0, dot), key: identity.slice(dot + 1), value };
+      const parsed = JSON.parse(await file.text());
+      const entries = Array.isArray(parsed?.credentials) ? parsed.credentials :
+        Object.entries(parsed).map(([identity, value]) => {
+          const [provider, key] = identity.split('.');
+          return { provider, key, value };
         });
-      } else {
-        throw new Error('无法识别的导入格式');
-      }
-      const accepted = entries.filter((entry) => entry && entry.provider && entry.key && String(entry.value ?? '') !== '');
-      if (!accepted.length) throw new Error('导入文件没有可写入的非空凭证项');
+      const allowed = new Set(fields.map((item) => item.provider + '.' + item.key));
+      const accepted = entries.filter((entry) => entry && ['string', 'number', 'boolean'].includes(typeof entry.value)
+        && String(entry.value).trim() && allowed.has(entry.provider + '.' + entry.key));
+      if (!accepted.length) throw new Error();
+      if (!window.confirm(accepted.length + ' · ' + c.entries)) return;
       let saved = 0;
-      const failures = [];
-      for (const entry of accepted) {
+      for (const { provider, key, value } of accepted) {
         try {
-          const res = await api.put('/api/admin/credentials/save', {
-            provider: String(entry.provider),
-            key: String(entry.key),
-            value: String(entry.value),
-          });
-          if (res?.status) saved += 1;
-          else failures.push(`${entry.provider}.${entry.key}`);
-        } catch {
-          failures.push(`${entry.provider}.${entry.key}`);
-        }
+          const res = await api.put(BASE + '/save', { provider, key, value: String(value) });
+          if (res?.status) saved++;
+        } catch { /* Include this entry in the failed count. */ }
       }
-      setImportReport(`导入完成：写入 ${saved} 项${failures.length ? `，被拒 ${failures.length} 项（${failures.join('、')}）` : ''}；新值均为草稿，请逐项测试后再启用。`);
+      setImportReport(c.saved + ' ' + saved + ' · ' + c.rejected + ' ' + (entries.length - saved));
       await refresh();
-    } catch (err) {
-      setImportReport(`导入失败：${String(err?.message || err)}`);
+    } catch {
+      setImportReport(c.invalid);
     } finally {
       setImporting(false);
-      if (fileRef.current) fileRef.current.value = '';
+      fileRef.current.value = '';
     }
-  };
+  }
 
-  const presentCount = useMemo(
-    () => groups.reduce((sum, group) => sum + group.fields.filter((field) => field.present).length, 0),
-    [groups]
-  );
+  const fields = groups.flatMap((group) => group.fields);
+  const current = fields.find((item) => item.provider + '.' + item.key === selected);
+  const visible = groups.filter((group) => !groupId || group.id === groupId).map((group) => ({
+    ...group,
+    fields: group.fields.filter((item) => matches(item, filter) &&
+      [item.key, item.label, group.label, group.id].join(' ').toLowerCase().includes(query.trim().toLowerCase())),
+  })).filter((group) => group.fields.length);
+  const reset = () => { setQuery(''); setGroupId(''); setFilter('all'); };
 
   return (
-    <Layout>
-      <PageHeader title="凭证中心" description={`已登记 ${presentCount} 项；仅显示尾部掩码，明文永不回显。`} />
-      <div className="d-flex flex-wrap gap-2 mb-3">
-        <Button size="sm" variant="outline-secondary" onClick={exportSanitized}>导出脱敏配置</Button>
-        <Button size="sm" variant="outline-secondary" disabled={importing} onClick={() => fileRef.current?.click()}>
-          {importing ? '导入中…' : '导入部署配置'}
-        </Button>
-        <input
-          ref={fileRef}
-          type="file"
-          accept=".json,application/json"
-          aria-label="导入部署配置"
-          style={{ display: 'none' }}
-          onChange={(e) => importConfig(e.target.files?.[0])}
-        />
-        <span className="text-muted small align-self-center">导入后统一为草稿；必须逐项测试通过后才能启用。</span>
+    <Layout t={i18n[lang]} lang={lang} setLang={setLang}>
+      <div className="vault">
+        <header className="ops-heading">
+          <h1>{i18n[lang].sidebar.credentials}</h1>
+          <div className="vault-tools">
+            <button disabled={importing} onClick={() => setAudit(true)}><i className="bi bi-clock-history" /> {c.audit}</button>
+            <button disabled={loading || failed || importing} onClick={exportSanitized}><i className="bi bi-download" /> {c.export}</button>
+            <button disabled={loading || failed || importing} onClick={() => fileRef.current.click()} className="ops-primary">
+              <i className="bi bi-upload" /> {importing ? c.loading : c.import}
+            </button>
+            <input ref={fileRef} type="file" hidden accept=".json,application/json" aria-label={c.import}
+              onChange={(e) => importConfig(e.target.files?.[0])} />
+          </div>
+        </header>
+        {importReport && <p role="status">{importReport}</p>}
+        {loading ? <div className="ops-feedback" role="status">{c.loading}</div>
+          : failed ? <div className="ops-feedback" role="alert">{c.error}<button onClick={refresh}>{c.retry}</button></div>
+          : <>
+            <div className="vault-summary">
+              {FILTERS.map((id, i) => <button key={id} aria-pressed={id === filter} onClick={() => setFilter(id)}>
+                <i className={'bi bi-' + ICONS[i]} aria-hidden="true" />
+                <span>{c[id]}</span><strong>{fields.filter((item) => matches(item, id)).length}</strong>
+              </button>)}
+            </div>
+            <div className="vault-filter">
+              <label><i className="bi bi-search" /><input type="search" aria-label={c.search} placeholder={c.search}
+                value={query} onChange={(e) => setQuery(e.target.value)} /></label>
+              <select aria-label={c.provider} value={groupId} onChange={(e) => setGroupId(e.target.value)}>
+                <option value="">{c.provider}</option>
+                {groups.map((group) => <option value={group.id} key={group.id}>{zh ? group.label : group.id}</option>)}
+              </select>
+            </div>
+            <p className="vault-note"><i className="bi bi-shield-check" /> {c.note}</p>
+            {!visible.length && <div className="ops-feedback" role="status">{c.empty}<button onClick={reset}>{c.reset}</button></div>}
+            {visible.map((group) => <section key={group.id} className="vault-group">
+              <h2>{zh ? group.label : group.id} <span>{group.fields.length}</span></h2>
+              {group.fields.map((field) => <article className="vault-row" key={field.key}>
+                <div><strong>{zh ? field.label : field.key}</strong>
+                  <small>{field.secret && <i className="bi bi-lock" title={c.sensitive} />} {zh ? field.key : group.id}</small>
+                </div>
+                <div><Status field={field} c={c} />
+                  {field.present && <small>v{field.version} · {field.tailMask}</small>}
+                </div>
+                <div><TestResult field={field} c={c} /></div>
+                <button disabled={importing} onClick={() => setSelected(group.id + '.' + field.key)}>
+                  {field.present ? c.edit : c.add} <i className="bi bi-chevron-right" />
+                </button>
+              </article>)}
+            </section>)}
+          </>}
       </div>
-      {importReport ? <Alert variant="info" dismissible onClose={() => setImportReport('')}>{importReport}</Alert> : null}
-      {globalError ? <Alert variant="danger" dismissible onClose={() => setGlobalError('')}>{globalError}</Alert> : null}
-      {loading ? <div className="p-4 text-center"><Spinner animation="border" /></div> : null}
-      {!loading && groups.map((group) => (
-        <Card key={group.id} className="mb-3">
-          <Card.Header className="fw-semibold">{group.label}</Card.Header>
-          <Card.Body className="p-0">
-            <Table responsive hover className="mb-0 align-middle">
-              <thead>
-                <tr><th style={{ width: '30%' }}>字段</th><th style={{ width: '28%' }}>状态</th><th>操作</th></tr>
-              </thead>
-              <tbody>
-                {group.fields.map((field) => (
-                  <FieldRow key={`${group.id}.${field.key}`} group={group} field={field} onChanged={refresh} onHistory={openHistory} />
-                ))}
-              </tbody>
-            </Table>
-          </Card.Body>
-        </Card>
-      ))}
-
-      <Modal show={!!historyFor} onHide={() => setHistoryFor(null)} size="lg">
-        <Modal.Header closeButton><Modal.Title>变更历史{historyFor ? ` · ${historyFor.key}` : ''}</Modal.Title></Modal.Header>
-        <Modal.Body>
-          {historyBusy ? <Spinner animation="border" /> : (
-            <Table responsive hover size="sm">
-              <thead><tr><th>版本</th><th>动作</th><th>结果</th><th>说明</th><th>时间</th><th>操作</th></tr></thead>
-              <tbody>
-                {history.map((row) => (
-                  <tr key={`${row.version}-${row.action}-${row.createdAt}`}>
-                    <td>v{row.version}</td>
-                    <td>{row.action}</td>
-                    <td>{row.testResult || '-'}</td>
-                    <td>{row.message}</td>
-                    <td>{new Date(row.createdAt).toLocaleString()}</td>
-                    <td>
-                      <Button size="sm" variant="outline-secondary" disabled={historyBusy} onClick={() => rollback(row.version)}>回滚到此版本</Button>
-                    </td>
-                  </tr>
-                ))}
-              </tbody>
-            </Table>
-          )}
-        </Modal.Body>
+      {current && <CredentialEditor field={current} refresh={refresh} c={c} zh={zh} close={() => setSelected('')} />}
+      <Modal show={audit} centered scrollable onHide={() => setAudit(false)} className="vault-modal">
+        <Modal.Header closeButton closeLabel={c.close}><Modal.Title>{c.audit}</Modal.Title></Modal.Header>
+        <Modal.Body>{audit && <History c={c} />}</Modal.Body>
       </Modal>
     </Layout>
   );

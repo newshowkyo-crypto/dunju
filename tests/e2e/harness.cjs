@@ -317,6 +317,7 @@ class E2EStack {
         PORT: String(this.profile.apiPort),
         MONGO_URI: this.mongoUri,
         NODE_ENV: 'test',
+        CREDENTIAL_MASTER_KEY: require('node:crypto').randomBytes(32).toString('hex'),
         // L94：邮件链接使用与 harness 端口一致的显式站点源，缺失即失败关闭。
         FRONTEND_URL: this.bases.frontend,
         ADMIN_URL: this.bases.admin,

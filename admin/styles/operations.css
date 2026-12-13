@@ -253,3 +253,64 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
   .cfg-actions span { font-size: 13px; flex: 1 1 96px; }
   .cfg-actions button { padding: 9px 12px; }
 }
+
+.vault-modal { --ink:#1a1b30; --muted:#60667d; --accent:#5543b9; --line:#dfe2ec; color:var(--ink); }
+.vault-tools, .vault-filter, .vault-meta { display:flex; align-items:center; flex-wrap:wrap; gap:8px; }
+.vault button, .vault-modal button:not(.btn-close) {
+  border-radius: 9px; padding: 9px 14px; min-height: 42px; font-size: 14px; font-weight: 500;
+  background: white; color: var(--ink); border: 1px solid var(--line);
+}
+:is(.vault,.vault-modal) button.ops-primary { color:white; background:var(--accent); }
+:is(.vault,.vault-modal) button:hover:enabled:not(.ops-primary,.btn-close) { color: var(--accent); border-color: var(--accent); }
+:is(.vault,.vault-modal) button:disabled { opacity:.55; cursor:not-allowed; }
+.vault-summary { display:grid; grid-template-columns:repeat(5,minmax(0,1fr)); gap:12px; margin-bottom:20px; }
+.vault-summary button {
+  text-align:left; display:grid; grid-template-columns:1fr auto; align-items:center;
+  padding:16px 18px; border-radius:14px; color:var(--muted); gap:4px; font-weight:500;
+}
+.vault-summary button[aria-pressed=true] { color:var(--accent); border-color:var(--accent); background:#f0eefe; }
+.vault-summary i { grid-area:1/2/3/3; font-size:23px; }
+.vault-summary strong { font-size:28px; color:var(--ink); line-height:1.2; }
+.vault-filter label { flex:1 1 250px; display:flex; gap:12px; align-items:center; margin:0; }
+.vault-filter label, .vault-filter select { background:white; border:1px solid var(--line); border-radius:10px; padding:0 14px; height:46px; font-size:15px; }
+.vault-filter input { min-width:0; width:100%; height:100%; border:none; }
+.vault-filter label:focus-within { border-color:var(--accent); box-shadow:0 0 0 3px #e5e1ff; }
+.vault-filter label input:focus { outline:none; }
+.vault-note, .vault-modal p { margin:12px 0 18px; color:var(--muted); font-size:14px; }
+.vault-group { border:1px solid var(--line); background:white; margin-bottom:18px; border-radius:14px; padding:0 22px; }
+.vault-group h2, .vault-modal h3 { font-size:17px; font-weight:650; margin:0; padding:18px 0; }
+.vault-group h2 span { margin-left:8px; font-size:14px; color:var(--muted); }
+.vault-row { border-top:1px solid #eceef5; display:grid; grid-template-columns:1.2fr 1fr 1.4fr auto; align-items:center; gap:14px; padding:14px 0; font-size:15px; }
+.vault-row > div, .vault-history li div, .vault-modal .modal-title { min-width:0; overflow-wrap:anywhere; }
+.vault-row small, .vault-modal small, .vault-test time { display:block; color:var(--muted); font-size:13px; margin-top:4px; }
+.vault-row button { border:none; color:var(--accent); background:#f4f2fd; }
+.vault-state { padding:4px 9px; font-size:13px; border-radius:6px; color:#51566c; background:#eff1f7; }
+.vault-state.is-active { color:#00624b; background:#ddf6ee; }
+.vault-state.is-draft { color:#84510e; background:#fff1d7; }
+.vault-test, .vault-meta { font-size:14px; color:var(--muted); }
+.vault-warn, .vault-modal p[role=alert] { color:#ac2539; }
+.vault-ok, .vault-modal p[role=status] { color:#00624b; }
+.vault-modal .modal-content { border-radius:16px; }
+.vault-modal .modal-body, .vault-modal .modal-header { padding:20px 24px; }
+.vault-modal .modal-title { font-size:19px; font-weight:650; }
+.vault-modal .cfg-input { margin:18px 0 12px; width:100%; }
+.vault-modal .vault-tools { margin-top:10px; }
+.vault-history { margin:14px 0 0; padding:0; }
+.vault-history li { display:flex; justify-content:space-between; align-items:center; gap:8px; padding:12px 0; border-top:1px solid var(--line); font-size:14px; }
+.vault-history button { flex:none; }
+@media(max-width:820px) {
+  .vault-summary { grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; margin-bottom:14px; }
+  .vault-summary button { grid-template-columns:1fr; padding:10px; font-size:13px; }
+  .vault-summary strong { font-size:21px; }
+  .vault-summary i { display:none; }
+  .vault-summary button:first-child { grid-row:span 2; align-content:center; }
+  .vault-summary button:first-child strong { font-size:30px; }
+  .vault-summary button:first-child i { display:block; grid-area:auto; margin-bottom:6px; }
+  .vault-filter select { width:100%; }
+  .vault-group { padding:0 14px; }
+  .vault-row { grid-template-columns:minmax(0,1fr) auto; gap:8px; }
+  .vault-row > div:nth-child(2), .vault-row button { justify-self:end; text-align:right; }
+  .vault-tools { gap:5px; }
+  .vault-tools button { padding:8px; font-size:13px; }
+  .vault-modal .modal-body, .vault-modal .modal-header { padding:16px; }
+}

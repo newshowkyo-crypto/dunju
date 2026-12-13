@@ -379,6 +379,65 @@ test('手机后台登录、菜单焦点与设置入口', async () => {
   }
 });
 
+test('手机凭证中心按状态筛选、格式测试、启停、轮换与回滚', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    const page = await browser.newPage({ baseURL: stack.bases.admin, viewport: { width: 360, height: 800 } });
+    page.setDefaultTimeout(8000);
+    await page.goto('/login');
+    await page.locator('#loginEmail').fill(seeded.adminEmail);
+    await page.getByLabel('密码', { exact: true }).fill(PASSWORD);
+    await page.locator('button[type=submit]').click();
+    await page.waitForURL('**/dashboard');
+    await page.goto('/credentials');
+    const search = page.getByRole('searchbox');
+    await search.fill('smtpFrom');
+    const row = page.locator('.vault-row');
+    await row.getByRole('button', { name: '填写' }).click();
+    const dialog = page.getByRole('dialog');
+    const input = dialog.getByLabel('新值');
+    const click = (name) => dialog.getByRole('button', { name, exact: true }).click();
+    page.on('dialog', (prompt) => prompt.accept());
+    await input.fill('invalid');
+    await click('保存草稿');
+    await dialog.getByText('已保存为草稿').waitFor();
+    const enable = dialog.getByRole('button', { name: '启用', exact: true });
+    assert.ok(await enable.isDisabled());
+    await click('校验格式');
+    await dialog.getByText('格式校验失败').waitFor();
+    assert.ok(await enable.isDisabled());
+    await click('关闭');
+    await page.getByRole('button', { name: /测试异常/ }).click();
+    await row.getByRole('button', { name: '管理' }).click();
+    await input.fill('ops@dunju.example');
+    await click('保存草稿');
+    await dialog.getByText('已保存为草稿').waitFor();
+    assert.equal(await input.inputValue(), '');
+    await click('校验格式');
+    await dialog.getByText('格式校验通过').waitFor();
+    await enable.click();
+    await dialog.locator('.is-active').waitFor();
+    await click('停用');
+    await dialog.locator('.is-disabled').waitFor();
+    await input.fill('ops@other.example.org');
+    await click('轮换');
+    await dialog.getByText('已保存为草稿').waitFor();
+    await click('变更历史');
+    await click('回滚 v2');
+    await dialog.locator('.vault-meta').filter({ hasText: 'v4' }).waitFor();
+    assert.ok(await enable.isDisabled());
+    await click('关闭');
+    await page.getByRole('button', { name: /待处理/ }).click();
+    await row.getByText(/v4.*mple/).waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const history = await adminFetch('GET', '/credentials/history?provider=smtp&key=smtpFrom');
+    assert.ok(history.json.data.some((entry) => entry.action === 'rollback'));
+    assert.ok(!history.text.includes('ops@dunju.example'));
+  } finally {
+    await browser.close();
+  }
+});
+
 test('L88 后台真机分派 → 结案 → HTTP 复核', async (t) => {
   const playwright = loadPlaywright();
   if (!playwright) return t.skip('未提供 Playwright，跳过真机后台分派结案');
