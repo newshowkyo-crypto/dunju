@@ -40,9 +40,9 @@ export function useSiteBrand(settings) {
   useEffect(() => {
     setCached(readSiteBrand());
   }, []);
-  const name =
-    (settings?.siteName && String(settings.siteName).trim()) || cached.siteName || '';
-  const logo =
-    (settings?.siteLogo && String(settings.siteLogo).trim()) || cached.siteLogo || '';
+  // 只有等待站点响应时才借用缓存。运营清空品牌后应立刻恢复默认标识。
+  const source = settings ?? cached;
+  const name = String(source.siteName || '').trim();
+  const logo = String(source.siteLogo || '').trim();
   return { name, logo };
 }

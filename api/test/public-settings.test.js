@@ -268,3 +268,32 @@ test('集成：更新设置时处理过程日志不携带真实密钥', async ()
   const joined = logs.join('\n');
   assert.ok(!joined.includes(SECRET_MARKERS.stripeSecretKey), '更新日志包含真实密钥');
 });
+
+test('空站只读访问不建站，首次后台加载保留关闭的收款和奖励开关', async () => {
+  const Setting = mongoose.model('Setting');
+  await Setting.deleteMany({});
+  const read = () => fetch(BASE + '/api/client/setting/retrieveSettingsForUser', { headers: { key: CLIENT_KEY } });
+  const response = await read();
+  assert.equal(response.status, 200);
+  const { setting } = await response.json();
+  assert.equal(await Setting.countDocuments(), 0);
+  assert.equal(setting.payments.stripe.enabled, false);
+  assert.equal(setting.payments.stripe.webEnabled, false);
+  assert.ok(setting.payments.providers.every((item) => item.state === 'off'));
+  assert.equal(setting.stripePublishableKey, undefined);
+  assert.deepEqual(setting.ads, { rewardEnabled: false, unlockEnabled: false });
+  assert.ok(Object.values(setting.featureFlags).every((enabled) => !enabled));
+  const login = await fetch(BASE + '/api/admin/admin/login', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', key: ADMIN_KEY },
+    body: JSON.stringify({ email: ACCOUNT.email, password: ACCOUNT.password }),
+  });
+  const headers = { key: ADMIN_KEY, Authorization: (await login.json()).token };
+  const admin = await fetch(BASE + '/api/admin/setting/fetchSettingByAdmin', { headers });
+  assert.equal((await admin.json()).status, true);
+  const row = await Setting.findOne().lean();
+  assert.equal(row.stripeSwitch, false);
+  assert.equal(row.googlePlaySwitch, false);
+  assert.equal(row.loginRewardSwitch, false);
+  assert.equal(row.referralRewardSwitch, false);
+  assert.equal(row.currency.currencyCode, 'USD');
+});

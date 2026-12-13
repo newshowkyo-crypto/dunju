@@ -66,8 +66,8 @@
       "moreMovies": "More Movies",
       "newReleases": "This Week's Updates",
       "newMovies": "New Movies",
-      "emptyTitle": "No movies to show (yet)",
-      "emptySubtitle": "We're curating fresh content. Check back soon, or browse categories you might like.",
+      "emptyTitle": "No titles available",
+      "emptySubtitle": "Check back later for new releases.",
       "recommended": "Recommended",
       "updatedBadge": "New",
       "vipExclusiveTag": "30+ new titles / month",
@@ -795,7 +795,7 @@
     }
   },
   "zh": {
-    "appName": "故事盒",
+    "appName": "LumeDrama",
     "nav": {
       "home": "首页",
       "forYou": "推荐",
@@ -861,8 +861,8 @@
       "moreMovies": "更多影片",
       "newReleases": "本周更新",
       "newMovies": "新剧",
-      "emptyTitle": "暂无影片",
-      "emptySubtitle": "我们正在筹备新内容，请稍后再来，或浏览分类发现更多。",
+      "emptyTitle": "暂无可播放的剧集",
+      "emptySubtitle": "新剧上架后，会在这里显示。",
       "recommended": "推荐",
       "updatedBadge": "更新",
       "vipExclusiveTag": "每月更新 30 部+",
@@ -1590,7 +1590,7 @@
     }
   },
   "zht": {
-    "appName": "故事盒",
+    "appName": "LumeDrama",
     "nav": {
       "home": "首頁",
       "forYou": "推薦",
@@ -1654,8 +1654,8 @@
       "moreMovies": "更多影片",
       "newReleases": "本週更新",
       "newMovies": "新劇",
-      "emptyTitle": "暫無影片",
-      "emptySubtitle": "我們正在籌備新內容，請稍後再來，或瀏覽分類發現更多。",
+      "emptyTitle": "目前沒有可播放的劇集",
+      "emptySubtitle": "新劇上架後，會在這裡顯示。",
       "recommended": "推薦",
       "seeAll": "查看全部",
       "updatedBadge": "更新",
@@ -2449,8 +2449,8 @@
       "moreMovies": "المزيد من الأفلام",
       "newReleases": "إصدارات جديدة",
       "newMovies": "أفلام جديدة",
-      "emptyTitle": "لا توجد أفلام للعرض (حتى الآن)",
-      "emptySubtitle": "نحن نختار محتوى جديدًا. عد لاحقًا، أو تصفّح التصنيفات التي قد تعجبك.",
+      "emptyTitle": "لا توجد مسلسلات متاحة",
+      "emptySubtitle": "ستظهر الإصدارات الجديدة هنا عند توفرها.",
       "save": "قائمتي",
       "seeAll": "عرض الكل",
       "vipExclusive": "حصري للأعضاء",
@@ -3180,7 +3180,7 @@
     }
   },
   "bn": {
-    "appName": "স্টোরিবক্স",
+    "appName": "LumeDrama",
     "nav": {
       "home": "হোম",
       "forYou": "আপনার জন্য",
@@ -3244,8 +3244,8 @@
       "moreMovies": "আরও সিনেমা",
       "newReleases": "নতুন রিলিজ",
       "newMovies": "নতুন সিনেমা",
-      "emptyTitle": "দেখানোর মতো কোনো সিনেমা নেই (এখনও)",
-      "emptySubtitle": "আমরা নতুন কনটেন্ট সংগ্রহ করছি। শীঘ্রই আবার দেখুন, অথবা আপনার পছন্দের বিভাগগুলো ব্রাউজ করুন।",
+      "emptyTitle": "এখন কোনো সিরিজ নেই",
+      "emptySubtitle": "নতুন সিরিজ এলে এখানে দেখাবে।",
       "seeAll": "সব দেখুন",
       "vipExclusive": "শুধু সদস্যদের জন্য",
       "recommended": "প্রস্তাবিত",
@@ -3975,7 +3975,7 @@
     }
   },
   "fr": {
-    "appName": "Boîte à histoires",
+    "appName": "LumeDrama",
     "nav": {
       "home": "Accueil",
       "forYou": "Pour vous",
@@ -4039,8 +4039,8 @@
       "moreMovies": "Plus de films",
       "newReleases": "Nouvelles sorties",
       "newMovies": "Nouveaux films",
-      "emptyTitle": "Aucun film à afficher (pour l'instant)",
-      "emptySubtitle": "Nous sélectionnons du nouveau contenu. Revenez bientôt ou parcourez les catégories qui pourraient vous plaire.",
+      "emptyTitle": "Aucune série disponible",
+      "emptySubtitle": "Les nouvelles séries apparaîtront ici dès leur sortie.",
       "seeAll": "Tout voir",
       "vipExclusive": "Réservé aux membres",
       "recommended": "Recommandé",
@@ -4834,8 +4834,8 @@
       "moreMovies": "Weitere Filme",
       "newReleases": "Neuerscheinungen",
       "newMovies": "Neue Filme",
-      "emptyTitle": "Noch keine Filme vorhanden",
-      "emptySubtitle": "Wir kuratieren neue Inhalte. Schau bald wieder vorbei oder stöbere in Kategorien, die dir gefallen könnten.",
+      "emptyTitle": "Keine Serien verfügbar",
+      "emptySubtitle": "Neue Serien erscheinen hier, sobald sie verfügbar sind.",
       "seeAll": "Alle anzeigen",
       "vipExclusive": "Nur für Mitglieder",
       "recommended": "Empfohlen",
@@ -5565,7 +5565,7 @@
     }
   },
   "hi": {
-    "appName": "स्टोरीबॉक्स",
+    "appName": "LumeDrama",
     "nav": {
       "home": "होम",
       "forYou": "आपके लिए",
@@ -5629,8 +5629,8 @@
       "moreMovies": "और फ़िल्में",
       "newReleases": "नई रिलीज़",
       "newMovies": "नई फ़िल्में",
-      "emptyTitle": "दिखाने के लिए कोई फ़िल्म नहीं (अभी)",
-      "emptySubtitle": "हम नया कंटेंट जोड़ रहे हैं। जल्द वापस आएँ, या अपनी पसंद की श्रेणियाँ देखें।",
+      "emptyTitle": "अभी कोई सीरीज़ उपलब्ध नहीं है",
+      "emptySubtitle": "नई सीरीज़ रिलीज़ होने पर यहाँ दिखाई देंगी।",
       "seeAll": "सभी देखें",
       "vipExclusive": "सिर्फ़ सदस्यों के लिए",
       "recommended": "सुझाव",
@@ -6360,7 +6360,7 @@
     }
   },
   "it": {
-    "appName": "LumeDrama — Storie brevi",
+    "appName": "LumeDrama",
     "nav": {
       "home": "Home",
       "forYou": "Per te",
@@ -6424,8 +6424,8 @@
       "moreMovies": "Altri film",
       "newReleases": "Nuove uscite",
       "newMovies": "Film nuovi",
-      "emptyTitle": "Nessun film da mostrare (per ora)",
-      "emptySubtitle": "Stiamo selezionando nuovi contenuti. Torna presto o esplora le categorie che potrebbero piacerti.",
+      "emptyTitle": "Nessuna serie disponibile",
+      "emptySubtitle": "Le nuove uscite appariranno qui.",
       "seeAll": "Vedi tutto",
       "vipExclusive": "Esclusiva per gli iscritti",
       "recommended": "Consigliati",
@@ -7155,7 +7155,7 @@
     }
   },
   "id": {
-    "appName": "Kotak Cerita",
+    "appName": "LumeDrama",
     "nav": {
       "home": "Beranda",
       "forYou": "Untukmu",
@@ -7219,8 +7219,8 @@
       "moreMovies": "Film Lainnya",
       "newReleases": "Rilis Terbaru",
       "newMovies": "Film Baru",
-      "emptyTitle": "Belum ada film untuk ditampilkan",
-      "emptySubtitle": "Kami sedang mengkurasi konten baru. Kembali lagi nanti, atau jelajahi kategori yang mungkin Anda suka.",
+      "emptyTitle": "Belum ada serial",
+      "emptySubtitle": "Serial baru akan muncul di sini saat dirilis.",
       "seeAll": "Lihat semua",
       "vipExclusive": "Khusus anggota",
       "recommended": "Rekomendasi",
@@ -7950,7 +7950,7 @@
     }
   },
   "ja": {
-    "appName": "ストーリーボックス",
+    "appName": "LumeDrama",
     "nav": {
       "home": "ホーム",
       "forYou": "おすすめ",
@@ -8014,8 +8014,8 @@
       "moreMovies": "もっと見る",
       "newReleases": "新着リリース",
       "newMovies": "新作",
-      "emptyTitle": "表示する作品がありません（まだ）",
-      "emptySubtitle": "新しいコンテンツを準備中です。後でもう一度ご確認いただくか、お好みのカテゴリーをご覧ください。",
+      "emptyTitle": "視聴できる作品はありません",
+      "emptySubtitle": "新作が公開されると、ここに表示されます。",
       "seeAll": "すべて見る",
       "vipExclusive": "会員限定",
       "recommended": "おすすめ",
@@ -8745,7 +8745,7 @@
     }
   },
   "ko": {
-    "appName": "스토리박스",
+    "appName": "LumeDrama",
     "nav": {
       "home": "홈",
       "forYou": "추천",
@@ -8809,8 +8809,8 @@
       "moreMovies": "더 많은 작품",
       "newReleases": "신규 출시",
       "newMovies": "신작",
-      "emptyTitle": "표시할 작품이 없습니다 (아직)",
-      "emptySubtitle": "새 콘텐츠를 준비 중입니다. 곧 다시 확인하거나 관심 있는 카테고리를 둘러보세요.",
+      "emptyTitle": "시청할 수 있는 작품이 없습니다",
+      "emptySubtitle": "새 작품이 공개되면 여기에 표시됩니다.",
       "seeAll": "모두 보기",
       "vipExclusive": "회원 전용",
       "recommended": "추천",
@@ -9540,7 +9540,7 @@
     }
   },
   "mr": {
-    "appName": "स्टोरीबॉक्स",
+    "appName": "LumeDrama",
     "nav": {
       "home": "होम",
       "forYou": "तुमच्यासाठी",
@@ -9604,8 +9604,8 @@
       "moreMovies": "अधिक चित्रपट",
       "newReleases": "नवीन रिलीज",
       "newMovies": "नवीन चित्रपट",
-      "emptyTitle": "दाखवण्यासाठी चित्रपट नाहीत (अद्याप)",
-      "emptySubtitle": "आम्ही नवीन सामग्री निवडत आहोत. लवकरच परत या किंवा तुम्हाला आवडतील अशा श्रेणी पहा.",
+      "emptyTitle": "सध्या मालिका उपलब्ध नाहीत",
+      "emptySubtitle": "नवीन मालिका प्रदर्शित झाल्यावर येथे दिसतील.",
       "seeAll": "सर्व पाहा",
       "vipExclusive": "फक्त सदस्यांसाठी",
       "recommended": "शिफारसी",
@@ -10335,7 +10335,7 @@
     }
   },
   "pt": {
-    "appName": "Caixa de história",
+    "appName": "LumeDrama",
     "nav": {
       "home": "Início",
       "forYou": "Para você",
@@ -10399,8 +10399,8 @@
       "moreMovies": "Mais filmes",
       "newReleases": "Novos lançamentos",
       "newMovies": "Filmes novos",
-      "emptyTitle": "Nenhum filme para exibir (ainda)",
-      "emptySubtitle": "Estamos selecionando conteúdo novo. Volte em breve ou explore categorias que você possa gostar.",
+      "emptyTitle": "Nenhuma série disponível",
+      "emptySubtitle": "As novas séries aparecerão aqui assim que forem lançadas.",
       "seeAll": "Ver tudo",
       "vipExclusive": "Exclusivo para membros",
       "recommended": "Recomendado",
@@ -11130,7 +11130,7 @@
     }
   },
   "ru": {
-    "appName": "СториБокс",
+    "appName": "LumeDrama",
     "nav": {
       "home": "Главная",
       "forYou": "Для тебя",
@@ -11194,8 +11194,8 @@
       "moreMovies": "Больше фильмов",
       "newReleases": "Новинки",
       "newMovies": "Новые фильмы",
-      "emptyTitle": "Пока нет фильмов для показа",
-      "emptySubtitle": "Мы подбираем новый контент. Загляните позже или просмотрите категории, которые могут вам понравиться.",
+      "emptyTitle": "Нет доступных сериалов",
+      "emptySubtitle": "Новые сериалы появятся здесь после выхода.",
       "seeAll": "Все",
       "vipExclusive": "Только для участников",
       "recommended": "Рекомендуем",
@@ -11925,7 +11925,7 @@
     }
   },
   "es": {
-    "appName": "Caja de historias",
+    "appName": "LumeDrama",
     "nav": {
       "home": "Inicio",
       "forYou": "Para ti",
@@ -11989,8 +11989,8 @@
       "moreMovies": "Más películas",
       "newReleases": "Nuevos lanzamientos",
       "newMovies": "Películas nuevas",
-      "emptyTitle": "No hay películas para mostrar (aún)",
-      "emptySubtitle": "Estamos seleccionando contenido nuevo. Vuelve pronto o explora categorías que te gusten.",
+      "emptyTitle": "No hay series disponibles",
+      "emptySubtitle": "Los nuevos estrenos aparecerán aquí.",
       "seeAll": "Ver todo",
       "vipExclusive": "Solo para miembros",
       "recommended": "Recomendado",
@@ -12720,7 +12720,7 @@
     }
   },
   "sw": {
-    "appName": "Sanduku la Hadithi",
+    "appName": "LumeDrama",
     "nav": {
       "home": "Nyumbani",
       "forYou": "Kwako",
@@ -12784,8 +12784,8 @@
       "moreMovies": "Filamu zaidi",
       "newReleases": "Matoleo mapya",
       "newMovies": "Filamu mpya",
-      "emptyTitle": "Hakuna filamu za kuonyesha (bado)",
-      "emptySubtitle": "Tunachagua maudhui mapya. Rudi hivi karibuni, au vinjari jamii unazoweza kupenda.",
+      "emptyTitle": "Hakuna mfululizo unaopatikana",
+      "emptySubtitle": "Mifululizo mipya itaonekana hapa itakapotolewa.",
       "seeAll": "Tazama zote",
       "vipExclusive": "Wanachama pekee",
       "recommended": "Mapendekezo",
@@ -13515,7 +13515,7 @@
     }
   },
   "tr": {
-    "appName": "Hikaye Kutusu",
+    "appName": "LumeDrama",
     "nav": {
       "home": "Ana sayfa",
       "forYou": "Senin için",
@@ -13579,8 +13579,8 @@
       "moreMovies": "Daha fazla film",
       "newReleases": "Yeni çıkanlar",
       "newMovies": "Yeni filmler",
-      "emptyTitle": "Gösterilecek film yok (henüz)",
-      "emptySubtitle": "Yeni içerik seçiyoruz. Yakında tekrar gelin veya beğenebileceğiniz kategorilere göz atın.",
+      "emptyTitle": "Henüz dizi yok",
+      "emptySubtitle": "Yeni diziler yayınlandığında burada görünecek.",
       "seeAll": "Tümünü gör",
       "vipExclusive": "Üyelere özel",
       "recommended": "Önerilenler",
@@ -14374,8 +14374,8 @@
       "moreMovies": "మరిన్ని సినిమాలు",
       "newReleases": "కొత్త రిలీజ్‌లు",
       "newMovies": "కొత్త సినిమాలు",
-      "emptyTitle": "చూపించడానికి సినిమాలు లేవు (ఇంకా)",
-      "emptySubtitle": "మేము కొత్త కంటెంట్‌ను ఎంచుకుంటున్నాము. త్వరలో తిరిగి రండి, లేదా మీకు నచ్చే వర్గాలను చూడండి.",
+      "emptyTitle": "ప్రస్తుతం సిరీస్‌లు లేవు",
+      "emptySubtitle": "కొత్త సిరీస్‌లు విడుదలైనప్పుడు ఇక్కడ కనిపిస్తాయి.",
       "seeAll": "అన్నీ చూడండి",
       "vipExclusive": "సభ్యులకు మాత్రమే",
       "recommended": "సిఫార్సులు",
@@ -15169,8 +15169,8 @@
       "moreMovies": "மேலும் திரைப்படங்கள்",
       "newReleases": "புதிய வெளியீடுகள்",
       "newMovies": "புதிய திரைப்படங்கள்",
-      "emptyTitle": "காட்ட திரைப்படங்கள் இல்லை (இன்னும்)",
-      "emptySubtitle": "புதிய உள்ளடக்கத்தைத் தேர்ந்தெடுக்கிறோம். விரைவில் மீண்டும் வாருங்கள், அல்லது உங்களுக்குப் பிடிக்கும் வகைகளை உலாவுங்கள்.",
+      "emptyTitle": "தற்போது தொடர்கள் இல்லை",
+      "emptySubtitle": "புதிய தொடர்கள் வெளியாகும்போது இங்கே தோன்றும்.",
       "seeAll": "அனைத்தையும் காண்க",
       "vipExclusive": "உறுப்பினர்களுக்கு மட்டும்",
       "recommended": "பரிந்துரைகள்",
@@ -15900,7 +15900,7 @@
     }
   },
   "ur": {
-    "appName": "اسٹوری باکس",
+    "appName": "LumeDrama",
     "nav": {
       "home": "ہوم",
       "forYou": "آپ کے لیے",
@@ -15964,8 +15964,8 @@
       "moreMovies": "مزید فلمیں",
       "newReleases": "نئی ریلیز",
       "newMovies": "نئی فلمیں",
-      "emptyTitle": "دکھانے کے لیے کوئی فلم نہیں (ابھی)",
-      "emptySubtitle": "ہم نیا مواد منتخب کر رہے ہیں۔ جلد واپس آئیں، یا اپنی پسند کے زمرے دیکھیں۔",
+      "emptyTitle": "ابھی کوئی سیریز دستیاب نہیں",
+      "emptySubtitle": "نئی سیریز ریلیز ہونے پر یہاں نظر آئے گی۔",
       "save": "میری فہرست",
       "seeAll": "سب دیکھیں",
       "vipExclusive": "صرف اراکین کے لیے",
@@ -16804,8 +16804,8 @@
       "vipExclusiveSub": "Tham gia bất kỳ gói nào để xem · từ US$13.99 / tháng",
       "viewPlans": "Xem gói",
       "memberBadge": "VIP",
-      "emptyTitle": "Chưa có phim để hiển thị",
-      "emptySubtitle": "Chúng tôi đang tuyển chọn nội dung mới. Quay lại sau, hoặc duyệt các thể loại bạn thích.",
+      "emptyTitle": "Chưa có phim để xem",
+      "emptySubtitle": "Phim mới sẽ xuất hiện tại đây khi phát hành.",
       "saved": "Đã lưu vào danh sách",
       "removed": "Đã bỏ khỏi danh sách",
       "featured": "Nổi bật",

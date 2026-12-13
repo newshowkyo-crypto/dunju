@@ -120,4 +120,10 @@ const settingSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
+// 仅用于新站引导。不要改动已有站点或历史记录读取时的默认值。
+settingSchema.statics.initialSwitches = Object.freeze({
+  stripeSwitch: false, googlePlaySwitch: false, loginRewardSwitch: false,
+  referralRewardSwitch: false, adRewardSwitch: false, adUnlockSwitch: false,
+});
+
 module.exports = mongoose.model('Setting', settingSchema);

@@ -3965,3 +3965,14 @@ dialog.access-card::backdrop { background: #07060ac9; backdrop-filter: blur(7px)
 @media (max-width:600px) {
   .shop-loading { margin: 0; padding-block: 16px; }
 }
+
+.premiere { min-height:clamp(400px,63svh,790px); margin:0; padding:36px 20px 52px;
+  background:radial-gradient(ellipse 38% 46% at 50% 35%, #61253655, transparent),radial-gradient(ellipse 48% 54% at 50% 30%, #33223750, transparent) }
+.premiere::before, .catalog-empty-grid::before {content:"";display:block;width:min(52vw,244px);aspect-ratio:320/214;background:url(/assets/brand/empty-catalog.svg) center/contain no-repeat}
+.catalog-empty-grid::before {width:134px}
+.premiere h1 {font-size:clamp(22px,2.15vw,32px);line-height:1.35;text-wrap:balance}
+.premiere p {color:#c4c1cc;line-height:1.6;margin-top:10px;text-wrap:balance}
+.premiere button {display:inline-flex;align-items:center;justify-content:center;gap:8px;border-radius:24px;background:#ffffff10;border:1px solid #ffffff38;color:white;font-size:14px;font-weight:600;min-height:46px;padding:8px 24px;margin-top:8px}
+.premiere button:hover, .premiere button:focus-visible {background:#471629;border-color:#f97594}
+.premiere button:disabled {opacity:.6}
+@media (max-width:767px) {.premiere {background-size:180% 100%;background-position:center}}

@@ -204,13 +204,22 @@ export default function HomePage({ initialBanners, initialTrending, initialWeek,
     <div id="primary" className={`discovery ${!features.length ? 'discovery--plain' : ''}`}>
       <SeoHead {...seo} />
       {features.length > 0 && <Spotlight movies={features} />}
-      {failed && <div className="catalog-alert" role="alert">
+      {failed && !!catalog.length && <div className="catalog-alert" role="alert">
         {t('content.loadFailed')}<button onClick={() => setRetry((n) => n + 1)}>{t('common.retry')}</button>
       </div>}
-      {!catalog.length && !failed && <div className="catalog-empty" role="status">
-        <h1>{t(loading ? 'home.loading' : 'home.emptyTitle')}</h1>
-        {!loading && <p>{t('home.emptySubtitle')}</p>}
-      </div>}
+      {!catalog.length && <section className="catalog-empty premiere" aria-busy={loading}>
+        <div role={failed ? 'alert' : 'status'}>
+          <h1>{t(loading ? 'home.loading' : failed ? 'content.loadFailed' : 'home.emptyTitle')}</h1>
+          {!loading && !failed && <p>{t('home.emptySubtitle')}</p>}
+        </div>
+        <button type="button" disabled={loading} onClick={() => setRetry((n) => n + 1)}>
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor"
+            strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+            <path d="M20 5v6h-6M20 11a8 8 0 1 0-1.6 6" />
+          </svg>
+          {t('common.retry')}
+        </button>
+      </section>}
       <MovieSlider title={t('home.recommended')} movies={other.slice(0, 12)} moreHref="/for-you" />
       <MovieSlider title={t('home.popular')} movies={trending} moreHref="/ranking" rank />
       <MovieSlider title={t('home.recent')} movies={week.slice(0, 12)} moreHref="/new" />

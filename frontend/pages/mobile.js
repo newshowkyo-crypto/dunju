@@ -65,7 +65,8 @@ export default function Mobile() {
     <section>
       <small>{brand}</small>
       <h1>{t('profile.experienceStories')}<br />{t('profile.onTheGo')}</h1>
-      {settingsFailed ? <button className="reader-retry" onClick={reloadSettings}>{t('common.retry')}</button>
+      {settingsFailed ? <p role="alert">{t('content.loadFailed')}{' '}
+        <button className="reader-retry" onClick={reloadSettings}>{t('common.retry')}</button></p>
         : !settings ? <p className="mobile-checking" role="status">{t('common.loading')}</p>
         : available ? <>
           <p>{t('profile.mobileDesc', { appName: brand })}</p>

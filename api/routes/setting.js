@@ -49,7 +49,8 @@ router.get('/fetchSettingByAdmin', async (req, res) => {
     let setting = await Setting.findOne();
     if (!setting) {
       const defaultCurrency = await Currency.findOne({ isDefault: true });
-      setting = await Setting.create({
+      setting = await Setting.findOneAndUpdate({}, { $setOnInsert: {
+        ...Setting.initialSwitches,
         currency: defaultCurrency
           ? {
               name: defaultCurrency.name,
@@ -59,7 +60,7 @@ router.get('/fetchSettingByAdmin', async (req, res) => {
               isDefault: true,
             }
           : { name: 'USD', symbol: '$', countryCode: 'USA', currencyCode: 'USD', isDefault: true },
-      });
+      } }, { upsert: true, returnDocument: 'after' });
     }
     const data = forAdmin(setting);
     // Use the sending service's selection logic without exposing transport details.

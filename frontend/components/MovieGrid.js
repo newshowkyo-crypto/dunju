@@ -22,7 +22,7 @@ function GridSkeleton() {
 function GridEmpty() {
   const { t } = useApp();
   return (
-    <div className="px-[4vw] min-h-[50vh] flex items-center justify-center">
+    <div className="catalog-empty catalog-empty-grid" role="status">
       <div className="text-center max-w-lg">
         <h3 className="text-xl md:text-2xl font-bold">{t('home.emptyTitle')}</h3>
         <p className="mt-2 text-sm text-white/60">{t('home.emptySubtitle')}</p>

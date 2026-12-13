@@ -58,7 +58,9 @@ function idOf(req) {
 
 async function apply(row, session) {
   const currency = { ...fields(row), isDefault: true };
-  await Setting.findOneAndUpdate({}, { $set: { currency } }, { session, upsert: true, runValidators: true });
+  await Setting.findOneAndUpdate({}, {
+    $set: { currency }, $setOnInsert: { ...Setting.initialSwitches },
+  }, { session, upsert: true, runValidators: true });
   await Currency.updateMany({ _id: { $ne: row._id }, isDefault: true }, { isDefault: false }, { session });
   row.isDefault = true;
   await row.save({ session });

@@ -18,9 +18,10 @@ const router = express.Router();
 // 返回：{ status, message, setting }
 router.get('/retrieveSettingsForUser', clientAuth, async (req, res) => {
   try {
-    const setting = await Setting.findOne();
-    if (!setting) return res.status(404).json({ status: false, message: 'Setting not found' });
-    const publicSetting = toPublicSetting(setting);
+    // 空站也应能浏览。不要在访客 GET 中建站或套用默认开启收款的模型。
+    const saved = await Setting.findOne();
+    const setting = saved || Setting.initialSwitches;
+    const publicSetting = toPublicSetting(setting, saved ? process.env : {});
     publicSetting.payments = {
       ...describePaymentOptions(setting),
       providers: describePaymentProviders(setting),
