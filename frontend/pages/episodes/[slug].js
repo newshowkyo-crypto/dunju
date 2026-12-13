@@ -5,6 +5,7 @@ import { useApp } from '../../lib/store';
 import { useUI } from '../../lib/ui';
 import {
   assetUrl,
+  getToken,
   episodeHref,
   fetchVideosForSeries,
   fetchRenditions,
@@ -16,7 +17,7 @@ import {
   addToList,
   reportWatchProgress,
 } from '../../lib/api';
-import { addWatchHistory } from '../../lib/watchHistory';
+import { addWatchHistory, getResumeTime, saveResumeTime } from '../../lib/watchHistory';
 import { srtToVtt } from '../../lib/subtitle';
 // L103：档位/凭证/媒体流失败时的有界回退解析（选中档→其它档→原始媒体→直链）
 import { PLAYBACK_STATUS, usePlaybackSource } from '../../lib/playback-source';
@@ -48,8 +49,8 @@ function parseEpisodeNumber(slug) {
   const m = String(slug).match(/^episode-(\d+)-/i);
   return m ? parseInt(m[1], 10) : 1;
 }
-function autoUnlockKey(seriesId) {
-  return `LumeDrama_auto_unlock_${seriesId}`;
+function autoUnlockKey(userId, seriesId) {
+  return userId && seriesId ? 'LumeDrama_auto_unlock_' + userId + '_' + seriesId : '';
 }
 
 // ===== 图标（原版内联 SVG / 图片） =====
@@ -124,8 +125,11 @@ function ActiveEpisodeIcon({ className = 'w-4 h-4' }) {
 
 // ===== 剧集芯片（原版 y） =====
 function EpisodeChip({ episode, active, locked, onClick }) {
+  const { t } = useApp();
   return (
-    <button type="button" onClick={onClick} className={`episode-chip ${active ? 'episode-chip-active' : ''}`}>
+    <button type="button" onClick={onClick} aria-current={active ? 'step' : undefined}
+      aria-label={t('episode.label') + ' ' + episode.episodeNumber + (locked ? ' · ' + t('episode.locked') : '')}
+      className={`episode-chip ${active ? 'episode-chip-active' : ''}`}>
       {active ? (
         <ActiveEpisodeIcon />
       ) : (
@@ -180,7 +184,7 @@ function EpisodeSidebar({ series, videos, current, currentIndex, onSelectEpisode
           <div className="flex items-center gap-5 mt-3">
             <button
               type="button"
-              onClick={onLike}
+              aria-label={t('episode.like')} aria-pressed={!!current?.isLike} onClick={onLike}
               className="flex items-center gap-1.5 text-white/70 hover:text-white transition"
             >
               <LikeIcon filled={current?.isLike} className="w-5 h-5" />
@@ -267,6 +271,21 @@ function EpisodeSidebar({ series, videos, current, currentIndex, onSelectEpisode
 }
 
 // ===== 解锁弹窗（原版 _） =====
+function usePlayerDialog(open) {
+  const ref = useRef(null);
+  useEffect(() => {
+    if (!open || !ref.current) return undefined;
+    const dialog = ref.current;
+    const previous = document.activeElement;
+    dialog.showModal();
+    return () => {
+      dialog.close();
+      previous?.focus({ preventScroll: true });
+    };
+  }, [open]);
+  return ref;
+}
+
 function UnlockModal({
   open,
   onClose,
@@ -290,16 +309,18 @@ function UnlockModal({
   onJoinVip,
 }) {
   const { t } = useApp();
+  const dialog = usePlayerDialog(open && !!current);
   if (!open || !current) return null;
   const adLimitReached = maxAdCount > 0 && adWatchCount >= maxAdCount;
 
   return (
-    <div className="fixed inset-0 z-[60] flex justify-center items-center bg-black/50 p-4">
-      <div className="max-w-[670px] w-full lg:w-[970px] bg-[#222222] rounded-[20px] relative overflow-hidden">
+    <dialog ref={dialog} className="episode-dialog" aria-labelledby="unlock-title" onCancel={onClose}>
+      <div className="relative">
         <button
           type="button"
           onClick={onClose}
-          className="absolute top-8 right-10 z-10 text-white/70 hover:text-white cursor-pointer"
+          aria-label={t('common.cancel')}
+          className="absolute top-3 end-3 z-10 w-11 h-11 grid place-items-center rounded-full bg-black/30 text-white hover:bg-black/60"
         >
           <CloseIcon />
         </button>
@@ -312,7 +333,7 @@ function UnlockModal({
             backgroundPosition: 'center',
           }}
         >
-          <h3 className="text-white text-[1.7rem] font-semibold text-center mb-1">
+          <h3 id="unlock-title" className="text-white text-xl font-bold text-center mb-1 px-8">
             {needsVip ? t('episode.vipRequiredTitle') : t('episode.unlockTitle')}
           </h3>
           <p className="text-center text-sm text-white/70 mb-6">
@@ -348,7 +369,7 @@ function UnlockModal({
             </div>
           )}
 
-          {message && <p className="text-red-400 text-sm text-center mb-3">{message}</p>}
+          {message && <p role="alert" className="text-red-300 text-sm text-center mb-3">{message}</p>}
 
           {consentNeeded && (
             <button
@@ -370,7 +391,7 @@ function UnlockModal({
             </button>
           ) : (
             <>
-              {(maxAdCount > 0 || adWatchCount > 0) && (
+              {adEnabled && (maxAdCount > 0 || adWatchCount > 0) && (
                 <button
                   type="button"
                   onClick={onWatchAd}
@@ -397,26 +418,29 @@ function UnlockModal({
                 type="button"
                 onClick={onUnlock}
                 disabled={unlocking || watchingAd}
-                className="w-full py-3.5 rounded-lg font-bold border border-white/20 text-white hover:bg-white/5 disabled:opacity-60 flex items-center justify-center gap-2"
+                className="btn-demo w-full py-3.5 rounded-lg font-bold text-white disabled:opacity-60 flex items-center justify-center gap-2"
               >
                 <LockIcon className="w-4 h-4" />
-                {t(unlocking ? 'episode.unlocking' : 'episode.watchWithCoin', { coins: current.coin })}
+                {t(unlocking ? 'episode.unlocking' : 'episode.unlockButton', { coins: current.coin })}
               </button>
 
               <button
                 type="button"
                 onClick={onTopUp}
-                className="w-full text-center text-sm text-white/70 mt-4 hover:text-white"
+                className="w-full text-center text-sm text-white/80 mt-2 min-h-11 hover:text-white"
               >
-                {t('episode.topUpBonus')}
+                {t('dashboard.topUp')}
               </button>
             </>
           )}
 
+          {!needsVip && <>
           <button
             type="button"
+            aria-pressed={autoUnlock}
+            aria-describedby="auto-unlock-hint"
             onClick={onToggleAutoUnlock}
-            className="mt-6 mx-auto flex items-center gap-2 px-4 py-2 rounded-md bg-white/10 hover:bg-white/15 transition"
+            className="mt-2 mx-auto min-h-11 flex items-center gap-2 px-4 py-2 rounded-md bg-white/10 hover:bg-white/15 transition"
           >
             <span
               className={`w-[18px] h-[18px] rounded-full border-2 flex items-center justify-center ${
@@ -427,22 +451,25 @@ function UnlockModal({
             </span>
             <span className="text-sm text-white font-medium">{t('episode.autoUnlockNext')}</span>
           </button>
+          <p id="auto-unlock-hint" className="text-xs text-white/70 text-center mt-2">{t('episode.autoUnlockHint')}</p>
+          </>}
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
 // ===== 移动端剧集面板（原版 L） =====
 function MobileEpisodeSheet({ open, onClose, videos, currentIndex, onSelectEpisode }) {
   const { t } = useApp();
+  const dialog = usePlayerDialog(open);
   if (!open) return null;
   return (
-    <div className="fixed inset-0 z-50 bg-black/70 lg:hidden flex items-end">
+    <dialog ref={dialog} className="episode-dialog episode-sheet" aria-label={t('episode.allEpisodes')} onCancel={onClose}>
       <div className="w-full bg-demo-panel rounded-t-2xl max-h-[75vh] flex flex-col">
         <div className="px-5 pt-6 pb-3 flex justify-between items-center border-b border-white/10">
           <h3 className="text-xl font-bold text-white">{t('episode.allEpisodes')}</h3>
-          <button type="button" onClick={onClose} className="text-white/60">
+          <button type="button" aria-label={t('common.cancel')} onClick={onClose} className="text-white/80 w-11 h-11 grid place-items-center">
             <CloseIcon />
           </button>
         </div>
@@ -452,6 +479,8 @@ function MobileEpisodeSheet({ open, onClose, videos, currentIndex, onSelectEpiso
               <button
                 key={ep._id}
                 type="button"
+                aria-current={i === currentIndex ? 'step' : undefined}
+                aria-label={t('episode.label') + ' ' + ep.episodeNumber + (ep.isLocked ? ' · ' + t('episode.locked') : '')}
                 onClick={() => onSelectEpisode(i)}
                 className={`py-3 rounded-lg text-sm font-medium flex items-center justify-center gap-1 ${
                   i === currentIndex
@@ -468,7 +497,7 @@ function MobileEpisodeSheet({ open, onClose, videos, currentIndex, onSelectEpiso
           </div>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }
 
@@ -617,6 +646,9 @@ function EpisodePlayerView({
   // L103：全部候选不可用时给出最终反馈；媒体错误驱动有界回退
   playbackExhausted = false,
   onMediaError,
+  onPlaying,
+  onRetry,
+  fetchFailed,
   // L86：真实转码档位列表、当前选择与切换回调由页面持有并下发
   renditions = [],
   renditionName = '',
@@ -663,8 +695,7 @@ function EpisodePlayerView({
     const tryNext = () => {
       if (!alive) return;
       if (index >= candidates.length) {
-        // 自动档全部失败时显式提示；显式所选失败则保持静默并等同关闭
-        if (candidates.length && subtitleChoice === 'auto') {
+        if (candidates.length) {
           setSubError(t('episode.subtitleUnavailable'));
         }
         return;
@@ -690,6 +721,8 @@ function EpisodePlayerView({
   const touchStart = useRef(null);
   const lastToggle = useRef(0);
   const [controlsVisible, setControlsVisible] = useState(true);
+  const [ended, setEnded] = useState(false);
+  useEffect(() => { setEnded(false); }, [current?._id]);
   const hideTimer = useRef(null);
 
   const showControls = useCallback(() => {
@@ -740,12 +773,14 @@ function EpisodePlayerView({
                     ref={videoRef}
                     crossOrigin="anonymous"
                     src={playableSrc}
+                    onPlaying={onPlaying}
                     className="w-full h-full object-contain lg:object-cover"
                     controls
                     playsInline
                     autoPlay
                     onError={onMediaError}
-                    onPlay={showControls}
+                    onEnded={() => setEnded(true)}
+                    onPlay={() => { setEnded(false); showControls(); }}
                     onPause={() => {
                       if (hideTimer.current) clearTimeout(hideTimer.current);
                       setControlsVisible(true);
@@ -787,12 +822,13 @@ function EpisodePlayerView({
 
                 {/* L86：仅在授权且存在多档时展示清晰度切换；单档/回退不增加噪音 */}
                 {!current.isLocked && renditions.length > 1 && (
-                  <div className="absolute top-3 right-3 z-20">
+                  <div className="absolute top-16 end-3 z-40">
                     <select
                       value={renditionName}
                       onChange={(e) => onSelectRendition?.(e.target.value)}
-                      className="bg-black/60 text-white text-xs rounded px-2 py-1 border border-white/20"
-                      aria-label="Clarity"
+                      className="bg-black/70 text-white text-xs rounded-lg px-2 min-h-10 border border-white/20"
+                      data-quality-picker
+                      aria-label={t('episode.quality')}
                     >
                       {renditions.map((item) => (
                         <option key={item.name} value={item.name}>
@@ -837,13 +873,14 @@ function EpisodePlayerView({
 
               <Link
                 href="/"
-                className="hidden lg:flex absolute top-3 left-3 z-30 w-9 h-9 rounded-full bg-black/50 items-center justify-center text-white/80 hover:text-white hover:bg-black/70 transition"
+                aria-label={t('common.backHome')}
+                className="hidden lg:flex absolute top-3 left-3 z-30 w-11 h-11 rounded-full bg-black/50 items-center justify-center text-white/80 hover:text-white hover:bg-black/70 transition"
               >
                 <BackIcon className="w-5 h-5" />
               </Link>
 
               <div className="lg:hidden absolute top-0 inset-x-0 z-30 px-4 pt-4 pb-8 flex items-center justify-between bg-gradient-to-b from-black/80 to-transparent">
-                <Link href="/" className="episode-action-btn !p-2">
+                <Link href="/" aria-label={t('common.backHome')} className="episode-action-btn !p-2 w-11 h-11 grid place-items-center shrink-0">
                   <BackIcon />
                 </Link>
                 <span className="text-sm font-medium truncate max-w-[38%] capitalize">
@@ -882,36 +919,49 @@ function EpisodePlayerView({
               )}
 
               {/* L103：候选全部不可用时的最终反馈（测试与真实用户都可感知） */}
-              {playbackExhausted && (
+              {(playbackExhausted || fetchFailed) && (
                 <div
-                  data-playback-status="exhausted"
+                  role="alert"
+                  data-playback-status={playbackExhausted ? 'exhausted' : 'failed'}
                   className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 rounded bg-black/70 px-4 py-2 text-sm text-white"
                 >
-                  {t('playback.unavailable')}
+                  {t(fetchFailed ? 'content.loadFailed' : 'playback.unavailable')}
+                  <button type="button" onClick={onRetry} className="guest-action mt-3">{t('common.retry')}</button>
                 </div>
               )}
 
-              <div className="lg:hidden absolute right-3 bottom-[20%] flex flex-col gap-4 z-30">
+              {ended && !current.isLocked && currentIndex < videos.length - 1 && (
+                <button type="button" className="guest-action absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30"
+                  onClick={() => onSelectEpisode(currentIndex + 1)}>
+                  {t('episode.next')}
+                  {videos[currentIndex + 1]?.isLocked && <>
+                    <LockIcon className="w-4 h-4" />
+                    {t('episode.coinsToUnlock', { coins: videos[currentIndex + 1]?.coin })}
+                  </>}
+                </button>
+              )}
+              <div className="lg:hidden absolute end-3 bottom-[23%] flex flex-col gap-3 z-30">
                 <button
                   type="button"
-                  onClick={onLike}
+                  aria-label={t('episode.like')} aria-pressed={!!current?.isLike} onClick={onLike}
                   className="episode-action-btn flex flex-col items-center !p-[12px] gap-0.5"
                 >
                   <LikeIcon filled={current.isLike} className="w-6 h-6" />
                   <span className="text-[10px] text-white/80">{current.totalLikes || 0}</span>
                 </button>
-                <button type="button" onClick={onToggleList} className="episode-action-btn !p-[12px]">
+                <button type="button" aria-label={t('dashboard.myList')} aria-pressed={!!series?.isAddedList} onClick={onToggleList} className="episode-action-btn !p-[12px]">
                   <ListIcon added={series?.isAddedList} className="w-6 h-6" />
                 </button>
-                <button type="button" onClick={onShowEpisodes} className="episode-action-btn !p-[12px]">
+                <button type="button" aria-label={t('episode.allEpisodes')} onClick={onShowEpisodes} className="episode-action-btn !p-[12px]">
                   <EpisodeIcon className="w-6 h-6" />
+                  <span className="block text-[11px] pt-1">{current.episodeNumber}/{videos.length}</span>
                 </button>
-                <button type="button" onClick={onShare} className="episode-action-btn !p-[12px]">
+                <button type="button" aria-label={t('episode.share')} onClick={onShare} className="episode-action-btn !p-[12px]">
                   <ShareIcon className="w-6 h-6" />
                 </button>
               </div>
 
-              <div
+              {(current.isLocked || !subBlob) && <div
                 className={`lg:hidden absolute bottom-14 inset-x-0 z-30 px-4 pb-2 pt-10 bg-gradient-to-t from-black via-black/80 to-transparent transition-opacity duration-300 ${
                   controlsVisible ? 'opacity-100' : 'opacity-0 pointer-events-none'
                 }`}
@@ -946,13 +996,13 @@ function EpisodePlayerView({
                     );
                   })}
                 </div>
-              </div>
+              </div>}
             </>
           )}
 
           {!loading && !current && (
             <div className="absolute inset-0 flex items-center justify-center text-white/50">
-              {t('episode.noEpisodes')}
+              {fetchFailed ? <button className="guest-action" type="button" onClick={onRetry}>{t('common.retry')}</button> : t('episode.noEpisodes')}
             </div>
           )}
         </div>
@@ -964,7 +1014,7 @@ function EpisodePlayerView({
           onClick={() => onSelectEpisode(currentIndex - 1)}
           disabled={currentIndex <= 0}
           className="w-10 h-10 rounded-full bg-white/10 border border-white/10 flex items-center justify-center text-white/70 hover:bg-white/15 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
-          aria-label="Previous episode"
+          aria-label={t('episode.prev')}
         >
           <ChevronUp />
         </button>
@@ -973,7 +1023,7 @@ function EpisodePlayerView({
           onClick={() => onSelectEpisode(currentIndex + 1)}
           disabled={currentIndex >= videos.length - 1}
           className="w-10 h-10 rounded-full bg-white/10 border border-white/10 flex items-center justify-center text-white/70 hover:bg-white/15 hover:text-white disabled:opacity-30 disabled:cursor-not-allowed transition"
-          aria-label="Next episode"
+          aria-label={t('episode.next')}
         >
           <ChevronDown />
         </button>
@@ -1102,9 +1152,16 @@ export async function getServerSideProps(context) {
   };
 }
 
-export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
+export default function EpisodePage(props) {
+  const { user, mounted } = useApp();
   const router = useRouter();
-  const { t, user, isAuth, settings } = useApp();
+  const id = parseId(router.query.slug || router.query.s || props.rawSlug || '');
+  return <EpisodeSession key={id + ':' + (user?._id || 'guest')} {...props} mounted={mounted} />;
+}
+
+function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
+  const router = useRouter();
+  const { t, user, isAuth, settings, isAnonymous, showToast, setUser } = useApp();
   const { openLogin } = useUI();
   const { push, replace } = router;
   const slug = router.query?.slug || router.query?.s || rawSlug || '';
@@ -1122,27 +1179,36 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
   const [series, setSeries] = useState(initialSeries || null);
   const [userInfo, setUserInfo] = useState({ coin: 0, episodeUnlockAds: 0 });
   const [maxAdCount, setMaxAdCount] = useState(0);
-  const [currentIndex, setCurrentIndex] = useState(0);
+  const [currentIndex, setCurrentIndex] = useState(() => {
+    const index = initialSeries?.videos?.findIndex((v) => v.episodeNumber === parseEpisodeNumber(slug));
+    return index >= 0 ? index : 0;
+  });
   const [loading, setLoading] = useState(!initialSeries);
   const [unlocking, setUnlocking] = useState(false);
   const [watchingAd, setWatchingAd] = useState(false);
   const [consentNeeded, setConsentNeeded] = useState(false);
   const [showMobileSheet, setShowMobileSheet] = useState(false);
   const [showUnlockModal, setShowUnlockModal] = useState(false);
+  const preferenceKey = autoUnlockKey(!isAnonymous && user?._id, seriesId);
   const [autoUnlock, setAutoUnlock] = useState(false);
+  const [fetchFailed, setFetchFailed] = useState(false);
+  const lastLoad = useRef(0);
+  const lastPlayed = useRef(null);
+  const coinRequest = useRef(false);
   const [unlockMessage, setUnlockMessage] = useState('');
   // L86：该集已发布的真实转码档位与当前选择；拉取失败/未授权时保持空，回退原地址
-  const [renditions, setRenditions] = useState([]);
+  const [renditionSet, setRenditionSet] = useState(null);
   const [renditionName, setRenditionName] = useState('');
 
   const videos = series?.videos || [];
   const current = videos[currentIndex];
   // L103：选中档不可用（凭证失败/媒体流中断）时按候选序列回退，保留同一集进度
+  const renditions = useMemo(() => renditionSet && renditionSet.id === current?._id ? renditionSet.list : [], [renditionSet, current?._id]);
   const preferredRenditionUrl = renditionName
     ? renditions.find((item) => item.name === renditionName)?.url || ''
     : '';
   const playback = usePlaybackSource({
-    videoId: String(current?._id || ''),
+    videoId: mounted ? String(current?._id || '') : '',
     videoUrl: String(current?.videoUrl || ''),
     locked: !!current?.isLocked,
     renditions,
@@ -1150,12 +1216,18 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
   });
   const { src: playableSrc, status: playbackStatus, handleMediaError } = playback;
 
-  // L46：进入/切换剧集时上报一次播放事件（服务端按 eventId 幂等去重）
-  useEffect(() => {
-    if (!current?._id) return undefined;
+  // 只有可播放媒体实际开始播放才记入观看记录，同一集暂停、重试和换档不重复计算。
+  const onPlaying = (event) => {
+    const media = event.currentTarget;
+    if (!mounted || !current?._id || current.isLocked || media.readyState < 2 || !playableSrc ||
+        lastPlayed.current === current._id) return;
+    lastPlayed.current = current._id;
     void trackAnalytics('play', { videoId: String(current._id) });
-    return undefined;
-  }, [current?._id]);
+    addWatchHistory({
+      movieSeriesId: seriesId, name: series.movieSeriesName, thumbnail: series.movieSeriesThumbnail,
+      currentEpisode: current.episodeNumber, totalEpisodes: videos.length,
+    }, user?._id);
+  };
 
   // L46：付费墙浮现时上报一次 paywall 事件
   useEffect(() => {
@@ -1181,17 +1253,20 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
   }, [series]);
 
   useEffect(() => {
-    if (seriesId) {
-      setAutoUnlock(localStorage.getItem(autoUnlockKey(seriesId)) === 'true');
-    }
-  }, [seriesId]);
+    // 旧版只按剧存储，不能推断曾授权扣币的是哪位用户。
+    try { setAutoUnlock(!!preferenceKey && localStorage.getItem(preferenceKey) === 'true'); }
+    catch { setAutoUnlock(false); }
+  }, [preferenceKey]);
 
   const loadVideos = useCallback(
     async ({ silent = false } = {}) => {
       if (!seriesId) return;
+      const request = ++lastLoad.current;
+      setFetchFailed(false);
       if (!silent) setLoading(true);
       try {
         const res = await fetchVideosForSeries(seriesId, user?._id);
+        if (lastLoad.current !== request) return;
         if (res?.status && res?.data) {
           setSeries(res.data);
           if (res.userInfo) setUserInfo(res.userInfo);
@@ -1201,11 +1276,13 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
           const ep = parseEpisodeNumber(slug);
           const idx = res.data?.videos?.findIndex((v) => v.episodeNumber === ep);
           setCurrentIndex(idx >= 0 ? idx : 0);
+          return true;
         }
-      } catch (e) {
-        console.error(e);
+        setFetchFailed(true);
+      } catch {
+        if (lastLoad.current === request) setFetchFailed(true);
       } finally {
-        if (!silent) setLoading(false);
+        if (lastLoad.current === request) setLoading(false);
       }
     },
     [seriesId, user?._id, slug]
@@ -1213,13 +1290,14 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
 
   useEffect(() => {
     // L40：已有 SSR 数据时静默刷新（补齐登录态相关字段）
-    if (seriesId) loadVideos({ silent: !!initialSeries });
-  }, [seriesId, loadVideos, initialSeries]);
+    if (mounted && seriesId) loadVideos({ silent: !!initialSeries });
+    return () => { lastLoad.current += 1; };
+  }, [mounted, seriesId, loadVideos, initialSeries]);
 
   // L86：拉取该集已发布的真实档位；未授权/未完成/失败都保持空列表，按原流程回退
   useEffect(() => {
     let alive = true;
-    setRenditions([]);
+    setRenditionSet(null);
     setRenditionName('');
     if (!current?._id || current?.isLocked) return () => { alive = false; };
     (async () => {
@@ -1227,7 +1305,7 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
         const list = await fetchRenditions(current._id);
         if (!alive || !list.length) return;
         const preferred = pickRendition(list);
-        setRenditions(list);
+        setRenditionSet({ id: current._id, list });
         setRenditionName(preferred.name);
       } catch (e) {
         // 拉档失败不阻塞播放：保持空列表，继续使用原始 videoUrl
@@ -1248,14 +1326,15 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
   useEffect(() => {
     if (resumeVideoRef.current !== current?._id) {
       resumeVideoRef.current = current?._id;
-      resumeRef.current = 0;
+      lastPlayed.current = null;
+      resumeRef.current = getResumeTime(current?._id, user?._id);
       return;
     }
     const v = videoRef.current;
     if (v && v.src && Number.isFinite(v.currentTime) && v.currentTime > 0) {
       resumeRef.current = v.currentTime;
     }
-  }, [renditionName, current?._id]);
+  }, [renditionName, current?._id, user?._id]);
 
   // 视频加载 / 自动播放；L86：同一集内切档换源后恢复到切换前进度
   useEffect(() => {
@@ -1287,34 +1366,38 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
     };
   }, [current?._id, playableSrc]);
 
-  // 本地观看历史
-  useEffect(() => {
-    if (series && current && !current.isLocked) {
-      addWatchHistory({
-        movieSeriesId: seriesId,
-        name: series.movieSeriesName,
-        thumbnail: series.movieSeriesThumbnail,
-        currentEpisode: current.episodeNumber,
-        totalEpisodes: videos.length,
-      });
-    }
-  }, [series, current, seriesId, videos.length]);
-
-  // 上报观看进度（每 10 秒）
+  // 按账号保存断点。暂停、后台切换、换集时刷新本地记录，避免每帧写入。
   useEffect(() => {
     const v = videoRef.current;
-    if (!v || !user?._id || !current?._id || current?.isLocked) return undefined;
+    const id = current?._id;
+    if (!v || !id || current.isLocked || !playableSrc) return undefined;
     let last = 0;
-    const onTime = () => {
+    let sent = -1;
+    const token = getToken();
+    const save = (flush) => {
+      if (lastPlayed.current !== id || !Number.isFinite(v.currentTime)) return;
       const now = Math.floor(v.currentTime);
-      if (now > 0 && now - last >= 10) {
-        last = now;
-        reportWatchProgress(user._id, current._id, now).catch(() => {});
+      if (now < 1 || (!flush && Math.abs(now - last) < 2)) return;
+      last = now;
+      const position = v.ended || v.duration - now <= 1 ? 0 : now;
+      saveResumeTime(id, user?._id, position);
+      if (user?._id && token && token === getToken() && (sent < 0 || Math.abs(now - sent) >= 10 || (flush && now !== sent))) {
+        sent = now;
+        reportWatchProgress(user._id, id, position).catch(() => {});
       }
     };
-    v.addEventListener('timeupdate', onTime);
-    return () => v.removeEventListener('timeupdate', onTime);
-  }, [current?._id, current?.isLocked, user?._id]);
+    const time = () => save(false);
+    const flush = () => save(true);
+    v.addEventListener('timeupdate', time);
+    v.addEventListener('pause', flush);
+    window.addEventListener('pagehide', flush);
+    return () => {
+      flush();
+      v.removeEventListener('timeupdate', time);
+      v.removeEventListener('pause', flush);
+      window.removeEventListener('pagehide', flush);
+    };
+  }, [current?._id, current?.isLocked, user?._id, playableSrc]);
 
   // L19：移除锁定集/解锁弹窗/下一集 80% 的默认广告预加载——
   // 未获得同意前不得发起任何第三方广告请求。
@@ -1322,23 +1405,31 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
   // 扣币（原版 ei）
   const deductCoin = useCallback(
     async (videoId) => {
-      const res = await deductCoinForVideoView({ shortVideoId: videoId });
-      if (res?.status) {
-        setUserInfo((prev) => ({ ...prev, coin: res.userCoin ?? prev.coin }));
+      if (coinRequest.current || !user?._id || isAnonymous) return false;
+      coinRequest.current = true;
+      const token = getToken();
+      try {
+        const res = await deductCoinForVideoView({ shortVideoId: videoId });
+        if (getToken() !== token) return false;
+        if (!res?.status) throw new Error();
+        if (res.userCoin != null) {
+          setUserInfo((prev) => ({ ...prev, coin: res.userCoin }));
+          setUser((prev) => prev?._id === user._id ? { ...prev, coin: res.userCoin, coins: res.userCoin } : prev);
+        }
         return true;
+      } catch {
+        setUnlockMessage(t('episode.unlockFailed'));
+        return false;
+      } finally {
+        coinRequest.current = false;
       }
-      setUnlockMessage(res?.message || t('episode.unlockFailed'));
-      if (res?.message?.toLowerCase().includes('insufficient')) {
-        setTimeout(() => push('/account/wallet'), 1500);
-      }
-      return false;
     },
-    [push, t]
+    [user?._id, isAnonymous, setUser, t]
   );
 
   // 金币解锁（原版 eo）
   const unlockWithCoin = useCallback(async () => {
-    if (!isAuth) {
+    if (!isAuth || isAnonymous) {
       openLogin(window.location.pathname + window.location.search);
       return;
     }
@@ -1347,19 +1438,19 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
     setUnlockMessage('');
     try {
       if (await deductCoin(current._id)) {
-        setAutoUnlock(false);
-        await loadVideos();
+        setShowUnlockModal(false);
+        await loadVideos({ silent: true });
       }
     } catch (e) {
       setUnlockMessage(e?.response?.data?.message || t('episode.unlockFailed'));
     } finally {
       setUnlocking(false);
     }
-  }, [isAuth, openLogin, current, deductCoin, loadVideos, t]);
+  }, [isAuth, isAnonymous, openLogin, current, deductCoin, loadVideos, t]);
 
   // 看广告解锁（原版 es）
   const unlockWithAd = useCallback(async () => {
-    if (!isAuth) {
+    if (!isAuth || isAnonymous) {
       openLogin(window.location.pathname + window.location.search);
       return;
     }
@@ -1386,8 +1477,8 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
       await showAd();
       const res = await viewAdToUnlockVideo({ shortVideoId: current._id });
       if (res?.status) {
-        setAutoUnlock(false);
-        await loadVideos();
+        setShowUnlockModal(false);
+        await loadVideos({ silent: true });
       } else {
         setUnlockMessage(res?.message || t('episode.unlockFailed'));
       }
@@ -1403,7 +1494,7 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
     } finally {
       setWatchingAd(false);
     }
-  }, [isAuth, openLogin, current, seriesId, userInfo.episodeUnlockAds, maxAdCount, adUnlockEnabled, t, loadVideos]);
+  }, [isAuth, isAnonymous, openLogin, current, seriesId, userInfo.episodeUnlockAds, maxAdCount, adUnlockEnabled, t, loadVideos]);
 
   // L19：广告同意授权——仅在用户明确同意后允许第三方请求
   const allowAds = useCallback(() => {
@@ -1412,53 +1503,59 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
     setUnlockMessage('');
   }, []);
 
-  // 自动解锁开关（原版 el）
-  const toggleAutoUnlock = useCallback(async () => {
-    const next = !autoUnlock;
-    setAutoUnlock(next);
-    if (seriesId) localStorage.setItem(autoUnlockKey(seriesId), String(next));
-    if (isAuth && current && seriesId) {
-      try {
-        await unlockEpisodesAuto(user._id, seriesId, current._id, next);
-      } catch (e) {
-        console.error('Auto unlock toggle failed:', e);
-      }
+  const toggleAutoUnlock = useCallback(() => {
+    if (!preferenceKey || !current) {
+      openLogin(router.asPath);
+      return;
     }
-  }, [autoUnlock, isAuth, current, seriesId, user?._id]);
+    const next = !autoUnlock;
+    try {
+      localStorage.setItem(preferenceKey, String(next));
+      setAutoUnlock(next);
+      setUnlockMessage('');
+      // 服务端记录偏好审计，扣币仍按每一集的服务端授权结果执行。
+      unlockEpisodesAuto(user._id, seriesId, current._id, next).catch(() => {});
+    } catch {
+      setAutoUnlock(false);
+      setUnlockMessage(t('episode.preferenceUnavailable'));
+    }
+  }, [autoUnlock, preferenceKey, current, openLogin, router.asPath, seriesId, user?._id, t]);
 
   // 点赞（原版 er）
   const handleLike = useCallback(async () => {
-    if (!isAuth) {
+    if (!isAuth || isAnonymous) {
       openLogin(window.location.pathname + window.location.search);
       return;
     }
     try {
       await likeVideo(user._id, current._id);
-      await loadVideos();
-    } catch (e) {
-      console.error(e);
+      await loadVideos({ silent: true });
+    } catch {
+      showToast(t('content.loadFailed'), 'error');
     }
-  }, [isAuth, openLogin, user?._id, current, loadVideos]);
+  }, [isAuth, isAnonymous, openLogin, user?._id, current, loadVideos, showToast, t]);
 
   // 加入 / 移出列表（原版 ea）
   const handleToggleList = useCallback(async () => {
-    if (!isAuth) {
+    if (!isAuth || isAnonymous) {
       openLogin(window.location.pathname + window.location.search);
       return;
     }
     try {
       await addToList(user._id, seriesId);
-      await loadVideos();
-    } catch (e) {
-      console.error(e);
+      await loadVideos({ silent: true });
+    } catch {
+      showToast(t('content.loadFailed'), 'error');
     }
-  }, [isAuth, openLogin, user?._id, seriesId, loadVideos]);
+  }, [isAuth, isAnonymous, openLogin, user?._id, seriesId, loadVideos, showToast, t]);
 
   // 选择剧集（原版 ec）
   const handleSelectEpisode = useCallback(
     async (idx) => {
       const ep = videos[idx];
-      if (!ep) return;
+      if (!ep || coinRequest.current || watchingAd) return;
+      setShowMobileSheet(false);
+      setUnlockMessage('');
       // 原版 eh：会员专属时点已锁定集只弹会员提示，不切集
       if (ep.isLocked && vipGated) {
         setShowUnlockModal(true);
@@ -1474,15 +1571,7 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
       ) {
         setUnlocking(true);
         try {
-          if (!(await deductCoin(ep._id))) {
-            setAutoUnlock(true);
-            return;
-          }
-          setSeries((prev) =>
-            prev?.videos
-              ? { ...prev, videos: prev.videos.map((v, i) => (i === idx ? { ...v, isLocked: false } : v)) }
-              : prev
-          );
+          if (!(await deductCoin(ep._id))) showToast(t('episode.unlockFailed'), 'error');
         } catch (e) {
           return;
         } finally {
@@ -1490,14 +1579,13 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
         }
       }
       setCurrentIndex(idx);
-      setShowMobileSheet(false);
       replace(
         episodeHref({ _id: seriesId, name: series?.movieSeriesName }, ep.episodeNumber),
         undefined,
         { shallow: true }
       );
     },
-    [videos, isAuth, autoUnlock, userInfo.coin, deductCoin, replace, seriesId, series?.movieSeriesName, vipGated, t]
+    [videos, isAuth, autoUnlock, watchingAd, userInfo.coin, deductCoin, replace, seriesId, series?.movieSeriesName, vipGated, showToast, t]
   );
 
   // 分享（原版 ed）
@@ -1514,8 +1602,9 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
     }
     try {
       await navigator.clipboard.writeText(url);
-    } catch (e) {}
-  }, [series?.movieSeriesName, t]);
+      showToast(t('common.copied'));
+    } catch { showToast(t('common.copyFailed'), 'error'); }
+  }, [series?.movieSeriesName, t, showToast]);
 
   // 移动端上下滑动切集
   const handleTouchStart = useCallback((e) => {
@@ -1545,7 +1634,7 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
   }
 
   return (
-    <div className="h-[calc(100vh-88px)] md:h-[calc(100vh-56px)] overflow-hidden">
+    <div className="episode-stage overflow-hidden">
       <SeoHead {...seo} />
       <EpisodePlayerView
         series={displaySeries}
@@ -1556,6 +1645,9 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
         playableSrc={playableSrc}
         playbackExhausted={playbackStatus === PLAYBACK_STATUS.exhausted}
         onMediaError={handleMediaError}
+        fetchFailed={fetchFailed}
+        onPlaying={onPlaying}
+        onRetry={() => fetchFailed ? loadVideos() : playback.retry()}
         renditions={renditions}
         renditionName={renditionName}
         onSelectRendition={(name) => {
@@ -1573,7 +1665,7 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
         onToggleList={handleToggleList}
         onShowEpisodes={() => setShowMobileSheet(true)}
         onShowUnlock={() => {
-          if (!isAuth) {
+          if (!isAuth || isAnonymous) {
             openLogin(window.location.pathname + window.location.search);
             return;
           }
@@ -1582,10 +1674,11 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
             push('/account/vip');
             return;
           }
+          setUnlockMessage('');
           setShowUnlockModal(true);
         }}
         onJoinVip={() => {
-          if (!isAuth) {
+          if (!isAuth || isAnonymous) {
             openLogin(window.location.pathname + window.location.search);
             return;
           }
@@ -1602,7 +1695,7 @@ export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
         unlockMessage={unlockMessage}
         onUnlock={unlockWithCoin}
         onWatchAd={unlockWithAd}
-        onTopUp={() => push('/account/wallet')}
+        onTopUp={() => push('/shopping')}
         autoUnlock={autoUnlock}
         onToggleAutoUnlock={toggleAutoUnlock}
         adWatchCount={userInfo.episodeUnlockAds ?? 0}

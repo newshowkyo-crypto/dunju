@@ -61,7 +61,7 @@ export default function Layout({ children }) {
   // 移动端按内容高度撑开，页脚紧随其后（其余路由为 flex-1）
   if (router.pathname === '/account/profile') mainClass = 'lg:flex-1';
   else if (isForYou) mainClass = 'flex-1 pt-0 pb-0 overflow-hidden';
-  else if (isEpisode) mainClass = 'flex-1 pt-[88px] md:pt-[56px] overflow-hidden';
+  else if (isEpisode) mainClass = 'flex-1 lg:pt-[68px] overflow-hidden';
   else if (isMessages) mainClass = 'flex-1 overflow-hidden';
   else if (
     isHome ||
@@ -76,7 +76,7 @@ export default function Layout({ children }) {
 
   return (
     <div className="min-h-screen flex flex-col bg-surface">
-      {!hideHeader && <Header />}
+      {!hideHeader && (isEpisode ? <div className="hidden lg:block"><Header /></div> : <Header />)}
       <main className={mainClass}>{children}</main>
       {!hideFooter && <Footer />}
       {!hideBottomNav && <BottomNav />}

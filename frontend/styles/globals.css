@@ -4230,3 +4230,17 @@ video::cue {
   .wallet-stats .coin-stat:first-child strong { font-size:28px; }
   .wallet-history dl { grid-template-columns:1fr; gap:8px; }
 }
+
+.episode-stage { height: 100vh; height: 100dvh; }
+.episode-stage .episode-action-btn { background: rgb(16 16 20 / 68%); }
+.episode-stage button:focus-visible, .episode-dialog button:focus-visible { outline: 2px solid #ffda98; outline-offset: 2px; }
+.episode-dialog {
+  color: #fff; background: #211b22; border-radius: 20px; padding: 0;
+  max-height: calc(100dvh - 32px); width: min(460px, 100% - 32px); margin: auto;
+  overflow: auto; overscroll-behavior: contain; border: 1px solid #ffffff20;
+}
+.episode-dialog::backdrop { background: #050408b8; backdrop-filter: blur(6px); }
+.episode-dialog.episode-sheet { width: min(100%, 620px); margin: auto auto 0; border-radius: 20px 20px 0 0; padding-bottom: env(safe-area-inset-bottom); }
+.episode-dialog button[aria-pressed="true"] { background: #ff476225; box-shadow: inset 0 0 0 1px #ff587777; }
+@media(min-width:1024px){ .episode-stage { height: calc(100dvh - 68px); } }
+@media(max-height:590px){ .episode-stage .episode-action-btn { padding: 9px !important; } }

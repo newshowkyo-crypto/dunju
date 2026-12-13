@@ -1,37 +1,48 @@
-// 复刻原版模块 3340：本地观看历史（localStorage，最多 50 条）
-const KEY = 'LumeDrama_watch_history';
-
-function read() {
+// 本地记录按账户隔离，旧版没有归属信息的历史不自动并入其他用户。
+function read(key) {
   try {
-    const raw = localStorage.getItem(KEY);
-    return raw ? JSON.parse(raw) : [];
-  } catch (e) {
+    const items = JSON.parse(localStorage.getItem(key) || '[]');
+    return Array.isArray(items) ? items : [];
+  } catch {
     return [];
   }
 }
 
-export function getWatchHistory() {
-  return read();
+function write(key, items) {
+  try { localStorage.setItem(key, JSON.stringify(items.slice(0, 50))); }
+  catch { /* 存储不可用不影响播放。 */ }
 }
 
-export function addWatchHistory({ movieSeriesId, name, thumbnail, currentEpisode = 1, totalEpisodes }) {
+const historyKey = (userId) => 'LumeDrama_watch_history:' + (userId || 'guest');
+const resumeKey = (userId) => 'LumeDrama_resume:' + (userId || 'guest');
+
+export function getResumeTime(videoId, userId) {
+  if (!videoId) return 0;
+  const seconds = read(resumeKey(userId)).find((item) => item?.videoId === videoId)?.seconds;
+  return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
+}
+
+export function saveResumeTime(videoId, userId, seconds) {
+  const key = resumeKey(userId);
+  const items = read(key).filter((item) => item?.videoId !== videoId);
+  if (seconds > 0) items.unshift({ videoId, seconds });
+  write(key, items);
+}
+
+export function getWatchHistory(userId) {
+  return read(historyKey(userId));
+}
+
+export function addWatchHistory({ movieSeriesId, name, thumbnail, currentEpisode = 1, totalEpisodes }, userId) {
   if (!movieSeriesId) return;
-  const rest = read().filter((item) => {
-    const id = item?.movieSeries?._id || item._id;
-    return id !== movieSeriesId;
-  });
-  const next = [
+  const rest = getWatchHistory(userId).filter((item) => item?._id !== movieSeriesId);
+  write(historyKey(userId), [
     {
-      _id: movieSeriesId,
-      name,
-      thumbnail,
-      currentEpisode,
-      totalEpisodes,
+      _id: movieSeriesId, name, thumbnail, currentEpisode, totalEpisodes,
       movieSeries: { _id: movieSeriesId, name, thumbnail },
     },
     ...rest,
-  ];
-  localStorage.setItem(KEY, JSON.stringify(next.slice(0, 50)));
+  ]);
 }
 
 export default { getWatchHistory, addWatchHistory };

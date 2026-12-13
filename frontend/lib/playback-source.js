@@ -184,5 +184,13 @@ export function usePlaybackSource({
     return true;
   }, [status]);
 
-  return { src, status, attempts, activeName, handleMediaError };
+  const retry = useCallback(() => {
+    indexRef.current = 0;
+    cacheRef.current.clear();
+    setStatus(PLAYBACK_STATUS.resolving);
+    setTick((value) => value + 1);
+  }, []);
+
+  const ready = !locked && selectionKeyRef.current === selectionKey;
+  return { src: ready ? src : '', status, attempts, activeName, handleMediaError, retry };
 }

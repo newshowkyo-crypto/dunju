@@ -308,7 +308,7 @@ test('L103 剧集页：选中档凭证失败时回退其他可用档并继续播
   const { page, pageErrors } = await newAuthedPage(context);
   const counts = trackMediaRequests(page);
   await page.goto(seeded.routeUrl, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('select[aria-label="Clarity"]', { timeout: 30_000 });
+  await page.waitForSelector('select[data-quality-picker][aria-label]', { timeout: 30_000 });
 
   const state = await waitForVideoState(page, 'video', {
     accept: (s) => s.readyState >= 2 && s.currentTime > 0.3 && !s.error,
@@ -334,7 +334,7 @@ test('L103 剧集页：已签发流中断后回退并保留进度与字幕', asy
   const { page, pageErrors } = await newAuthedPage(context);
   const counts = trackMediaRequests(page);
   await page.goto(seeded.routeUrl, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('select[aria-label="Clarity"]', { timeout: 30_000 });
+  await page.waitForSelector('select[data-quality-picker][aria-label]', { timeout: 30_000 });
 
   const before = await waitForVideoState(page, 'video', {
     accept: (s) => s.readyState >= 2 && s.currentTime > 1.0 && !s.error,
@@ -429,18 +429,18 @@ test('L103 正常默认档、切档与空列表回退沿用既有策略', async 
   const context = await browser.newContext({ baseURL: stack.bases.frontend });
   const { page } = await newAuthedPage(context);
   await page.goto(seeded.routeUrl, { waitUntil: 'domcontentloaded' });
-  await page.waitForSelector('select[aria-label="Clarity"]', { timeout: 30_000 });
+  await page.waitForSelector('select[data-quality-picker][aria-label]', { timeout: 30_000 });
   const initial = await waitForVideoState(page, 'video', {
     accept: (s) => s.readyState >= 2 && s.currentTime > 0.3 && !s.error,
   });
   assert.ok(initial.src.includes('720p.mp4'), `默认档应为 720p：${initial.src}`);
 
   // 切到最低档，换源后继续播放且进度保留
-  const options = await page.locator('select[aria-label="Clarity"] option').allTextContents();
+  const options = await page.locator('select[data-quality-picker][aria-label] option').allTextContents();
   const low = options.find((o) => /240p/.test(o));
   assert.ok(low, `缺少 240p 档位选项：${JSON.stringify(options)}`);
   const preSwitch = (await videoState(page, 'video')).currentTime;
-  await page.selectOption('select[aria-label="Clarity"]', { label: low });
+  await page.selectOption('select[data-quality-picker][aria-label]', { label: low });
   const switched = await waitForVideoState(page, 'video', {
     accept: (s) => s.readyState >= 2 && s.currentTime > 0.2 && !s.error,
     fromSrc: '720p.mp4',
@@ -461,7 +461,7 @@ test('L103 正常默认档、切档与空列表回退沿用既有策略', async 
   await fallbackPage.goto(seeded.routeUrl, { waitUntil: 'domcontentloaded' });
   await fallbackPage.waitForSelector('video', { timeout: 30_000 });
   assert.equal(
-    await fallbackPage.locator('select[aria-label="Clarity"]').count(),
+    await fallbackPage.locator('select[data-quality-picker][aria-label]').count(),
     0,
     '拉档失败时不应出现清晰度控件'
   );
@@ -509,4 +509,77 @@ test('L103 授权拒绝不被回退绕过且无重复请求循环', async (t) =>
   await assertNoRequestLoop(page, counts);
   assert.deepEqual(pageErrors, [], `页面运行错误：${JSON.stringify(pageErrors)}`);
   await context.close();
+});
+
+test('自动解锁按账号隔离，锁集不计播放，双击仅扣一次，续播和重试不重复扣款', async (t) => {
+  if (!seeded || !browser) return t.skip('需要真实转码和浏览器');
+  const User = require(path.join(API_DIR, 'models', 'User'));
+  const ShortVideo = require(path.join(API_DIR, 'models', 'ShortVideo'));
+  const UnlockHistory = require(path.join(API_DIR, 'models', 'UnlockHistory'));
+  const { signClientToken } = require(path.join(API_DIR, 'lib', 'session'));
+  const viewer = await User.create({
+    name: '第二位观众', email: 'second@example.test', password: require('crypto').randomUUID(),
+    coins: 100, purchasedCoin: 100,
+  });
+  fs.copyFileSync(path.join(FIXTURE_DIR, 'fixture.mp4'), path.join(FIXTURE_DIR, 'paid.mp4'));
+  const episode = await ShortVideo.create({
+    movieSeries: { _id: seeded.series._id, name: seeded.series.name },
+    episodeNumber: 3, coin: 12, isLocked: true, duration: 6, videoUrl: FIXTURE_REL.replace('fixture.mp4', 'paid.mp4'),
+  });
+  const context = await browser.newContext({
+    baseURL: stack.bases.frontend, locale: 'zh-CN', viewport: { width: 360, height: 740 },
+  });
+  try {
+    const page = await context.newPage();
+    page.setDefaultTimeout(10000);
+    let plays = 0;
+    let charges = 0;
+    page.on('request', (req) => {
+      if (req.url().includes('deductCoinForVideoView') && req.method() === 'POST') charges++;
+      if (req.url().includes('/attribution/event') && req.method() === 'POST' && req.postDataJSON().type === 'play') plays++;
+    });
+    await page.goto('/404');
+    await page.evaluate((seriesId) => {
+      localStorage.setItem('LumeDrama_auto_unlock_' + seriesId, 'true');
+      localStorage.setItem('LumeDrama_consent_v1', JSON.stringify({
+        version: '2026-12-10.1', policyVersion: '', purposes: { necessary: true, analytics: true, ads: false },
+        updatedAt: new Date().toISOString(), events: [],
+      }));
+    }, String(seeded.series._id));
+    const toggle = page.locator('dialog button[aria-pressed]');
+    const open = async (user) => {
+      await page.evaluate(initScript, {
+        token: signClientToken(user, { ...process.env, JWT_SECRET: KEYS.JWT_SECRET }), userId: String(user._id),
+      });
+      await page.goto('/episodes/episode-3-' + seeded.series._id, { waitUntil: 'networkidle' });
+      assert.equal(await page.locator('video').count(), 0);
+      await page.locator('.episode-stage button.btn-demo').click();
+      await toggle.waitFor();
+    };
+    await open(seeded.user);
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+    await toggle.click();
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+    await open(viewer);
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'false');
+    assert.equal(plays, 0);
+    await page.keyboard.press('Escape');
+    await toggle.waitFor({ state: 'hidden' });
+    await page.locator('.episode-stage button.btn-demo').click();
+    await page.locator('dialog button.btn-demo').evaluate((button) => { button.click(); button.click(); });
+    await waitForVideoState(page, 'video', { accept: (s) => s.currentTime > 0.3 && !s.error });
+    await page.locator('video').evaluate(async (v) => { v.pause(); v.currentTime = 2.5; await v.play(); });
+    await page.waitForTimeout(350);
+    assert.equal(plays, 1);
+    assert.equal(charges, 1);
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.ok((await videoState(page, 'video')).currentTime >= 2, '刷新应恢复同账号进度');
+    assert.equal(charges, 1);
+    assert.equal((await User.findById(viewer._id)).coins, 88);
+    assert.equal(await UnlockHistory.countDocuments({ user: viewer._id, shortVideo: episode._id }), 1);
+    await open(seeded.user);
+    assert.equal(await toggle.getAttribute('aria-pressed'), 'true');
+  } finally {
+    await context.close();
+  }
 });

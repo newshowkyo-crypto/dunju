@@ -179,7 +179,7 @@ function HistoryTab() {
     let alive = true;
     (async () => {
       setLoading(true);
-      const local = getWatchHistory();
+      const local = getWatchHistory(user?._id);
       if (user?._id && !user?.isAnonymouse) {
         try {
           const res = await api.get(
