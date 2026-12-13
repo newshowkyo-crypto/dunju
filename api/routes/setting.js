@@ -16,6 +16,27 @@ router.use(adminAuth);
 
 const INVALID_ID = { status: false, message: 'Invalid settingId !' };
 
+// 旧版设置只允许替换密钥。读写响应都只包含字段是否已配置。
+const WRITE_ONLY = [
+  'privateKey', 'resendApiKey', 'stripeSecretKey', 'razorSecretKey',
+  'awsAccessKey', 'awsSecretKey', 'doAccessKey', 'doSecretKey',
+  'baiduApiKey', 'baiduSecretKey', 'baiduTranslateSecret',
+  'aliyunTranslateAccessKeyId', 'aliyunTranslateAccessKeySecret',
+];
+
+function forAdmin(setting) {
+  const data = setting.toObject();
+  data.configuredSecrets = {};
+  for (const key of WRITE_ONLY) {
+    const value = data[key];
+    data.configuredSecrets[key] = typeof value === 'string'
+      ? Boolean(value.trim())
+      : Boolean(value && Object.keys(value).length);
+    delete data[key];
+  }
+  return data;
+}
+
 // 获取设置
 router.get('/fetchSettingByAdmin', async (req, res) => {
   try {
@@ -34,7 +55,7 @@ router.get('/fetchSettingByAdmin', async (req, res) => {
           : { name: 'USD', symbol: '$', countryCode: 'USA', currencyCode: 'USD', isDefault: true },
       });
     }
-    const data = setting && typeof setting.toObject === 'function' ? setting.toObject() : setting;
+    const data = forAdmin(setting);
     data.paymentProviders = describePaymentProviders(setting);
     res.json({ status: true, message: 'Setting fetch Successfully', data });
   } catch (err) {
@@ -59,7 +80,7 @@ router.put('/updateSetting', async (req, res) => {
     if (!setting) return res.json({ status: false, message: 'Setting not found' });
     Object.assign(setting, picked.update);
     await setting.save();
-    res.json({ status: true, message: 'Setting updated successfully', data: setting });
+    res.json({ status: true, message: 'Setting updated successfully', data: forAdmin(setting) });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
@@ -96,7 +117,7 @@ router.put('/handleSwitch', async (req, res) => {
       target[key] = !target[key];
     }
     await setting.save();
-    res.json({ status: true, message: 'Setting updated successfully', data: setting });
+    res.json({ status: true, message: 'Setting updated successfully', data: forAdmin(setting) });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
@@ -132,7 +153,7 @@ router.put('/handleStorageSwitch', async (req, res) => {
       setting.storage = { awsS3, digitalOcean, local };
     }
     await setting.save();
-    res.json({ status: true, message: 'Storage updated successfully', data: setting });
+    res.json({ status: true, message: 'Storage updated successfully', data: forAdmin(setting) });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }

@@ -5,7 +5,7 @@
  *
  * 单元层：toPublicSetting 只输出允许列表字段，私密清单字段一律剥离。
  * 集成层：客户端 retrieveSettingsForUser 不含任何私密字段/取值（含嵌套递归检查）；
- *         后台 fetchSettingByAdmin 仍能看到私密字段（公共/私有职责分离）；
+ *         后台仅返回敏感字段的配置状态，普通保存不会清空已存凭据；
  *         更新设置的请求处理过程日志不携带真实密钥。
  */
 
@@ -30,6 +30,11 @@ const SECRET_MARKERS = {
   doSecretKey: 'do_secret_L10_TEST',
   baiduSecretKey: 'baidu_secret_L10_TEST',
   aliyunTranslateAccessKeySecret: 'aliyun_secret_L10_TEST',
+  doAccessKey: 'do_access_id_L10',
+  awsAccessKey: 'aws_access_id_L10',
+  aliyunTranslateAccessKeyId: 'aliyun_access_id_L10',
+  baiduApiKey: 'baidu_access_L10',
+  baiduTranslateSecret: 'baidu_translate_L10',
   privateKey: { client_email: 'service-account@test.iam.gserviceaccount.com' },
 };
 
@@ -185,7 +190,7 @@ test('集成：客户端设置响应不含私密字段名与取值', async () =>
   }
 });
 
-test('集成：后台仍可读私密字段（公共/私有职责分离）', async () => {
+test('集成：后台查看、保存和切换只显示凭据状态，普通更新不清空凭据', async () => {
   const Admin = require(path.join(API_DIR, 'models', 'Admin'));
   await Admin.create({ ...ACCOUNT });
   const login = await fetch(`${BASE}/api/admin/admin/login`, {
@@ -202,8 +207,32 @@ test('集成：后台仍可读私密字段（公共/私有职责分离）', asyn
   });
   assert.equal(res.status, 200);
   const body = await res.json();
-  assert.equal(body.data.stripeSecretKey, SECRET_MARKERS.stripeSecretKey);
-  assert.equal(body.data.awsSecretKey, SECRET_MARKERS.awsSecretKey);
+  const assertMasked = (result) => {
+    assert.equal(result.status, true);
+    for (const [key, marker] of Object.entries(SECRET_MARKERS)) {
+      assert.equal(result.data.configuredSecrets[key], true, key);
+      assert.ok(!(key in result.data), key);
+      assert.ok(!JSON.stringify(result).includes(typeof marker === 'string' ? marker : marker.client_email));
+    }
+  };
+  assertMasked(body);
+  assert.equal(body.data.stripePublishableKey, 'pk_test_L10');
+  for (const [route, payload] of [
+    ['updateSetting', { siteName: 'Test edit' }],
+    ['handleSwitch', { type: 'stripeSwitch', value: false }],
+    ['handleStorageSwitch', { type: 'local' }],
+  ]) {
+    const saved = await fetch(`${BASE}/api/admin/setting/${route}`, {
+      method: 'PUT',
+      headers: { key: ADMIN_KEY, Authorization: token, 'Content-Type': 'application/json' },
+      body: JSON.stringify(payload),
+    });
+    assert.equal(saved.status, 200);
+    assertMasked(await saved.json());
+  }
+  const stored = await mongoose.model('Setting').findOne().lean();
+  assert.equal(stored.siteName, 'Test edit');
+  for (const [key, marker] of Object.entries(SECRET_MARKERS)) assert.deepEqual(stored[key], marker);
 });
 
 test('集成：更新设置时处理过程日志不携带真实密钥', async () => {

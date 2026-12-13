@@ -1,12 +1,6 @@
 import { useEffect, useState } from 'react';
-import { styled } from '@mui/material/styles';
-import MuiSwitch from '@mui/material/Switch';
-import Tooltip from '@mui/material/Tooltip';
-import IconButton from '@mui/material/IconButton';
-import SvgIcon from '@mui/material/SvgIcon';
-import FormControlLabel from '@mui/material/FormControlLabel';
+import Link from 'next/link';
 import Layout from '../components/Layout';
-import MultiButton from '../components/MultiButton';
 import Table from '../components/Table';
 import Pagination from '../components/Pagination';
 import Modal from '../components/Modal';
@@ -56,761 +50,6 @@ const LANGS = [
   { code: 'ar', label: 'langAr' },
 ];
 
-// 原版开关内的对勾 / 叉号 SVG（内联 data URI，与采集稿逐字一致）
-const CHECK_ICON = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M16.5992 5.06724L16.5992 5.06719C16.396 4.86409 16.1205 4.75 15.8332 4.75C15.546 4.75 15.2705 4.86409 15.0673 5.06719L15.0673 5.06721L7.91657 12.2179L4.93394 9.23531C4.83434 9.13262 4.71537 9.05067 4.58391 8.9942C4.45174 8.93742 4.30959 8.90754 4.16575 8.90629C4.0219 8.90504 3.87925 8.93245 3.74611 8.98692C3.61297 9.04139 3.49202 9.12183 3.3903 9.22355C3.28858 9.32527 3.20814 9.44622 3.15367 9.57936C3.0992 9.7125 3.07179 9.85515 3.07304 9.99899C3.07429 10.1428 3.10417 10.285 3.16095 10.4172C3.21742 10.5486 3.29937 10.6676 3.40205 10.7672L7.15063 14.5158L7.15066 14.5158C7.35381 14.7189 7.62931 14.833 7.91657 14.833C8.20383 14.833 8.47933 14.7189 8.68249 14.5158L8.68251 14.5158L16.5992 6.5991L16.5992 6.59907C16.8023 6.39592 16.9164 6.12042 16.9164 5.83316C16.9164 5.54589 16.8023 5.27039 16.5992 5.06724Z" fill="white" stroke="white" strokeWidth="0.5"/></svg>')`;
-const CROSS_ICON = `url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="20" height="20" viewBox="0 0 20 20" fill="none"><path d="M14.1665 5.83301L5.83325 14.1663" stroke="white" strokeWidth="2.5" strokeLinecap="round"/><path d="M5.83325 5.83301L14.1665 14.1663" stroke="white" strokeWidth="2.5" strokeLinecap="round"/></svg>')`;
-
-// 原版 styled Switch（payment-setting 内开关）
-const StyledSwitch = styled(MuiSwitch)(({ theme }) => ({
-  width: '67px',
-  padding: 7,
-  '& .MuiSwitch-switchBase': {
-    margin: 1,
-    padding: 0,
-    top: '8px',
-    transform: 'translateX(10px)',
-    '&.Mui-checked': {
-      color: '#fff',
-      transform: 'translateX(40px)',
-      top: '8px',
-      '& .MuiSwitch-thumb:before': { backgroundImage: CHECK_ICON },
-    },
-  },
-  '& + .MuiSwitch-track': {
-    opacity: 1,
-    backgroundColor: theme.palette.mode === 'dark' ? '#8796A5' : '#FCF3F4',
-  },
-  '& .MuiSwitch-thumb': {
-    backgroundColor: theme.palette.mode === 'dark' ? '#0FB515' : 'red',
-    width: 24,
-    height: 24,
-    '&:before': {
-      content: "''",
-      position: 'absolute',
-      width: '100%',
-      height: '100%',
-      left: 0,
-      top: 0,
-      backgroundRepeat: 'no-repeat',
-      backgroundPosition: 'center',
-      backgroundImage: CROSS_ICON,
-    },
-  },
-  '& .MuiSwitch-track': {
-    borderRadius: '52px',
-    border: '0.5px solid rgba(0, 0, 0, 0.14)',
-    background: ' #FFEDF0',
-    boxShadow: '0px 0px 2px 0px rgba(0, 0, 0, 0.08) inset',
-    opacity: 1,
-    width: '79px',
-    height: '28px',
-  },
-}));
-
-// 原版 Tooltip（白底、阴影、箭头）
-const StyledTooltip = styled(({ className, ...props }) => (
-  <Tooltip {...props} classes={{ popper: className }} />
-))(({ theme }) => ({
-  '& .MuiTooltip-tooltip': {
-    backgroundColor: '#fff',
-    color: '#1f1f1f',
-    boxShadow: '0px 4px 12px rgba(0,0,0,0.15)',
-    fontSize: '13px',
-    borderRadius: '8px',
-    padding: '12px 14px',
-    maxWidth: 350,
-  },
-  '& .MuiTooltip-arrow': { color: '#fff' },
-}));
-
-// MUI InfoOutlined 图标（原版 @mui/icons-material 未安装，这里内联同路径）
-function InfoIcon(props) {
-  return (
-    <SvgIcon fontSize="small" color="action" {...props}>
-      <path d="M11 7h2v2h-2zm0 4h2v6h-2zm1-9C6.48 2 2 6.48 2 12s4.48 10 10 10 10-4.48 10-10S17.52 2 12 2m0 18c-4.41 0-8-3.59-8-8s3.59-8 8-8 8 3.59 8 8-3.59 8-8 8" />
-    </SvgIcon>
-  );
-}
-
-// 原版 h6 右侧的信息提示按钮
-function InfoTip({ label, description }) {
-  return (
-    <StyledTooltip
-      arrow
-      placement="bottom"
-      title={
-        <div>
-          <h6 style={{ margin: '0 0 8px 0', fontWeight: '600' }}>{label}</h6>
-          {description && (
-            <p style={{ margin: 0, fontSize: '13px', lineHeight: '1.4' }}>{description}</p>
-          )}
-        </div>
-      }
-    >
-      <IconButton size="small" aria-label={label} title={label}>
-        <InfoIcon />
-      </IconButton>
-    </StyledTooltip>
-  );
-}
-
-// 原版每个 tab 外层卡片：cardHeader（标题 + 提交）+ payment-setting-box
-function TabCard({ t, title, onSubmit, children }) {
-  return (
-    <div className="payment-setting card1 p-0 mt-3">
-      <div className="cardHeader">
-        <div className=" align-items-center d-flex flex-wrap justify-content-between p-3">
-          <div>
-            <p className="m-0 fs-5 fw-medium">{title}</p>
-          </div>
-          <Button
-            btnName={t.common.submit}
-            type="button"
-            onClick={onSubmit}
-            newClass="submit-btn"
-            style={{ borderRadius: '5px', width: '88px' }}
-          />
-        </div>
-      </div>
-      <div className="payment-setting-box p-3">{children}</div>
-    </div>
-  );
-}
-
-// ===================== 通用设置 =====================
-function GeneralTab({ t, setting, reloadSetting }) {
-  const [freeEpisodesForNonVip, setFreeEpisodesForNonVip] = useState('');
-  const [durationOfShorts, setDurationOfShorts] = useState('');
-  const [privateKey, setPrivateKey] = useState('');
-  const [privacyPolicyLink, setPrivacyPolicyLink] = useState('');
-  const [termsOfUsePolicyLink, setTermsOfUsePolicyLink] = useState('');
-  const [contactEmail, setContactEmail] = useState('');
-  const [resendApiKey, setResendApiKey] = useState('');
-  const [storageLocal, setStorageLocal] = useState(false);
-  const [storageAws, setStorageAws] = useState(false);
-  const [storageDo, setStorageDo] = useState(false);
-
-  useEffect(() => {
-    if (setting) {
-      setFreeEpisodesForNonVip(setting.freeEpisodesForNonVip ?? '');
-      setDurationOfShorts(setting.durationOfShorts ?? '');
-      // 原版：JSON.stringify(setting.privateKey)
-      setPrivateKey(setting.privateKey != null ? JSON.stringify(setting.privateKey) : '');
-      setPrivacyPolicyLink(setting.privacyPolicyLink ?? '');
-      setTermsOfUsePolicyLink(setting.termsOfUsePolicyLink ?? '');
-      setContactEmail(setting.contactEmail ?? '');
-      setResendApiKey(setting.resendApiKey ?? '');
-      setStorageLocal(!!setting.storage?.local);
-      setStorageAws(!!setting.storage?.awsS3);
-      setStorageDo(!!setting.storage?.digitalOcean);
-    }
-  }, [setting]);
-
-  const submit = () => {
-    const body = {
-      freeEpisodesForNonVip,
-      durationOfShorts,
-      settingId: setting?._id || '',
-      privateKey,
-      privacyPolicyLink,
-      termsOfUsePolicyLink,
-      contactEmail,
-      resendApiKey,
-      storage: { local: storageLocal, awsS3: storageAws, digitalOcean: storageDo },
-    };
-    api
-      .put('/api/admin/setting/updateSetting', body)
-      .then((res) => {
-        if (res.status) reloadSetting();
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  return (
-    <TabCard t={t} title={t.setting.generalSetting} onSubmit={submit}>
-      <div className="">
-        <div className="row">
-          <div className="col-6">
-            <div className="withdrawal-box payment-box">
-              <h6>{t.setting.firebaseNotificationSetting}</h6>
-              <div className="row">
-                <div className="row">
-                  <div className="col-12 withdrawal-input">
-                    <div className="row">
-                      <div className="col-12">
-                        <div className="inputData text-start">
-                          <label
-                            htmlFor="firebaseKey"
-                            style={{ color: 'black', fontWeight: '600', marginBottom: '5px' }}
-                          >
-                            {t.setting.privateKeyJson}
-                          </label>
-                          <textarea
-                            id="firebaseKey"
-                            rows="10"
-                            cols="60"
-                            placeholder={t.setting.enterFirebaseKey}
-                            name="firebaseKey"
-                            value={privateKey}
-                            onChange={(e) => setPrivateKey(e.target.value)}
-                          />
-                          <p className="errorMessage text-start text-danger d-none" id="error-firebaseKey"></p>
-                        </div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="col-6">
-            <div className="mb-4">
-              <div className="withdrawal-box payment-box">
-                <h6>{t.setting.nonVipAccessSetting}</h6>
-                <div className="row">
-                  <div className="row">
-                    <div className="col-12 withdrawal-input border-setting">
-                      <Input
-                        label={t.setting.freeEpisodesForNonVip}
-                        name="freeEpisodesForNonVip"
-                        type="text"
-                        value={freeEpisodesForNonVip || ''}
-                        placeholder={t.setting.enterFreeEpisodesLimit}
-                        onChange={(e) => setFreeEpisodesForNonVip(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="mb-4">
-              <div className="withdrawal-box payment-box">
-                <h6>{t.setting.episodeDurationSetting}</h6>
-                <div className="row">
-                  <div className="row">
-                    <div className="col-12 withdrawal-input border-setting">
-                      <Input
-                        label={t.setting.durationOfShorts}
-                        name="durationOfShorts"
-                        type="text"
-                        value={durationOfShorts || ''}
-                        placeholder={t.setting.enterDurationOfShorts}
-                        onChange={(e) => setDurationOfShorts(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="col-6" style={{ marginTop: '20px' }}>
-            <div className="mb-4">
-              <div className="withdrawal-box payment-box">
-                <h6>{t.setting.appSetting}</h6>
-                <div className="row">
-                  <div className="row">
-                    <div className="col-6 withdrawal-input border-setting">
-                      <Input
-                        label={t.setting.privacyPolicyLink}
-                        name="privacyPolicyLink"
-                        type="text"
-                        value={privacyPolicyLink || ''}
-                        placeholder={t.setting.enterPrivacyPolicyLink}
-                        onChange={(e) => setPrivacyPolicyLink(e.target.value)}
-                      />
-                    </div>
-                    <div className="col-6 withdrawal-input">
-                      {/* 原版输入框 name=privacyPolicyText，提交字段为 termsOfUsePolicyLink */}
-                      <Input
-                        label={t.setting.termsAndCondition}
-                        name="privacyPolicyText"
-                        value={termsOfUsePolicyLink || ''}
-                        type="text"
-                        placeholder={t.setting.enterTermsAndConditionLink}
-                        onChange={(e) => setTermsOfUsePolicyLink(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="mb-4">
-              <div className="withdrawal-box payment-box">
-                <h6 className="d-flex justify-content-between align-items-center">
-                  {t.setting.emailSetting}
-                  <InfoTip
-                    label={t.setting.emailSetting}
-                    description="Resend API Key / OTP / reset email"
-                  />
-                </h6>
-                <div className="row">
-                  <div className="row">
-                    <div className="col-12 withdrawal-input border-setting">
-                      <Input
-                        label={t.setting.enterResendApiKey}
-                        name="resendApiKey"
-                        type="text"
-                        value={resendApiKey || ''}
-                        placeholder={t.setting.enterResendApiKey}
-                        onChange={(e) => setResendApiKey(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-          <div className="col-6" style={{ marginTop: '20px' }}>
-            <div className="mb-4">
-              <div className="withdrawal-box payment-box">
-                <h6 className="d-flex justify-content-between align-items-center">
-                  {t.setting.supportEmailSetting}
-                  <InfoTip
-                    label={t.setting.supportEmailSetting}
-                    description="Support email for users"
-                  />
-                </h6>
-                <div className="row">
-                  <div className="row">
-                    <div className="withdrawal-input border-setting">
-                      {/* 原版输入框 name=supportEmail，提交字段为 contactEmail */}
-                      <Input
-                        label={t.setting.supportEmail}
-                        name="supportEmail"
-                        type="email"
-                        value={contactEmail || ''}
-                        placeholder={t.setting.enterSupportEmail}
-                        onChange={(e) => setContactEmail(e.target.value)}
-                      />
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </TabCard>
-  );
-}
-
-// ===================== 存储设置 =====================
-function StorageTab({ t, setting, reloadSetting }) {
-  const [doEndpoint, setDoEndpoint] = useState('');
-  const [doHostname, setDoHostname] = useState('');
-  const [doSecretKey, setDoSecretKey] = useState('');
-  const [doAccessKey, setDoAccessKey] = useState('');
-  const [doBucketName, setDoBucketName] = useState('');
-  const [doRegion, setDoRegion] = useState('');
-  const [awsEndpoint, setAwsEndpoint] = useState('');
-  const [awsHostname, setAwsHostname] = useState('');
-  const [awsAccessKey, setAwsAccessKey] = useState('');
-  const [awsSecretKey, setAwsSecretKey] = useState('');
-  const [awsBucketName, setAwsBucketName] = useState('');
-  const [awsRegion, setAwsRegion] = useState('');
-  const [storageLocal, setStorageLocal] = useState(false);
-  const [storageAws, setStorageAws] = useState(false);
-  const [storageDo, setStorageDo] = useState(false);
-  const [storageType, setStorageType] = useState('');
-
-  useEffect(() => {
-    if (setting) {
-      setDoEndpoint(setting.doEndpoint ?? '');
-      setDoAccessKey(setting.doAccessKey ?? '');
-      setDoSecretKey(setting.doSecretKey ?? '');
-      setDoHostname(setting.doHostname ?? '');
-      setDoBucketName(setting.doBucketName ?? '');
-      setDoRegion(setting.doRegion ?? '');
-      setAwsEndpoint(setting.awsEndpoint ?? '');
-      setAwsAccessKey(setting.awsAccessKey ?? '');
-      setAwsSecretKey(setting.awsSecretKey ?? '');
-      setAwsHostname(setting.awsHostname ?? '');
-      setAwsBucketName(setting.awsBucketName ?? '');
-      setAwsRegion(setting.awsRegion ?? '');
-      setStorageLocal(!!setting.storage?.local);
-      setStorageAws(!!setting.storage?.awsS3);
-      setStorageDo(!!setting.storage?.digitalOcean);
-    }
-  }, [setting]);
-
-  // 原版：点击开关时把三个布尔置为互斥，并记录选中的 type
-  const selectStorage = (type) => {
-    setStorageLocal(type === 'local');
-    setStorageAws(type === 'awsS3');
-    setStorageDo(type === 'digitalOcean');
-    setStorageType(type);
-  };
-
-  const submit = () => {
-    const body = {
-      doEndpoint,
-      doAccessKey,
-      doSecretKey,
-      doHostname,
-      doBucketName,
-      doRegion,
-      awsEndpoint,
-      awsAccessKey,
-      awsSecretKey,
-      awsHostname,
-      awsBucketName,
-      awsRegion,
-      settingId: setting?._id || '',
-    };
-    api
-      .put('/api/admin/setting/updateSetting', body)
-      .then((res) => {
-        if (res.status) reloadSetting();
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  const saveStorage = () => {
-    api
-      .put('/api/admin/setting/handleStorageSwitch', {
-        settingId: setting?._id || '',
-        type: storageType,
-      })
-      .then((res) => {
-        if (res.status) reloadSetting();
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  return (
-    <TabCard t={t} title={t.setting.storageSetting} onSubmit={submit}>
-      <div className="row">
-        <div className="col-6">
-          <div className="mb-4">
-            <div className="withdrawal-box payment-box">
-              <h6 className="d-flex align-items-center justify-content-between">
-                {t.setting.digitalOceanSetting}
-                <InfoTip label={t.setting.digitalOceanSetting} description="DigitalOcean Spaces S3-compatible storage" />
-              </h6>
-              <div className="row">
-                <div className="row">
-                  <div className="col-6 withdrawal-input border-setting">
-                    <Input
-                      label={t.setting.endpoint}
-                      name="doEndpoint"
-                      type="text"
-                      value={doEndpoint || ''}
-                      placeholder={t.setting.endpoint}
-                      onChange={(e) => setDoEndpoint(e.target.value)}
-                    />
-                    <p className="text-danger">{t.setting.doEndpointExample}</p>
-                  </div>
-                  <div className="col-6 withdrawal-input">
-                    <Input
-                      label={t.setting.hostName}
-                      name="doHostname"
-                      value={doHostname || ''}
-                      type="text"
-                      placeholder={t.setting.hostName}
-                      onChange={(e) => setDoHostname(e.target.value)}
-                    />
-                    <p className="text-danger ">{t.setting.doHostnameExample}</p>
-                  </div>
-                  <div className="col-6 withdrawal-input">
-                    <Input
-                      label={t.setting.secretKey}
-                      name="doSecretKey"
-                      type="text"
-                      value={doSecretKey || ''}
-                      placeholder={t.setting.secretKey}
-                      onChange={(e) => setDoSecretKey(e.target.value)}
-                    />
-                  </div>
-                  <div className="col-6 withdrawal-input">
-                    <Input
-                      label={t.setting.accessKey}
-                      name="doAccessKey"
-                      value={doAccessKey || ''}
-                      type="text"
-                      placeholder={t.setting.accessKey}
-                      onChange={(e) => setDoAccessKey(e.target.value)}
-                    />
-                  </div>
-                  <div className="col-6 withdrawal-input">
-                    <Input
-                      label={t.setting.bucketName}
-                      name="doBucketName"
-                      type="text"
-                      value={doBucketName || ''}
-                      placeholder={t.setting.bucketName}
-                      onChange={(e) => setDoBucketName(e.target.value)}
-                    />
-                  </div>
-                  <div className="col-6 withdrawal-input">
-                    <Input
-                      label={t.setting.region}
-                      name="doRegion"
-                      value={doRegion || ''}
-                      type="text"
-                      placeholder={t.setting.region}
-                      onChange={(e) => setDoRegion(e.target.value)}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="col-6">
-          <div className="mb-4">
-            <div className="withdrawal-box payment-box">
-              <h6 className="d-flex align-items-center justify-content-between">
-                {t.setting.awsSetting}
-                <InfoTip label={t.setting.awsSetting} description="Amazon S3 storage" />
-              </h6>
-              <div className="row">
-                <div className="row">
-                  <div className="col-6 withdrawal-input border-setting">
-                    <Input
-                      label={t.setting.endpoint}
-                      name="awsEndpoint"
-                      type="text"
-                      value={awsEndpoint || ''}
-                      placeholder={t.setting.endpoint}
-                      onChange={(e) => setAwsEndpoint(e.target.value)}
-                    />
-                    <p className="text-danger">{t.setting.awsEndpointExample}</p>
-                  </div>
-                  <div className="col-6 withdrawal-input">
-                    <Input
-                      label={t.setting.hostName}
-                      name="awsHostname"
-                      value={awsHostname || ''}
-                      type="text"
-                      placeholder={t.setting.hostName}
-                      onChange={(e) => setAwsHostname(e.target.value)}
-                    />
-                    <p className="text-danger">{t.setting.awsHostnameExample}</p>
-                  </div>
-                  <div className="col-6 withdrawal-input">
-                    <Input
-                      label={t.setting.accessKey}
-                      name="awsAccessKey"
-                      value={awsAccessKey || ''}
-                      type="text"
-                      placeholder={t.setting.accessKey}
-                      onChange={(e) => setAwsAccessKey(e.target.value)}
-                    />
-                  </div>
-                  <div className="col-6 withdrawal-input">
-                    <Input
-                      label={t.setting.secretKey}
-                      name="awsSecretKey"
-                      type="text"
-                      value={awsSecretKey || ''}
-                      placeholder={t.setting.secretKey}
-                      onChange={(e) => setAwsSecretKey(e.target.value)}
-                    />
-                  </div>
-                  <div className="col-6 withdrawal-input">
-                    <Input
-                      label={t.setting.bucketName}
-                      name="awsBucketName"
-                      type="text"
-                      value={awsBucketName || ''}
-                      placeholder={t.setting.bucketName}
-                      onChange={(e) => setAwsBucketName(e.target.value)}
-                    />
-                  </div>
-                  <div className="col-6 withdrawal-input">
-                    <Input
-                      label={t.setting.region}
-                      name="awsRegion"
-                      value={awsRegion || ''}
-                      type="text"
-                      placeholder={t.setting.region}
-                      onChange={(e) => setAwsRegion(e.target.value)}
-                    />
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="col-6">
-          <div className="mb-4">
-            <div className="withdrawal-box payment-box">
-              <h6 className="d-flex align-items-center justify-content-between">
-                {t.setting.storageSetting}
-                <InfoTip label={t.setting.storageSetting} description="Select the active storage driver" />
-              </h6>
-              <div className="row">
-                <div className="col-12 withdrawal-input border-setting">
-                  <div className="d-flex justify-content-between align-items-center">
-                    <span className="">local</span>
-                    <FormControlLabel
-                      control={<StyledSwitch sx={{ m: 1 }} checked={storageLocal} />}
-                      label=""
-                      onClick={() => selectStorage('local')}
-                    />
-                  </div>
-                  <div className="d-flex justify-content-between align-items-center">
-                    <span>AWS S3</span>
-                    <FormControlLabel
-                      control={<StyledSwitch sx={{ m: 1 }} checked={storageAws} />}
-                      label=""
-                      onClick={() => selectStorage('awsS3')}
-                    />
-                  </div>
-                  <div className="d-flex justify-content-between align-items-center">
-                    <span>Digital Ocean Space</span>
-                    <FormControlLabel
-                      control={<StyledSwitch sx={{ m: 1 }} checked={storageDo} />}
-                      label=""
-                      onClick={() => selectStorage('digitalOcean')}
-                    />
-                  </div>
-                </div>
-                <div className="col-12 mt-3 d-flex justify-content-end ">
-                  <Button
-                    btnName={t.common.save}
-                    type="button"
-                    onClick={saveStorage}
-                    newClass="submit-btn"
-                    style={{ borderRadius: '0.5rem', width: '88px', marginLeft: '10px' }}
-                  />
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </TabCard>
-  );
-}
-
-// ===================== 字幕翻译设置 =====================
-function SubtitleTab({ t, setting, reloadSetting }) {
-  const [subtitleSwitch, setSubtitleSwitch] = useState(false);
-  const [aliyunAccessKeyId, setAliyunAccessKeyId] = useState('');
-  const [aliyunAccessKeySecret, setAliyunAccessKeySecret] = useState('');
-  const [targetLangs, setTargetLangs] = useState([]);
-
-  useEffect(() => {
-    if (setting) {
-      setSubtitleSwitch(!!setting.subtitleSwitch);
-      setAliyunAccessKeyId(setting.aliyunTranslateAccessKeyId || '');
-      setAliyunAccessKeySecret(setting.aliyunTranslateAccessKeySecret || '');
-      setTargetLangs(setting.subtitleTargetLanguages || []);
-    }
-  }, [setting]);
-
-  const toggleLang = (code) => {
-    setTargetLangs((list) =>
-      list.includes(code) ? list.filter((x) => x !== code) : [...list, code]
-    );
-  };
-
-  const submit = () => {
-    const body = {
-      subtitleSwitch,
-      aliyunTranslateAccessKeyId: aliyunAccessKeyId,
-      aliyunTranslateAccessKeySecret: aliyunAccessKeySecret,
-      subtitleTargetLanguages: targetLangs,
-      settingId: setting?._id || '',
-    };
-    api
-      .put('/api/admin/setting/updateSetting', body)
-      .then((res) => {
-        if (res.status) reloadSetting();
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  return (
-    <TabCard t={t} title={t.setting.subtitleSetting} onSubmit={submit}>
-      <div className="row">
-        <div className="col-6">
-          <div className="mb-4">
-            <div className="withdrawal-box payment-box">
-              <h6 className="d-flex align-items-center justify-content-between">
-                {t.setting.subtitleSetting}
-              </h6>
-              <div className="col-12 withdrawal-input border-setting">
-                <div className="d-flex justify-content-between align-items-center">
-                  <span>{t.setting.subtitleSwitchDesc}</span>
-                  <FormControlLabel
-                    control={<StyledSwitch sx={{ m: 1 }} checked={subtitleSwitch} />}
-                    label=""
-                    onClick={() => setSubtitleSwitch((v) => !v)}
-                  />
-                </div>
-              </div>
-              <p className="text-danger mt-2">{t.setting.subtitleSwitchTip}</p>
-            </div>
-          </div>
-          <div className="mb-4">
-            <div className="withdrawal-box payment-box">
-              <h6 className="d-flex align-items-center justify-content-between">
-                {t.setting.subtitleTargetLanguages}
-              </h6>
-              <div className="col-12 withdrawal-input border-setting">
-                <div className="row">
-                  {LANGS.map((l) => (
-                    <div className="col-3" key={l.code}>
-                      <FormControlLabel
-                        sx={{ margin: 0 }}
-                        control={
-                          <input
-                            type="checkbox"
-                            className="m-0"
-                            checked={targetLangs.includes(l.code)}
-                            onChange={() => toggleLang(l.code)}
-                          />
-                        }
-                        label={t.setting[l.label]}
-                      />
-                    </div>
-                  ))}
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="col-6">
-          <div className="mb-4">
-            <div className="withdrawal-box payment-box">
-              <h6 className="d-flex align-items-center justify-content-between">
-                {t.setting.aliyunTranslateSetting}
-              </h6>
-              <div className="row">
-                <div className="col-6 withdrawal-input">
-                  <Input
-                    label={t.setting.aliyunTranslateAccessKeyId}
-                    name="aliyunTranslateAccessKeyId"
-                    type="text"
-                    value={aliyunAccessKeyId || ''}
-                    placeholder={t.setting.aliyunTranslateAccessKeyId}
-                    onChange={(e) => setAliyunAccessKeyId(e.target.value)}
-                  />
-                </div>
-                <div className="col-6 withdrawal-input">
-                  <Input
-                    label={t.setting.aliyunTranslateAccessKeySecret}
-                    name="aliyunTranslateAccessKeySecret"
-                    type="text"
-                    value={aliyunAccessKeySecret || ''}
-                    placeholder={t.setting.aliyunTranslateAccessKeySecret}
-                    onChange={(e) => setAliyunAccessKeySecret(e.target.value)}
-                  />
-                  <p className="text-danger">{t.setting.aliyunTranslateExample}</p>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </TabCard>
-  );
-}
-
-// ===================== 支付设置 =====================
-// L30：渠道状态目录（与客户端同一份后端数据），未接通渠道明确标注不可购买
 function ProviderStatus({ provider, t }) {
   const stateKey =
     provider.state === 'available'
@@ -841,308 +80,6 @@ function ProviderStatus({ provider, t }) {
   );
 }
 
-function PaymentTab({ t, setting, reloadSetting }) {
-  const [razorPayId, setRazorPayId] = useState('');
-  const [razorSecretKey, setRazorSecretKey] = useState('');
-  const [stripePublishableKey, setStripePublishableKey] = useState('');
-  const [stripeSecretKey, setStripeSecretKey] = useState('');
-  const [flutterWaveId, setFlutterWaveId] = useState('');
-
-  useEffect(() => {
-    if (setting) {
-      setRazorPayId(setting.razorPayId || '');
-      setRazorSecretKey(setting.razorSecretKey || '');
-      setStripePublishableKey(setting.stripePublishableKey || '');
-      setStripeSecretKey(setting.stripeSecretKey || '');
-      setFlutterWaveId(setting.flutterWaveId || '');
-    }
-  }, [setting]);
-
-  // 原版：调用 handleSwitch 切换 setting[type]，成功后重新拉取设置
-  const handleSwitch = (type) => {
-    api
-      .put('/api/admin/setting/handleSwitch', { settingId: setting?._id || '', type })
-      .then((res) => {
-        if (res.status) {
-          toast.success(res.message);
-          reloadSetting();
-        } else toast.error(res.message);
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  const submit = () => {
-    const body = {
-      razorPayId,
-      razorSecretKey,
-      stripeSecretKey,
-      stripePublishableKey,
-      flutterWaveId,
-      settingId: setting?._id || '',
-    };
-    api
-      .put('/api/admin/setting/updateSetting', body)
-      .then((res) => {
-        if (res.status) reloadSetting();
-        else toast.error(res.message);
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  return (
-    <TabCard t={t} title={t.setting.paymentSetting} onSubmit={submit}>
-      <div className="withdrawal-box provider-list">
-        <h6>{t.setting.providerStatus}</h6>
-        <p className="provider-list__hint">{t.setting.providerSummaryHint}</p>
-        {(setting?.paymentProviders || []).map((provider) => (
-          <ProviderStatus key={provider.id} provider={provider} t={t} />
-        ))}
-      </div>
-      <div className="row">
-        <div className="col-6">
-          <div className="withdrawal-box">
-            <h6 className="d-flex align-items-center justify-content-between">
-              {t.setting.razorPaySetting}
-              <InfoTip label={t.setting.razorPaySetting} description="Razorpay payment gateway" />
-            </h6>
-            <div className="row  withdrawal-input">
-              <div className="col-12 mt-1 d-flex justify-content-between align-items-center">
-                <button className="payment-content-button">
-                  <span>{t.setting.razorPaySwitchDesc}</span>
-                </button>
-                <FormControlLabel
-                  control={
-                    <StyledSwitch sx={{ m: 1 }} checked={setting?.razorPaySwitch === true} />
-                  }
-                  label=""
-                  onClick={() => handleSwitch('razorPaySwitch')}
-                />
-              </div>
-              <div className="col-6 withdrawal-input">
-                <Input
-                  label={t.setting.razorPayId}
-                  name="razorPayId"
-                  type="text"
-                  value={razorPayId || ''}
-                  placeholder={t.setting.razorPayId}
-                  onChange={(e) => setRazorPayId(e.target.value)}
-                />
-              </div>
-              <div className="col-6 withdrawal-input">
-                {/* 原版此输入框 name 误写为 durationOfShorts，这里用正确字段名 */}
-                <Input
-                  label={t.setting.razorSecretKey}
-                  name="razorSecretKey"
-                  type="text"
-                  value={razorSecretKey || ''}
-                  placeholder={t.setting.razorSecretKey}
-                  onChange={(e) => setRazorSecretKey(e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="col-6">
-          <div className="withdrawal-box">
-            <h6 className="d-flex align-items-center justify-content-between">
-              {t.setting.stripeSetting}
-              <InfoTip label={t.setting.stripeSetting} description="Stripe payment gateway" />
-            </h6>
-            <div className="row  withdrawal-input">
-              <div className="col-12 mt-1 d-flex justify-content-between align-items-center ">
-                <button className="payment-content-button">
-                  <span>{t.setting.stripeSwitchDesc}</span>
-                </button>
-                <FormControlLabel
-                  control={
-                    <StyledSwitch sx={{ m: 1 }} checked={setting?.stripeSwitch === true} />
-                  }
-                  label=""
-                  onClick={() => handleSwitch('stripeSwitch')}
-                />
-              </div>
-              <div className="col-6 withdrawal-input">
-                <Input
-                  label={t.setting.stripePublishableKey}
-                  name="stripePublishableKey"
-                  type="text"
-                  value={stripePublishableKey || ''}
-                  placeholder={t.setting.stripePublishableKey}
-                  onChange={(e) => setStripePublishableKey(e.target.value)}
-                />
-              </div>
-              <div className="col-6 withdrawal-input">
-                <Input
-                  label={t.setting.stripeSecretKey}
-                  name="stripeSecretKey"
-                  type="text"
-                  value={stripeSecretKey || ''}
-                  placeholder={t.setting.stripeSecretKey}
-                  onChange={(e) => setStripeSecretKey(e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="col-6 mt-2">
-          <div className="withdrawal-box">
-            <h6 className="d-flex align-items-center justify-content-between">
-              {t.setting.flutterwaveSetting}
-              <InfoTip label={t.setting.flutterwaveSetting} description="Flutterwave payment gateway" />
-            </h6>
-            <div className="row withdrawal-input">
-              <div className="col-12 mt-1 d-flex justify-content-between align-items-center ">
-                <button className="payment-content-button">
-                  <span>{t.setting.flutterWaveSwitchDesc}</span>
-                </button>
-                <FormControlLabel
-                  control={
-                    <StyledSwitch sx={{ m: 1 }} checked={setting?.flutterWaveSwitch === true} />
-                  }
-                  label=""
-                  onClick={() => handleSwitch('flutterWaveSwitch')}
-                />
-              </div>
-              <div className="col-12 withdrawal-input">
-                <Input
-                  label={t.setting.flutterWaveId}
-                  name="flutterWaveId"
-                  type="text"
-                  value={flutterWaveId || ''}
-                  placeholder={t.setting.flutterWaveKey}
-                  onChange={(e) => setFlutterWaveId(e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="col-6 mt-2">
-          <div className="withdrawal-box">
-            <h6 className="d-flex align-items-center justify-content-between">
-              {t.setting.googlePlaySetting}
-              <InfoTip label={t.setting.googlePlaySetting} description="Google Play billing" />
-            </h6>
-            <div className="row  withdrawal-input">
-              <div className="col-12 mt-1 d-flex justify-content-between align-items-center">
-                <button className="payment-content-button">
-                  <span>{t.setting.googlePlaySwitchDesc}</span>
-                </button>
-                <FormControlLabel
-                  control={
-                    <StyledSwitch sx={{ m: 1 }} checked={setting?.googlePlaySwitch === true} />
-                  }
-                  label=""
-                  onClick={() => handleSwitch('googlePlaySwitch')}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </TabCard>
-  );
-}
-
-// ===================== 广告设置 =====================
-function AdsTab({ t, setting, reloadSetting }) {
-  const [androidGoogleReward, setAndroidGoogleReward] = useState('');
-  const [androidGoogleNative, setAndroidGoogleNative] = useState('');
-  const [iosGoogleReward, setIosGoogleReward] = useState('');
-  const [iosGoogleNative, setIosGoogleNative] = useState('');
-
-  useEffect(() => {
-    if (setting) {
-      setAndroidGoogleReward(setting.android?.google?.reward ?? '');
-      setAndroidGoogleNative(setting.android?.google?.native ?? '');
-      setIosGoogleReward(setting.ios?.google?.reward ?? '');
-      setIosGoogleNative(setting.ios?.google?.native ?? '');
-    }
-  }, [setting]);
-
-  const submit = () => {
-    const body = {
-      androidGoogleReward,
-      androidGoogleNative,
-      iosGoogleReward,
-      iosGoogleNative,
-      settingId: setting?._id || '',
-    };
-    api
-      .put('/api/admin/setting/updateSetting', body)
-      .then((res) => {
-        if (res.status) {
-          toast.success(res.message);
-          reloadSetting();
-        } else toast.error(res.message);
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  return (
-    <TabCard t={t} title={t.setting.adsSetting} onSubmit={submit}>
-      <div className="row ">
-        <div className="col-6">
-          <div className="withdrawal-box">
-            <h6 className="d-flex align-items-center justify-content-between">
-              {t.setting.android}
-              <InfoTip label={t.setting.android} description="Android Google AdMob units" />
-            </h6>
-            <div className="row  withdrawal-input">
-              <Input
-                label={t.setting.androidGoogleReward}
-                name="androidGoogleReward"
-                type="text"
-                value={androidGoogleReward}
-                placeholder={t.setting.enterDetail}
-                onChange={(e) => setAndroidGoogleReward(e.target.value)}
-              />
-              <div className="col-12 withdrawal-input border-setting">
-                <Input
-                  label={t.setting.androidGoogleNative}
-                  name="androidGoogleNative"
-                  type="text"
-                  value={androidGoogleNative}
-                  placeholder={t.setting.enterDetail}
-                  onChange={(e) => setAndroidGoogleNative(e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-        <div className="col-6">
-          <div className="withdrawal-box">
-            <h6 className="d-flex align-items-center justify-content-between">
-              {t.setting.ios}
-              <InfoTip label={t.setting.ios} description="iOS Google AdMob units" />
-            </h6>
-            <div className="row  withdrawal-input">
-              <Input
-                label={t.setting.iosGoogleReward}
-                name="iosGoogleReward"
-                type="text"
-                value={iosGoogleReward}
-                onChange={(e) => setIosGoogleReward(e.target.value)}
-                placeholder={t.setting.enterDetail}
-              />
-              <div className="col-12 withdrawal-input border-setting">
-                <Input
-                  label={t.setting.iosGoogleNative}
-                  name="iosGoogleNative"
-                  type="text"
-                  value={iosGoogleNative}
-                  placeholder={t.setting.enterDetail}
-                  onChange={(e) => setIosGoogleNative(e.target.value)}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </TabCard>
-  );
-}
-
-// ===================== 可选能力（默认关闭，需负责人批准） =====================
 const FEATURE_FLAG_ITEMS = [
   { key: 'subscriptions', labelKey: 'featureFlagSubscriptions' },
   { key: 'additionalProviders', labelKey: 'featureFlagAdditionalProviders' },
@@ -1153,63 +90,208 @@ const FEATURE_FLAG_ITEMS = [
   { key: 'additionalMarkets', labelKey: 'featureFlagAdditionalMarkets' },
 ];
 
-function FeatureFlagsTab({ t, setting, reloadSetting }) {
-  // G4/G8：只切换单一嵌套叶子；默认全部关闭，后台显示“未启用 / 待批准”
-  const handleSwitch = (key) => {
-    api
-      .put('/api/admin/setting/handleSwitch', {
-        settingId: setting?._id || '',
-        type: `featureFlags.${key}`,
-      })
-      .then((res) => {
-        if (res.status) {
-          toast.success(res.message);
-          reloadSetting();
-        } else toast.error(res.message);
-      })
-      .catch((err) => toast.error(err.message));
+const SECTIONS = [
+  ['generalSetting', 'sliders'], ['storageSetting', 'hdd-stack'],
+  ['subtitleSetting', 'translate'], ['paymentSetting', 'credit-card'],
+  ['adsSetting', 'badge-ad'], ['featureFlagsSetting', 'toggles'],
+  ['reportReason', 'flag'], ['currency', 'currency-exchange'],
+];
+const STORAGE = ['local', 'awsS3', 'digitalOcean'];
+const SETTINGS_URL = '/api/admin/setting/';
+const STORAGE_KEY = 'ops.setting.section';
+
+async function readSettings() {
+  const res = await api.get(SETTINGS_URL + 'fetchSettingByAdmin');
+  if (!res.status || !res.data?._id) throw new Error();
+  return res.data;
+}
+
+function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy, setBusy }) {
+  const zh = lang === 'zh';
+  const copy = t.setting;
+  const [result, setResult] = useState(null);
+  const dirty = Object.keys(draft).length > 0;
+  const change = (key, value) => {
+    setResult(null);
+    setDraft((prev) => {
+      const next = { ...prev, [key]: value };
+      if (JSON.stringify(value) === JSON.stringify(setting[key] ?? '')) delete next[key];
+      return next;
+    });
   };
 
+  async function persist(field, value) {
+    if (busy) return;
+    const values = { ...draft };
+    if (!field) {
+      const secrets = Object.keys(values).filter((key) => setting.configuredSecrets?.[key]);
+      if (values.privateKey) {
+        try {
+          const json = JSON.parse(values.privateKey);
+          if (!json || typeof json !== 'object' || Array.isArray(json) || !Object.keys(json).length) throw new Error();
+          values.privateKey = json;
+        } catch {
+          setResult({ error: true, message: zh ? '私钥应为非空 JSON 对象' : 'Enter a non-empty JSON object for the private key.' });
+          return;
+        }
+      }
+      if (secrets.length && !window.confirm(zh ? '将替换已配置的密钥，确认保存？' : 'Replace the configured secrets?')) return;
+    } else if (!window.confirm(zh ? '更改将立即生效，确认切换？' : 'Apply this switch immediately?')) return;
+    setBusy(true);
+    setResult(null);
+    let written = false;
+    try {
+      const res = field
+        ? await api.put(SETTINGS_URL + 'handleSwitch', { settingId: setting._id, field, value })
+        : await api.put(SETTINGS_URL + 'updateSetting?settingId=' + setting._id, values);
+      if (!res.status) {
+        setResult({ error: true, message: res.message || (zh ? '保存失败' : 'Save failed') });
+        return;
+      }
+      written = true;
+      const fresh = await readSettings();
+      if (field && field.split('.').reduce((obj, key) => obj?.[key], fresh) !== value) throw new Error();
+      setSetting(fresh);
+      setDraft({});
+      setResult({ message: zh ? '已保存并重新读取' : 'Saved and reloaded' });
+    } catch {
+      const message = written
+        ? (zh ? '已提交，回读失败。请刷新核实后再操作。' : 'Submitted. Reload to verify the saved values.')
+        : (zh ? '未收到确认，请检查网络并刷新核实' : 'No response. Check your connection and reload.');
+      setResult({ error: true, message });
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function input(key, label = copy[key], options = {}) {
+    const secret = Object.hasOwn(setting.configuredSecrets || {}, key);
+    const configured = setting.configuredSecrets?.[key];
+    const { platform, slot, ...props } = options;
+    const current = draft[platform] ?? setting[platform];
+    const value = platform ? current?.google?.[slot] : draft[key] ?? setting[key];
+    return (
+      <label className="cfg-input" key={key}>
+        <span>{label}
+          {secret && <small className={configured ? 'cfg-good' : ''}>{configured ? (zh ? '已配置' : 'Configured') : (zh ? '未配置' : 'Not set')}</small>}
+        </span>
+        <input name={key} type={secret ? 'password' : 'text'} autoComplete={secret ? 'new-password' : 'off'}
+          placeholder={secret ? (zh ? '留空保留原值' : 'Leave blank to keep') : ''}
+          {...props} value={secret ? draft[key] ?? '' : value ?? ''}
+          onChange={({ target }) => {
+            if (platform) change(platform, { google: { ...current.google, [slot]: target.value } });
+            else change(key, target.type === 'number' && target.value !== '' ? target.valueAsNumber : target.value);
+          }} />
+      </label>
+    );
+  }
+  function toggle(key, label) {
+    const on = Boolean(key.split('.').reduce((obj, name) => obj?.[name], setting));
+    return (
+      <label key={key} className="cfg-toggle">
+        <span>{label}</span>
+        <input type="checkbox" role="switch" name={key} checked={on} disabled={dirty}
+          onChange={() => persist(key, !on)} />
+      </label>
+    );
+  }
+  function group(title, content, note) {
+    return (
+      <section className="cfg-group" key={title}>
+        <h2>{title}</h2>
+        {note && <p>{note}</p>}
+        <div className="cfg-fields">{content}</div>
+      </section>
+    );
+  }
+  const langs = draft.subtitleTargetLanguages ?? setting.subtitleTargetLanguages ?? [];
+  const driver = draft.storage ?? setting.storage;
+  const website = { type: 'url', pattern: 'https?://.+' };
+  const instant = tab === 'featureFlagsSetting';
   return (
-    <TabCard t={t} title={t.setting.featureFlagsSetting}>
-      <div className="withdrawal-box provider-list">
-        <h6>{t.setting.featureFlagsSetting}</h6>
-        <p className="provider-list__hint">{t.setting.featureFlagsHint}</p>
-        {FEATURE_FLAG_ITEMS.map(({ key, labelKey }) => {
-          const enabled = setting?.featureFlags?.[key] === true;
-          return (
-            <div className="row" key={key}>
-              <div className="col-12 mt-1 d-flex justify-content-between align-items-center">
-                <button className="payment-content-button">
-                  <span>{t.setting[labelKey] || key}</span>
-                </button>
-                <div className="d-flex align-items-center">
-                  <span
-                    className="me-2"
-                    style={{
-                      fontSize: '12px',
-                      fontWeight: 600,
-                      color: enabled ? '#1a7f37' : '#9a6700',
-                    }}
-                  >
-                    {enabled ? t.setting.featureFlagEnabled : t.setting.featureFlagPendingApproval}
-                  </span>
-                  <FormControlLabel
-                    control={<StyledSwitch sx={{ m: 1 }} checked={enabled} />}
-                    label=""
-                    onClick={() => handleSwitch(key)}
-                  />
-                </div>
-              </div>
-            </div>
-          );
-        })}
+    <form className="cfg-form" onSubmit={(e) => { e.preventDefault(); if (dirty) persist(); }}>
+      <fieldset disabled={busy}>
+        {tab === 'generalSetting' && <>
+          {group(zh ? '站点与客服' : 'Brand & support', <>
+            {input('siteName', zh ? '站点名称' : 'Site name')}
+            {input('contactEmail', copy.supportEmail, { type: 'email' })}
+            {input('siteLogo', zh ? '站点标志链接' : 'Logo URL', { ...website, placeholder: 'https://…' })}
+            {input('footerCopyright', zh ? '页脚版权信息' : 'Footer copyright')}
+          </>)}
+          {group(zh ? '观看规则' : 'Viewing rules', <>
+            {input('freeEpisodesForNonVip', copy.freeEpisodesForNonVip, { type: 'number', required: true, min: 0, max: 100000 })}
+            {input('durationOfShorts', copy.durationOfShorts, { type: 'number', required: true, min: 1, max: 86400 })}
+          </>)}
+          {group(zh ? '协议与政策' : 'Policies', <>
+            {input('privacyPolicyLink', copy.privacyPolicyLink, website)}
+            {input('termsOfUsePolicyLink', copy.termsAndCondition, website)}
+          </>)}
+          {group(zh ? '通知与邮件' : 'Notifications & email', <>
+            {input('privateKey', 'Firebase · ' + copy.privateKeyJson)}
+            {input('resendApiKey', 'Resend API Key')}
+          </>, zh ? '仅显示配置状态。留空不会替换已有密钥。' : 'Only the status is shown. Blank fields keep existing secrets.')}
+        </>}
+        {tab === 'storageSetting' && <>
+          {group(zh ? '文件存储位置' : 'File storage', <div className="cfg-options">
+            {STORAGE.map((key, i) => <label key={key}>
+              <input type="radio" name="storage" checked={!!driver?.[key]}
+                onChange={() => change('storage', Object.fromEntries(STORAGE.map((k) => [k, k === key])))} />
+              {[zh ? '本地' : 'Local', 'AWS S3', 'DigitalOcean'][i]}
+            </label>)}
+          </div>, zh ? '切换存储方式不会迁移已有文件。' : 'Changing the storage provider does not migrate existing files.')}
+          {['aws', 'do'].map((prefix) => group(prefix === 'aws' ? copy.awsSetting : copy.digitalOceanSetting,
+            ['endpoint', 'hostName', 'bucketName', 'region', 'accessKey', 'secretKey'].map((name) => {
+              const key = name === 'hostName' ? 'Hostname' : name[0].toUpperCase() + name.slice(1);
+              return input(prefix + key, copy[name], { ...(copy[prefix + key + 'Example'] ? { placeholder: copy[prefix + key + 'Example'] } : {}) });
+            })))}
+        </>}
+        {tab === 'subtitleSetting' && <>
+          {group(copy.aliyunTranslateSetting, <>
+            {toggle('subtitleSwitch', copy.subtitleSwitchDesc)}
+            {input('aliyunTranslateAccessKeyId')}
+            {input('aliyunTranslateAccessKeySecret')}
+          </>, copy.aliyunTranslateExample)}
+          {group(copy.subtitleTargetLanguages + ' · ' + langs.length, <div className="cfg-options">
+            {LANGS.map(({ code, label }) => <label key={code}>
+              <input type="checkbox" checked={langs.includes(code)} onChange={(e) => change('subtitleTargetLanguages',
+                e.target.checked ? [...langs, code] : langs.filter((item) => item !== code))} />
+              {copy[label]}
+            </label>)}
+          </div>, copy.subtitleSwitchTip)}
+        </>}
+        {tab === 'paymentSetting' && <>
+          {group(copy.providerStatus, (setting.paymentProviders || []).map((provider) =>
+            <ProviderStatus key={provider.name} t={t} provider={provider} />), copy.providerSummaryHint)}
+          {group(copy.stripeSetting, <>{toggle('stripeSwitch', copy.stripeSwitchDesc)}{input('stripePublishableKey')}{input('stripeSecretKey')}</>)}
+          {group(copy.razorPaySetting, <>{toggle('razorPaySwitch', copy.razorPaySwitchDesc)}{input('razorPayId')}{input('razorSecretKey')}</>)}
+          {group(copy.flutterwaveSetting, <>{toggle('flutterWaveSwitch', copy.flutterWaveSwitchDesc)}{input('flutterWaveId')}</>)}
+          {group(copy.googlePlaySetting, toggle('googlePlaySwitch', copy.googlePlaySwitchDesc))}
+        </>}
+        {tab === 'adsSetting' && ['android', 'ios'].map((platform) =>
+          group(copy[platform], ['Reward', 'Native'].map((suffix) => {
+            const key = platform + 'Google' + suffix;
+            return input(key, copy[key], { platform, slot: suffix.toLowerCase(), maxLength: 200 });
+          })))}
+        {instant && group(copy.featureFlagsSetting, FEATURE_FLAG_ITEMS.map(({ key, labelKey }) =>
+          toggle('featureFlags.' + key, copy[labelKey])), copy.featureFlagsHint)}
+      </fieldset>
+      <div className="cfg-actions" data-active={dirty || busy || !!result}>
+        <span role={result?.error ? 'alert' : 'status'}>
+          {busy ? (zh ? '提交中…' : 'Saving…') : result?.message ?? (dirty
+            ? (zh ? '有未保存的更改' : 'Unsaved changes')
+            : instant || ['paymentSetting', 'subtitleSetting'].includes(tab)
+              ? (zh ? '开关确认后立即生效' : 'Switches apply on confirmation')
+              : (zh ? '暂无更改' : 'No changes'))}
+        </span>
+        {!instant && <>
+          <button type="button" disabled={!dirty || busy} onClick={() => { setDraft({}); setResult(null); }}>{zh ? '撤销' : 'Reset'}</button>
+          <button className="ops-primary" disabled={!dirty || busy} type="submit">{zh ? '保存更改' : 'Save changes'}</button>
+        </>}
       </div>
-    </TabCard>
+    </form>
   );
 }
 
-// ===================== 举报原因 =====================
 function ReportReasonTab({ t, reasons, loadReasons }) {
   const [modal, setModal] = useState(null);
   const [form, setForm] = useState({ title: '' });
@@ -1592,99 +674,86 @@ function CurrencyTab({ t, lang, currencies, loadCurrencies }) {
   );
 }
 
-// ===================== 页面入口 =====================
+
 export default function Setting() {
   const [lang, setLang] = useLang('zh');
+  const zh = lang === 'zh';
   const t = i18n[lang];
   const [tab, setTab] = useState('generalSetting');
   const [setting, setSetting] = useState(null);
-  const [reasons, setReasons] = useState([]);
-  const [currencies, setCurrencies] = useState([]);
-
-  const loadSetting = () => {
-    api.get('/api/admin/setting/fetchSettingByAdmin').then((res) => {
-      if (res.status && res.data) setSetting(res.data);
-    });
-  };
-  const loadReasons = () => {
-    api.get('/api/admin/reportReason/get').then((res) => {
-      if (res.status) setReasons(res.data || []);
-    });
-  };
-  const loadCurrencies = () => {
-    api.get('/api/admin/currency/fetchCurrency').then((res) => {
-      if (res.status) setCurrencies(res.data || []);
-    });
-  };
-
+  const [draft, setDraft] = useState({});
+  const [busy, setBusy] = useState(false);
+  const [failed, setFailed] = useState(false);
+  const [rows, setRows] = useState(null);
+  const [revision, setRevision] = useState(0);
+  const reload = () => setRevision((n) => n + 1);
+  const list = tab === 'reportReason' || tab === 'currency';
+  const dirty = Object.keys(draft).length > 0;
+  const label = (key) => key === 'featureFlagsSetting' ? (zh ? '功能开关' : 'Features') : t.setting[key];
+  const discard = () => !dirty || window.confirm(zh ? '放弃未保存的更改？' : 'Discard unsaved changes?');
+  function select(key) {
+    if (key === tab || busy || !discard()) return;
+    setDraft({});
+    setTab(key);
+    setFailed(false);
+    setRows(null);
+    setSetting(null);
+    localStorage.setItem(STORAGE_KEY, key);
+  }
   useEffect(() => {
-    loadSetting();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
+    const previous = localStorage.getItem(STORAGE_KEY);
+    if (SECTIONS.some(([key]) => key === previous)) setTab(previous);
   }, []);
   useEffect(() => {
-    if (tab === 'reportReason') loadReasons();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab]);
+    if (!dirty) return;
+    const warn = (e) => { e.preventDefault(); e.returnValue = ''; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
   useEffect(() => {
-    if (tab === 'currency') loadCurrencies();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [tab]);
+    let active = true;
+    setFailed(false);
+    async function load() {
+      if (list) {
+        const res = await api.get(tab === 'currency' ? '/api/admin/currency/fetchCurrency' : '/api/admin/reportReason/get');
+        if (!res.status) throw new Error();
+        if (active) setRows(res.data || []);
+      } else {
+        const data = await readSettings();
+        if (active) setSetting(data);
+      }
+    }
+    load().catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [tab, revision, list]);
 
-  // 原版 multiButton 7 个 tab + 可选能力开关（词典键与状态键不同名）
-  const TABS = [
-    { key: 'generalSetting' },
-    { key: 'storageSetting' },
-    { key: 'subtitleSetting' },
-    { key: 'paymentSetting' },
-    { key: 'adsSetting' },
-    { key: 'featureFlags', labelKey: 'featureFlagsSetting' },
-    { key: 'reportReason' },
-    { key: 'currency' },
-  ];
-  const labelOf = (item) => t.setting[item.labelKey || item.key];
-  const labels = TABS.map(labelOf);
-
+  const title = zh ? '站点设置' : 'Site settings';
   return (
     <Layout t={t} lang={lang} setLang={setLang}>
-      <div className="userPage">
-        <MultiButton
-          value={labelOf(TABS.find((x) => x.key === tab))}
-          setValue={(v) => {
-            const item = TABS.find((x) => labelOf(x) === v);
-            if (item) setTab(item.key);
-          }}
-          labels={labels}
-        />
-        {tab === 'generalSetting' && (
-          <GeneralTab t={t} setting={setting} reloadSetting={loadSetting} />
-        )}
-        {tab === 'storageSetting' && (
-          <StorageTab t={t} setting={setting} reloadSetting={loadSetting} />
-        )}
-        {tab === 'subtitleSetting' && (
-          <SubtitleTab t={t} setting={setting} reloadSetting={loadSetting} />
-        )}
-        {tab === 'paymentSetting' && (
-          <PaymentTab t={t} setting={setting} reloadSetting={loadSetting} />
-        )}
-        {tab === 'adsSetting' && (
-          <AdsTab t={t} setting={setting} reloadSetting={loadSetting} />
-        )}
-        {tab === 'featureFlags' && (
-          <FeatureFlagsTab t={t} setting={setting} reloadSetting={loadSetting} />
-        )}
-        {tab === 'reportReason' && (
-          <ReportReasonTab t={t} reasons={reasons} loadReasons={loadReasons} />
-        )}
-        {tab === 'currency' && (
-          <CurrencyTab
-            t={t}
-            lang={lang}
-            currencies={currencies}
-            loadCurrencies={loadCurrencies}
-          />
-        )}
-      </div>
+      <header className="ops-heading">
+        <h1>{title}</h1>
+        <Link href="/credentials" onClick={(e) => { if (busy || !discard()) e.preventDefault(); }}>
+          <i className="bi bi-shield-lock" aria-hidden="true" /> {zh ? '凭据中心' : 'Credentials'}
+        </Link>
+      </header>
+      <nav className="cfg-nav" aria-label={title}>
+        {SECTIONS.map(([key, icon]) => (
+          <button key={key} type="button" aria-current={tab === key ? 'page' : undefined}
+            disabled={busy} onClick={() => select(key)}>
+            <i className={'bi bi-' + icon} aria-hidden="true" />{label(key)}
+          </button>
+        ))}
+        <select value={tab} disabled={busy} aria-label={title} onChange={(e) => select(e.target.value)}>
+          {SECTIONS.map(([key]) => <option value={key} key={key}>{label(key)}</option>)}
+        </select>
+      </nav>
+      {failed ? <div className="ops-feedback" role="alert">
+        {zh ? '无法读取设置，请检查访问权限和网络。' : 'Could not load settings. Check your access and connection.'}
+        <button onClick={reload}>{zh ? '重试' : 'Retry'}</button>
+      </div> : !(list ? rows : setting) ? <div className="ops-feedback" role="status">{zh ? '读取设置中…' : 'Loading…'}</div>
+        : tab === 'reportReason' ? <ReportReasonTab t={t} reasons={rows} loadReasons={reload} />
+        : tab === 'currency' ? <CurrencyTab t={t} lang={lang} currencies={rows} loadCurrencies={reload} />
+        : <SettingsForm key={tab} {...{ t, lang, tab, setting, setSetting, draft, setDraft, busy, setBusy }} />}
     </Layout>
   );
 }

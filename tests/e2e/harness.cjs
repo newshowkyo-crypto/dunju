@@ -13,6 +13,7 @@ const { spawn, spawnSync } = require('node:child_process');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
+const { createHash } = require('node:crypto');
 const { createRequire } = require('node:module');
 
 const ROOT = path.resolve(__dirname, '..', '..');
@@ -140,6 +141,24 @@ function assertInlinedEnv(label, dir, env) {
   }
 }
 
+// 相同环境下修改源码也需要重新构建，避免浏览器跑到旧版本。
+function sourceFingerprint(dir) {
+  const hash = createHash('sha256');
+  function visit(folder) {
+    for (const item of fs.readdirSync(folder, { withFileTypes: true })) {
+      const file = path.join(folder, item.name);
+      if (item.isDirectory()) {
+        if (!['node_modules', '.next', 'test'].includes(item.name)) visit(file);
+      } else if (item.isFile() && item.name !== E2E_BUILD_MARKER) {
+        hash.update(path.relative(dir, file)).update('\0');
+        hash.update(createHash('sha256').update(fs.readFileSync(file)).digest());
+      }
+    }
+  }
+  visit(dir);
+  return hash.digest('hex');
+}
+
 async function ensureBuilds(envByApp) {
   for (const [label, dir] of [
     ['frontend', FRONTEND_DIR],
@@ -147,6 +166,7 @@ async function ensureBuilds(envByApp) {
   ]) {
     const env = envByApp[label];
     const marker = readBuildMarker(dir);
+    const fingerprint = sourceFingerprint(dir);
     const buildId = (() => {
       try {
         return fs.readFileSync(path.join(dir, '.next', 'BUILD_ID'), 'utf8').trim();
@@ -158,12 +178,13 @@ async function ensureBuilds(envByApp) {
       Boolean(buildId) &&
       marker &&
       marker.buildId === buildId &&
+      marker.fingerprint === fingerprint &&
       JSON.stringify(marker.env) === JSON.stringify(env);
     if (fresh) {
       assertInlinedEnv(label, dir, env);
       continue;
     }
-    process.stdout.write(`[e2e] rebuilding ${label} with env ${JSON.stringify(env)}\n`);
+    process.stdout.write(`[e2e] rebuilding ${label}\n`);
     const result = spawnSync(process.execPath, [nextBin(dir), 'build'], {
       cwd: dir,
       env: { ...process.env, ...env },
@@ -175,7 +196,7 @@ async function ensureBuilds(envByApp) {
     const newBuildId = fs.readFileSync(path.join(dir, '.next', 'BUILD_ID'), 'utf8').trim();
     fs.writeFileSync(
       path.join(dir, E2E_BUILD_MARKER),
-      `${JSON.stringify({ env, buildId: newBuildId }, null, 2)}\n`,
+      `${JSON.stringify({ env, buildId: newBuildId, fingerprint }, null, 2)}\n`,
       'utf8'
     );
     assertInlinedEnv(label, dir, env);
