@@ -45,6 +45,9 @@ const zh = {
     vipPlan: 'VIP 套餐',
     orderHistory: '订单记录',
     market: '市场报价',
+    banner: '横幅管理',
+    credentials: '凭证中心',
+    reports: '举报处理',
   },
   login: {
     title: '登录你的账户',
@@ -686,6 +689,9 @@ const en = {
     vipPlan: 'VIP Plan',
     orderHistory: 'Order History',
     market: 'Market Pricing',
+    banner: 'Banners',
+    credentials: 'Credentials',
+    reports: 'Reports',
   },
   login: {
     title: 'Login to your account',

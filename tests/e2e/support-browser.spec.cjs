@@ -311,6 +311,41 @@ test('L88 H5 真机举报提交 → 隔离库落账', async (t) => {
   }
 });
 
+test('手机后台登录、菜单焦点与设置入口', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    const page = await browser.newPage({
+      baseURL: stack.bases.admin,
+      viewport: { width: 360, height: 800 },
+    });
+    await page.goto('/login');
+    const email = page.locator('#loginEmail');
+    await page.locator('button[type=submit]').click();
+    await page.locator('form').getByRole('alert').waitFor();
+    assert.equal(await email.getAttribute('aria-describedby'), 'login-email-error');
+    assert.ok(await email.evaluate((el) => el === document.activeElement));
+    assert.ok((await email.boundingBox()).width >= 280);
+    await email.fill(seeded.adminEmail);
+    await page.getByLabel('密码', { exact: true }).fill(PASSWORD);
+    await page.getByLabel('密码', { exact: true }).press('Enter');
+    await page.waitForURL('**/dashboard');
+    const menu = page.getByRole('button', { name: '菜单' });
+    await menu.click();
+    const drawer = page.getByRole('dialog', { name: '菜单' });
+    await drawer.waitFor();
+    await page.keyboard.press('Escape');
+    await drawer.waitFor({ state: 'hidden' });
+    assert.ok(await menu.evaluate((el) => el === document.activeElement));
+    await menu.click();
+    await drawer.getByRole('link', { name: '设置', exact: true }).click();
+    await page.waitForURL('**/setting');
+    await page.locator('input[name=freeEpisodesForNonVip]').waitFor();
+    assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+  } finally {
+    await browser.close();
+  }
+});
+
 test('L88 后台真机分派 → 结案 → HTTP 复核', async (t) => {
   const playwright = loadPlaywright();
   if (!playwright) return t.skip('未提供 Playwright，跳过真机后台分派结案');

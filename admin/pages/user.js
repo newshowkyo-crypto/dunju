@@ -239,6 +239,7 @@ export default function User() {
             >
               <input
                 className="form-input searchBarBorderr"
+                aria-label={t.user.searchHere}
                 placeholder={t.user.searchHere}
                 value={searchInput}
                 onChange={(e) => setSearchInput(e.target.value)}
