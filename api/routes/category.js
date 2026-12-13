@@ -1,5 +1,7 @@
 const express = require('express');
 const Category = require('../models/Category');
+const MovieSeries = require('../models/MovieSeries');
+const { validId, parsePage } = require('../lib/read-policy');
 const { adminAuth } = require('../middlewares/auth');
 // L36：分类名本地化
 const {
@@ -7,6 +9,7 @@ const {
   buildLocalizedPreview,
   normalizeLocale,
   resolveRequestLocale,
+  DEFAULT_LOCALE,
 } = require('../lib/localized');
 
 const router = express.Router();
@@ -29,11 +32,16 @@ router.get('/get', async (req, res) => {
 // 原版合约：fetchCategory?start=&limit= → {status,message,data,total}
 router.get('/fetchCategory', async (req, res) => {
   try {
-    const start = Math.max(1, Number(req.query.start) || 1);
-    const limit = Math.max(1, Number(req.query.limit) || 20);
+    const { start, limit } = parsePage(req.query, { defaultLimit: 20 });
     const total = await Category.countDocuments();
-    const data = await Category.find().sort({ createdAt: -1 }).skip((start - 1) * limit).limit(limit);
-    res.json({ status: true, message: 'Success', total, data });
+    const data = await Category.find().sort({ createdAt: -1, _id: -1 }).skip((start - 1) * limit).limit(limit).lean();
+    const counts = await MovieSeries.aggregate([
+      { $match: { categoryId: { $in: data.map((c) => c._id) } } },
+      { $group: { _id: '$categoryId', count: { $sum: 1 } } },
+    ]);
+    const linked = new Map(counts.map((row) => [String(row._id), row.count]));
+    for (const row of data) row.totalMovies = linked.get(String(row._id)) || 0;
+    res.json({ status: true, message: 'Success', total, data, defaultLocale: DEFAULT_LOCALE });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
@@ -42,11 +50,11 @@ router.get('/fetchCategory', async (req, res) => {
 // 原版合约：createCategory {name}
 router.post('/createCategory', async (req, res) => {
   try {
-    const body = applyLocalizedInput(req.body || {});
-    const { name } = body;
+    const body = applyLocalizedInput({ name: req.body?.name, nameLocalized: req.body?.nameLocalized });
+    const name = typeof body.name === 'string' && body.name.trim();
     if (!name) return res.json({ status: false, message: 'Please enter name' });
     const uniqueId = '#CAT' + Math.floor(100000 + Math.random() * 900000);
-    const data = await Category.create({ ...body, name, uniqueId });
+    const data = await Category.create({ ...body, name, uniqueId, isActive: req.body.isActive !== false });
     res.json({ status: true, message: 'Category created successfully.', data });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
@@ -54,18 +62,27 @@ router.post('/createCategory', async (req, res) => {
 });
 
 // 原版合约：updateCategory?categoryId=&name=
-router.put('/updateCategory', async (req, res) => {
+async function updateCategory(req, res) {
   try {
-    const { categoryId, name } = req.query;
-    if (!categoryId || !name) return res.json({ status: false, message: 'Oops ! Invalid details!' });
-    // L36：query 形式保持原合约；同时允许 body 携带 nameLocalized（默认语言同步写 name）
-    const patch = applyLocalizedInput({ ...(req.body || {}), name });
-    const data = await Category.findByIdAndUpdate(categoryId, patch, { new: true });
+    const categoryId = req.params.id || req.query.categoryId;
+    const name = req.query.name ?? req.body?.name;
+    if (!validId(categoryId) || typeof name !== 'string' || !name.trim()) {
+      return res.status(400).json({ status: false, message: 'Invalid category' });
+    }
+    const data = await Category.findById(categoryId);
+    if (!data) return res.status(404).json({ status: false, message: 'Category not found' });
+    const translations = req.body?.nameLocalized ?? Object.fromEntries(data.nameLocalized || []);
+    data.set(applyLocalizedInput({ nameLocalized: { ...translations, [DEFAULT_LOCALE]: name.trim() } }));
+    if (typeof req.body?.isActive === 'boolean') data.isActive = req.body.isActive;
+    await data.save();
+    // Lists and legacy clients also read the cached category name.
+    await MovieSeries.updateMany({ categoryId, category: { $ne: data.name } }, { $set: { category: data.name } });
     res.json({ status: true, message: 'Category updated successfully.', data });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
-});
+}
+router.put('/updateCategory', updateCategory);
 
 // L36 后台分类名本地化预览
 router.get('/previewLocalized', async (req, res) => {
@@ -83,16 +100,22 @@ router.get('/previewLocalized', async (req, res) => {
 });
 
 // 原版合约：deleteCategory?categoryId=
-router.delete('/deleteCategory', async (req, res) => {
+async function removeCategory(req, res) {
   try {
-    const { categoryId } = req.query;
-    if (!categoryId) return res.json({ status: false, message: 'Oops ! Invalid details!' });
-    await Category.findByIdAndDelete(categoryId);
+    const categoryId = req.params.id || req.query.categoryId;
+    if (!validId(categoryId)) return res.status(400).json({ status: false, message: 'Invalid category' });
+    if (await MovieSeries.exists({ categoryId })) {
+      return res.status(409).json({ status: false, code: 'CATEGORY_IN_USE', message: 'Move linked titles first' });
+    }
+    if (!await Category.findByIdAndDelete(categoryId)) {
+      return res.status(404).json({ status: false, message: 'Category not found' });
+    }
     res.json({ status: true, message: 'Category deleted successfully.' });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
-});
+}
+router.delete('/deleteCategory', removeCategory);
 
 // 原版合约：modifyActiveState?categoryId=（切换 isActive）
 router.put('/modifyActiveState', async (req, res) => {
@@ -152,25 +175,10 @@ router.post('/store', async (req, res) => {
 });
 
 // 更新
-router.put('/update/:id', async (req, res) => {
-  try {
-    const { name } = req.body;
-    const data = await Category.findByIdAndUpdate(req.params.id, { name }, { new: true });
-    res.json({ status: true, message: 'Category updated', data });
-  } catch (err) {
-    res.status(500).json({ status: false, message: err.message });
-  }
-});
+router.put('/update/:id', updateCategory);
 
 // 删除
-router.delete('/delete/:id', async (req, res) => {
-  try {
-    await Category.findByIdAndDelete(req.params.id);
-    res.json({ status: true, message: 'Category deleted' });
-  } catch (err) {
-    res.status(500).json({ status: false, message: err.message });
-  }
-});
+router.delete('/delete/:id', removeCategory);
 
 // 启用开关
 router.put('/modifyActiveState/:id', async (req, res) => {

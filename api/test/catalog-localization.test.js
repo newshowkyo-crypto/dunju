@@ -362,6 +362,8 @@ test('后台列表接口保留本地化 Map（toObject/toJSON 序列化不丢字
   const app = express();
   app.use(express.json());
   app.use('/api/admin/movieSeries', movieSeriesRouter);
+  app.use('/api/admin/category', require('../routes/category'));
+  app.use('/api/admin/banner', require('../routes/banner'));
   const server = app.listen(0);
   const base = `http://127.0.0.1:${server.address().port}`;
 
@@ -423,6 +425,35 @@ test('后台列表接口保留本地化 Map（toObject/toJSON 序列化不丢字
     });
     assert.equal(invalid.status, 400);
     assert.equal((await MovieSeries.findById(scheduled._id)).publishAt.toISOString(), scheduled.publishAt.toISOString());
+    const request = async (path, method = 'GET', payload) => (await fetch(base + '/api/admin/' + path, {
+      method, headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(payload),
+    })).json();
+    const created = await request('category/createCategory', 'POST', { name: '亲情', nameLocalized: { 'en-US': 'Family' } });
+    const id = created.data._id;
+    const change = { movieWebseriesId: scheduled._id, categoryId: id, category: '旧分类' };
+    const moved = await request('movieSeries/updateContent', 'PUT', change);
+    assert.equal(moved.data.categoryId, id);
+    assert.equal(moved.data.category, '亲情');
+    const list = await request('category/fetchCategory');
+    assert.equal(list.data.find((item) => item._id === id).totalMovies, 1);
+    for (const path of ['category/deleteCategory?categoryId=' + id, 'category/delete/' + id]) {
+      assert.equal((await request(path, 'DELETE')).code, 'CATEGORY_IN_USE');
+    }
+    const renamed = await request('category/updateCategory?categoryId=' + id, 'PUT', { name: '家庭' });
+    assert.equal(renamed.data.nameLocalized['en-US'], 'Family');
+    assert.equal((await MovieSeries.findById(scheduled._id)).category, '家庭');
+    const other = await request('category/createCategory', 'POST', { name: '喜剧', isActive: false });
+    const target = other.data._id;
+    const move = () => request('movieSeries/updateContent', 'PUT', { ...change, categoryId: target });
+    assert.equal((await move()).status, false);
+    await request('category/modifyActiveState/' + target, 'PUT', { isActive: true });
+    assert.equal((await move()).data.categoryId, target);
+    assert.equal((await request('category/deleteCategory?categoryId=' + id, 'DELETE')).status, true);
+    const banner = await request('banner/createBanner', 'POST', { image: '/uploads/a.png' });
+    const path = 'banner/updateBanner?bannerId=' + banner.data._id;
+    for (let i = 0; i < 2; i++) assert.equal((await request(path, 'PATCH', { isActive: false })).data.isActive, false);
+    assert.equal((await request(path, 'PATCH', { image: '/uploads/b.png' })).data.image, '/uploads/b.png');
+    assert.equal((await request('banner/deleteBanner?bannerId=' + banner.data._id, 'DELETE')).status, true);
   } finally {
     await mongoose.disconnect();
     if (previousKey === undefined) delete process.env.ADMIN_KEY;

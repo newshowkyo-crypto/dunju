@@ -492,7 +492,7 @@ export default function FilmList() {
                 <div style={{ minWidth: 120 }} className="form-group">
                   <div className="form-outline w-100">
                     <select
-                      id="formControlLg"
+                      id="category"
                       className="form-select py-2 text-capitalize"
                       value={form.categoryId}
                       onChange={(e) => {
@@ -504,6 +504,8 @@ export default function FilmList() {
                       <option value="" disabled>
                         {t.film.selectCategory}
                       </option>
+                      {form.categoryId && !categories.some((c) => c._id === form.categoryId) &&
+                        <option disabled value={form.categoryId}>{lang === 'zh' ? '原分类不可用' : 'Previous category unavailable'}</option>}
                       {categories.map((c) => (
                         <option key={c._id} value={c.value || c._id}>
                           {c.label || c.name}

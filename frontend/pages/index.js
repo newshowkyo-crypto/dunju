@@ -246,7 +246,7 @@ export default function HomePage({ initialBanners, initialTrending, initialWeek,
       <Shelf title={t('home.recent')} items={week.slice(0, 12)} href="/new" />
       <Shelf title={t('home.vipExclusive')} items={vip.slice(0, 12)} href="/account/vip" more={t('home.viewPlans')} />
       {genres.map((g) => (
-        <Shelf key={g.categoryId || g.categoryName} title={g.categoryName} items={g.movies.slice(0, 12)}
+        <Shelf key={g.categoryId || g.categoryName} title={g.localized?.categoryName || g.categoryName} items={g.movies.slice(0, 12)}
           href={`/genres?s=${encodeURIComponent(g.categoryName + '-movies')}`} />
       ))}
       {!!catalog.length && <section className="catalog-all">

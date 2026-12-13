@@ -32,7 +32,10 @@ router.patch('/updateBanner', async (req, res) => {
   try {
     const bannerId = req.query.bannerId || req.body?._id || req.body?.bannerId;
     if (!bannerId) return res.json({ status: false, message: 'Oops ! Invalid details!' });
-    const { _id, bannerId: _ignore, ...rest } = req.body || {};
+    const rest = {};
+    if (typeof req.body?.image === 'string' && req.body.image.trim()) rest.image = req.body.image.trim();
+    if (typeof req.body?.isActive === 'boolean') rest.isActive = req.body.isActive;
+    if (!Object.keys(rest).length) return res.status(400).json({ status: false, message: 'Invalid banner' });
     const data = await Banner.findByIdAndUpdate(bannerId, rest, { new: true });
     if (!data) return res.json({ status: false, message: 'Banner not found' });
     res.json({ status: true, message: 'Banner updated successfully', data });

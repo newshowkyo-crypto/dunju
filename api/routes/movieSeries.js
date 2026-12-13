@@ -1,6 +1,7 @@
 const express = require('express');
 const MovieSeries = require('../models/MovieSeries');
 const ShortVideo = require('../models/ShortVideo');
+const Category = require('../models/Category');
 const { validId, parsePage } = require('../lib/read-policy');
 const { adminAuth } = require('../middlewares/auth');
 // L36：本地化与发布字段口径
@@ -83,9 +84,9 @@ router.post('/store', async (req, res) => {
     // L36/L37：与 createContent 同口径，保存时派生 languages / searchIndex。
     const body = applyPublishingInput(applyLocalizedInput(req.body || {}));
     if (body.categoryId) {
-      const Category = require('../models/Category');
-      const cat = await Category.findById(body.categoryId);
-      body.category = cat ? cat.name : '';
+      const cat = validId(body.categoryId) && await Category.findOne({ _id: body.categoryId, isActive: true });
+      if (!cat) return res.status(400).json({ status: false, message: 'Category unavailable' });
+      body.category = cat.name;
     }
     const data = await MovieSeries.create(body);
     res.json({ status: true, message: 'Movie series created', data });
@@ -98,17 +99,19 @@ router.post('/store', async (req, res) => {
 router.put('/update/:id', async (req, res) => {
   try {
     const body = applyPublishingInput(applyLocalizedInput(req.body || {}));
-    if (body.categoryId) {
-      const Category = require('../models/Category');
-      const cat = await Category.findById(body.categoryId);
-      body.category = cat ? cat.name : '';
-    }
     // L37：走 save() 触发 pre-save 派生钩子；findOneAndUpdate 不会执行该钩子。
     const doc = await MovieSeries.findById(req.params.id);
     if (!doc) {
       return res.status(404).json({ status: false, message: 'Movie series not found' });
     }
     const { _id, movieWebseriesId, ...rest } = body;
+    if (body.categoryId) {
+      const cat = validId(body.categoryId) && await Category.findById(body.categoryId);
+      if (!cat || (!cat.isActive && !cat._id.equals(doc.categoryId))) {
+        return res.status(400).json({ status: false, message: 'Category unavailable' });
+      }
+      rest.category = cat.name;
+    }
     doc.set(rest);
     const data = await doc.save();
     res.json({ status: true, message: 'Movie series updated', data });
@@ -173,11 +176,11 @@ router.get('/fetchAllMediaContent', async (req, res) => {
 router.post('/createContent', async (req, res) => {
   try {
     const body = applyPublishingInput(applyLocalizedInput(req.body || {}));
-    const { categoryId, category } = body;
-    if (categoryId && !category) {
-      const Category = require('../models/Category');
-      const cat = await Category.findById(categoryId);
-      body.category = cat ? cat.name : '';
+    const { categoryId } = body;
+    if (categoryId) {
+      const cat = validId(categoryId) && await Category.findOne({ _id: categoryId, isActive: true });
+      if (!cat) return res.status(400).json({ status: false, message: 'Category unavailable' });
+      body.category = cat.name;
     }
     const data = await MovieSeries.create(body);
     res.json({ status: true, message: 'Content created successfully.', data });
@@ -193,16 +196,19 @@ router.put('/updateContent', async (req, res) => {
     const id = body.movieWebseriesId || body._id;
     if (!id) return res.json({ status: false, message: 'Oops ! Invalid details!' });
     const { categoryId, category, _id, movieWebseriesId, ...rest } = body;
-    if (categoryId && !category) {
-      const Category = require('../models/Category');
-      const cat = await Category.findById(categoryId);
-      rest.category = cat ? cat.name : '';
-    } else if (category) {
-      rest.category = category;
-    }
     // L37：走 save() 触发 pre-save 派生钩子。
     const doc = await MovieSeries.findById(id);
     if (!doc) return res.json({ status: false, message: 'Oops ! Content not found!' });
+    if (categoryId) {
+      const cat = validId(categoryId) && await Category.findById(categoryId);
+      if (!cat || (!cat.isActive && !cat._id.equals(doc.categoryId))) {
+        return res.status(400).json({ status: false, message: 'Category unavailable' });
+      }
+      rest.categoryId = cat._id;
+      rest.category = cat.name;
+    } else if (category) {
+      rest.category = category;
+    }
     doc.set(rest);
     const data = await doc.save();
     res.json({ status: true, message: 'Content updated successfully.', data });

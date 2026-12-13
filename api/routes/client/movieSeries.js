@@ -193,10 +193,12 @@ const categories = await Category.find({ isActive: true }).sort({ createdAt: -1 
         })
           .sort({ _id: 1 })
           .lean();
+        const categoryName = pickLocalized(cat, 'name', locale).value;
         return {
           categoryName: cat.name,
+          localized: { categoryName },
           categoryId: cat._id,
-          movies: movies.map((m) => listItem(m, locale)),
+          movies: movies.map((m) => ({ ...listItem(m, locale), category: categoryName })),
         };
       })
     );
