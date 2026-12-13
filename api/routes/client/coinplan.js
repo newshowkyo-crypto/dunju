@@ -16,7 +16,8 @@ const {
 } = require('../../lib/market-quote');
 // L25：先写待支付订单，再按订单报价创建支付意图；意图状态收敛后决定是否履约
 const {
-  createPendingOrder,
+  reserveCheckout,
+  checkoutOrderId,
   attachPaymentIntent,
   markOrderTerminal,
   describeOrderPayment,
@@ -101,7 +102,7 @@ router.post('/processStripePayment', clientUserAuth, async (req, res) => {
 
     const quote = gate.quote;
     const effective = Number(plan.offerPrice > 0 ? plan.offerPrice : plan.price);
-    const order = await createPendingOrder({
+    const { order, replay, invalid } = await reserveCheckout({
       userId: req.user.id,
       productType: 'coin',
       productId: String(plan._id),
@@ -115,7 +116,9 @@ router.post('/processStripePayment', clientUserAuth, async (req, res) => {
       offerPriceId: quote.offerPrice?._id || null,
       priceVersion: quote.priceVersion || 1,
       benefits: quote.benefits,
-    });
+    }, req.body.checkoutAttempt);
+    if (invalid) return sendClientError(res, 400, CODES.INVALID_REQUEST_ID, 'Invalid checkout attempt');
+    if (replay) return res.json({ status: true, data: replay });
     const orderId = String(order._id);
 
     const intentParams = {
@@ -198,7 +201,9 @@ router.post('/processStripePayment', clientUserAuth, async (req, res) => {
 // L25：客户端独立查询支付状态（不依赖下单接口的返回）。
 router.get('/fetchPaymentStatus', clientUserAuth, async (req, res) => {
   try {
-    const { orderId } = req.query;
+    const orderId = req.query.checkoutAttempt !== undefined
+      ? checkoutOrderId(req.user.id, req.query.checkoutAttempt)
+      : req.query.orderId;
     if (!orderId || !mongoose.Types.ObjectId.isValid(String(orderId))) {
       return sendClientError(res, 400, CODES.INVALID_ORDER_ID, 'Invalid orderId');
     }

@@ -14,7 +14,7 @@ const {
 } = require('../../lib/market-quote');
 // L25：先写待支付订单，再按订单报价创建支付意图；仅成功意图触发激活
 const {
-  createPendingOrder,
+  reserveCheckout,
   attachPaymentIntent,
   markOrderTerminal,
 } = require('../../services/order-service');
@@ -74,7 +74,7 @@ router.post('/processStripeVipPayment', clientUserAuth, async (req, res) => {
     // L25：待支付订单先落库；未成功前不开通 VIP
     const quote = gate.quote;
     const effective = Number(plan.offerPrice > 0 ? plan.offerPrice : plan.price);
-    const order = await createPendingOrder({
+    const { order, replay, invalid } = await reserveCheckout({
       userId: req.user.id,
       productType: 'vip',
       productId: String(plan._id),
@@ -88,7 +88,9 @@ router.post('/processStripeVipPayment', clientUserAuth, async (req, res) => {
       offerPriceId: quote.offerPrice?._id || null,
       priceVersion: quote.priceVersion || 1,
       benefits: quote.benefits,
-    });
+    }, req.body.checkoutAttempt);
+    if (invalid) return sendClientError(res, 400, CODES.INVALID_REQUEST_ID, 'Invalid checkout attempt');
+    if (replay) return res.json({ status: true, data: replay });
     const orderId = String(order._id);
 
     let intent;

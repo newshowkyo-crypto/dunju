@@ -364,6 +364,32 @@ test('沙箱：先建订单再建意图，意图与订单关联且状态可查',
   assert.equal(anonRes.status, 401);
 });
 
+test('沙箱：同一购买请求并发只生成一笔订单，丢失响应可按请求号查单', async (t) => {
+  guard(t);
+  const { token, user } = await register(sandboxConn, SANDBOX_PORT, `checkout-${Date.now()}@example.test`);
+  const checkoutAttempt = require('node:crypto').randomBytes(16).toString('hex');
+  const body = {
+    coinPlanId: String((await sandboxConn.db.collection('coinplans').findOne())._id),
+    token: 'pm_test', currency: 'usd', checkoutAttempt,
+  };
+  const before = await userCoins(sandboxConn, user._id);
+  const results = await Promise.all([1, 2].map(async () => {
+    const res = await postPayment(SANDBOX_PORT, token, body);
+    assert.equal(res.status, 200);
+    return res.json();
+  }));
+  assert.ok(results[0].data.orderId);
+  assert.equal(results[0].data.orderId, results[1].data.orderId);
+  assert.equal((await userCoins(sandboxConn, user._id)) - before, 110);
+  assert.equal(await sandboxConn.db.collection('orders').countDocuments({ user: oid(user._id) }), 1);
+  const path = `http://127.0.0.1:${SANDBOX_PORT}/api/client/coinplan/fetchPaymentStatus?checkoutAttempt=${checkoutAttempt}`;
+  const state = await fetch(path, { headers: headers(token) });
+  assert.equal((await state.json()).data.state, 'succeeded');
+  const other = await register(sandboxConn, SANDBOX_PORT, `other-${Date.now()}@example.test`);
+  assert.equal((await fetch(path, { headers: headers(other.token) })).status, 404);
+  assert.equal((await postPayment(SANDBOX_PORT, token, { ...body, checkoutAttempt: 'invalid' })).status, 400);
+});
+
 test('沙箱：VIP 支付同样先建订单并完成激活', async (t) => {
   guard(t);
   const { token, user } = await register(

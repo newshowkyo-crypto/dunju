@@ -19,6 +19,7 @@ function newOrderId() {
 }
 
 async function createPendingOrder({
+  orderId,
   userId,
   productType,
   productId,
@@ -35,6 +36,7 @@ async function createPendingOrder({
 }) {
   const code = String(currencyCode || 'UNKNOWN').toUpperCase();
   const order = await Order.create({
+    ...(orderId ? { _id: orderId } : {}),
     user: userId,
     market: marketId || null,
     productType,
@@ -63,6 +65,32 @@ async function createPendingOrder({
     },
   });
   return order;
+}
+
+// 客户端重试同一笔购买时，使用 MongoDB 自带的 _id 唯一约束原子占位。
+// 仅接受随机请求号，按登录用户隔离，旧客户端仍走默认 ObjectId。
+function checkoutOrderId(userId, attempt) {
+  if (typeof attempt !== 'string' || !/^[0-9a-f]{32}$/.test(attempt)) return null;
+  return crypto.createHash('sha256').update(`checkout:${userId}:${attempt}`).digest('hex').slice(0, 24);
+}
+
+async function reserveCheckout(details, attempt) {
+  if (attempt === undefined) return { order: await createPendingOrder(details) };
+  const orderId = checkoutOrderId(details.userId, attempt);
+  if (!orderId) return { invalid: true };
+  try {
+    return { order: await createPendingOrder({ ...details, orderId }) };
+  } catch (err) {
+    if (err.code !== 11000) throw err;
+    const existing = await Order.findOne({ _id: orderId, user: details.userId }).lean();
+    if (!existing) throw err;
+    if (existing.productType !== details.productType || existing.productId !== details.productId ||
+        existing.currencyCode !== details.currencyCode.toUpperCase() || existing.amountMinor !== details.amountMinor) {
+      return { invalid: true };
+    }
+    const payment = describeOrderPayment(existing);
+    return { replay: { orderId, payment_state: payment.state } };
+  }
 }
 
 async function attachPaymentIntent(order, { paymentIntentId }) {
@@ -119,6 +147,8 @@ function describeOrderPayment(order) {
 }
 
 module.exports = {
+  reserveCheckout,
+  checkoutOrderId,
   createPendingOrder,
   attachPaymentIntent,
   markOrderTerminal,
