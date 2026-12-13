@@ -122,7 +122,7 @@ before(async () => {
     const coinRows = [
       { userId: userA, coin: 10, type: 3, createdAt: new Date('2026-11-01T10:00:00Z') },
       { userId: userA, coin: 20, type: 1, createdAt: new Date('2026-12-01T09:00:00Z') },
-      { userId: userA, coin: 30, type: 2, createdAt: new Date('2026-12-05T09:00:00Z') },
+      { userId: userA, coin: 30, type: 2, bizKey: 'internal', memo: 'private', createdAt: new Date('2026-12-05T09:00:00Z') },
       { userId: userB, coin: 99, type: 3, createdAt: new Date('2026-12-03T09:00:00Z') },
     ];
     for (let i = 0; i < 105; i += 1) {
@@ -304,6 +304,9 @@ test('集成：金币流水只返回本人，日期窗口生效且拒绝超宽�
   );
   const narrowBody = await narrow.json();
   assert.equal(narrowBody.data.filter((r) => r.coin === 30).length, 1);
+  assert.equal(narrowBody.data[0].type, 2);
+  assert.equal(narrowBody.data[0].bizKey, undefined);
+  assert.equal(narrowBody.data[0].memo, undefined);
 
   const tooWide = await fetch(
     `${BASE}/api/client/history/fetchCoinHistoryByUser?startDate=2026-01-01&endDate=2026-12-31`,

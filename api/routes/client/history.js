@@ -37,6 +37,7 @@ router.get('/fetchCoinHistoryByUser', clientUserAuth, async (req, res) => {
       filter.createdAt = dateRangeFilter(window);
     }
     const data = await CoinHistory.find(filter)
+      .select('-bizKey -memo')
       .sort({ createdAt: -1, _id: -1 })
       .skip((start - 1) * limit)
       .limit(limit + 1)

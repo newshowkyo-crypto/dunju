@@ -17,17 +17,16 @@ import { formatMoney } from '../../lib/money';
 // L35：日期时间统一按当前语言/时区格式化
 import { formatDateTime } from '../../lib/datetime';
 
-// 复刻原版模块 9170（钱包页）
-// 金币流水类型 → i18n key（与原版 chunk 中的映射一致）
+// 对应 api/models/CoinHistory.js 的 COIN_TYPE，正负金额直接使用账本值。
 const TYPE_LABEL = {
   1: 'dailyCheckIn',
   2: 'adReward',
-  3: 'engagement',
+  3: 'loginReward',
   4: 'referral',
-  5: 'loginReward',
-  6: 'coinPurchase',
-  7: 'unlockVideo',
-  8: 'autoUnlock',
+  5: 'coinPurchase',
+  6: 'unlockVideo',
+  7: 'autoUnlock',
+  8: 'videoView',
 };
 
 const fmtDateTime = (value, lang) => formatDateTime(value, { lang });
@@ -80,7 +79,7 @@ function TransactionTables({ tab, userId }) {
         <h3>{tab.key === 'transactions'
           ? (row.planType === 'vip' ? t('vip.pageTitle') : t('shopping.coinPackages'))
           : tab.key === 'episodes' ? (row.name || t('dashboard.episodesUnlocked'))
-          : t('history.' + (TYPE_LABEL[row.type] || 'engagement'))}</h3>
+          : TYPE_LABEL[row.type] ? t('history.' + TYPE_LABEL[row.type]) : t('dashboard.rewardCoinsHistory')}</h3>
         <time>{date(row)}</time>
       </header>
       <dl>

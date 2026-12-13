@@ -3,11 +3,6 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useApp } from '../lib/store';
 
-// 复刻原版模块 F（底部移动导航）
-// 顺序/图标/文案与线上原版一致：首页 / 推荐 / 奖励 / 新片热播 / 我的
-// 原版按当前路由切换“实心/空心”两套图标（home.png/homeFill.png 等），
-// 实测：/ → homeFill、/for-you → reelFilled、/new → listFilled、
-// /account* → profileFill，其余路由全部为空心图标；奖励没有实心变体。
 const ITEMS = [
   {
     href: '/',
@@ -81,6 +76,7 @@ export default function BottomNav() {
                 key={it.href}
                 href={it.href}
                 aria-label={t(it.labelKey)}
+                aria-current={active ? 'page' : undefined}
                 className="flex-1 flex flex-col items-center text-white text-xs"
               >
                 {/* eslint-disable-next-line @next/next/no-img-element */}

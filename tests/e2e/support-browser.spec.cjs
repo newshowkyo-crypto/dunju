@@ -345,7 +345,37 @@ async function walletFlow(page) {
   assert((await page.locator('.wallet-page nav a[aria-current]').getAttribute('href')).includes('episodes'));
   assert.equal(await articles.count(), 0);
   assert.equal(reads, 3);
+  const { COIN_TYPE, EARN_TYPES } = require('../../api/models/CoinHistory');
+  const entries = [
+    ['LOGIN_REWARD', '注册奖励'], ['REFERRAL', '邀请奖励'], ['COIN_PLAN', '购买金币'],
+    ['UNLOCK_VIDEO', '单集解锁'], ['AUTO_UNLOCK', '自动解锁'], ['VIDEO_VIEW_DEDUCT', '观看扣费'],
+    ['AD_VIEW', '广告奖励'], ['DAILY_CHECK_IN', '每日签到奖励'],
+  ];
+  const data = entries.map(([key]) => {
+    const type = COIN_TYPE[key];
+    return { _id: key, type, coin: EARN_TYPES.includes(type) ? 12 : -12 };
+  });
+  await page.route(/fetchCoinHistoryByUser/, (route) => route.fulfill({ json: { status: true, hasMore: false, data } }));
+  await page.locator('.wallet-page nav a').nth(2).click();
+  await articles.last().waitFor();
+  assert.deepEqual(await articles.locator('h3').allTextContents(), entries.map(([, label]) => label));
+  for (const [i, row] of data.entries()) {
+    assert((await articles.nth(i).innerText()).includes(row.coin > 0 ? '+12' : '-12'));
+  }
 }
+
+test('钱包翻页失败后恢复、深链保留与八种账本收支核对', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    const page = await browser.newPage({
+      baseURL: stack.bases.frontend, locale: 'zh-CN', viewport: { width: 320, height: 720 },
+    });
+    await page.addInitScript(initScript, { token: seeded.userToken, userId: seeded.userId });
+    await walletFlow(page);
+  } finally {
+    await browser.close();
+  }
+});
 
 // 浏览器在本地模拟支付表单和异步确认，真实订单与幂等性由 payment-intent.test.js 独立校验。
 async function checkoutFlow(page) {

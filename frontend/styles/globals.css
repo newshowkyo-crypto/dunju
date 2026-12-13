@@ -195,10 +195,16 @@ html,
   border-radius: 3px;
 }
 
-@supports (padding-bottom: env(safe-area-inset-bottom)) {
-  .mobile-nav-safe {
-    padding-bottom: calc(0.5rem + env(safe-area-inset-bottom));
-  }
+@media (prefers-reduced-motion: reduce) {
+  html.scroll-smooth {scroll-behavior:auto}
+}
+@media (max-width: 767px) {
+  html:has(.mobile-nav-safe) {scroll-padding-bottom:calc(var(--mobile-bottom-nav) + env(safe-area-inset-bottom, 0px) + 8px)}
+  .mobile-nav-safe {padding-bottom:env(safe-area-inset-bottom, 0px)}
+  .mobile-nav-safe > div {padding-block:6px}
+  .mobile-nav-safe a {min-width:0;min-height:calc(var(--mobile-bottom-nav) - 13px);padding-inline:2px}
+  .mobile-nav-safe span {width:100%;line-height:15px;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
+  .mobile-nav-safe a[aria-current] {color:#ff809a;font-weight:600}
 }
 
 .nav-gradient-active {
@@ -3200,8 +3206,8 @@ video::cue {
 .wallet-stats, .wallet-history dl { display:grid; gap:12px; grid-template-columns:repeat(3,minmax(0,1fr)); }
 .wallet-stats { margin:20px 0; }
 .wallet-stats .coin-stat:first-child { background:linear-gradient(125deg,#3a3021,#211e1b); border-color:#907142; }
-.wallet-page nav { display:flex; gap:16px; border-bottom:1px solid #ffffff1f; overflow:auto; }
-.wallet-page nav a { font-size:14px; flex:none; padding:14px 0; color:#cac9d3; border-bottom:3px solid transparent; text-decoration:none; }
+.wallet-page nav { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:6px; border-bottom:1px solid #ffffff1f; }
+.wallet-page nav a { display:grid;place-items:center;text-align:center;overflow-wrap:anywhere;text-wrap:balance;font-size:14px; padding:12px 0; color:#cac9d3; border-bottom:3px solid transparent; text-decoration:none; }
 .wallet-page nav a[aria-current] { border-color:#ff476b; color:white; font-weight:700; }
 .wallet-history article { padding:18px; background:#18181e; border:1px solid #ffffff12; border-radius:14px; margin-top:14px; }
 .wallet-history h3 { font-weight:650; overflow-wrap:anywhere; }
@@ -3531,7 +3537,7 @@ video::cue {
   .sd__ep-thumb {width:100%;height:auto;aspect-ratio:16/10}
   .sd__acts button {flex:1;padding-inline:8px}
   .sd__acts button svg {width:20px;height:20px}
-  .series-preview {font-size:12px;padding:4px 9px;min-height:34px;bottom:7px;gap:4px}
+  .series-preview {width:max-content;font-size:12px;padding:4px 7px;min-height:36px;bottom:7px;gap:4px;white-space:normal;overflow-wrap:anywhere;line-height:1.3}
   .series-preview svg {width:14px;height:14px}
   .sd__hero.is-playing {grid-column:1/-1;grid-row:1;aspect-ratio:4/5}
   .sd__hero.is-playing+.sd__body .sd__tt,.sd__hero.is-playing+.sd__body .sd__meta,.sd__hero.is-playing+.sd__body .sd__play {grid-column:1/-1;grid-row:auto}

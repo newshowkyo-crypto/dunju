@@ -5,7 +5,7 @@
       "home": "Home",
       "forYou": "For You",
       "rewards": "Rewards",
-      "newHot": "New releases",
+      "newHot": "New",
       "myList": "My List",
       "account": "Account",
       "search": "Search",
@@ -579,8 +579,8 @@
       "history": "History",
       "library": "Library",
       "wallet": "Wallet",
-      "transactionHistory": "Transaction history",
-      "episodesUnlocked": "Episodes unlocked",
+      "transactionHistory": "Transactions",
+      "episodesUnlocked": "Unlocked",
       "price": "Price",
       "coins": "Coins",
       "transactionId": "Transaction ID",
@@ -598,7 +598,7 @@
       "topUpDesc": "Buy coin packages",
       "savedDramas": "Saved dramas",
       "inviteBonus": "Earn referral bonus",
-      "rewardCoinsHistory": "Reward coins history"
+      "rewardCoinsHistory": "Coin activity"
     },
     "share": {
       "title": "Invite Friends",
@@ -740,10 +740,11 @@
       "adReward": "Watch ad",
       "engagement": "Engagement",
       "referral": "Referral",
-      "loginReward": "Login reward",
+      "loginReward": "Sign-up reward",
       "coinPurchase": "Coin purchase",
       "unlockVideo": "Unlock video",
-      "autoUnlock": "Auto-unlock video"
+      "autoUnlock": "Auto-unlock video",
+      "videoView": "Viewing charge"
     },
     "content": {
       "back": "Back",
@@ -1392,7 +1393,7 @@
       "topUpDesc": "购买金币套餐",
       "savedDramas": "已保存剧集",
       "inviteBonus": "赚取推荐奖励",
-      "rewardCoinsHistory": "奖励金币记录"
+      "rewardCoinsHistory": "金币流水"
     },
     "share": {
       "title": "邀请好友",
@@ -1531,13 +1532,14 @@
     "history": {
       "empty": "您还没有任何交易。",
       "dailyCheckIn": "每日签到奖励",
-      "adReward": "作为查看奖励",
+      "adReward": "广告奖励",
       "engagement": "互动",
-      "referral": "推荐",
-      "loginReward": "登录奖励",
-      "coinPurchase": "硬币计划订阅",
-      "unlockVideo": "已解锁剧集",
-      "autoUnlock": "自动解锁下一集"
+      "referral": "邀请奖励",
+      "loginReward": "注册奖励",
+      "coinPurchase": "购买金币",
+      "unlockVideo": "单集解锁",
+      "autoUnlock": "自动解锁",
+      "videoView": "观看扣费"
     },
     "content": {
       "back": "细节",
@@ -2164,7 +2166,7 @@
       "history": "歷史",
       "library": "片庫",
       "wallet": "錢包",
-      "transactionHistory": "交易記錄",
+      "transactionHistory": "交易紀錄",
       "episodesUnlocked": "已解鎖劇集",
       "price": "價格",
       "coins": "金幣",
@@ -2183,7 +2185,7 @@
       "topUpDesc": "購買金幣方案",
       "savedDramas": "已儲存劇集",
       "inviteBonus": "賺取推薦獎勵",
-      "rewardCoinsHistory": "獎勵金幣記錄"
+      "rewardCoinsHistory": "金幣明細"
     },
     "share": {
       "title": "邀請好友",
@@ -2311,13 +2313,14 @@
     "history": {
       "empty": "您還沒有任何交易。",
       "dailyCheckIn": "每日簽到獎勵",
-      "adReward": "作為觀看獎勵",
+      "adReward": "廣告獎勵",
       "engagement": "互動",
-      "referral": "推薦",
-      "loginReward": "登入獎勵",
-      "coinPurchase": "硬幣方案訂閱",
-      "unlockVideo": "已解鎖劇集",
-      "autoUnlock": "自動解鎖下一集"
+      "referral": "邀請獎勵",
+      "loginReward": "註冊獎勵",
+      "coinPurchase": "購買金幣",
+      "unlockVideo": "單集解鎖",
+      "autoUnlock": "自動解鎖",
+      "videoView": "觀看扣費"
     },
     "content": {
       "back": "細節",
@@ -2958,7 +2961,7 @@
       "history": "السجل",
       "library": "المكتبة",
       "wallet": "المحفظة",
-      "transactionHistory": "سجل المعاملات",
+      "transactionHistory": "المعاملات",
       "episodesUnlocked": "الحلقات المفتوحة",
       "price": "السعر",
       "coins": "العملات",
@@ -2977,7 +2980,7 @@
       "topUpDesc": "شراء باقات العملات",
       "savedDramas": "الدراما المحفوظة",
       "inviteBonus": "اكسب مكافأة الإحالة",
-      "rewardCoinsHistory": "سجل عملات المكافآت"
+      "rewardCoinsHistory": "حركة العملات"
     },
     "share": {
       "title": "دعوة الأصدقاء",
@@ -3090,10 +3093,11 @@
       "adReward": "مشاهدة إعلان",
       "engagement": "تفاعل",
       "referral": "إحالة",
-      "loginReward": "مكافأة تسجيل الدخول",
+      "loginReward": "مكافأة التسجيل",
       "coinPurchase": "شراء عملات",
       "unlockVideo": "فتح فيديو",
-      "autoUnlock": "فتح تلقائي"
+      "autoUnlock": "فتح تلقائي",
+      "videoView": "رسوم المشاهدة"
     },
     "content": {
       "back": "رجوع",
@@ -3178,8 +3182,8 @@
   "bn": {
     "appName": "স্টোরিবক্স",
     "nav": {
-      "home": "বাড়ি",
-      "forYou": "তোমার জন্য",
+      "home": "হোম",
+      "forYou": "আপনার জন্য",
       "rewards": "পুরস্কার",
       "myList": "তালিকা",
       "account": "প্রোফাইল",
@@ -3752,8 +3756,8 @@
       "history": "ইতিহাস",
       "library": "লাইব্রেরি",
       "wallet": "ওয়ালেট",
-      "transactionHistory": "লেনদেনের ইতিহাস",
-      "episodesUnlocked": "আনলক করা এপিসোড",
+      "transactionHistory": "লেনদেন",
+      "episodesUnlocked": "খোলা পর্ব",
       "price": "মূল্য",
       "coins": "কয়েন",
       "transactionId": "লেনদেনের আইডি",
@@ -3771,7 +3775,7 @@
       "topUpDesc": "কয়েন প্যাকেজ কিনুন",
       "savedDramas": "সংরক্ষিত নাটক",
       "inviteBonus": "রেফারেল বোনাস অর্জন",
-      "rewardCoinsHistory": "পুরস্কার কয়েনের ইতিহাস"
+      "rewardCoinsHistory": "কয়েনের হিসাব"
     },
     "share": {
       "title": "বন্ধুদের আমন্ত্রণ",
@@ -3882,12 +3886,13 @@
       "empty": "কোনো লেনদেন নেই",
       "dailyCheckIn": "দৈনিক চেক-ইন",
       "adReward": "বিজ্ঞাপন দেখা",
-      "engagement": "এngagement",
+      "engagement": "অংশগ্রহণ",
       "referral": "রেফারেল",
-      "loginReward": "লগইন পুরস্কার",
+      "loginReward": "নিবন্ধন পুরস্কার",
       "coinPurchase": "কয়েন কেনা",
       "unlockVideo": "ভিডিও আনলক",
-      "autoUnlock": "স্বয়ংক্রিয় আনলক"
+      "autoUnlock": "স্বয়ংক্রিয় আনলক",
+      "videoView": "দেখার খরচ"
     },
     "content": {
       "back": "ফিরুন",
@@ -3972,9 +3977,9 @@
   "fr": {
     "appName": "Boîte à histoires",
     "nav": {
-      "home": "Maison",
-      "forYou": "Pour toi",
-      "rewards": "Récompenses",
+      "home": "Accueil",
+      "forYou": "Pour vous",
+      "rewards": "Bonus",
       "myList": "Liste",
       "account": "Profil",
       "search": "Rechercher",
@@ -3983,7 +3988,7 @@
       "new": "Nouveau",
       "signIn": "Continuer avec l'invité",
       "signOut": "déconnexion",
-      "newHot": "Nouveautés",
+      "newHot": "Sorties",
       "forYouAlt": "Pour vous",
       "myListAlt": "Ma liste",
       "profileAlt": "Profil"
@@ -4546,8 +4551,8 @@
       "history": "Historique",
       "library": "Bibliothèque",
       "wallet": "Portefeuille",
-      "transactionHistory": "Historique des transactions",
-      "episodesUnlocked": "Épisodes débloqués",
+      "transactionHistory": "Transactions",
+      "episodesUnlocked": "Déblocages",
       "price": "Prix",
       "coins": "Pièces",
       "transactionId": "ID de transaction",
@@ -4565,7 +4570,7 @@
       "topUpDesc": "Acheter des forfaits de pièces",
       "savedDramas": "Drames enregistrés",
       "inviteBonus": "Gagner un bonus de parrainage",
-      "rewardCoinsHistory": "Historique des pièces de récompense"
+      "rewardCoinsHistory": "Mouvements"
     },
     "share": {
       "title": "Inviter des amis",
@@ -4678,10 +4683,11 @@
       "adReward": "Voir une publicité",
       "engagement": "Participation",
       "referral": "Parrainage",
-      "loginReward": "Bonus de connexion",
+      "loginReward": "Bonus d’inscription",
       "coinPurchase": "Achat de pièces",
       "unlockVideo": "Déblocage d’une vidéo",
-      "autoUnlock": "Déblocage automatique"
+      "autoUnlock": "Déblocage automatique",
+      "videoView": "Frais de visionnage"
     },
     "content": {
       "back": "Retour",
@@ -4766,7 +4772,7 @@
   "de": {
     "appName": "LumeDrama",
     "nav": {
-      "home": "Startseite",
+      "home": "Start",
       "forYou": "Für dich",
       "rewards": "Prämien",
       "myList": "Meine Liste",
@@ -4777,7 +4783,7 @@
       "new": "Neu",
       "signIn": "Anmelden",
       "signOut": "Abmelden",
-      "newHot": "Neu & beliebt",
+      "newHot": "Neu",
       "forYouAlt": "Für dich",
       "myListAlt": "Meine Liste",
       "profileAlt": "Profil"
@@ -5340,8 +5346,8 @@
       "history": "Verlauf",
       "library": "Bibliothek",
       "wallet": "Geldbörse",
-      "transactionHistory": "Transaktionsverlauf",
-      "episodesUnlocked": "Freigeschaltete Folgen",
+      "transactionHistory": "Zahlungen",
+      "episodesUnlocked": "Freigaben",
       "price": "Preis",
       "coins": "Münzen",
       "transactionId": "Transaktions-ID",
@@ -5359,7 +5365,7 @@
       "topUpDesc": "Münzpakete kaufen",
       "savedDramas": "Gespeicherte Dramen",
       "inviteBonus": "Empfehlungsbonus verdienen",
-      "rewardCoinsHistory": "Belohnungsmünzen-Verlauf"
+      "rewardCoinsHistory": "Münzverlauf"
     },
     "share": {
       "title": "Freunde einladen",
@@ -5472,10 +5478,11 @@
       "adReward": "Werbung ansehen",
       "engagement": "Interaktion",
       "referral": "Empfehlung",
-      "loginReward": "Anmeldeprämie",
+      "loginReward": "Registrierungsbonus",
       "coinPurchase": "Münzkauf",
       "unlockVideo": "Video freischalten",
-      "autoUnlock": "Automatische Freischaltung"
+      "autoUnlock": "Automatische Freischaltung",
+      "videoView": "Wiedergabegebühr"
     },
     "content": {
       "back": "Zurück",
@@ -5560,7 +5567,7 @@
   "hi": {
     "appName": "स्टोरीबॉक्स",
     "nav": {
-      "home": "घर",
+      "home": "होम",
       "forYou": "आपके लिए",
       "rewards": "पुरस्कार",
       "myList": "सूची",
@@ -6134,8 +6141,8 @@
       "history": "इतिहास",
       "library": "लाइब्रेरी",
       "wallet": "वॉलेट",
-      "transactionHistory": "लेनदेन इतिहास",
-      "episodesUnlocked": "अनलॉक किए गए एपिसोड",
+      "transactionHistory": "लेनदेन",
+      "episodesUnlocked": "खुले एपिसोड",
       "price": "कीमत",
       "coins": "सिक्के",
       "transactionId": "लेनदेन आईडी",
@@ -6153,7 +6160,7 @@
       "topUpDesc": "सिक्का पैकेज खरीदें",
       "savedDramas": "सहेजे गए नाटक",
       "inviteBonus": "रेफ़रल बोनस कमाएँ",
-      "rewardCoinsHistory": "पुरस्कार सिक्कों का इतिहास"
+      "rewardCoinsHistory": "सिक्कों का हिसाब"
     },
     "share": {
       "title": "दोस्तों को बुलाएँ",
@@ -6266,10 +6273,11 @@
       "adReward": "विज्ञापन देखना",
       "engagement": "सहभागिता",
       "referral": "रेफ़रल",
-      "loginReward": "लॉगिन इनाम",
+      "loginReward": "पंजीकरण इनाम",
       "coinPurchase": "सिक्कों की खरीद",
       "unlockVideo": "वीडियो अनलॉक",
-      "autoUnlock": "ऑटो-अनलॉक"
+      "autoUnlock": "ऑटो-अनलॉक",
+      "videoView": "देखने का शुल्क"
     },
     "content": {
       "back": "वापस",
@@ -6354,7 +6362,7 @@
   "it": {
     "appName": "LumeDrama — Storie brevi",
     "nav": {
-      "home": "Casa",
+      "home": "Home",
       "forYou": "Per te",
       "rewards": "Premi",
       "myList": "Lista",
@@ -6928,8 +6936,8 @@
       "history": "Cronologia",
       "library": "Libreria",
       "wallet": "Portafoglio",
-      "transactionHistory": "Cronologia transazioni",
-      "episodesUnlocked": "Episodi sbloccati",
+      "transactionHistory": "Pagamenti",
+      "episodesUnlocked": "Episodi aperti",
       "price": "Prezzo",
       "coins": "Monete",
       "transactionId": "ID transazione",
@@ -6947,7 +6955,7 @@
       "topUpDesc": "Acquista pacchetti monete",
       "savedDramas": "Drammi salvati",
       "inviteBonus": "Guadagna bonus referral",
-      "rewardCoinsHistory": "Cronologia monete premio"
+      "rewardCoinsHistory": "Movimenti"
     },
     "share": {
       "title": "Invita amici",
@@ -7060,10 +7068,11 @@
       "adReward": "Guarda annuncio",
       "engagement": "Coinvolgimento",
       "referral": "Invito amico",
-      "loginReward": "Premio accesso",
+      "loginReward": "Bonus di iscrizione",
       "coinPurchase": "Acquisto monete",
       "unlockVideo": "Sblocco video",
-      "autoUnlock": "Sblocco automatico"
+      "autoUnlock": "Sblocco automatico",
+      "videoView": "Costo di visione"
     },
     "content": {
       "back": "Indietro",
@@ -7148,7 +7157,7 @@
   "id": {
     "appName": "Kotak Cerita",
     "nav": {
-      "home": "Rumah",
+      "home": "Beranda",
       "forYou": "Untukmu",
       "rewards": "Hadiah",
       "myList": "Daftar",
@@ -7722,8 +7731,8 @@
       "history": "Riwayat",
       "library": "Perpustakaan",
       "wallet": "Dompet",
-      "transactionHistory": "Riwayat transaksi",
-      "episodesUnlocked": "Episode terbuka",
+      "transactionHistory": "Transaksi",
+      "episodesUnlocked": "Terbuka",
       "price": "Harga",
       "coins": "Koin",
       "transactionId": "ID Transaksi",
@@ -7741,7 +7750,7 @@
       "topUpDesc": "Beli paket koin",
       "savedDramas": "Drama tersimpan",
       "inviteBonus": "Dapatkan bonus referral",
-      "rewardCoinsHistory": "Riwayat koin hadiah"
+      "rewardCoinsHistory": "Riwayat koin"
     },
     "share": {
       "title": "Undang teman",
@@ -7854,10 +7863,11 @@
       "adReward": "Tonton iklan",
       "engagement": "Keterlibatan",
       "referral": "Referensi",
-      "loginReward": "Hadiah login",
+      "loginReward": "Hadiah pendaftaran",
       "coinPurchase": "Pembelian koin",
       "unlockVideo": "Buka video",
-      "autoUnlock": "Buka otomatis"
+      "autoUnlock": "Buka otomatis",
+      "videoView": "Biaya menonton"
     },
     "content": {
       "back": "Kembali",
@@ -7946,7 +7956,7 @@
       "forYou": "おすすめ",
       "rewards": "リワード",
       "myList": "マイリスト",
-      "account": "アカウント",
+      "account": "マイページ",
       "search": "検索",
       "genres": "ジャンル",
       "ranking": "ランキング",
@@ -8517,7 +8527,7 @@
       "library": "ライブラリ",
       "wallet": "ウォレット",
       "transactionHistory": "取引履歴",
-      "episodesUnlocked": "アンロック済み話数",
+      "episodesUnlocked": "開放済み",
       "price": "価格",
       "coins": "コイン",
       "transactionId": "取引ID",
@@ -8535,7 +8545,7 @@
       "topUpDesc": "コインパッケージを購入",
       "savedDramas": "保存したドラマ",
       "inviteBonus": "紹介ボーナスを獲得",
-      "rewardCoinsHistory": "リワードコイン履歴"
+      "rewardCoinsHistory": "コイン履歴"
     },
     "share": {
       "title": "友達を招待",
@@ -8648,10 +8658,11 @@
       "adReward": "広告視聴",
       "engagement": "エンゲージメント",
       "referral": "紹介",
-      "loginReward": "ログイン報酬",
+      "loginReward": "登録ボーナス",
       "coinPurchase": "コイン購入",
       "unlockVideo": "動画解除",
-      "autoUnlock": "動画自動解除"
+      "autoUnlock": "動画自動解除",
+      "videoView": "視聴料金"
     },
     "content": {
       "back": "戻る",
@@ -8736,11 +8747,11 @@
   "ko": {
     "appName": "스토리박스",
     "nav": {
-      "home": "집",
-      "forYou": "당신을 위한",
+      "home": "홈",
+      "forYou": "추천",
       "rewards": "보상",
       "myList": "목록",
-      "account": "윤곽",
+      "account": "내 정보",
       "search": "검색",
       "genres": "장르",
       "ranking": "랭킹",
@@ -9310,8 +9321,8 @@
       "history": "기록",
       "library": "라이브러리",
       "wallet": "지갑",
-      "transactionHistory": "거래 내역",
-      "episodesUnlocked": "잠금 해제된 화",
+      "transactionHistory": "결제 내역",
+      "episodesUnlocked": "잠금 해제",
       "price": "가격",
       "coins": "코인",
       "transactionId": "거래 ID",
@@ -9329,7 +9340,7 @@
       "topUpDesc": "코인 패키지 구매",
       "savedDramas": "저장된 드라마",
       "inviteBonus": "추천 보너스 받기",
-      "rewardCoinsHistory": "리워드 코인 내역"
+      "rewardCoinsHistory": "코인 내역"
     },
     "share": {
       "title": "친구 초대",
@@ -9442,10 +9453,11 @@
       "adReward": "광고 시청",
       "engagement": "참여",
       "referral": "추천",
-      "loginReward": "로그인 보상",
+      "loginReward": "가입 보상",
       "coinPurchase": "코인 구매",
       "unlockVideo": "영상 잠금 해제",
-      "autoUnlock": "자동 잠금 해제"
+      "autoUnlock": "자동 잠금 해제",
+      "videoView": "시청 요금"
     },
     "content": {
       "back": "뒤로",
@@ -9530,7 +9542,7 @@
   "mr": {
     "appName": "स्टोरीबॉक्स",
     "nav": {
-      "home": "मुख्यपृष्ठ",
+      "home": "होम",
       "forYou": "तुमच्यासाठी",
       "rewards": "बक्षीस",
       "myList": "माझी यादी",
@@ -10104,8 +10116,8 @@
       "history": "इतिहास",
       "library": "लायब्ररी",
       "wallet": "वॉलेट",
-      "transactionHistory": "व्यवहार इतिहास",
-      "episodesUnlocked": "अनलॉक केलेले एपिसोड",
+      "transactionHistory": "व्यवहार",
+      "episodesUnlocked": "खुले भाग",
       "price": "किंमत",
       "coins": "नाणी",
       "transactionId": "व्यवहार आयडी",
@@ -10123,7 +10135,7 @@
       "topUpDesc": "नाणी पॅकेज खरेदी",
       "savedDramas": "जतन केलेली नाटके",
       "inviteBonus": "रेफरल बोनस मिळवा",
-      "rewardCoinsHistory": "बक्षीस नाण्यांचा इतिहास"
+      "rewardCoinsHistory": "नाण्यांची नोंद"
     },
     "share": {
       "title": "मित्रांना आमंत्रित करा",
@@ -10236,10 +10248,11 @@
       "adReward": "जाहिरात पहा",
       "engagement": "सहभागिता",
       "referral": "रेफरल",
-      "loginReward": "लॉगिन बक्षीस",
+      "loginReward": "नोंदणी बक्षीस",
       "coinPurchase": "नाणी खरेदी",
       "unlockVideo": "व्हिडिओ अनलॉक",
-      "autoUnlock": "स्वयंचलित व्हिडिओ अनलॉक"
+      "autoUnlock": "स्वयंचलित व्हिडिओ अनलॉक",
+      "videoView": "पाहण्याचे शुल्क"
     },
     "content": {
       "back": "मागे",
@@ -10324,9 +10337,9 @@
   "pt": {
     "appName": "Caixa de história",
     "nav": {
-      "home": "Lar",
+      "home": "Início",
       "forYou": "Para você",
-      "rewards": "Recompensas",
+      "rewards": "Bônus",
       "myList": "Lista",
       "account": "Perfil",
       "search": "Pesquisar",
@@ -10335,7 +10348,7 @@
       "new": "Novo",
       "signIn": "Continuar com convidado",
       "signOut": "sair",
-      "newHot": "Lançamentos",
+      "newHot": "Novos",
       "forYouAlt": "Para você",
       "myListAlt": "Minha lista",
       "profileAlt": "Perfil"
@@ -10898,8 +10911,8 @@
       "history": "Histórico",
       "library": "Biblioteca",
       "wallet": "Carteira",
-      "transactionHistory": "Histórico de transações",
-      "episodesUnlocked": "Episódios desbloqueados",
+      "transactionHistory": "Pagamentos",
+      "episodesUnlocked": "Desbloqueios",
       "price": "Preço",
       "coins": "Moedas",
       "transactionId": "ID da transação",
@@ -10917,7 +10930,7 @@
       "topUpDesc": "Comprar pacotes de moedas",
       "savedDramas": "Dramas salvos",
       "inviteBonus": "Ganhe bônus de indicação",
-      "rewardCoinsHistory": "Histórico de moedas de recompensa"
+      "rewardCoinsHistory": "Extrato"
     },
     "share": {
       "title": "Convidar amigos",
@@ -11030,10 +11043,11 @@
       "adReward": "Ver anúncio",
       "engagement": "Engajamento",
       "referral": "Indicação",
-      "loginReward": "Bônus de login",
+      "loginReward": "Bônus de cadastro",
       "coinPurchase": "Compra de moedas",
       "unlockVideo": "Desbloqueio de vídeo",
-      "autoUnlock": "Desbloqueio automático"
+      "autoUnlock": "Desbloqueio automático",
+      "videoView": "Taxa de exibição"
     },
     "content": {
       "back": "Voltar",
@@ -11118,7 +11132,7 @@
   "ru": {
     "appName": "СториБокс",
     "nav": {
-      "home": "Дом",
+      "home": "Главная",
       "forYou": "Для тебя",
       "rewards": "Награды",
       "myList": "Список",
@@ -11129,7 +11143,7 @@
       "new": "Новый",
       "signIn": "Продолжить с гостем",
       "signOut": "выход из системы",
-      "newHot": "Премьеры",
+      "newHot": "Новинки",
       "forYouAlt": "Для вас",
       "myListAlt": "Мой список",
       "profileAlt": "Профиль"
@@ -11692,8 +11706,8 @@
       "history": "История",
       "library": "Библиотека",
       "wallet": "Кошелёк",
-      "transactionHistory": "История транзакций",
-      "episodesUnlocked": "Разблокированные серии",
+      "transactionHistory": "Платежи",
+      "episodesUnlocked": "Открыто",
       "price": "Цена",
       "coins": "Монеты",
       "transactionId": "ID транзакции",
@@ -11711,7 +11725,7 @@
       "topUpDesc": "Купить пакеты монет",
       "savedDramas": "Сохранённые драмы",
       "inviteBonus": "Заработать реферальный бонус",
-      "rewardCoinsHistory": "История бонусных монет"
+      "rewardCoinsHistory": "Монеты"
     },
     "share": {
       "title": "Пригласить друзей",
@@ -11824,10 +11838,11 @@
       "adReward": "Просмотр рекламы",
       "engagement": "Вовлечённость",
       "referral": "Реферал",
-      "loginReward": "Награда за вход",
+      "loginReward": "Бонус за регистрацию",
       "coinPurchase": "Покупка монет",
       "unlockVideo": "Открытие видео",
-      "autoUnlock": "Автооткрытие"
+      "autoUnlock": "Автооткрытие",
+      "videoView": "Плата за просмотр"
     },
     "content": {
       "back": "Назад",
@@ -11912,9 +11927,9 @@
   "es": {
     "appName": "Caja de historias",
     "nav": {
-      "home": "Hogar",
+      "home": "Inicio",
       "forYou": "Para ti",
-      "rewards": "Recompensas",
+      "rewards": "Premios",
       "myList": "Lista",
       "account": "Perfil",
       "search": "Buscar",
@@ -12486,8 +12501,8 @@
       "history": "Historial",
       "library": "Biblioteca",
       "wallet": "Monedero",
-      "transactionHistory": "Historial de transacciones",
-      "episodesUnlocked": "Episodios desbloqueados",
+      "transactionHistory": "Pagos",
+      "episodesUnlocked": "Desbloqueos",
       "price": "Precio",
       "coins": "Monedas",
       "transactionId": "ID de transacción",
@@ -12505,7 +12520,7 @@
       "topUpDesc": "Comprar paquetes de monedas",
       "savedDramas": "Dramas guardados",
       "inviteBonus": "Gana bono de referido",
-      "rewardCoinsHistory": "Historial de monedas de recompensa"
+      "rewardCoinsHistory": "Movimientos"
     },
     "share": {
       "title": "Invitar amigos",
@@ -12618,10 +12633,11 @@
       "adReward": "Ver anuncio",
       "engagement": "Interacción",
       "referral": "Referido",
-      "loginReward": "Premio por iniciar sesión",
+      "loginReward": "Premio por registro",
       "coinPurchase": "Compra de monedas",
       "unlockVideo": "Desbloqueo de vídeo",
-      "autoUnlock": "Desbloqueo automático"
+      "autoUnlock": "Desbloqueo automático",
+      "videoView": "Cargo por reproducción"
     },
     "content": {
       "back": "Volver",
@@ -12707,7 +12723,7 @@
     "appName": "Sanduku la Hadithi",
     "nav": {
       "home": "Nyumbani",
-      "forYou": "Kwa ajili yako",
+      "forYou": "Kwako",
       "rewards": "Zawadi",
       "myList": "Orodha",
       "account": "Wasifu",
@@ -12718,7 +12734,7 @@
       "signIn": "Endelea na Mgeni",
       "signOut": "kuondoka",
       "newHot": "Mpya",
-      "forYouAlt": "Kwa ajili yako",
+      "forYouAlt": "Kwako",
       "myListAlt": "Orodha yangu",
       "profileAlt": "Wasifu"
     },
@@ -13280,8 +13296,8 @@
       "history": "Historia",
       "library": "Maktaba",
       "wallet": "Mkoba",
-      "transactionHistory": "Historia ya miamala",
-      "episodesUnlocked": "Vipindi vilivyofunguliwa",
+      "transactionHistory": "Malipo",
+      "episodesUnlocked": "Zilizofunguliwa",
       "price": "Bei",
       "coins": "Sarafu",
       "transactionId": "Kitambulisho cha muamala",
@@ -13299,7 +13315,7 @@
       "topUpDesc": "Nunua vifurushi vya sarafu",
       "savedDramas": "Tamthilia zilizohifadhiwa",
       "inviteBonus": "Pata bonasi ya rufaa",
-      "rewardCoinsHistory": "Historia ya sarafu za zawadi"
+      "rewardCoinsHistory": "Sarafu"
     },
     "share": {
       "title": "Alika marafiki",
@@ -13412,10 +13428,11 @@
       "adReward": "Kutazama tangazo",
       "engagement": "Ushiriki",
       "referral": "Rufaa",
-      "loginReward": "Zawadi ya kuingia",
+      "loginReward": "Zawadi ya usajili",
       "coinPurchase": "Ununuzi wa sarafu",
       "unlockVideo": "Kufungua video",
-      "autoUnlock": "Kufungua kiotomatiki"
+      "autoUnlock": "Kufungua kiotomatiki",
+      "videoView": "Ada ya kutazama"
     },
     "content": {
       "back": "Rudi",
@@ -13500,7 +13517,7 @@
   "tr": {
     "appName": "Hikaye Kutusu",
     "nav": {
-      "home": "Ev",
+      "home": "Ana sayfa",
       "forYou": "Senin için",
       "rewards": "Ödüller",
       "myList": "Liste",
@@ -13511,7 +13528,7 @@
       "new": "Yeni",
       "signIn": "Misafirle Devam Et",
       "signOut": "oturumu kapat",
-      "newHot": "Yeni çıkanlar",
+      "newHot": "Yeniler",
       "forYouAlt": "Sana özel",
       "myListAlt": "Listem",
       "profileAlt": "Profil"
@@ -14074,8 +14091,8 @@
       "history": "Geçmiş",
       "library": "Kütüphane",
       "wallet": "Cüzdan",
-      "transactionHistory": "İşlem geçmişi",
-      "episodesUnlocked": "Açılan bölümler",
+      "transactionHistory": "Ödemeler",
+      "episodesUnlocked": "Açılanlar",
       "price": "Fiyat",
       "coins": "Jetonlar",
       "transactionId": "İşlem ID",
@@ -14093,7 +14110,7 @@
       "topUpDesc": "Jeton paketi satın al",
       "savedDramas": "Kaydedilen diziler",
       "inviteBonus": "Referans bonusu kazan",
-      "rewardCoinsHistory": "Ödül jeton geçmişi"
+      "rewardCoinsHistory": "Jetonlar"
     },
     "share": {
       "title": "Arkadaş davet et",
@@ -14206,10 +14223,11 @@
       "adReward": "Reklam izleme",
       "engagement": "Etkileşim",
       "referral": "Referans",
-      "loginReward": "Giriş ödülü",
+      "loginReward": "Kayıt ödülü",
       "coinPurchase": "Jeton alımı",
       "unlockVideo": "Video kilidini açma",
-      "autoUnlock": "Otomatik kilit açma"
+      "autoUnlock": "Otomatik kilit açma",
+      "videoView": "İzleme ücreti"
     },
     "content": {
       "back": "Geri",
@@ -14305,7 +14323,7 @@
       "new": "కొత్తవి",
       "signIn": "లాగిన్",
       "signOut": "లాగ్ అవుట్",
-      "newHot": "కొత్త సిరీస్‌లు",
+      "newHot": "కొత్తవి",
       "forYouAlt": "మీ కోసం",
       "myListAlt": "నా జాబితా",
       "profileAlt": "ప్రొఫైల్"
@@ -14868,8 +14886,8 @@
       "history": "చరిత్ర",
       "library": "లైబ్రరీ",
       "wallet": "వాలెట్",
-      "transactionHistory": "లావాదేవీ చరిత్ర",
-      "episodesUnlocked": "అన్‌లాక్ చేసిన ఎపిసోడ్‌లు",
+      "transactionHistory": "లావాదేవీలు",
+      "episodesUnlocked": "తెరిచినవి",
       "price": "ధర",
       "coins": "నాణేలు",
       "transactionId": "లావాదేవీ ID",
@@ -14887,7 +14905,7 @@
       "topUpDesc": "నాణే ప్యాకేజీలు కొనండి",
       "savedDramas": "సేవ్ చేసిన నాటకాలు",
       "inviteBonus": "రెఫరల్ బోనస్ సంపాదించండి",
-      "rewardCoinsHistory": "రివార్డ్ నాణేల చరిత్ర"
+      "rewardCoinsHistory": "నాణేల వివరాలు"
     },
     "share": {
       "title": "స్నేహితులను ఆహ్వానించండి",
@@ -15000,10 +15018,11 @@
       "adReward": "ప్రకటన వీక్షణ",
       "engagement": "ఎంగేజ్‌మెంట్",
       "referral": "రెఫరల్",
-      "loginReward": "లాగిన్ రివార్డ్",
+      "loginReward": "నమోదు బహుమతి",
       "coinPurchase": "నాణేల కొనుగోలు",
       "unlockVideo": "వీడియో అన్‌లాక్",
-      "autoUnlock": "ఆటో అన్‌లాక్"
+      "autoUnlock": "ఆటో అన్‌లాక్",
+      "videoView": "వీక్షణ రుసుము"
     },
     "content": {
       "back": "వెనుకకు",
@@ -15089,7 +15108,7 @@
     "appName": "LumeDrama",
     "nav": {
       "home": "முகப்பு",
-      "forYou": "உங்களுக்காக",
+      "forYou": "உனக்கு",
       "rewards": "பரிசுகள்",
       "myList": "என் பட்டியல்",
       "account": "கணக்கு",
@@ -15099,8 +15118,8 @@
       "new": "புதியவை",
       "signIn": "உள்நுழைக",
       "signOut": "வெளியேறு",
-      "newHot": "புதிய தொடர்கள்",
-      "forYouAlt": "உங்களுக்காக",
+      "newHot": "புதியவை",
+      "forYouAlt": "உனக்கு",
       "myListAlt": "என் பட்டியல்",
       "profileAlt": "சுயவிவரம்"
     },
@@ -15662,8 +15681,8 @@
       "history": "வரலாறு",
       "library": "நூலகம்",
       "wallet": "பணப்பை",
-      "transactionHistory": "பரிவர்த்தனை வரலாறு",
-      "episodesUnlocked": "திறக்கப்பட்ட எபிசோட்கள்",
+      "transactionHistory": "கட்டணம்",
+      "episodesUnlocked": "திறந்தவை",
       "price": "விலை",
       "coins": "நாணயங்கள்",
       "transactionId": "பரிவர்த்தனை ஐடி",
@@ -15681,7 +15700,7 @@
       "topUpDesc": "நாணய தொகுப்புகளை வாங்க",
       "savedDramas": "சேமிக்கப்பட்ட நாடகங்கள்",
       "inviteBonus": "பரிந்துரை போனஸ் பெறுங்கள்",
-      "rewardCoinsHistory": "வெகுமதி நாணய வரலாறு"
+      "rewardCoinsHistory": "நாணயங்கள்"
     },
     "share": {
       "title": "நண்பர்களை அழைக்கவும்",
@@ -15794,10 +15813,11 @@
       "adReward": "விளம்பரத்தைப் பார்ப்பது",
       "engagement": "ஈடுபாடு",
       "referral": "பரிந்துரை",
-      "loginReward": "உள்நுழைவுப் பரிசு",
+      "loginReward": "பதிவுப் பரிசு",
       "coinPurchase": "நாணயக் கொள்முதல்",
       "unlockVideo": "வீடியோவைத் திறத்தல்",
-      "autoUnlock": "தானாகத் திறத்தல்"
+      "autoUnlock": "தானாகத் திறத்தல்",
+      "videoView": "பார்வைக் கட்டணம்"
     },
     "content": {
       "back": "பின்னால்",
@@ -16456,8 +16476,8 @@
       "history": "تاریخ",
       "library": "لائبریری",
       "wallet": "والیٹ",
-      "transactionHistory": "لین دین کی تاریخ",
-      "episodesUnlocked": "ان لاک شدہ اقساط",
+      "transactionHistory": "لین دین",
+      "episodesUnlocked": "کھلی اقساط",
       "price": "قیمت",
       "coins": "سکے",
       "transactionId": "لین دین آئی ڈی",
@@ -16475,7 +16495,7 @@
       "topUpDesc": "سکہ پیکج خریدیں",
       "savedDramas": "محفوظ ڈرامے",
       "inviteBonus": "ریفرل بونس حاصل کریں",
-      "rewardCoinsHistory": "انعامی سکوں کی تاریخ"
+      "rewardCoinsHistory": "سکوں کا حساب"
     },
     "share": {
       "title": "دوستوں کو دعوت دیں",
@@ -16588,10 +16608,11 @@
       "adReward": "اشتہار دیکھنا",
       "engagement": "مشارکت",
       "referral": "ریفرل",
-      "loginReward": "لاگ ان انعام",
+      "loginReward": "رجسٹریشن انعام",
       "coinPurchase": "سکوں کی خریداری",
       "unlockVideo": "ویڈیو کھولنا",
-      "autoUnlock": "خودکار ان لاک"
+      "autoUnlock": "خودکار ان لاک",
+      "videoView": "دیکھنے کی فیس"
     },
     "content": {
       "back": "واپس",
@@ -17287,7 +17308,7 @@
       "history": "Lịch sử",
       "library": "Thư viện",
       "wallet": "Ví",
-      "transactionHistory": "Lịch sử giao dịch",
+      "transactionHistory": "Giao dịch",
       "episodesUnlocked": "Tập đã mở",
       "price": "Giá",
       "coins": "Xu",
@@ -17306,7 +17327,7 @@
       "topUpDesc": "Mua gói xu",
       "savedDramas": "Phim đã lưu",
       "inviteBonus": "Nhận thưởng giới thiệu",
-      "rewardCoinsHistory": "Lịch sử xu thưởng"
+      "rewardCoinsHistory": "Biến động xu"
     },
     "share": {
       "title": "Mời bạn bè",
@@ -17419,10 +17440,11 @@
       "adReward": "Xem quảng cáo",
       "engagement": "Tương tác",
       "referral": "Giới thiệu",
-      "loginReward": "Thưởng đăng nhập",
+      "loginReward": "Thưởng đăng ký",
       "coinPurchase": "Mua xu",
       "unlockVideo": "Mở khóa video",
-      "autoUnlock": "Tự mở khóa video"
+      "autoUnlock": "Tự mở khóa video",
+      "videoView": "Phí xem"
     },
     "content": {
       "back": "Quay lại",
