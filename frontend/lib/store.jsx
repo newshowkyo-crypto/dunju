@@ -61,6 +61,18 @@ export function AppProvider({ children }) {
   // 登录态在挂载后的 effect 里恢复（先读本地缓存，再用接口校正）。
   const [user, setUser] = useState(null);
   const [settings, setSettings] = useState(null);
+  const [settingsFailed, setSettingsFailed] = useState(false);
+  const reloadSettings = useCallback(async () => {
+    setSettingsFailed(false);
+    try {
+      const res = await fetchSettings();
+      if (!res?.status || !res.setting) throw Error();
+      setSettings(res.setting);
+      writeSiteBrand(res.setting);
+    } catch {
+      setSettingsFailed(true);
+    }
+  }, []);
   const [toast, setToast] = useState(null);
   // 首帧渲染与服务端一致（登录态尚未恢复），挂载后再展示需要登录的内容，避免 hydration 不匹配
   const [mounted, setMounted] = useState(false);
@@ -126,14 +138,7 @@ export function AppProvider({ children }) {
     window.addEventListener('storage', storage);
     window.addEventListener('client-session-expired', expired);
     restore();
-    fetchSettings().then((res) => {
-      if (res && res.status && res.setting) {
-        setSettings(res.setting);
-        // 复刻原版模块 3746 的 q()：把整份品牌写入 localStorage 的 siteBrand，
-        // 站头/页脚在 settings 尚未加载完成时用它兜底（与原版一致）
-        writeSiteBrand(res.setting);
-      }
-    }).catch(() => showToast(translate(resolved.locale, 'content.loadFailed'), 'error'));
+    reloadSettings();
     setMounted(true);
     return () => {
       window.removeEventListener('storage', storage);
@@ -171,6 +176,8 @@ export function AppProvider({ children }) {
     isAuth: !!user,
     isAnonymous: !!(user && (user.isAnonymouse || user.loginType === 3)),
     settings,
+    settingsFailed,
+    reloadSettings,
     toast,
     showToast,
     logout,

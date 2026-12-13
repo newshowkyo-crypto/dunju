@@ -1,95 +1,104 @@
-import React from 'react';
-import { useRouter } from 'next/router';
+import { useState } from 'react';
+import Link from 'next/link';
 import AccountLayout from '../../components/AccountLayout';
+import ConsentSettings from '../../components/ConsentSettings';
 import { useApp } from '../../lib/store';
 import { useUI } from '../../lib/ui';
+import { LANGS } from '../../lib/i18n';
+import { api, getToken, LEGAL_LINKS } from '../../lib/api';
 import { ChevronRightSmall } from '../../components/Icons';
 
-// 复刻原版模块 6178（设置页）
+function ExportData() {
+  const { t, user } = useApp();
+  const [state, setState] = useState('');
+  const download = async () => {
+    if (state === 'busy') return;
+    const token = getToken();
+    setState('busy');
+    const read = async (params) => {
+      const res = await api.post('/api/client/user/requestDataExport', params);
+      if (!res.status || !res.data?.snapshot || !res.data.pageInfo || !token || token !== getToken()) throw Error();
+      return res.data;
+    };
+    try {
+      const { snapshot, pageInfo } = await read({});
+      for (const [collection, first] of Object.entries(pageInfo)) {
+        let page = first;
+        const seen = new Set();
+        while (page.hasMore) {
+          if (!page.nextCursor || seen.has(page.nextCursor)) throw Error();
+          seen.add(page.nextCursor);
+          const more = await read({ collection, cursor: page.nextCursor });
+          snapshot[collection].push(...more.snapshot[collection]);
+          page = more.pageInfo[collection];
+        }
+        if (first.total !== snapshot[collection].length) throw Error();
+      }
+      const url = URL.createObjectURL(new Blob([JSON.stringify(snapshot, null, 2)], { type: 'application/json' }));
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'my-data-' + new Date().toISOString().slice(0, 10) + '.json';
+      link.click();
+      setTimeout(() => URL.revokeObjectURL(url), 10000);
+      setState('done');
+    } catch {
+      setState('failed');
+    }
+  };
+  return user && <>
+    <button disabled={state === 'busy'} onClick={download}>
+      {t('settings.exportData')}<span>{state === 'busy' ? t('common.loading') : 'JSON ↓'}</span>
+    </button>
+    {state === 'failed' && <p role="alert">{t('settings.exportFailed')}</p>}
+    {state === 'done' && <p role="status">{t('settings.exportStarted')}</p>}
+  </>;
+}
+
 export default function SettingsPage() {
-  const { t, settings, isAuth, user, showToast } = useApp();
-  const { openLogout } = useUI();
-  const router = useRouter();
-
-  const isGuest = !isAuth || !!user?.isAnonymouse;
-
-  // 外链直接打开，站内路由用 push
-  const open = (link, fallback) => {
-    const target = link || fallback;
-    if (!target) return;
-    if (target.startsWith('http')) {
-      if (typeof window !== 'undefined') window.open(target, '_blank', 'noopener,noreferrer');
-      return;
-    }
-    router.push(target);
-  };
-
-  // L42：客服入口连接正式邮箱；未配置时如实提示，不给不可用链接
-  const openSupport = () => {
-    const email = String(settings?.contactEmail || '').trim();
-    if (!email) {
-      showToast(t('settings.supportNotConfigured'), 'error');
-      return;
-    }
-    const subject = encodeURIComponent(t('settings.supportSubject'));
-    if (typeof window !== 'undefined') {
-      window.open(`mailto:${encodeURIComponent(email)}?subject=${subject}`, '_blank', 'noopener,noreferrer');
-    }
-  };
-
-  const rows = [
-    { label: t('navigation.download'), onClick: () => open('', '/mobile') },
-    { label: t('settings.contactSupport'), onClick: openSupport },
-    {
-      label: t('settings.termsOfService'),
-      onClick: () => open(settings?.termsOfUsePolicyLink, '/terms-of-service'),
-    },
-    {
-      label: t('settings.privacyPolicy'),
-      onClick: () => open(settings?.privacyPolicyLink, '/privacy-policy'),
-    },
-    { label: t('settings.deleteAccount'), onClick: () => open('', '/account/delete') },
+  const { t, user, settings, settingsFailed, reloadSettings, lang, setLang, mounted } = useApp();
+  const { openLogout, openLogin } = useUI();
+  const [privacy, setPrivacy] = useState(false);
+  const support = String(settings?.contactEmail || '').trim();
+  const links = [
+    [t('settings.termsOfService'), settings?.termsOfUsePolicyLink, LEGAL_LINKS.terms],
+    [t('settings.privacyPolicy'), settings?.privacyPolicyLink, LEGAL_LINKS.privacy],
   ];
-
   return (
     <AccountLayout active="settings" title={t('account.settings')}>
-      <div className="w-full max-w-[520px] mx-auto px-4 pb-24">
-        <div className="pt-4 hidden lg:block">
-          <div className="text-white text-xl font-bold">{t('account.settings')}</div>
-          <div className="text-gray-400 text-sm">{t('profile.managePref')}</div>
-        </div>
-        <div className="lg:hidden pt-2 pb-1">
-          <div className="text-gray-400 text-sm">{t('profile.managePref')}</div>
-        </div>
-
-        <div className="mt-4 rounded-2xl overflow-hidden border border-white/10 bg-black/30">
-          {rows.map((row) => (
-            <button
-              key={row.label}
-              type="button"
-              onClick={row.onClick}
-              className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-white/5 border-b border-white/5 last:border-b-0 text-white"
-            >
-              <span className="text-sm">{row.label}</span>
-              <span className="text-gray-500">
-                <ChevronRightSmall />
-              </span>
-            </button>
-          ))}
-          {!isGuest && (
-            <button
-              type="button"
-              onClick={openLogout}
-              className="w-full flex items-center justify-between px-4 py-4 text-left hover:bg-white/5 border-b border-white/5 last:border-b-0 text-[#ff5a78] font-semibold"
-            >
-              <span className="text-sm">{t('nav.signOut')}</span>
-              <span className="text-gray-500">
-                <ChevronRightSmall />
-              </span>
-            </button>
-          )}
-        </div>
+      <div className="viewer-settings">
+        <section>
+          <h2>{t('profile.managePref')}</h2>
+          <label>
+            {t('settings.language')}
+            <select value={lang} onChange={(e) => setLang(e.target.value)}>
+              {LANGS.map((v) => <option value={v.code} key={v.code} lang={v.tag}>{v.name}</option>)}
+            </select>
+          </label>
+          <button onClick={() => setPrivacy(true)}>{t('privacy.title')}<ChevronRightSmall /></button>
+          {user && <>
+            <Link href="/login?mode=forgot">{t('profile.changePassword')}<ChevronRightSmall /></Link>
+            <ExportData key={user._id} />
+          </>}
+        </section>
+        <section>
+          <h2>{t('settings.contactUs')}</h2>
+          {support ? <a href={'mailto:' + support + '?subject=' + encodeURIComponent(t('settings.supportSubject'))}>
+            {t('settings.contactSupport')}<span dir="ltr">{support}</span>
+          </a> : settingsFailed ? <button onClick={reloadSettings}>{t('content.loadFailed')}<span>{t('common.retry')}</span></button>
+          : <p>{settings ? t('settings.supportNotConfigured') : t('common.loading')}</p>}
+          <Link href="/mobile">{t('navigation.download')}<ChevronRightSmall /></Link>
+          {links.map(([label, url, fallback]) => <a key={label} target="_blank" rel="noopener noreferrer"
+            href={/^https?:\/\//i.test(url || '') ? url : fallback}>{label}<span aria-hidden="true">↗</span></a>)}
+        </section>
+        {mounted && <section>
+          {user ? <button onClick={openLogout}>{t('nav.signOut')}<ChevronRightSmall /></button>
+            : <button onClick={() => openLogin('/account/settings')}>{t('nav.signIn')}<ChevronRightSmall /></button>}
+          <Link className={user ? 'viewer-danger' : ''} href="/account/delete">
+            {t(user ? 'settings.deleteAccount' : 'settings.findReceipt')}<ChevronRightSmall />
+          </Link>
+        </section>}
       </div>
+      <ConsentSettings open={privacy} onClose={() => setPrivacy(false)} />
     </AccountLayout>
   );
 }

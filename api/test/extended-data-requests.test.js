@@ -98,6 +98,9 @@ before(async () => {
   process.env.ADMIN_KEY = ADMIN_KEY;
   await connectTestMongoose(MONGO_URI, { serverSelectionTimeoutMS: 10000 });
   await dropGuarded(mongoose.connection);
+  // Reset removed the indexes created at model initialization. The shared
+  // email fixture requires both a unique user email and a unique rate bucket.
+  await Promise.all([User.syncIndexes(), RateLimitEntry.syncIndexes()]);
   fs.mkdirSync(UPLOAD_DIR, { recursive: true });
   admin = await Admin.create({
     name: 'L87 Admin',

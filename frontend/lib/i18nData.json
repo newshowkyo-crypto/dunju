@@ -161,12 +161,23 @@
       "feedback": "Feedback",
       "contactUs": "Contact Us",
       "deleteAccount": "Delete Account",
-      "deleteDesc": "This permanently removes your account and data. This action cannot be undone.",
+      "deleteDesc": "You will lose access to this account, your list, watch history and benefits permanently. Some transaction records are kept without identifying details. Export your data first.",
       "deleteConfirm": "Are you sure you want to delete your account?",
-      "deleteFailed": "Could not delete account. Please try again.",
+      "deleteFailed": "Unable to confirm deletion. Check your account or contact support.",
       "contactSupport": "Contact support",
       "supportSubject": "Refund, cancellation and billing support",
-      "supportNotConfigured": "Support email is not configured yet. Please contact the site operator."
+      "supportNotConfigured": "Support email is not configured yet. Please contact the site operator.",
+      "exportData": "Export my data",
+      "exportFailed": "Could not export all your data. Please try again.",
+      "exportStarted": "Download started. Keep your personal data safe.",
+      "findReceipt": "Check deletion status",
+      "lookupFailed": "Unable to check the status. Verify your receipt ID and registered email and try again.",
+      "processing": "In progress. Save your receipt ID and check back later.",
+      "completed": "Account deletion complete. Keep your receipt ID.",
+      "failed": "Deletion is incomplete. Save your receipt ID and contact support.",
+      "receipt": "Receipt ID",
+      "lookup": "Check status",
+      "permanent": "Delete permanently"
     },
     "profile": {
       "forYou": "For You",
@@ -217,7 +228,12 @@
       "emailUnverified": "Your email is not verified yet.",
       "resendVerification": "Resend verification email",
       "verifyEmailSent": "Verification email sent. Please check your inbox.",
-      "verifyEmailNotDelivered": "We could not send the verification email (mail channel not configured). Please contact support."
+      "verifyEmailNotDelivered": "We could not send the verification email. Try again later or contact support.",
+      "updated": "Name updated",
+      "editName": "Edit name",
+      "save": "Save",
+      "validUntil": "Valid until",
+      "seePlans": "View plans"
     },
     "rewards": {
       "title": "Rewards",
@@ -935,12 +951,23 @@
       "feedback": "反馈",
       "contactUs": "联系我们",
       "deleteAccount": "删除账户",
-      "deleteDesc": "此操作将永久删除您的账户及数据，且无法恢复。",
+      "deleteDesc": "删除后将无法登录，片单、观看记录和账户权益无法恢复。部分交易记录将去除身份信息后保留。请先导出需要的数据。",
       "deleteConfirm": "确定要删除账户吗？",
-      "deleteFailed": "删除失败，请稍后重试。",
+      "deleteFailed": "暂时无法确认删除结果，请核对账户状态或联系客服。",
       "contactSupport": "联系客服",
       "supportSubject": "退款、退订与账单咨询",
-      "supportNotConfigured": "暂未配置客服邮箱，请联系站点运营。"
+      "supportNotConfigured": "暂未配置客服邮箱，请联系站点运营。",
+      "exportData": "导出我的数据",
+      "exportFailed": "未能导出完整数据，请重试。",
+      "exportStarted": "已开始下载，请妥善保管个人数据。",
+      "findReceipt": "查询删除进度",
+      "lookupFailed": "未查到结果，请检查回执编号和注册邮箱后重试。",
+      "processing": "正在处理，请保存回执编号，稍后查询。",
+      "completed": "账户删除已完成。请保存回执编号。",
+      "failed": "删除尚未完成，请保存回执编号并联系客服。",
+      "receipt": "回执编号",
+      "lookup": "查询进度",
+      "permanent": "永久删除"
     },
     "profile": {
       "forYou": "推荐",
@@ -991,7 +1018,12 @@
       "emailUnverified": "你的邮箱尚未验证。",
       "resendVerification": "重新发送验证邮件",
       "verifyEmailSent": "验证邮件已发送，请查收。",
-      "verifyEmailNotDelivered": "未能发送验证邮件：邮件通道未配置，请联系客服。"
+      "verifyEmailNotDelivered": "验证邮件未能送达，请稍后重试或联系客服。",
+      "updated": "昵称已更新",
+      "editName": "编辑昵称",
+      "save": "保存",
+      "validUntil": "有效期至",
+      "seePlans": "查看套餐"
     },
     "rewards": {
       "title": "奖励中心",

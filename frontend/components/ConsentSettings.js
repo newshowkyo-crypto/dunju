@@ -1,5 +1,6 @@
 import React, { useCallback, useEffect, useState } from 'react';
 import { useApp } from '../lib/store';
+import useDialog from '../lib/useDialog';
 import { resolveRegionFromWindow } from '../lib/api';
 import {
   CONSENT_VERSION,
@@ -24,21 +25,17 @@ const PURPOSE_DESC_KEYS = {
 
 export default function ConsentSettings({ open, onClose }) {
   const { t, settings, showToast } = useApp();
+  const dialog = useDialog(open);
+  const [failed, setFailed] = useState(false);
   const [purposes, setPurposes] = useState(() => ({ necessary: true, analytics: false, ads: false }));
 
   useEffect(() => {
     // L97：面板初值按“分析用途适用地区”取值，不用界面语言推导版权地区
-    if (open) setPurposes(resolvePurposes(resolveRegionFromWindow()));
+    if (open) {
+      setFailed(false);
+      setPurposes(resolvePurposes(resolveRegionFromWindow()));
+    }
   }, [open]);
-
-  useEffect(() => {
-    if (!open) return undefined;
-    const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [open, onClose]);
 
   const persist = useCallback(
     (next, message) => {
@@ -49,7 +46,7 @@ export default function ConsentSettings({ open, onClose }) {
         policyVersion: settings?.policyVersion,
       });
       if (!record) {
-        showToast(t('privacy.saveFailed'));
+        setFailed(true);
         return;
       }
       setPurposes({ ...record.purposes });
@@ -67,7 +64,7 @@ export default function ConsentSettings({ open, onClose }) {
     });
     if (!record) {
       // L97：撤回同样必须落盘，否则不得假装已撤回
-      showToast(t('privacy.saveFailed'));
+      setFailed(true);
       return;
     }
     setPurposes({ ...record.purposes });
@@ -83,19 +80,21 @@ export default function ConsentSettings({ open, onClose }) {
   };
 
   return (
-    <div
-      className="fixed inset-0 z-[100] flex items-end sm:items-center justify-center bg-black/70 p-4"
+    <dialog ref={dialog}
+      className="episode-dialog consent-panel"
       role="dialog"
       aria-modal="true"
       aria-labelledby="consent-settings-title"
-      onClick={onClose}
+      onCancel={onClose}
+      onClick={(e) => { if (e.target === dialog.current) onClose(); }}
     >
       <div
         className="w-full max-w-lg rounded-2xl border border-white/10 bg-[#141414] p-6 text-white shadow-2xl"
         onClick={(e) => e.stopPropagation()}
       >
-        <h2 id="consent-settings-title" className="text-xl font-bold mb-3">
+        <h2 id="consent-settings-title" className="text-xl font-bold mb-3 flex justify-between items-center gap-2">
           {t('privacy.title')}
+          <button type="button" className="consent-close" aria-label={t('common.cancel')} onClick={onClose}>×</button>
         </h2>
         <p className="text-white/60 text-sm leading-relaxed mb-4">{t('privacy.desc')}</p>
 
@@ -136,7 +135,8 @@ export default function ConsentSettings({ open, onClose }) {
           {settings?.policyVersion ? ` · ${t('privacy.policyLine', { policyVersion: settings.policyVersion })}` : ''}
         </p>
 
-        <div className="grid grid-cols-1 sm:grid-cols-3 gap-2 mt-5">
+        {failed && <p role="alert">{t('privacy.saveFailed')}</p>}
+        <div className="consent-actions">
           <button
             type="button"
             onClick={withdraw}
@@ -162,6 +162,6 @@ export default function ConsentSettings({ open, onClose }) {
           </button>
         </div>
       </div>
-    </div>
+    </dialog>
   );
 }

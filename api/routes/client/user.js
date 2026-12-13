@@ -227,6 +227,21 @@ router.get('/fetchProfile', clientUserAuth, async (req, res) => {
   }
 });
 
+router.patch('/profile/name', clientUserAuth, async (req, res) => {
+  const name = typeof req.body?.name === 'string' ? req.body.name.trim() : '';
+  if (!name || name.length > 60) return sendClientError(res, 400, CODES.NAME_INVALID, 'Invalid name');
+  try {
+    const user = await User.findOneAndUpdate(
+      { _id: req.user.id, isBlocked: { $ne: true } }, { $set: { name } }, { returnDocument: 'after', runValidators: true }
+    ).lean();
+    if (!user) return sendClientError(res, 401, CODES.UNAUTHORIZED, 'Session expired');
+    res.set('Cache-Control', 'private, no-store');
+    res.json({ status: true, data: publicUser(user) });
+  } catch {
+    sendClientError(res, 500, CODES.INTERNAL_ERROR, 'Cannot save display name');
+  }
+});
+
 // 对齐原版 user/deleteUserAccount?userId=
 // L44：删除需显式 confirm=true（本人核验的第二道确认）；按数据清单物理删除个人数据、
 // 财务流水去标识化留存，并登记可说明目的/依据/期限/访问范围的台账。幂等：重复请求返回原台账。
@@ -310,6 +325,26 @@ truncated: outcome.truncated || [],
 } catch (err) {
 sendClientError(res, 500, CODES.INTERNAL_ERROR, err.message);
 }
+});
+
+// Receipt lookup after deletion. Keep email and request ID out of URLs,
+// and only return the public progress, never ledger execution details.
+router.post('/deletionStatus', clientAuth, async (req, res) => {
+  const requestId = String(req.body?.requestId || '').trim();
+  const email = String(req.body?.email || '').trim().toLowerCase();
+  if (!/^[A-Za-z0-9_-]{1,80}$/.test(requestId) || !EMAIL_PATTERN.test(email) || email.length > 200) {
+    return sendClientError(res, 400, CODES.INVALID_DETAILS, 'Invalid details');
+  }
+  try {
+    const receipt = await getRequestStatusById(requestId);
+    if (receipt?.type !== 'deletion' || receipt.contactHash !== contactHashOf(email)) {
+      return sendClientError(res, 404, CODES.REQUEST_NOT_FOUND, 'Request not found');
+    }
+    res.set('Cache-Control', 'private, no-store');
+    res.json({ status: true, data: { requestId, status: receipt.status } });
+  } catch {
+    sendClientError(res, 500, CODES.INTERNAL_ERROR, 'Cannot check receipt');
+  }
 });
 
 // L44：查询数据请求状态。

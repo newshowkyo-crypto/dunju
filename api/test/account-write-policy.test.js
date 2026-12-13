@@ -295,6 +295,7 @@ async function dbSetting() {
 }
 
 const ANONYMOUS_WRITE_ROUTES = [
+  { method: 'PATCH', url: '/api/client/user/profile/name' },
   { method: 'POST', url: '/api/client/shortVideo/likeOrDislikeOfVideo' },
   { method: 'POST', url: '/api/client/shortVideo/deductCoinForVideoView' },
   { method: 'POST', url: '/api/client/shortVideo/viewAdToUnlockVideo' },
@@ -341,6 +342,17 @@ test('显式登录不创建账号，显式注册不覆盖账号，新密码与�
   const again = await account('login', PASSWORD);
   assert.equal(again.data.user._id, first.data.user._id);
   assert.equal(again.data.user.coins, first.data.user.coins);
+  const rename = async (name) => (await fetch(BASE + '/api/client/user/profile/name', {
+    method: 'PATCH', headers: clientHeaders(again.data.token),
+    body: JSON.stringify({ name, email: 'other@example.test', userId: userA, coins: 123456 }),
+  })).json();
+  assert.equal((await rename('   ')).code, 'NAME_INVALID');
+  const updated = (await rename(' New Name ')).data;
+  assert.equal(updated._id, first.data.user._id);
+  assert.equal(updated.email, 'intent@example.test');
+  assert.equal(updated.coins, first.data.user.coins);
+  assert.equal(updated.name, 'New Name');
+  assert.equal(updated.password, undefined);
 });
 
 test('集成：登录/注册原有功能与凭据校验', async () => {

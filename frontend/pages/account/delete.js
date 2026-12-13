@@ -1,75 +1,96 @@
-import React, { useState } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
-import { useRouter } from 'next/router';
 import AccountLayout from '../../components/AccountLayout';
+import { AuthField } from '../../components/AuthFields';
 import { useApp } from '../../lib/store';
-import { deleteUserAccount } from '../../lib/api';
+import useDialog from '../../lib/useDialog';
+import { api, clearAuth, getCachedUser, getToken, deleteUserAccount } from '../../lib/api';
 
-// 复刻原版模块 9276（删除账户页）
 export default function DeletePage() {
-  const { t, user, isAuth, logout, showToast } = useApp();
-  const router = useRouter();
-
-  const [loading, setLoading] = useState(false);
+  const { t, user, setUser, mounted } = useApp();
+  const [confirmation, setConfirmation] = useState(null);
+  const [email, setEmail] = useState('');
+  const [requestId, setRequestId] = useState('');
+  const [stage, setStage] = useState('');
+  const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-
-  const handleDelete = async () => {
-    if (loading) return;
-    if (typeof window !== 'undefined' && !window.confirm(t('settings.deleteConfirm'))) return;
-    setLoading(true);
-    setError('');
-    try {
-      const res = await deleteUserAccount();
-      if (res && res.status) {
-        logout();
-        router.push('/');
-      } else {
-        setError((res && res.message) || t('settings.deleteFailed'));
-      }
-    } catch (err) {
-      setError(err?.message || t('settings.deleteFailed'));
-    } finally {
-      setLoading(false);
+  const open = !!user && !!confirmation && user._id === confirmation.id;
+  const dialog = useDialog(open);
+  const reset = () => { setError(''); setStage(''); };
+  const receipt = (status, token) => {
+    setStage(['completed', 'failed'].includes(status) ? status : 'processing');
+    if (status === 'completed' && token && token === getToken()) {
+      clearAuth();
+      setUser(null);
     }
   };
 
-  // 线上实测（2026-11-14）：原版未登录时只渲染一个居中「访客登录」链接，
-  // 无 managePref 副标题、无卡片、无 auth.signInPrompt；登录后才有描述卡片。
-  if (!isAuth) {
-    return (
-      <AccountLayout active="delete" title={t('settings.deleteAccount')}>
-        <div className="w-full max-w-[520px] mx-auto px-4 py-16 text-center">
-          <Link
-            href={`/login?redirect=${encodeURIComponent('/account/delete')}`}
-            className="btn-demo inline-block px-8 py-3 rounded-lg"
-          >
-            {t('nav.signIn')}
-          </Link>
+  const remove = async () => {
+    if (busy || !open) return;
+    const token = confirmation.token;
+    reset();
+    setBusy(true);
+    try {
+      if (!token || token !== getToken() || getCachedUser()?._id !== confirmation.id) throw Error();
+      const res = await deleteUserAccount();
+      const id = res.data?.requestId || res.requestId;
+      if (!id) throw Error();
+      setRequestId(id);
+      setEmail(user.email || '');
+      receipt(res.status ? res.data.status : 'failed', token);
+    } catch {
+      setError(t('settings.deleteFailed'));
+    } finally {
+      setConfirmation(null);
+      setBusy(false);
+    }
+  };
+  const check = async (e) => {
+    e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError('');
+    try {
+      const res = await api.post('/api/client/user/deletionStatus', { requestId: requestId.trim(), email: email.trim() });
+      if (!res.status || res.data?.requestId !== requestId.trim()) throw Error();
+      // An old receipt may belong to a different account with the same email.
+      receipt(res.data.status);
+    } catch {
+      setError(t('settings.lookupFailed'));
+    } finally {
+      setBusy(false);
+    }
+  };
+  return <AccountLayout active="delete" title={t('settings.deleteAccount')}>
+    <div className="viewer-delete">
+      {mounted && !stage && <section>
+        <p>{t('settings.deleteDesc')}</p>
+        {user ? <>
+          <strong dir="auto">{user.email || user.name}</strong>
+          <button disabled={busy} className="viewer-secondary viewer-danger"
+            onClick={() => setConfirmation({ id: user._id, token: getToken() })}>{t('settings.deleteAccount')}</button>
+        </> : <Link className="viewer-secondary" href="/login?redirect=%2Faccount%2Fdelete">{t('nav.signIn')}</Link>}
+      </section>}
+      <form onSubmit={check} autoComplete="off">
+        <h2>{t('settings.findReceipt')}</h2>
+        {stage && <p role="status">{t('settings.' + stage)}</p>}
+        <AuthField required disabled={busy} label={t('settings.receipt')} dir="ltr" value={requestId}
+          maxLength={80} onChange={(e) => { reset(); setRequestId(e.target.value); }} />
+        <AuthField required disabled={busy} label={t('profile.email')} value={email} type="email" dir="ltr"
+          maxLength={200} onChange={(e) => { reset(); setEmail(e.target.value); }} />
+        {error && <p role="alert">{error}</p>}
+        <button className="viewer-primary" type="submit" disabled={busy}>{t(busy ? 'common.loading' : 'settings.lookup')}</button>
+      </form>
+      {open && <dialog ref={dialog} className="episode-dialog viewer-confirm" aria-labelledby="confirm-delete"
+        onCancel={(e) => { e.preventDefault(); if (!busy) setConfirmation(null); }}>
+        <h2 id="confirm-delete">{t('settings.deleteConfirm')}</h2>
+        <strong dir="auto">{user.email || user.name}</strong>
+        <p>{t('settings.deleteDesc')}</p>
+        <div className="viewer-actions">
+          <button className="viewer-secondary" disabled={busy} onClick={() => setConfirmation(null)}>{t('common.cancel')}</button>
+          <button className="viewer-primary" disabled={busy} onClick={remove}>{t(busy ? 'common.loading' : 'settings.permanent')}</button>
         </div>
-      </AccountLayout>
-    );
-  }
-
-  return (
-    <AccountLayout active="delete" title={t('settings.deleteAccount')}>
-      <div className="w-full max-w-[520px] mx-auto px-4 pb-24">
-        <div className="pt-4 hidden lg:block">
-          <div className="text-white text-xl font-bold">{t('settings.deleteAccount')}</div>
-          <div className="text-gray-400 text-sm">{t('profile.managePref')}</div>
-        </div>
-        <div className="mt-6 rounded-2xl border border-white/10 bg-black/30 p-6">
-          <p className="text-white/60 text-sm leading-relaxed mb-6">{t('settings.deleteDesc')}</p>
-          {error && <p className="text-red-400 text-sm mb-4">{error}</p>}
-          <button
-            type="button"
-            onClick={handleDelete}
-            disabled={loading}
-            className="w-full py-3 rounded-xl bg-gradient-to-r from-[#ff5a78] to-[#ff3f60] disabled:opacity-60 text-white font-semibold transition"
-          >
-            {loading ? t('common.loading') : t('settings.deleteAccount')}
-          </button>
-        </div>
-      </div>
-    </AccountLayout>
-  );
+      </dialog>}
+    </div>
+  </AccountLayout>;
 }

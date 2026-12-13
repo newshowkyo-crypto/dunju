@@ -41,6 +41,8 @@ export default function Layout({ children }) {
   const isMyList = router.pathname === '/my-list';
   const isContent = router.pathname.startsWith('/content/') || router.pathname === '/cms';
   const isAccount =
+    router.pathname === '/account' ||
+    router.pathname === '/dashboard' ||
     router.pathname === '/account/profile' ||
     router.pathname === '/account/wallet' ||
     router.pathname === '/account/settings' ||

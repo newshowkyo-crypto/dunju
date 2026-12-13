@@ -901,3 +901,67 @@ test('L88 真实身份归因 + 沙箱付费订单本人关联 + 客服入口一�
     await browser.close();
   }
 });
+
+test('昵称持久化、501 条跨页导出、取消注销和注销后按回执查询', async () => {
+  const email = 'receipt-' + Date.now() + '@example.test';
+  const registered = await stack.client('POST', '/user/loginOrSignUp', {
+    body: { name: '测试账号', email, password: PASSWORD, intent: 'register' },
+  });
+  assert.equal(registered.json.status, true);
+  const { user, token } = registered.json.data;
+  assert.equal(user.email, email);
+  const ObjectId = requireFromApi('mongoose').Types.ObjectId;
+  await conn.collection('searchhistories').insertMany(Array.from({ length: 501 }, (_, i) => ({
+    user: new ObjectId(user._id), keyword: 'keyword-' + i, createdAt: new Date(),
+  })));
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    const page = await browser.newPage({
+      baseURL: stack.bases.frontend, locale: 'zh-CN', viewport: { width: 360, height: 844 },
+    });
+    page.setDefaultTimeout(10000);
+    const main = page.locator('.viewer-body');
+    const button = (name) => main.getByRole('button', { name, exact: true });
+    await page.goto('/zh-CN/account/profile');
+    await page.evaluate(({ user, token }) => {
+      localStorage.setItem('user', JSON.stringify(user));
+      localStorage.setItem('user_token', token);
+      localStorage.setItem('userId', user._id);
+    }, { user, token });
+    await page.reload();
+    await button('编辑昵称').click();
+    await main.locator('input[name=nickname]').fill('新昵称');
+    await button('保存').click();
+    await main.getByRole('heading', { name: '新昵称' }).waitFor();
+    await main.locator('a[href$="/account/settings"]').click();
+    const [download] = await Promise.all([
+      page.waitForEvent('download'),
+      main.getByRole('button', { name: /导出我的数据/ }).click(),
+    ]);
+    const content = fs.readFileSync(await download.path(), 'utf8');
+    await download.delete();
+    const snapshot = JSON.parse(content);
+    assert.equal(snapshot.profile.name, '新昵称');
+    assert.equal(new Set(snapshot.searchHistory.map((r) => r.keyword)).size, 501);
+    assert.ok(!content.includes(token) && !content.includes(PASSWORD));
+    await main.locator('a[href$="/account/delete"]').click();
+    await button('删除账户').click();
+    await page.keyboard.press('Escape');
+    await main.locator('dialog').waitFor({ state: 'hidden' });
+    assert.equal(await conn.collection('users').countDocuments({ email }), 1);
+    await button('删除账户').click();
+    await button('永久删除').click();
+    await main.getByText(/删除已完成/).waitFor();
+    assert.equal(await page.evaluate(() => localStorage.getItem('user_token')), null);
+    const id = await main.locator('input').first().inputValue();
+    assert.ok(id);
+    await page.reload();
+    await main.locator('input').first().fill(id);
+    await main.locator('input').last().fill(email);
+    await button('查询进度').click();
+    await main.getByText(/删除已完成/).waitFor();
+    assert.ok(!page.url().includes(id));
+  } finally {
+    await browser.close();
+  }
+});

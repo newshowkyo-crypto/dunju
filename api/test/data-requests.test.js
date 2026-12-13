@@ -245,5 +245,13 @@ test('HTTP：删除需 confirm，未认证拒绝；状态接口可用', async ()
   assert.equal(stBody.status, true);
   assert.equal(stBody.data.status, 'completed');
   assert.ok(stBody.data.retentionCount >= 3);
+  const check = (email) => fetch(base + '/deletionStatus', {
+    method: 'POST', headers: { key: CLIENT_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify({ requestId: body.data.requestId, email }),
+  });
+  assert.equal((await check('someone-else@example.test')).status, 404);
+  const receipt = await check(demo.email);
+  assert.deepEqual((await receipt.json()).data, { requestId: body.data.requestId, status: 'completed' });
+  assert.match(receipt.headers.get('cache-control'), /no-store/);
 });
 });
