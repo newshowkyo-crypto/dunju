@@ -725,3 +725,65 @@ test('dailyReconciliation：空账单时不误报零净额意图', async (t) => 
   assert.ok(report.date);
   assert.ok(Array.isArray(report.discrepancies));
 });
+
+test('后台订单与看板按币种核对，筛选与分页不串账号；旧权益与金币明细只读', async (t) => {
+  guard(t);
+  const token = await adminLogin();
+  const customer = await register(`l27-view-${Date.now()}@example.test`);
+  const order = await seedFulfilledCoin(customer, 'pi_l27_view_admin');
+  const refund = await postFinance(token, '/refunds', {
+    orderId: String(order._id), amountMinor: 799, reason: 'test', idempotencyKey: 'r_view_admin',
+  });
+  assert.equal(refund.status, 200);
+  await Order.create({
+    user: new mongoose.Types.ObjectId(), productType: 'vip', currencyCode: 'XXX', amountMinor: 400,
+    currencyProven: false, status: 'success', paymentIntentId: 'pi_l27_admin_unknown',
+  });
+  const headers = adminHeaders(token);
+  const read = (query) => fetch(`${BASE}/api/admin/finance/orders?${query}`, { headers });
+  assert.equal((await fetch(`${BASE}/api/admin/finance/orders`, { headers: { key: ADMIN_KEY } })).status, 401);
+  for (const q of ['startDate=2026-03-10', 'userId=bad', 'productType=other', 'status=wrong', 'reference[]=bad']) {
+    assert.equal((await read(q)).status, 400, q);
+  }
+  const response = await read('start=1&limit=1');
+  assert.equal(response.status, 200);
+  assert.match(response.headers.get('cache-control'), /no-store/);
+  const { data } = await response.json();
+  assert.equal(data.rows.length, 1);
+  assert.ok(data.total > 1);
+  assert.ok(data.unverified > 0);
+  const summary = await getSummary(token);
+  assert.deepEqual(data.totals.map((v) => v.currencyCode), summary.currencies);
+  for (const row of data.totals) {
+    const canonical = summary.byCurrency[row.currencyCode];
+    assert.equal(row.netMinor, canonical.netMinor);
+    assert.equal(row.grossMinor, canonical.orderGrossMinor);
+    assert.equal(row.refundedMinor, canonical.refundedMinor);
+    assert.equal(row.disputedMinor, canonical.disputedMinor);
+  }
+  const filtered = (await (await read('reference=pi_l27_view_admin&status=refunded')).json()).data;
+  assert.equal(filtered.total, 1);
+  assert.equal(filtered.rows[0].refundedMinor, 799);
+  assert.equal(filtered.rows[0].netMinor, 0);
+  assert.equal(filtered.rows[0].legacy, undefined);
+  await Order.collection.updateOne({ _id: order._id }, { $set: { createdAt: new Date('2026-12-13T23:59:59.999Z') } });
+  const day = (await (await read('reference=pi_l27_view_admin&startDate=2026-12-13&endDate=2026-12-13')).json()).data;
+  assert.equal(day.total, 1);
+  const next = (await (await read('reference=pi_l27_view_admin&startDate=2026-12-14&endDate=2026-12-14')).json()).data;
+  assert.equal(next.total, 0);
+  const unknown = (await (await read('reference=pi_l27_admin_unknown')).json()).data;
+  assert.equal(unknown.unverified, 1);
+  assert.equal(unknown.totals.length, 0);
+  assert.equal(unknown.rows[0].grossMinor, null);
+  const who = filtered.rows[0].user;
+  assert.equal((await (await read('userId=' + who + '&reference=pi_l27_admin_unknown')).json()).data.total, 0);
+  const entries = (query) => fetch(`${BASE}/api/admin/history/entries?${query}`, { headers });
+  assert.equal((await entries('kind=coins')).status, 400);
+  for (const kind of ['payments', 'coins']) {
+    const response = await entries('kind=' + kind + '&limit=1&userId=' + who);
+    const body = await response.json();
+    assert.equal(response.status, 200);
+    assert.equal(body.data.rows.length, 1);
+    assert.equal(body.data.rows[0].bizKey, undefined);
+  }
+});

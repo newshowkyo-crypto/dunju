@@ -3,7 +3,7 @@ const CoinHistory = require('../../models/CoinHistory');
 const PaymentHistory = require('../../models/PaymentHistory');
 const UnlockHistory = require('../../models/UnlockHistory');
 const { clientUserAuth } = require('../../middlewares/auth');
-const { parsePage, parseDateWindow } = require('../../lib/read-policy');
+const { parsePage, parseDateWindow, dateRangeFilter } = require('../../lib/read-policy');
 // L24：历史流水附带展示币种（优先订单快照，未知旧记录显式标注）
 const { loadSiteCurrency } = require('../../lib/market-display');
 // L27：钱包流水与退款台账对齐（附加已退金额/状态）
@@ -34,7 +34,7 @@ router.get('/fetchCoinHistoryByUser', clientUserAuth, async (req, res) => {
     const { start, limit } = parsePage(req.query, { defaultLimit: 50, maxLimit: 100 });
     const filter = { userId };
     if (window.startAt) {
-      filter.createdAt = { $gte: window.startAt, $lte: window.endAt };
+      filter.createdAt = dateRangeFilter(window);
     }
     const data = await CoinHistory.find(filter)
       .sort({ createdAt: -1, _id: -1 })

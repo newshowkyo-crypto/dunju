@@ -5,7 +5,10 @@ const { adminAuth } = require('../middlewares/auth');
 const reconcile = require('../services/payments/reconcile');
 const fulfill = require('../services/payments/fulfill');
 const attribution = require('../services/attribution');
-const { toMinorUnits } = require('../lib/market-pricing');
+const mongoose = require('mongoose');
+const DisputeRecord = require('../models/DisputeRecord');
+const { parseDateWindow, dateRangeFilter, parsePage, validId } = require('../lib/read-policy');
+const { toMinorUnits, currencyScale } = require('../lib/market-pricing');
 
 const router = express.Router();
 router.use(adminAuth);
@@ -42,6 +45,92 @@ function refundErrorCode(err, fallback = 400) {
     ? 400
     : 500;
 }
+
+// Use the same intent and adjustment statuses as the dashboard. Keep totals
+// independent of pagination and never return stored gateway payloads.
+function adjustments(from, status, as) {
+  return {
+    $lookup: {
+      from, localField: 'paymentIntentId', foreignField: 'paymentIntentId', as,
+      pipeline: [
+        { $match: { status, paymentIntentId: { $type: 'string', $ne: '' } } },
+        { $group: { _id: null, total: { $sum: '$amountMinor' } } },
+      ],
+    },
+  };
+}
+
+router.get('/orders', async (req, res) => {
+  const { productType, status, userId, reference } = req.query;
+  const range = parseDateWindow(req.query);
+  const { start, limit } = parsePage(req.query, { defaultLimit: 20 });
+  const states = ['success', 'refunded', 'processing', 'pending', 'failed', 'canceled'];
+  const allowed = ['start', 'limit', 'startDate', 'endDate', 'userId', 'productType', 'status', 'reference'];
+  if (Object.entries(req.query).some(([key, value]) => !allowed.includes(key) || typeof value !== 'string')
+    || !range.ok || !Number.isSafeInteger(start * limit)
+    || (productType && !['coin', 'vip'].includes(productType))
+    || (status && !states.includes(status))
+    || (userId && (typeof userId !== 'string' || !validId(userId)))
+    || (reference && (typeof reference !== 'string' || reference.length > 160))) {
+    return res.status(400).json(INVALID_DETAILS);
+  }
+
+  const match = {};
+  if (range.startAt) match.createdAt = dateRangeFilter(range);
+  if (productType) match.productType = productType;
+  if (status) match.status = status;
+  if (userId) match.user = new mongoose.Types.ObjectId(userId);
+  if (reference) {
+    match.$or = [{ uniqueId: reference }, { paymentIntentId: reference }];
+    if (validId(reference)) match.$or.push({ _id: new mongoose.Types.ObjectId(reference) });
+  }
+
+  try {
+    const [result] = await Order.aggregate([
+      { $match: match },
+      { $project: {
+        user: 1, currencyCode: 1, currencyProven: 1, productType: 1, paymentGateway: 1, status: 1,
+        uniqueId: 1, paymentIntentId: 1, createdAt: 1, succeededAt: 1,
+        settled: { $in: ['$status', ['success', 'refunded']] },
+        grossMinor: { $cond: [{ $gt: ['$chargedAmountMinor', 0] }, '$chargedAmountMinor', '$amountMinor'] },
+      } },
+      adjustments(RefundRecord.collection.name, 'succeeded', 'refunds'),
+      adjustments(DisputeRecord.collection.name, { $in: reconcile.DISPUTE_LOSS_STATUSES }, 'disputes'),
+      { $set: {
+        refundedMinor: { $sum: '$refunds.total' },
+        disputedMinor: { $sum: '$disputes.total' },
+        recognized: { $and: ['$settled', { $eq: ['$currencyProven', true] }] },
+      } },
+      { $set: { netMinor: { $subtract: ['$grossMinor', { $add: ['$refundedMinor', '$disputedMinor'] }] } } },
+      { $facet: {
+        totals: [{ $match: { recognized: true } }, { $group: {
+          _id: '$currencyCode', count: { $sum: 1 }, grossMinor: { $sum: '$grossMinor' },
+          refundedMinor: { $sum: '$refundedMinor' }, disputedMinor: { $sum: '$disputedMinor' },
+          netMinor: { $sum: '$netMinor' },
+        } }, { $sort: { _id: 1 } }],
+        total: [{ $count: 'n' }],
+        unverified: [{ $match: { settled: true, recognized: false } }, { $count: 'n' }],
+        rows: [
+          { $sort: { createdAt: -1, _id: -1 } }, { $skip: (start - 1) * limit }, { $limit: limit },
+          { $lookup: { from: 'users', localField: 'user', foreignField: '_id', as: 'account', pipeline: [{ $project: { name: 1 } }] } },
+          { $set: { name: { $first: '$account.name' } } },
+          { $unset: ['account', 'disputes', 'refunds'] },
+        ],
+      } },
+    ]);
+    const totals = result.totals.map(({ _id, ...values }) => ({ currencyCode: _id, scale: currencyScale(_id), ...values }));
+    const rows = result.rows.map((row) => ({
+      ...row, scale: row.currencyProven ? currencyScale(row.currencyCode) : null,
+      ...(!row.recognized && { grossMinor: null, refundedMinor: null, disputedMinor: null, netMinor: null }),
+    }));
+    res.set('Cache-Control', 'private, no-store');
+    res.json({ status: true, data: {
+      total: result.total[0]?.n || 0, unverified: result.unverified[0]?.n || 0, totals, rows,
+    } });
+  } catch (err) {
+    res.status(500).json({ status: false, message: 'Failed to retrieve orders' });
+  }
+});
 
 // 财务汇总：按币种给出实收、退款、拒付与净额
 router.get('/summary', async (req, res) => {

@@ -17,7 +17,7 @@ const mongoose = require('mongoose');
 const { resolveTestMongoUri, createTestConnection, dropGuarded } = require('./helpers/test-db');
 const bcrypt = require('bcryptjs');
 
-const { parsePage, parseDateWindow, validId } = require('../lib/read-policy');
+const { parsePage, parseDateWindow, dateRangeFilter, validId } = require('../lib/read-policy');
 
 // ===== 单元层 =====
 
@@ -55,6 +55,7 @@ test('日期窗口：All 直通；单侧缺失/非法格式/非法日期/倒序/
   assert.equal(ok.ok, true);
   assert.equal(ok.startAt.toISOString(), '2026-12-01T00:00:00.000Z');
   assert.equal(ok.endAt.toISOString(), '2026-12-31T00:00:00.000Z');
+  assert.equal(dateRangeFilter(ok).$lt.toISOString(), '2027-01-01T00:00:00.000Z');
 });
 
 // ===== 集成层 =====

@@ -68,7 +68,14 @@ function parseDateWindow({ startDate, endDate, maxDays = DEFAULT_DATE_WINDOW_DAY
   return { ok: true, startAt, endAt };
 }
 
+// parseDateWindow returns UTC midnight on both selected dates. Use a
+// half-open interval to include the entire last day, even for a one-day range.
+function dateRangeFilter({ startAt, endAt }) {
+  return { $gte: startAt, $lt: new Date(endAt.getTime() + 86400000) };
+}
+
 module.exports = {
+  dateRangeFilter,
   validId,
   parsePage,
   parseDateWindow,

@@ -762,3 +762,56 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
   .ops-facts div:has(dd) { grid-template-columns: 25% minmax(0,1fr); }
   .ops-facts dd { word-break: break-all; }
 }
+
+.txn-scope { margin: -6px 0 16px; overflow-wrap: anywhere; font-size: 14px; }
+.txn-filters, .txn-summaries section {
+  display: flex; background: white; padding: 18px; border-radius: 15px; border: 1px solid var(--line);
+}
+.txn-filters { align-items: flex-end; flex-wrap: wrap; gap: 12px; margin-bottom: 18px; }
+.txn-filters label { flex: 1 1 126px; min-width: 0; margin: 0; color: #545974; font-size: 13px; }
+.txn-filters label:has(input[type=date]) { flex-basis: 154px; }
+.txn-filters .txn-reference { flex: 1.7 1 158px; }
+.txn-filters input, .txn-filters select {
+  display: block; width: 100%; margin-top: 6px; font-size: 14px; color: var(--ink); min-width: 0;
+  background: white; height: 42px; padding: 8px; border: 1px solid #d6d9e7; border-radius: 9px;
+}
+.txn-filters > div { display: flex; gap: 6px; }
+.txn-filters button, .txn-list .user-table-top button {
+  padding: 8px 14px; background: #f0eefb; color: #4b399a; border: none; border-radius: 9px; min-height: 42px; font-size: 14px; font-weight: 600;
+}
+.txn-filters p { font-size: 14px; color: #a2243e; width: 100%; margin: 0; }
+.txn-summaries { display: grid; gap: 14px; grid-template-columns: repeat(auto-fit,minmax(min(100%,365px),1fr)); }
+.txn-summaries section { flex-direction: column; padding: 20px; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.txn-summaries section > div, .txn-summaries dl { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+.txn-summaries h2, .txn-list .user-table-top h2 { margin: 0; font-size: 17px; font-weight: 650; color: var(--ink); }
+.txn-summaries section span, .txn-summaries dt { font-size: 13px; font-weight: 400; color: var(--muted); }
+.txn-summaries section > strong { font-size: 30px; color: #443395; margin-block: 6px 14px; letter-spacing: -.02em; }
+.txn-summaries dl { padding-top: 12px; border-top: 1px solid var(--line); margin: 0; }
+.txn-summaries dd { font-size: 15px; font-weight: 600; color: var(--ink); margin: 4px 0 0; }
+.txn-note { font-size: 13px; line-height: 1.7; color: #606580; margin: 12px 0 18px; }
+.txn-note strong { display: inline-block; color: #865308; margin-inline-start: 6px; }
+.txn-list .user-table-top { display: flex; justify-content: space-between; align-items: center; }
+.txn-list .user-table-top span { font-weight: 400; color: var(--muted); }
+.txn-state { display: inline-block; color: #69520d; background: #fff4d7; padding: 4px 9px; border-radius: 18px; font-size: 13px; white-space: nowrap; }
+.txn-state[data-status=success] { color: #046951; background: #e5f8ef; }
+.txn-state[data-status=refunded], .txn-state[data-status=canceled] { color: #50516d; background: #eeeef6; }
+.txn-state[data-status=failed] { color: #a0203d; background: #ffe8ee; }
+.txn-credit { color: #06755d; }
+.txn-open { overflow-wrap: anywhere; text-align: inherit; padding: 5px 0; background: none; border: 0; color: #5141ad; font-weight: 600; }
+.txn-open:hover { text-decoration: underline; }
+.txn-detail { --ink: #22253e; --muted: #656b81; text-align: end; }
+.txn-detail dl { text-align: start; grid-template-columns: 1fr 1fr; margin: 0 0 16px; gap: 15px 22px; }
+.txn-detail dd { font-size: 15px; }
+@media (max-width: 650px) {
+  .txn-filters { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); padding: 14px; gap: 10px; }
+  .txn-filters :is(input, select) { font-size: 16px; }
+  .txn-filters input[type=date] { font-size: 14px; padding-inline: 5px; }
+  .txn-filters :is(.txn-reference, p, div) { grid-column: 1/-1; }
+  .txn-filters > div button { flex: 1; }
+  .txn-note strong { margin-inline-start: 0; }
+  .txn-summaries section { padding: 16px; }
+  .txn-summaries section > strong { font-size: 26px; margin-bottom: 10px; }
+  .txn-summaries dl { flex-wrap: wrap; }
+  .txn-detail dl { grid-template-columns: 1fr; gap: 9px; }
+  .txn-detail .ops-facts div:has(dd) { grid-template-columns: 34% minmax(0,1fr); }
+}
