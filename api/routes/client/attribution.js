@@ -14,7 +14,7 @@ const { recordEvent } = require('../../services/attribution');
 
 const router = express.Router();
 
-const CLIENT_TYPES = new Set(['landing', 'play', 'paywall', 'order', 'retention']);
+const CLIENT_TYPES = new Set(AttributionEvent.CLIENT_TYPES);
 const ALLOWED_KEYS = ['eventId', 'type', 'channel', 'orderId', 'amountMinor', 'currencyCode'];
 
 router.post('/event', clientOptionalAuth, async (req, res) => {

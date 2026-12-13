@@ -368,7 +368,10 @@ test('L96 跨标签页撤回同步：作废旧补发并清空本地状态', asyn
   assert.equal(ctx.requests.length, 1, '首条应已发出并挂起');
   const first = ctx.requests[0];
 
-  // 另一标签页写入同意/队列键，本标签页 storage 事件必须立即收敛
+  ctx.fireStorage(bucket);
+  assert.equal(first.signal.aborted, false, '另一标签页正常写入队列不会撤销同意');
+  assert.ok(JSON.parse(ctx.local.getItem(bucket)).length > 0);
+  // 另一标签页删除同意键，本标签页必须立即收敛
   ctx.fireStorage('LumeDrama_consent_v1');
   assert.equal(first.signal.aborted, true, '跨标签页变化必须中止在途请求');
   assert.deepEqual(JSON.parse(ctx.local.getItem(bucket) || '[]'), [], '跨标签页同步必须清空队列');

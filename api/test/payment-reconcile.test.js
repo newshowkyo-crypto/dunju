@@ -787,3 +787,23 @@ test('后台订单与看板按币种核对，筛选与分页不串账号；旧�
     assert.equal(body.data.rows[0].bizKey, undefined);
   }
 });
+
+
+test('活动看板只返回浏览器事件次数，按接收日 UTC 统计，排除服务端履约与退款', async (t) => {
+  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+  const headers = adminHeaders(await adminLogin());
+  const url = BASE + '/api/admin/dashboard/activitySummary?startDate=2022-05-11&endDate=';
+  const rows = ['landing', 'retention', 'detail', 'play', 'play', 'paywall', 'unlock', 'order', 'server_success', 'refund', 'play'];
+  await conn.db.collection('attributionevents').insertMany(rows.map((type, i) => ({
+    type, eventId: 'dash_test_' + i, orderId: 'private', channel: { source: 'private' },
+    createdAt: new Date(i === 10 ? '2022-05-12T00:00:00Z' : '2022-05-11T23:59:59.999Z'),
+  })));
+  assert.equal((await fetch(url + '2022-02-30', { headers })).status, 400);
+  assert.equal((await fetch(url + '2022-05-10', { headers })).status, 400);
+  assert.ok([401, 403].includes((await fetch(url + '2022-05-11')).status));
+  const res = await fetch(url + '2022-05-11', { headers });
+  assert.equal(res.status, 200);
+  const result = await res.json();
+  assert.deepEqual(result.data, { landing: 1, retention: 1, detail: 1, play: 2, paywall: 1, unlock: 1, order: 1 });
+  assert.equal(JSON.stringify(result).includes('private'), false);
+});

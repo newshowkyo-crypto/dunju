@@ -1,4 +1,5 @@
 const express = require('express');
+const AttributionEvent = require('../models/AttributionEvent');
 const User = require('../models/User');
 const MovieSeries = require('../models/MovieSeries');
 const ShortVideo = require('../models/ShortVideo');
@@ -34,6 +35,29 @@ function buildRange(startDate, endDate) {
   }
   return match;
 }
+
+// 浏览器上报的活动次数。仅汇总类型，不返回访客、订单或渠道标识。
+router.get('/activitySummary', async (req, res) => {
+  try {
+    const { startDate, endDate } = req.query;
+    const validDay = (v) => v === 'All' || (typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+      && Number.isFinite(Date.parse(v)) && new Date(v).toISOString().slice(0, 10) === v);
+    if (!validDay(startDate) || !validDay(endDate) ||
+      (startDate !== 'All' && endDate !== 'All' && startDate > endDate)) {
+      return res.status(400).json({ status: false, message: 'Invalid reporting period' });
+    }
+    const types = AttributionEvent.CLIENT_TYPES;
+    const rows = await AttributionEvent.aggregate([
+      { $match: { ...buildRange(startDate, endDate), type: { $in: types } } },
+      { $group: { _id: '$type', count: { $sum: 1 } } },
+    ]);
+    const data = Object.fromEntries(types.map((type) => [type, 0]));
+    for (const row of rows) data[row._id] = row.count;
+    res.json({ status: true, data });
+  } catch {
+    res.status(500).json({ status: false, message: 'Activity unavailable' });
+  }
+});
 
 // 统计卡片
 router.get('/dashboardCount', async (req, res) => {

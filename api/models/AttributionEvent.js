@@ -8,15 +8,8 @@ const mongoose = require('mongoose');
  *   防止不同 eventId 的同类转化重复计入收入。
  * - channel 仅保留最小渠道字段（source/medium/campaign），不采集个人标识。
  */
-const ATTRIBUTION_TYPES = [
-  'landing',
-  'play',
-  'paywall',
-  'order',
-  'server_success',
-  'refund',
-  'retention',
-];
+const CLIENT_TYPES = ['landing', 'retention', 'detail', 'play', 'paywall', 'unlock', 'order'];
+const ATTRIBUTION_TYPES = [...CLIENT_TYPES, 'server_success', 'refund'];
 
 const CONVERSION_TYPES = new Set(['server_success', 'refund']);
 
@@ -54,5 +47,6 @@ attributionEventSchema.index(
 attributionEventSchema.index({ createdAt: 1 });
 
 module.exports = mongoose.model('AttributionEvent', attributionEventSchema);
+module.exports.CLIENT_TYPES = CLIENT_TYPES;
 module.exports.ATTRIBUTION_TYPES = ATTRIBUTION_TYPES;
 module.exports.CONVERSION_TYPES = CONVERSION_TYPES;

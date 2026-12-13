@@ -1,3 +1,4 @@
+import { trackAnalytics } from '../lib/analytics';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -207,6 +208,7 @@ function ReelSlide({
   const [guestFailed, setGuestFailed] = useState(false);
   const [reload, setReload] = useState(0);
   const resumeRef = useRef(0);
+  const played = useRef(false);
   // L103：档位/凭证/媒体流失败时有界回退；候选用尽后显示最终反馈
   const {
     src: stream,
@@ -348,7 +350,13 @@ function ReelSlide({
             playsInline
             muted={muted}
             onError={userId ? handleMediaError : () => setGuestFailed(true)}
-            onPlaying={() => setPlaying(true)}
+            onPlaying={(e) => {
+              setPlaying(true);
+              if (isActive && !covered && !played.current && e.currentTarget.readyState >= 2) {
+                played.current = true;
+                void trackAnalytics('play');
+              }
+            }}
             onPause={() => setPlaying(false)}
             onLoadedMetadata={(e) => {
               if (resumeRef.current > 0 && resumeRef.current < e.currentTarget.duration) {

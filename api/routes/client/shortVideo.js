@@ -339,7 +339,7 @@ router.post('/deductCoinForVideoView', clientUserAuth, async (req, res) => {
     }
     if (policy.canWatch) {
       const message = policy.status === PLAYBACK_STATUS.UNLOCKED ? 'Unlocked' : 'Free watch';
-      return res.json({ status: true, message, userCoin: user.coin, data: { video } });
+      return res.json({ status: true, message, userCoin: user.coin, data: { video, newlyUnlocked: false } });
     }
 
     // L17：扣款 + 流水 + 解锁记录走统一账本（条件余额、幂等键、事务一致）
@@ -356,7 +356,8 @@ router.post('/deductCoinForVideoView', clientUserAuth, async (req, res) => {
       });
     }
     const fresh = await User.findById(req.user.id).lean();
-    res.json({ status: true, message: 'Unlocked', userCoin: fresh?.coin ?? 0, data: { video } });
+    res.json({ status: true, message: 'Unlocked', userCoin: fresh?.coin ?? 0,
+      data: { video, newlyUnlocked: result.ok && result.duplicate === false } });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
@@ -404,7 +405,7 @@ router.post('/viewAdToUnlockVideo', clientUserAuth, async (req, res) => {
     if (!adGate.ok) return sendClientError(res, adGate.status, adGate.code, adGate.message);
 
     // L17：广告解锁记录经统一账本，重复上报不产生第二条
-    await recordUnlockEntry({
+    const entry = await recordUnlockEntry({
       userId: req.user.id,
       shortVideo: video._id,
       coinSpent: 0,
@@ -413,7 +414,8 @@ router.post('/viewAdToUnlockVideo', clientUserAuth, async (req, res) => {
     });
 
     const user = await User.findById(req.user.id);
-    res.json({ status: true, message: 'Unlocked by ad', userCoin: user.coin, data: { video } });
+    res.json({ status: true, message: 'Unlocked by ad', userCoin: user.coin,
+      data: { video, newlyUnlocked: !adPolicy.canWatch && entry.duplicate === false } });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }

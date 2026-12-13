@@ -1,3 +1,4 @@
+import { trackAnalytics } from '../../lib/analytics';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useRouter } from 'next/router';
 import Link from 'next/link';
@@ -476,7 +477,13 @@ export async function getServerSideProps(context) {
 }
 
 export default function SeriesPage({ seriesId, initialSeries, seo }) {
-  const { showToast, user } = useApp();
+  const { showToast, user, mounted } = useApp();
+  const viewed = useRef(null);
+  useEffect(() => {
+    if (!mounted || !initialSeries || !seriesId || viewed.current === seriesId) return;
+    viewed.current = seriesId;
+    void trackAnalytics('detail');
+  }, [mounted, seriesId, initialSeries]);
   return (
     <div className="min-h-screen bg-black">
       <SeoHead {...seo} />

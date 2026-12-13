@@ -213,6 +213,7 @@ test('开关打开：发奖/解锁恢复且金额取配置、重复解锁幂等'
     body: JSON.stringify({ shortVideoId: String(video._id) }),
   });
   assert.equal(again.status, 200);
+  assert.equal((await again.json()).data.newlyUnlocked, false);
   assert.equal(
     await UnlockHistory.countDocuments({ shortVideo: video._id, unlockType: 'ad' }),
     1
@@ -228,6 +229,12 @@ test('开关打开：发奖/解锁恢复且金额取配置、重复解锁幂等'
     body: JSON.stringify({ shortVideoId: String(coinVideo._id) }),
   });
   assert.equal(coinUnlock.status, 200);
+  assert.equal((await coinUnlock.json()).data.newlyUnlocked, true);
+  const repeated = await fetch(`${BASE}/api/client/shortVideo/deductCoinForVideoView`, {
+    method: 'POST', headers: clientHeaders(token),
+    body: JSON.stringify({ shortVideoId: String(coinVideo._id) }),
+  });
+  assert.equal((await repeated.json()).data.newlyUnlocked, false);
   user = await User.findById(userId).lean();
   assert.equal(user.coins, 99);
 });

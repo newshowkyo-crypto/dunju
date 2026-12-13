@@ -46,7 +46,14 @@ function Trend({ rows, name, c, format }) {
     interaction: { intersect: false, mode: 'index' },
     plugins: { tooltip: { callbacks: { label: (ctx) => name + '  ' + format(ctx.parsed.y) } } },
     scales: {
-      x: { grid: { display: false }, ticks: { maxTicksLimit: 5, maxRotation: 0 } },
+      x: { grid: { display: false }, ticks: {
+        maxTicksLimit: (ctx) => ctx.chart.width < 420 ? 3 : 5,
+        maxRotation: 0, autoSkipPadding: 14,
+        callback(value) {
+          const day = this.getLabelForValue(value);
+          return this.chart.width < 420 ? day.slice(5) : day;
+        },
+      } },
       y: { beginAtZero: true, ticks: { maxTicksLimit: 6, precision: 0, callback: format }, grid: { color: '#ebecf3' } },
     },
   };
@@ -57,6 +64,71 @@ function Trend({ rows, name, c, format }) {
       <dl>{rows.map(([day, value]) => <div key={day}><dt>{day}</dt><dd>{format(value)}</dd></div>)}</dl>
     </details>
   </>;
+}
+
+const activities = [
+  ['landing', '访问会话', 'Visits'],
+  ['retention', '回访会话', 'Return visits'],
+  ['detail', '查看详情', 'Detail views'],
+  ['play', '开始播放', 'Plays started'],
+  ['paywall', '解锁弹窗', 'Unlock prompts'],
+  ['unlock', '新解锁', 'New unlocks'],
+  ['order', '发起订单', 'Orders started'],
+];
+
+function AudienceActivity({ startDate, endDate, retry, lang, locale, c }) {
+  const zh = lang === 'zh';
+  const [counts, setCounts] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    let active = true;
+    setFailed(false);
+    setCounts(null);
+    const query = new URLSearchParams({ startDate, endDate });
+    api.get('/api/admin/dashboard/activitySummary?' + query).then((result) => {
+      if (!result.status || !activities.every(([key]) => Number.isSafeInteger(result.data?.[key]) &&
+        result.data[key] >= 0)) throw new Error();
+      if (active) setCounts(result.data);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [startDate, endDate, retry, attempt]);
+
+  const peak = counts && Math.max(...activities.map(([key]) => counts[key]));
+  return (
+    <section className="audience" aria-labelledby="audience-title">
+      <header>
+        <h2 id="audience-title">{zh ? '观看与购买行为' : 'Viewing and purchase activity'}</h2>
+        <span>{zh ? '按事件次数统计' : 'Event counts'} · UTC</span>
+      </header>
+      {failed ? <div className="ops-feedback" role="alert">
+        {c.failed}<button onClick={() => setAttempt((v) => v + 1)}>{c.retry}</button>
+      </div> : !counts ? <div className="ops-feedback" role="status">{c.loading}</div>
+        : !peak ? <div className="audience-empty">
+          <i className="bi bi-bar-chart-line" aria-hidden="true" />
+          <strong>{zh ? '该时段暂无行为记录' : 'No activity recorded for this period'}</strong>
+          <span>{zh ? '可调整上方日期，或检查站点的分析授权设置。' : 'Try another date range or check site analytics consent.'}</span>
+        </div> : <>
+          <dl>{activities.map(([key, cn, en]) => (
+            <div key={key} data-event={key}>
+              <dt>{zh ? cn : en}</dt>
+              <dd>
+                <span aria-hidden="true"><i style={{ width: (counts[key] / peak * 100) + '%' }} /></span>
+                <b>{counts[key].toLocaleString(locale)}</b>
+              </dd>
+            </div>
+          ))}</dl>
+          <details>
+            <summary>{zh ? '统计说明' : 'How to read this chart'}</summary>
+            <p>{zh ? '回访指有历史访问标记的浏览器开启新会话，同一会话刷新不重复计算。播放统计剧集和推荐流实际开始播放的次数。新解锁仅在服务端确认首次解锁单集后上报。'
+              : 'Return visits are new sessions in a browser with a previous visit. Reloads do not count. Plays start when an episode or feed video actually plays. Unlocks require a new episode unlock confirmed by the server.'}</p>
+          </details>
+        </>}
+      <p>{zh ? '仅统计允许分析的浏览器上报，按接收日期汇总。一次访问可能产生多次播放。发起订单不代表付款成功，请以收入明细为准。'
+        : 'Counts include only permitted browser events by date received. One visit can include multiple plays. Check receipts for completed payments.'}</p>
+    </section>
+  );
 }
 
 export default function Dashboard() {
@@ -164,6 +236,7 @@ export default function Dashboard() {
             </section>
           </div>
           <p className="metric-policy"><i className="bi bi-info-circle" /> {c.policy}</p>
+          <AudienceActivity {...{ startDate, endDate, retry, lang, locale, c }} />
         </>}
     </Layout>
   );

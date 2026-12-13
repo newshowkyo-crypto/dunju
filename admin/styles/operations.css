@@ -953,3 +953,26 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
 .cfg-languages .cfg-options { margin-top: 16px; display: grid; grid-template-columns: repeat(auto-fit,minmax(min(198px,100%),1fr)); }
 .cfg-languages .cfg-options label { border-radius: 9px; min-height: 46px; border: 1px solid var(--line); }
 .cfg-languages .cfg-options small { margin-left: auto; font-size: 12px; color: #545974; }
+
+.audience { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 22px; margin: 18px 0; }
+.audience header { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 6px; }
+.audience h2 { font-size: 18px; font-weight: 650; color: var(--ink); margin: 0; }
+.audience header span, .audience p, .audience-empty span { color: var(--muted); font-size: 14px; }
+.audience dl { margin: 18px 0 10px; }
+.audience dl > div, .audience dd { display: flex; align-items: center; gap: 16px; min-height: 36px; font-size: 15px; }
+.audience dt { font-weight: 500; width: 9em; }
+.audience dd { margin: 0; flex: 1; }
+.audience dd span { flex: 1; background: #f1f2f7; border-radius: 5px; height: 12px; }
+.audience dd i { display: block; height: 100%; background: #7564cb; border-radius: inherit; }
+.audience dd b { font-weight: 600; min-width: 7ch; text-align: right; }
+.audience p { line-height: 1.65; margin: 4px 0 0; }
+.audience summary { width: fit-content; min-height: 40px; padding: 8px 0; color: var(--accent); cursor: pointer; font-size: 14px; }
+.audience-empty { text-align: center; display: grid; justify-items: center; gap: 7px; padding: 32px 0; }
+.audience-empty i { font-size: 24px; color: var(--accent); }
+.audience .ops-feedback { min-height: 136px; }
+@media (max-width: 620px) {
+  .audience { padding: 16px; }
+  .audience dl > div, .audience dd { font-size: 14px; gap: 9px; }
+  .audience dt { width: 7em; }
+  .audience dd b { min-width: 4ch; }
+}

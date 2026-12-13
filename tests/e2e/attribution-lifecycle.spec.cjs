@@ -234,7 +234,7 @@ test('L96 首条在途时撤回：迟到失败不复活、第二条不出网、�
     const context = await browser.newContext({ baseURL: stack.bases.frontend });
     const page = await context.newPage();
     const seen = trackAttributionRequests(page);
-    await page.goto('/?region=us');
+    await page.goto('/?region=us', { waitUntil: 'networkidle' });
 
     const firstId = `evt_l96_e2e_first_${Date.now()}`;
     const secondId = `evt_l96_e2e_second_${Date.now()}`;
@@ -314,7 +314,7 @@ test('L96 跨标签页撤回同步：他页撤回中止本页在途补发', asyn
     const context = await browser.newContext({ baseURL: stack.bases.frontend });
     const page = await context.newPage();
     const seen = trackAttributionRequests(page);
-    await page.goto('/?region=us');
+    await page.goto('/?region=us', { waitUntil: 'networkidle' });
 
     const heldId = `evt_l96_e2e_cross_${Date.now()}`;
     const guestKey = `${QUEUE_PREFIX}:guest`;
@@ -338,6 +338,7 @@ test('L96 跨标签页撤回同步：他页撤回中止本页在途补发', asyn
     const gate = await holdFirstAttributionRequest(page);
     await page.reload();
     const heldRoute = await gate.held;
+    assert.equal(heldRoute.request().postDataJSON().eventId, heldId, '必须挂起指定的补发事件');
     assert.equal(gate.intercepted(), 1, '本页首条补发应已发出并挂起');
     assert.equal(seen.count - baseline, 1, '挂起期间只应发出首条补发请求');
 

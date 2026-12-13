@@ -152,7 +152,7 @@ async function storageMarks(page) {
 }
 
 test('L83 浏览器事件经真实 HTTP 接收且 ts 只由服务端写入', async () => {
-  const types = ['landing', 'play', 'paywall', 'order'];
+  const types = ['landing', 'retention', 'detail', 'play', 'paywall', 'unlock', 'order'];
   const ids = [];
   for (const type of types) {
     const eventId = `evt_l83_http_${Date.now()}_${type}`;
@@ -168,7 +168,7 @@ test('L83 浏览器事件经真实 HTTP 接收且 ts 只由服务端写入', asy
     .collection('attributionevents')
     .find({ eventId: { $in: ids } })
     .toArray();
-  assert.equal(rows.length, 4, '四类事件均应各落一条');
+  assert.deepEqual(rows.map((r) => r.type).sort(), types.slice().sort(), '每类事件均应各落一条');
   const now = Date.now();
   for (const row of rows) {
     assert.ok(row.ts instanceof Date, 'ts 必须由服务端写入');
@@ -235,6 +235,15 @@ test('L83 浏览器同意口径：EU 零采集、授权载荷、撤回即清、�
     assert.equal(dbLanding.channel.source, 'e2e');
     assert.ok(dbLanding.ts instanceof Date, '服务端必须写入 ts');
     await us.screenshot({ path: path.join(artifactDir, 'l83-us-landing.png') });
+
+    const initialSessionCount = usSeen.count;
+    await us.reload({ waitUntil: 'networkidle' });
+    assert.equal(usSeen.count, initialSessionCount, '刷新本会话不增加落地或回访次数');
+    const returning = await context.newPage();
+    const returnRequests = trackAttributionRequests(returning);
+    await returning.goto('/?region=us', { waitUntil: 'networkidle' });
+    assert.deepEqual(returnRequests.payloads.map((p) => p.type).sort(), ['landing', 'retention']);
+    await returning.close();
 
     // ===== C. 撤回即时清除非必要状态，reload 后零请求 =====
     const beforeWithdraw = usSeen.count;

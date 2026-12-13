@@ -14,7 +14,7 @@ import { isPurposeGranted, setConsentChangeHandler, CONSENT_STORAGE_KEY } from '
 // L95：凭证页识别与 next.config 安全头共用同一口径（locale.js，CJS 默认导入）
 import locale from './locale';
 
-export const ANALYTICS_EVENT_TYPES = ['landing', 'play', 'paywall', 'order', 'retention'];
+export const ANALYTICS_EVENT_TYPES = ['landing', 'retention', 'detail', 'play', 'paywall', 'unlock', 'order'];
 
 const QUEUE_PREFIX = 'LumeDrama_analytics_queue_v1';
 const CHANNEL_KEY = 'LumeDrama_attribution_channel_v1';
@@ -242,7 +242,7 @@ export async function flushAnalyticsQueue() {
   const runId = flushEpoch;
   if (!granted(resolveRegionFromWindow())) return 0;
   const raw = readQueueRaw();
-  let queue = readQueue();
+  const queue = readQueue();
   // 过期/超次数条目：写回清理后的队列，确保不复活且库内无残留
   if (raw.length !== queue.length) writeQueue(queue);
   if (!queue.length) return 0;
@@ -261,9 +261,9 @@ export async function flushAnalyticsQueue() {
     // 响应期间账号可能已切换：不得把原桶结果写进新桶，保留原桶由其本人补发（服务端幂等兜底）
     if (item.ownerBucket && item.ownerBucket !== accountBucket()) continue;
     if (outcome === 'sent') sent += 1;
-    queue = applyOutcome(queue, item.eventId, outcome);
+    // 合并当前记录，避免把其他页面新入队的数据覆盖为旧快照。
+    writeQueue(applyOutcome(readQueue(), item.eventId, outcome));
   }
-  if (runId === flushEpoch) writeQueue(queue);
   return sent;
 }
 
@@ -315,18 +315,13 @@ async function trackSessionEvents() {
   const session = safeStorage('session');
   const local = safeStorage('local');
   try {
-    if (session && !session.getItem(LANDING_KEY)) {
-      session.setItem(LANDING_KEY, '1');
-      await trackAnalytics('landing');
-    }
-  } catch (e) {
-    // 忽略存储异常
-  }
-  try {
-    if (local && local.getItem(SEEN_BEFORE_KEY)) {
-      await trackAnalytics('retention');
-    }
+    if (!session || session.getItem(LANDING_KEY)) return;
+    const returning = Boolean(local?.getItem(SEEN_BEFORE_KEY));
+    // 刷新同一标签页不构成回访。标记在首次请求前写入，撤回后不会因迟到响应而恢复。
+    session.setItem(LANDING_KEY, '1');
     local?.setItem(SEEN_BEFORE_KEY, new Date().toISOString());
+    await trackAnalytics('landing');
+    if (returning && session.getItem(LANDING_KEY)) await trackAnalytics('retention');
   } catch (e) {
     // 忽略存储异常
   }
@@ -432,10 +427,8 @@ setConsentChangeHandler((record) => {
 // L96：跨标签页同步——其它标签页撤回/清理时，本标签页立即作废旧补发并清空本地状态。
 if (typeof window !== 'undefined' && typeof window.addEventListener === 'function') {
   window.addEventListener('storage', (event) => {
-    const key = event && event.key ? event.key : '';
-    if (key.startsWith(QUEUE_PREFIX) || key === CONSENT_STORAGE_KEY) {
-      revokeFlush();
-      clearAnalyticsState();
-    }
+    // 另一标签页正常写队列并非撤回。只有清空存储、删除同意或撤回分析授权才取消。
+    if (event.key == null || (event.key === CONSENT_STORAGE_KEY &&
+      (!event.newValue || !granted(resolveRegionFromWindow())))) clearAnalyticsState();
   });
 }

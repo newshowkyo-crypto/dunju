@@ -1401,6 +1401,7 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
         const res = await deductCoinForVideoView({ shortVideoId: videoId });
         if (getToken() !== token) return false;
         if (!res?.status) throw new Error();
+        if (res.data?.newlyUnlocked) void trackAnalytics('unlock');
         if (res.userCoin != null) {
           setUserInfo((prev) => ({ ...prev, coin: res.userCoin }));
           setUser((prev) => prev?._id === user._id ? { ...prev, coin: res.userCoin, coins: res.userCoin } : prev);
@@ -1462,10 +1463,14 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
     setWatchingAd(true);
     setUnlockMessage('');
     try {
+      const token = getToken();
       // 真实平台广告：无填充/被关闭都会抛错，服务端不会收到解锁请求
       await showAd();
+      if (getToken() !== token) return;
       const res = await viewAdToUnlockVideo({ shortVideoId: current._id });
+      if (getToken() !== token) return;
       if (res?.status) {
+        if (res.data?.newlyUnlocked) void trackAnalytics('unlock');
         setShowUnlockModal(false);
         await loadVideos({ silent: true });
       } else {

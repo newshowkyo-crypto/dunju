@@ -33,8 +33,8 @@ const attributionServiceSrc = fs.readFileSync(
   'utf8'
 );
 
-const CLIENT_TYPES = ['landing', 'play', 'paywall', 'order', 'retention'];
-const SERVER_TYPES = ['landing', 'play', 'paywall', 'order', 'server_success', 'refund', 'retention'];
+const CLIENT_TYPES = ['landing', 'retention', 'detail', 'play', 'paywall', 'unlock', 'order'];
+const SERVER_TYPES = [...CLIENT_TYPES, 'server_success', 'refund'];
 
 test('L46 前端事件类型与服务端登记一一对应（服务端多两个转化类型）', () => {
   for (const type of CLIENT_TYPES) {
@@ -68,7 +68,9 @@ test('L46 事件带幂等 ID 且失败入队补发', () => {
 });
 
 test('L46 客户端路由只接受浏览器事件，拒绝服务端转化类型', () => {
-  const block = clientRouteSrc.match(/CLIENT_TYPES = new Set\(\[([^\]]*)\]\)/s);
+  assert.match(clientRouteSrc, /new Set\(AttributionEvent\.CLIENT_TYPES\)/);
+  assert.match(clientRouteSrc, /if \(!CLIENT_TYPES\.has\(body\.type\)\)/);
+  const block = attributionModelSrc.match(/const CLIENT_TYPES = \[([^\]]*)\]/s);
   assert.ok(block, '找不到 CLIENT_TYPES 清单');
   const listed = [...block[1].matchAll(/'([a-z_]+)'/g)].map((m) => m[1]);
   assert.deepEqual(
@@ -80,7 +82,10 @@ test('L46 客户端路由只接受浏览器事件，拒绝服务端转化类型'
 
 test('L46 埋点接入落地/播放/付费墙/下单', () => {
   assert.match(read('pages/_app.js'), /initAnalytics/);
+  assert.match(read('pages/series/[id].js'), /trackAnalytics\('detail'/);
+  assert.match(read('pages/for-you.js'), /trackAnalytics\('play'/);
   const episode = read('pages/episodes/[slug].js');
+  assert.equal((episode.match(/if \(res\.data\?\.newlyUnlocked\) void trackAnalytics\('unlock'\)/g) || []).length, 2);
   assert.match(episode, /trackAnalytics\('play'/);
   assert.match(episode, /trackAnalytics\('paywall'/);
   assert.match(read('pages/shopping.js'), /trackOrderEvent\(orderId\)/);
