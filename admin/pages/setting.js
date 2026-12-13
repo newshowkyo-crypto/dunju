@@ -169,7 +169,7 @@ function MenuLanguages({ selected, onChange, zh }) {
   );
 }
 
-function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy, setBusy }) {
+function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy, setBusy, select, guard }) {
   const zh = lang === 'zh';
   const copy = t.setting;
   const [result, setResult] = useState(null);
@@ -201,7 +201,14 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
         }
       }
       if (secrets.length && !window.confirm(zh ? '将替换已配置的密钥，确认保存？' : 'Replace the configured secrets?')) return;
-    } else if (!window.confirm(zh ? '更改将立即生效，确认切换？' : 'Apply this switch immediately?')) return;
+    } else {
+      const impact = field === 'featureFlags.nativeApps'
+        ? (zh ? '将改变 H5 的商店入口。继续？' : 'Change store links on the website?')
+        : field === 'stripeSwitch'
+          ? (zh ? '将改变 Stripe 收款设置。继续？' : 'Change Stripe checkout settings?')
+          : (zh ? '仅更新配置，不会自动接通服务。继续？' : 'Save this setting? It will not connect the service.');
+      if (!window.confirm(impact)) return;
+    }
     setBusy(true);
     setResult(null);
     let written = false;
@@ -282,6 +289,17 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
   const contacts = [['tgChannel', 'Telegram · ' + (zh ? '频道' : 'Channel')],
     ['tgSupport', 'Telegram · ' + (zh ? '客服' : 'Support')], ['waSupport', 'WhatsApp']];
   const instant = tab === 'featureFlagsSetting';
+  const tr = (cn, en) => zh ? cn : en;
+  const mail = setting.mailChannel;
+  const storeCount = stores.filter(([key]) => setting[key]).length;
+  const onOff = (value) => value ? tr('已开启', 'On') : tr('已关闭', 'Off');
+  function scope(title, detail, href, action, icon) {
+    return <section className="cfg-group cfg-scope">
+      <i className={'bi bi-' + icon} aria-hidden="true" />
+      <div><h2>{title}</h2><p>{detail}</p></div>
+      <Link href={href} onClick={guard}>{action}<i className="bi bi-arrow-up-right" aria-hidden="true" /></Link>
+    </section>;
+  }
   return (
     <form className="cfg-form" onSubmit={(e) => { e.preventDefault(); if (dirty) persist(); }}>
       <fieldset disabled={busy}>
@@ -310,10 +328,19 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
             {input('privacyPolicyLink', copy.privacyPolicyLink, website)}
             {input('termsOfUsePolicyLink', copy.termsAndCondition, website)}
           </>)}
-          {group(zh ? '通知与邮件' : 'Notifications & email', <>
+          {scope(mail ? tr('邮件通道已配置', 'Mail configured') + ' · ' + (mail === 'smtp' ? 'SMTP' : 'Resend')
+            : tr('未配置发信通道', 'No mail channel configured'),
+          mail ? tr('请用测试邮箱核验注册验证和密码重置邮件是否送达。', 'Verify delivery of signup and password reset emails with a test account.')
+            : tr('当前只记录发信请求，用户收不到验证或重置密码的邮件。请核对发件地址和通道凭据。', 'Messages stay in the outbox. Check the sender address and credentials before offering email verification or password reset.'),
+          '/credentials?group=smtp', tr('邮件凭据', 'Mail credentials'), 'envelope')}
+          <details className="cfg-group cfg-legacy">
+            <summary>{tr('旧版通知与邮件配置', 'Legacy notification settings')}</summary>
+            <p>{tr('仅兼容历史配置。这里的 Resend 密钥不会用于站点发信，留空保留原值。', 'For legacy data only. Site email does not use this Resend key. Blank fields keep existing values.')}</p>
+            <div className="cfg-fields">
             {input('privateKey', 'Firebase · ' + copy.privateKeyJson)}
             {input('resendApiKey', 'Resend API Key')}
-          </>, zh ? '仅显示配置状态。留空不会替换已有密钥。' : 'Only the status is shown. Blank fields keep existing secrets.')}
+            </div>
+          </details>
         </>}
         {tab === 'channels' && <>
           {group(zh ? '应用下载' : 'App downloads', <>
@@ -344,13 +371,16 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
           {group(zh ? '页脚说明' : 'Footer note', input('footerDisclaimer', zh ? '说明文字' : 'Note', { maxLength: 500 }))}
         </>}
         {tab === 'storageSetting' && <>
-          {group(zh ? '文件存储位置' : 'File storage', <div className="cfg-options">
+          {scope(tr('后台上传先写入本地', 'Uploads start on local storage'),
+            tr('对象存储使用运行环境和凭据中心的配置。请核对驱动、权限和测试结果。', 'Object storage uses the runtime configuration. Check the driver, permissions and test results.'),
+            '/credentials?group=storage', tr('存储凭据', 'Storage credentials'), 'hdd-stack')}
+          {group(zh ? '旧版存储偏好' : 'Legacy storage preference', <div className="cfg-options">
             {STORAGE.map((key, i) => <label key={key}>
               <input type="radio" name="storage" checked={!!driver?.[key]}
                 onChange={() => change('storage', Object.fromEntries(STORAGE.map((k) => [k, k === key])))} />
               {[zh ? '本地' : 'Local', 'AWS S3', 'DigitalOcean'][i]}
             </label>)}
-          </div>, zh ? '切换存储方式不会迁移已有文件。' : 'Changing the storage provider does not migrate existing files.')}
+          </div>, tr('保存以下偏好不会切换运行中的驱动或迁移文件。', 'Saving these preferences does not change the running driver or migrate files.'))}
           {['aws', 'do'].map((prefix) => group(prefix === 'aws' ? copy.awsSetting : copy.digitalOceanSetting,
             ['endpoint', 'hostName', 'bucketName', 'region', 'accessKey', 'secretKey'].map((name) => {
               const key = name === 'hostName' ? 'Hostname' : name[0].toUpperCase() + name.slice(1);
@@ -358,6 +388,9 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
             })))}
         </>}
         {tab === 'subtitleSetting' && <>
+          {scope(tr('字幕由运营上传', 'Upload subtitle tracks'),
+            tr('当前版本按剧集上传各语言字幕。下方保存翻译偏好，不会自动生成译文。', 'Upload each language in the episode editor. These preferences do not generate translated tracks.'),
+            '/episodeList', tr('管理剧集', 'Episodes'), 'translate')}
           {group(copy.aliyunTranslateSetting, <>
             {toggle('subtitleSwitch', copy.subtitleSwitchDesc)}
             {input('aliyunTranslateAccessKeyId')}
@@ -369,7 +402,7 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
                 e.target.checked ? [...langs, code] : langs.filter((item) => item !== code))} />
               {copy[label]}
             </label>)}
-          </div>, copy.subtitleSwitchTip)}
+          </div>, tr('选择要保留的翻译目标语言。', 'Select target languages to save.'))}
         </>}
         {tab === 'paymentSetting' && <>
           <CheckoutStatus setting={setting} zh={zh} />
@@ -393,20 +426,36 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
           {group(copy.flutterwaveSetting, <>{toggle('flutterWaveSwitch', copy.flutterWaveSwitchDesc)}{input('flutterWaveId')}</>)}
           {group(copy.googlePlaySetting, toggle('googlePlaySwitch', copy.googlePlaySwitchDesc))}
         </>}
+        {tab === 'adsSetting' && scope(tr('H5 广告入口', 'Website ad settings'),
+          tr('金币奖励', 'Reward') + ' · ' + onOff(setting.ads?.rewardEnabled) + ' / ' + tr('剧集解锁', 'Unlock') + ' · ' + onOff(setting.ads?.unlockEnabled)
+            + tr('。下方广告位仅供移动应用使用。', '. Ad units below are for mobile apps.'),
+          '/reward', tr('奖励设置', 'Rewards'), 'gift')}
         {tab === 'adsSetting' && ['android', 'ios'].map((platform) =>
           group(copy[platform], ['Reward', 'Native'].map((suffix) => {
             const key = platform + 'Google' + suffix;
             return input(key, copy[key], { platform, slot: suffix.toLowerCase(), maxLength: 200 });
           })))}
-        {instant && group(copy.featureFlagsSetting, FEATURE_FLAG_ITEMS.map(({ key, labelKey }) =>
-          toggle('featureFlags.' + key, copy[labelKey])), copy.featureFlagsHint)}
+        {instant && <>
+          {group(tr('H5 应用下载', 'App links on the website'), <>
+            {toggle('featureFlags.nativeApps', tr('显示下载入口', 'Show download links'))}
+            <div className="cfg-store-status">
+              <span>{storeCount ? tr('已保存商店链接', 'Saved store links') + ' · ' + storeCount
+                : tr('尚未保存商店链接，请核对构建时配置。', 'No stored links. Check the build configuration.')}</span>
+              <button type="button" onClick={() => select('channels')}>{tr('下载与页脚', 'Apps & footer')} →</button>
+            </div>
+          </>, tr('开启后，H5 刷新时只显示已配置且有效的商店链接。', 'When enabled, valid store links appear on refresh.'))}
+          {group(tr('预留配置', 'Reserved settings'), FEATURE_FLAG_ITEMS.filter(({ key }) => key !== 'nativeApps')
+            .map(({ key, labelKey }) => toggle('featureFlags.' + key, copy[labelKey])),
+          tr('以下开关仅记录配置。订阅、配音和社交登录尚未接入。收款、广告与地区报价分别由支付设置、奖励和市场报价管理。',
+            'These flags only store preferences. Subscriptions, dubbing and social login are pending integration. Use Payments, Rewards and Markets for live settings.'))}
+        </>}
       </fieldset>
       <div className="cfg-actions" data-active={dirty || busy || !!result}>
         <span role={result?.error ? 'alert' : 'status'}>
           {busy ? (zh ? '提交中…' : 'Saving…') : result?.message ?? (dirty
             ? (zh ? '有未保存的更改' : 'Unsaved changes')
-            : instant || ['paymentSetting', 'subtitleSetting'].includes(tab)
-              ? (zh ? '开关确认后立即生效' : 'Switches apply on confirmation')
+            : instant || ['paymentSetting', 'subtitleSetting', 'channels'].includes(tab)
+              ? (zh ? '开关确认后单独保存' : 'Switches are saved separately after confirmation')
               : (zh ? '暂无更改' : 'No changes'))}
         </span>
         {!instant && <>
@@ -643,6 +692,7 @@ export default function Setting() {
     : key === 'content' ? (zh ? '帮助与专题' : 'Help & articles')
     : key === 'featureFlagsSetting' ? (zh ? '功能开关' : 'Features') : t.setting[key];
   const discard = () => !dirty || window.confirm(zh ? '放弃未保存的更改？' : 'Discard unsaved changes?');
+  const guard = (event) => { if (busy || !discard()) event.preventDefault(); };
   function select(key) {
     if (key === tab || busy || !discard()) return;
     setDraft({});
@@ -691,10 +741,10 @@ export default function Setting() {
 
   const title = zh ? '站点设置' : 'Site settings';
   return (
-    <Layout t={t} lang={lang} setLang={setLang}>
+    <Layout t={t} lang={lang} setLang={setLang} canLeave={() => !busy && discard()}>
       <header className="ops-heading">
         <h1>{title}</h1>
-        <Link href="/credentials" onClick={(e) => { if (busy || !discard()) e.preventDefault(); }}>
+        <Link href={tab === 'paymentSetting' ? '/credentials?group=payment' : '/credentials'} onClick={guard}>
           <i className="bi bi-shield-lock" aria-hidden="true" /> {zh ? '凭据中心' : 'Credentials'}
         </Link>
       </header>
@@ -717,7 +767,7 @@ export default function Setting() {
           primary={setting.defaultLocale} />
         : tab === 'reportReason' ? <ReportReasonTab {...{ t, lang, busy, setBusy }} reasons={rows} loadReasons={reload} />
         : tab === 'currency' ? <CurrencyTab t={t} lang={lang} currencies={rows} site={setting} loadCurrencies={reload} busy={busy} setBusy={setBusy} />
-        : <SettingsForm key={tab} {...{ t, lang, tab, setting, setSetting, draft, setDraft, busy, setBusy }} />}
+        : <SettingsForm key={tab} {...{ t, lang, tab, setting, setSetting, draft, setDraft, busy, setBusy, select, guard }} />}
     </Layout>
   );
 }

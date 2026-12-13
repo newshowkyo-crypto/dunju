@@ -227,6 +227,11 @@ test('集成：后台可读到同一渠道目录与 H5 状态，私密配置仅�
   assert.deepEqual(body.data.paymentProviders.map((p) => p.id), PAYMENT_PROVIDER_IDS);
   assert.equal(body.data.webCheckout.enabled, true);
   assert.equal(body.data.webCheckout.source, 'setting');
+  assert.ok([null, 'resend', 'smtp'].includes(body.data.mailChannel));
+  assert.deepEqual(body.data.ads, {
+    rewardEnabled: body.data.adRewardSwitch === true,
+    unlockEnabled: body.data.adUnlockSwitch === true,
+  });
   const stored = await conn.db.collection('settings').findOne({});
   for (const [i, key] of ['stripeSecretKey', 'razorSecretKey'].entries()) {
     assert.equal(stored[key], SECRET_MARKERS[i]);

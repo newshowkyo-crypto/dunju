@@ -495,6 +495,8 @@ test('手机后台登录、菜单焦点与设置入口', async () => {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     const originalLimit = await free.inputValue();
     const save = page.getByRole('button', { name: '保存更改' });
+    await page.locator('.cfg-scope a[href="/credentials?group=smtp"]').waitFor();
+    await page.locator('.cfg-legacy summary').click();
     await page.locator('input[name=resendApiKey]').fill('demo-only-placeholder');
     await save.click();
     await page.getByText('已保存并重新读取').waitFor();
@@ -503,6 +505,12 @@ test('手机后台登录、菜单焦点与设置入口', async () => {
     await page.locator('label:has(input[name=resendApiKey])').getByText('已配置').waitFor();
     await free.fill('0');
     const sections = page.locator('.cfg-nav select');
+    await menu.click();
+    page.once('dialog', (dialog) => dialog.dismiss());
+    await drawer.locator('a[href="/dashboard"]').click();
+    assert.equal(new URL(page.url()).pathname, '/setting');
+    await page.keyboard.press('Escape');
+    assert.equal(await free.inputValue(), '0');
     page.once('dialog', (dialog) => dialog.dismiss());
     await sections.selectOption('storageSetting');
     assert.equal(await free.inputValue(), '0');
@@ -516,6 +524,7 @@ test('手机后台登录、菜单焦点与设置入口', async () => {
     await page.getByText('已保存并重新读取').waitFor();
     await page.reload();
     assert.equal(await free.inputValue(), '0');
+    await page.locator('.cfg-legacy summary').click();
     await page.locator('label:has(input[name=resendApiKey])').getByText('已配置').waitFor();
     await free.fill(originalLimit);
     await save.click();
@@ -525,6 +534,19 @@ test('手机后台登录、菜单焦点与设置入口', async () => {
     await page.reload();
     await page.locator('input[name=subtitleSwitch]').waitFor();
     assert.equal(await sections.inputValue(), 'subtitleSetting');
+    await sections.selectOption('featureFlagsSetting');
+    await page.getByRole('heading', { name: '预留配置' }).waitFor();
+    await page.locator('.cfg-store-status button').click();
+    await page.locator('[name=appStoreUrl]').waitFor();
+    assert.equal(await sections.inputValue(), 'channels');
+    for (const [tab, group] of [['storageSetting', 'storage'], ['generalSetting', 'smtp']]) {
+      await sections.selectOption(tab);
+      await page.locator('.cfg-scope a[href="/credentials?group=' + group + '"]').click();
+      await page.waitForURL('**/credentials?group=' + group);
+      assert.equal(await page.locator('.vault-filter select').inputValue(), group);
+      await page.goBack();
+      await sections.waitFor();
+    }
   } finally {
     await browser.close();
   }

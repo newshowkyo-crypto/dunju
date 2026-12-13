@@ -213,7 +213,11 @@ export default function CredentialsPage() {
       setLoading(false);
     }
   }, []);
-  useEffect(() => { refresh(); }, [refresh]);
+  useEffect(() => {
+    const group = new URLSearchParams(window.location.search).get('group');
+    if (group) setGroupId(group);
+    refresh();
+  }, [refresh]);
 
   // 导出：只包含目录、状态、版本与尾部掩码，永不包含明文或密文包。
   const exportSanitized = () => {
@@ -282,7 +286,9 @@ export default function CredentialsPage() {
 
   const fields = groups.flatMap((group) => group.fields);
   const current = fields.find((item) => item.provider + '.' + item.key === selected);
-  const visible = groups.filter((group) => !groupId || group.id === groupId).map((group) => ({
+  const scoped = groups.some((group) => group.id === groupId) ? groups.filter((group) => group.id === groupId) : groups;
+  const scopedFields = scoped.flatMap((group) => group.fields);
+  const visible = scoped.map((group) => ({
     ...group,
     fields: group.fields.filter((item) => matches(item, filter) &&
       [item.key, item.label, group.label, group.id].join(' ').toLowerCase().includes(query.trim().toLowerCase())),
@@ -311,7 +317,7 @@ export default function CredentialsPage() {
             <div className="vault-summary">
               {FILTERS.map((id, i) => <button key={id} aria-pressed={id === filter} onClick={() => setFilter(id)}>
                 <i className={'bi bi-' + ICONS[i]} aria-hidden="true" />
-                <span>{c[id]}</span><strong>{fields.filter((item) => matches(item, id)).length}</strong>
+                <span>{c[id]}</span><strong>{scopedFields.filter((item) => matches(item, id)).length}</strong>
               </button>)}
             </div>
             <div className="vault-filter">

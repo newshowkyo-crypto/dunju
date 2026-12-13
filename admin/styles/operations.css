@@ -976,3 +976,21 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
   .audience dt { width: 7em; }
   .audience dd b { min-width: 4ch; }
 }
+
+.cfg-languages summary b { white-space: nowrap; }
+.cfg-scope { display: flex; align-items: center; flex-wrap: wrap; gap: 12px 16px; }
+.cfg-scope > i { display: grid; place-items: center; color: var(--accent); background: #f1efff; width: 42px; height: 42px; border-radius: 12px; font-size: 20px; }
+.cfg-scope > div { flex: 1 1 290px; min-width: 0; }
+.cfg-legacy summary { color: var(--ink); font-size: 16px; font-weight: 600; cursor: pointer; padding: 9px 0; }
+.cfg-legacy .cfg-fields { margin-top: 14px; }
+.cfg-scope a, .cfg-store-status button {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  background: #fff; color: var(--accent); border: 1px solid #d8d3f2; border-radius: 9px; padding: 8px 14px;
+  min-height: 44px; font-size: 14px; font-weight: 600; text-decoration: none;
+}
+.cfg-store-status { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; justify-content: space-between; grid-column: 1/-1; font-size: 14px; color: var(--muted); }
+.cfg-scope a:hover, .cfg-store-status button:hover { background: #f5f4ff; border-color: var(--accent); }
+@media (max-width: 520px) {
+  .cfg-scope > i { display: none; }
+  .cfg-scope a { width: 100%; }
+}

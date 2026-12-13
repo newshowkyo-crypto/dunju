@@ -52,7 +52,7 @@ const PARENT = {
   '/coinPlanHistory': '/coinPlan',
 };
 
-export default function Layout({ children, t = i18n.zh, lang = 'zh', setLang }) {
+export default function Layout({ children, t = i18n.zh, lang = 'zh', setLang, canLeave }) {
   const router = useRouter();
   const drawer = useRef(null);
   const current = PARENT[router.pathname] || router.pathname;
@@ -72,7 +72,13 @@ export default function Layout({ children, t = i18n.zh, lang = 'zh', setLang }) 
     return () => desktop.removeEventListener('change', close);
   }, []);
 
+  const navigate = (event) => {
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+    if (canLeave && !canLeave()) event.preventDefault();
+    else close();
+  };
   const logout = () => {
+    if (canLeave && !canLeave()) return;
     localStorage.removeItem('admin_token');
     sessionStorage.removeItem('isAuth');
     router.replace('/login');
@@ -92,7 +98,7 @@ export default function Layout({ children, t = i18n.zh, lang = 'zh', setLang }) 
           <section key={title}>
             <h2>{labels[title]}</h2>
             {items.map(({ href, icon }) => (
-              <Link href={href} key={href} prefetch={false} onClick={close}
+              <Link href={href} key={href} prefetch={false} onClick={navigate}
                 aria-current={href === current ? (router.pathname === href ? 'page' : 'location') : undefined}>
                 <TablerIcon name={icon} size={19} />
                 {labels[href.slice(1)]}
@@ -133,7 +139,7 @@ export default function Layout({ children, t = i18n.zh, lang = 'zh', setLang }) 
               ))}
             </select>
           )}
-          <Link href="/profile" className="ops-icon" aria-label={labels.profile}>
+          <Link href="/profile" onClick={navigate} className="ops-icon" aria-label={labels.profile}>
             <TablerIcon name="user-circle" />
           </Link>
         </header>

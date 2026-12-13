@@ -11,6 +11,8 @@ const { validId } = require('../lib/read-policy');
 // L30：后台支付页展示的渠道状态目录（与客户端同一份数据）
 const { stripePublicKey, menuLocales } = require('../lib/public-settings');
 const { runtimeValue, hasActiveCredential } = require('../lib/runtime-credentials');
+const { resolveMailChannel } = require('../lib/mailer');
+const { describeAdOptions } = require('../lib/ad-policy');
 const { describePaymentProviders, describeWebCheckout } = require('../lib/payment-providers');
 
 const router = express.Router();
@@ -60,6 +62,10 @@ router.get('/fetchSettingByAdmin', async (req, res) => {
       });
     }
     const data = forAdmin(setting);
+    // Use the sending service's selection logic without exposing transport details.
+    const mail = resolveMailChannel();
+    data.mailChannel = mail.configured ? mail.channel : null;
+    data.ads = describeAdOptions(setting);
     data.paymentProviders = describePaymentProviders(setting);
     const stripe = data.paymentProviders.find((provider) => provider.id === 'stripe');
     const web = describeWebCheckout(setting, stripe.purchasable);
