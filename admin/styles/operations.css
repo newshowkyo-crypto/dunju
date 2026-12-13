@@ -994,3 +994,40 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
   .cfg-scope > i { display: none; }
   .cfg-scope a { width: 100%; }
 }
+
+/* Dashboard checks and the current-source failure queue share the same filter. */
+.ops-checks {
+  margin-bottom:16px; border:1px solid var(--line); border-radius:14px;
+  background:#fff; font-size:14px; color:var(--ink);
+}
+.ops-checks summary, .ops-checks a, .ops-checks.checks-message, .episode-fail-filter {
+  display:flex; align-items:center; gap:10px; min-height:48px; padding:10px 18px;
+}
+.ops-checks summary { cursor:pointer; list-style:none; min-height:58px }
+.ops-checks summary::-webkit-details-marker {display:none}
+.ops-checks summary > i:first-child {font-size:18px;color:var(--accent)}
+.ops-checks[open] summary > i:last-child {transform:rotate(180deg)}
+.ops-checks summary span, .ops-checks p, .ops-checks a > i {color:var(--muted)}
+.ops-checks summary b, .ops-checks a strong {margin-inline-start:auto;color:#146452;font-weight:600}
+.ops-checks summary b {padding:4px 10px;font-size:13px;border-radius:20px;background:#e7f6ef}
+.ops-checks summary b[data-attention=true] {background:#fff0db;color:#8b4408}
+.ops-checks > div {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--line);border-block:1px solid var(--line)}
+.ops-checks a {color:inherit;text-decoration:none;background:white;min-height:58px}
+.ops-checks a[data-attention=true] strong {color:#93470a}
+.ops-checks a:hover, .ops-checks a:focus-visible {background:#f5f3ff;color:var(--accent)}
+.ops-checks p {font-size:13px;margin:12px 18px}
+.ops-checks.checks-message {min-height:60px}
+.ops-checks.checks-message button {color:var(--accent);background:transparent;border:0;text-decoration:underline}
+.episode-list .episode-fail-filter {min-height:44px;padding:8px 12px;background:white;color:var(--ink);border:1px solid var(--line);border-radius:9px}
+.episode-list .episode-fail-filter[aria-pressed=true] {color:var(--accent);background:#f4f2ff;border-color:var(--accent)}
+@media(max-width:1240px) {
+  .ops-checks > div {grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px) {
+  .ops-checks > div {grid-template-columns:minmax(0,1fr)}
+  .ops-checks a, .ops-checks summary {padding:8px 12px;min-height:50px;gap:8px}
+  .ops-checks summary span {display:none}
+  .ops-checks p {margin:10px 12px}
+  .ops-checks.checks-message {min-height:52px}
+  .episode-list .catalog-toolbar form {flex-basis:100%}
+}

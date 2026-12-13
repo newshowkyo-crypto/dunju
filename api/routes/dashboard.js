@@ -11,6 +11,14 @@ const { currencyScale } = require('../lib/market-pricing');
 const { financialSummary } = require('../services/payments/reconcile');
 // L46：归因收入汇总（与订单实收核对）
 const { revenueByChannel } = require('../services/attribution');
+const { failedEpisodes } = require('../services/failed-episodes');
+const { buildAvailabilityQuery } = require('../lib/catalog-search');
+const { describePaymentOptions } = require('../lib/checkout-policy');
+const { describeWebCheckout } = require('../lib/payment-providers');
+const { runtimeValue } = require('../lib/runtime-credentials');
+const { resolveMailChannel } = require('../lib/mailer');
+const Setting = require('../models/Setting');
+const Report = require('../models/Report');
 const { adminAuth } = require('../middlewares/auth');
 
 const router = express.Router();
@@ -56,6 +64,28 @@ router.get('/activitySummary', async (req, res) => {
     res.json({ status: true, data });
   } catch {
     res.status(500).json({ status: false, message: 'Activity unavailable' });
+  }
+});
+
+// 全站即时数据，独立于收入时段。只读配置，不触发建站、发信、扣款或供应商测试。
+router.get('/operations', async (_req, res) => {
+  try {
+    const [reports, failures, titles, setting] = await Promise.all([
+      Report.countDocuments({ status: 'open' }),
+      failedEpisodes({}, [{ $count: 'total' }]),
+      MovieSeries.countDocuments(buildAvailabilityQuery({ strictUnknown: true })),
+      Setting.findOne({}).select('contactEmail stripeSwitch stripePublishableKey').lean(),
+    ]);
+    const web = describeWebCheckout(setting, describePaymentOptions(setting).stripe.enabled);
+    const webhook = Boolean(runtimeValue('payment', 'stripeWebhookSecret', 'STRIPE_WEBHOOK_SECRET').trim());
+    res.json({ status: true, data: {
+      reports, failed: failures[0]?.total || 0, titles,
+      support: Boolean(setting?.contactEmail?.trim()),
+      mail: Boolean(resolveMailChannel().configured),
+      checkout: !web.enabled ? 'off' : !webhook ? 'webhook' : web.mode === 'live' ? 'live' : 'test',
+    } });
+  } catch {
+    res.status(500).json({ status: false, message: 'Operations unavailable' });
   }
 });
 

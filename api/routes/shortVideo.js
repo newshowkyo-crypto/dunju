@@ -3,6 +3,7 @@ const fs = require('fs');
 const ShortVideo = require('../models/ShortVideo');
 const MovieSeries = require('../models/MovieSeries');
 const { adminAuth } = require('../middlewares/auth');
+const { failedEpisodes } = require('../services/failed-episodes');
 const { parsePage } = require('../lib/read-policy');
 const TranscodeJob = require('../models/TranscodeJob');
 const { resolveUploadsFile, issueMediaCredential, parseUploadsPath, isVideoPath } = require('../services/media-storage');
@@ -197,10 +198,24 @@ async function listEpisodes(req, res) {
     if (req.query.movieSeriesId) filter['movieSeries._id'] = req.query.movieSeriesId;
     const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 80) : '';
     if (search) filter['movieSeries.name'] = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
-    const [total, videos] = await Promise.all([
-      ShortVideo.countDocuments(filter),
-      ShortVideo.find(filter).sort({ episodeNumber: 1, _id: 1 }).skip((start - 1) * limit).limit(limit),
-    ]);
+    let total, videos;
+    const skip = (start - 1) * limit;
+    const sort = { episodeNumber: 1, _id: 1 };
+    if (req.query.transcode === 'failed') {
+      const [result] = await failedEpisodes(filter, [
+        { $facet: {
+          counts: [{ $count: 'total' }],
+          rows: [{ $sort: sort }, { $skip: skip }, { $limit: limit }],
+        } },
+      ]);
+      total = result.counts[0]?.total || 0;
+      videos = result.rows.map((row) => ShortVideo.hydrate(row));
+    } else {
+      [total, videos] = await Promise.all([
+        ShortVideo.countDocuments(filter),
+        ShortVideo.find(filter).sort(sort).skip(skip).limit(limit),
+      ]);
+    }
     const jobs = await TranscodeJob.find({ videoId: { $in: videos.map((v) => 'sv:' + v._id) } })
       .select('videoId status inputKey attempts publishedOutputs.name').lean();
     const byVideo = new Map(jobs.map((job) => [job.videoId, job]));

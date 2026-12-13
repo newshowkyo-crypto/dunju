@@ -131,6 +131,71 @@ function AudienceActivity({ startDate, endDate, retry, lang, locale, c }) {
   );
 }
 
+function Operations({ lang, locale, retry }) {
+  const zh = lang === 'zh';
+  const [snapshot, setSnapshot] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  useEffect(() => {
+    let active = true;
+    setFailed(false);
+    setSnapshot(null);
+    api.get('/api/admin/dashboard/operations').then(({ status, data }) => {
+      if (!status || !['reports', 'failed', 'titles'].every((key) => Number.isSafeInteger(data?.[key])) ||
+        !['support', 'mail'].every((key) => typeof data[key] === 'boolean') ||
+        !['off', 'webhook', 'live', 'test'].includes(data.checkout)) throw new Error();
+      if (active) setSnapshot(data);
+    }).catch(() => { if (active) setFailed(true); });
+    return () => { active = false; };
+  }, [retry, attempt]);
+
+  const title = zh ? '运营巡检' : 'Site checks';
+  if (failed) return <div className="ops-checks checks-message" role="alert">
+    {zh ? '无法读取巡检结果' : 'Site checks unavailable'}
+    <button onClick={() => setAttempt((v) => v + 1)}>{zh ? '重试' : 'Retry'}</button>
+  </div>;
+  if (!snapshot) return <div className="ops-checks checks-message" role="status">{title}…</div>;
+
+  const { reports, failed: jobs, titles, support, mail, checkout } = snapshot;
+  const payment = {
+    off: zh ? '不可用' : 'Unavailable',
+    webhook: zh ? '缺少回调密钥' : 'No webhook key',
+    test: zh ? '测试模式' : 'Test mode',
+    live: zh ? '正式配置' : 'Live settings',
+  };
+  const configured = (ok) => ok ? (zh ? '已配置' : 'Configured') : (zh ? '未配置' : 'Missing');
+  const rows = [
+    ['flag', zh ? '待分派举报' : 'Open reports', reports.toLocaleString(locale), reports > 0, '/reports?status=open'],
+    ['film', zh ? '转码失败' : 'Failed transcodes', jobs.toLocaleString(locale), jobs > 0, '/episodeList?transcode=failed'],
+    ['collection-play', zh ? '公开影片' : 'Public titles', titles.toLocaleString(locale), !titles, '/filmList'],
+    ['credit-card', zh ? '网页支付' : 'Web checkout', payment[checkout], checkout !== 'live', '/setting?tab=paymentSetting'],
+    ['headset', zh ? '客服邮箱' : 'Support address', configured(support), !support, '/setting?tab=generalSetting'],
+    ['envelope', zh ? '发信通道' : 'Outgoing mail', configured(mail), !mail, '/credentials?group=smtp'],
+  ];
+  const count = rows.filter((row) => row[3]).length;
+  return <details className="ops-checks">
+    <summary>
+      <i className="bi bi-clipboard-check" aria-hidden="true" />
+      <strong>{title}</strong>
+      <span>{zh ? '全站当前状态' : 'Current site status'}</span>
+      <b data-attention={count > 0}>{zh ? count + ' 项待核对' : count + ' to review'}</b>
+      <i className="bi bi-chevron-down" aria-hidden="true" />
+    </summary>
+    <div>
+      {rows.map(([icon, label, value, attention, href]) => (
+        <Link key={icon} href={href} data-attention={attention}>
+          <i className={'bi bi-' + icon} aria-hidden="true" />
+          <span>{label}</span>
+          <strong>{value}</strong>
+          <i className="bi bi-chevron-right" aria-hidden="true" />
+        </Link>
+      ))}
+    </div>
+    <p>{zh ? '不受日期筛选影响。公开影片仅统计已发布且不限地区的片目。支付和邮件只检查配置，收款及送达需单独验证。'
+      : 'Independent of selected dates. Public titles exclude regional restrictions. Verify payments and email delivery separately.'}</p>
+  </details>;
+}
+
 export default function Dashboard() {
   const [lang, setLang] = useLang('zh');
   const t = i18n[lang];
@@ -190,6 +255,7 @@ export default function Dashboard() {
           </button>
         </div>
       </header>
+      <Operations {...{ lang, locale, retry }} />
       {failed ? <div className="ops-feedback" role="alert">{c.failed}<button onClick={refresh}>{c.retry}</button></div>
         : !data ? <div className="ops-feedback" role="status">{c.loading}</div> : <>
           <div className="metric-cards">

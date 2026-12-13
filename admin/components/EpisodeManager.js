@@ -109,14 +109,20 @@ export default function EpisodeManager({ seriesOnly = false }) {
   useEffect(() => { setFormError(''); }, [open]);
   const [viewVideo, setViewVideo] = useState(null);
 
+  const failedOnly = !seriesOnly && router.query.transcode === 'failed';
   const search = !seriesOnly && typeof router.query.search === 'string' ? router.query.search.slice(0, 80) : '';
   const page = Math.max(1, parseInt(router.query.page, 10) || 1);
   const size = [5, 10, 15, 20].includes(Number(router.query.size)) ? Number(router.query.size) : 20;
-  const navigate = (changes) => router.push({
-    pathname: router.pathname, query: { ...(seriesOnly ? { movieSeriesId: seriesId } : { search }), page: 1, size, ...changes },
-  }, undefined, { shallow: true });
+  const navigate = ({ transcode = failedOnly, ...changes }) => {
+    const query = { page: 1, size, ...(seriesOnly ? { movieSeriesId: seriesId } : { search }), ...changes };
+    if (transcode) query.transcode = 'failed';
+    return router.push({ pathname: router.pathname, query }, undefined, { shallow: true });
+  };
   const endpoint = seriesOnly ? 'retrieveMovieSeriesVideoData' : 'fetchShortVideos';
-  const url = '/api/admin/shortVideo/' + endpoint + '?' + new URLSearchParams({ start: page, limit: size, movieSeriesId: seriesId, search });
+  const url = '/api/admin/shortVideo/' + endpoint + '?' + new URLSearchParams({
+    start: page, limit: size, movieSeriesId: seriesId, search,
+    ...(failedOnly ? { transcode: 'failed' } : {}),
+  });
   const key = url + '#' + version;
   const current = result?.key === key ? result : null;
   const rows = current?.rows || [];
@@ -384,12 +390,20 @@ export default function EpisodeManager({ seriesOnly = false }) {
                 onChange={(e) => setTerm(e.target.value)} />
               <button>{c.search}</button>
             </form>}
+          {!seriesOnly && <button className="episode-fail-filter" type="button" aria-pressed={failedOnly}
+            onClick={() => navigate({ transcode: !failedOnly })}>
+            <i className={'bi bi-' + (failedOnly ? 'check-square' : 'square')} aria-hidden="true" />
+            {lang === 'zh' ? '只看转码失败' : 'Failed transcodes only'}
+          </button>}
           {current && !current.failed && <span>{t.film.totalEpisodesCount.replace('{count}', total)}</span>}
         </div>
         {seriesOnly && router.isReady && !seriesId ? <p className="ops-feedback">{c.choose}</p>
           : !current ? <p role="status" className="ops-feedback">{c.loading}</p>
           : current.failed ? <div role="alert" className="ops-feedback">{c.error}<button onClick={load}>{c.retry}</button></div>
-          : !rows.length ? <p role="status" className="ops-feedback">{t.common.noDataFound}</p>
+          : !rows.length ? <p role="status" className="ops-feedback">
+            {search ? (lang === 'zh' ? '没有符合筛选条件的剧集' : 'No episodes match your filters')
+              : failedOnly ? (lang === 'zh' ? '当前没有转码失败的剧集' : 'No failed transcodes') : t.common.noDataFound}
+          </p>
           : !seriesOnly ? rows.map((row) => item(row))
           : <DragDropContext onDragEnd={onDragEnd}>
             <Droppable droppableId="videos">{(provided) => (
