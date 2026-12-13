@@ -3904,7 +3904,7 @@ dialog.access-card::backdrop { background: #07060ac9; backdrop-filter: blur(7px)
 .membership-wait>div:last-child {height:260px}
 .viewer-loading,.viewer-shell[data-section=profile] {min-height:95svh}
 .viewer-wait {min-height:78px;color:#cdc9d6}
-.mobile-landing .mobile-checking {min-height:3.3em}
+.mobile-landing section > p {min-height:3.3em}
 @media(max-width:767px) {
   .topic-placeholder {height:272px;background-size:120px 18px,100% 36px}
   .release-placeholder {display:flex;gap:16px;align-items:center}

@@ -1030,6 +1030,7 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
 }
 @media(max-width:640px) {
   .ops-checks > div {grid-template-columns:minmax(0,1fr)}
+  .ops-heading.episode-series-heading h1 {flex-basis:100%}
   .ops-checks a, .ops-checks summary {padding:8px 12px;min-height:50px;gap:8px}
   .ops-checks summary span {display:none}
   .ops-checks p {margin:10px 12px}

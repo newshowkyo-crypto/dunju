@@ -369,7 +369,7 @@ export default function EpisodeManager({ seriesOnly = false }) {
 
   return (
     <Layout t={t} lang={lang} setLang={setLang}>
-      <header className="ops-heading">
+      <header className={seriesOnly ? 'ops-heading episode-series-heading' : 'ops-heading'}>
         <h1>{seriesOnly && title ? title : t.film.episodeList}</h1>
         <div className="catalog-actions">
           {seriesOnly && <Link href="/filmList">{c.back}</Link>}
