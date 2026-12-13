@@ -5,7 +5,7 @@ const UnlockHistory = require('../../models/UnlockHistory');
 const { clientUserAuth } = require('../../middlewares/auth');
 const { parsePage, parseDateWindow } = require('../../lib/read-policy');
 // L24：历史流水附带展示币种（优先订单快照，未知旧记录显式标注）
-const { loadSiteCurrency, decorateHistoryRow } = require('../../lib/market-display');
+const { loadSiteCurrency } = require('../../lib/market-display');
 // L27：钱包流水与退款台账对齐（附加已退金额/状态）
 const RefundRecord = require('../../models/RefundRecord');
 const Order = require('../../models/Order');
@@ -37,11 +37,11 @@ router.get('/fetchCoinHistoryByUser', clientUserAuth, async (req, res) => {
       filter.createdAt = { $gte: window.startAt, $lte: window.endAt };
     }
     const data = await CoinHistory.find(filter)
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .skip((start - 1) * limit)
-      .limit(limit)
+      .limit(limit + 1)
       .lean();
-    res.json({ status: true, message: 'Retrive coin history for that user.', data });
+    res.json({ status: true, message: 'Retrive coin history for that user.', hasMore: data.length > limit, data: data.slice(0, limit) });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
@@ -55,40 +55,39 @@ router.get('/fetchCoinplanHistoryOfUser', clientUserAuth, async (req, res) => {
     const { start, limit } = parsePage(req.query, { defaultLimit: 50, maxLimit: 100 });
     const [data, currency] = await Promise.all([
       PaymentHistory.find({ user: userId })
-        .sort({ createdAt: -1 })
+        .sort({ createdAt: -1, _id: -1 })
         .skip((start - 1) * limit)
-        .limit(limit)
+        .limit(limit + 1)
         .lean(),
       loadSiteCurrency(),
     ]);
-    const decorated = await Promise.all(
-      data.map((row) => decorateHistoryRow(row, userId, currency))
-    );
-    // L27：按支付意图汇总退款，保证钱包展示与订单/退款台账一致
-    const intentIds = [...new Set(data.map((r) => String(r.uniqueId || '')).filter(Boolean))];
-    let refundMap = new Map();
-    let orderMap = new Map();
-    if (intentIds.length) {
-      const [refunds, orders] = await Promise.all([
-        RefundRecord.aggregate([
-          { $match: { status: 'succeeded', paymentIntentId: { $in: intentIds } } },
-          { $group: { _id: '$paymentIntentId', total: { $sum: '$amountMinor' } } },
-        ]),
-        Order.find({ user: userId, paymentIntentId: { $in: intentIds } })
-          .select('paymentIntentId amountMinor')
-          .lean(),
-      ]);
-      refundMap = new Map(refunds.map((r) => [r._id, r.total]));
-      orderMap = new Map(orders.map((o) => [String(o.paymentIntentId), o.amountMinor]));
-    }
-    const withRefund = decorated.map((row) => {
-      const refunded = Number(refundMap.get(String(row.uniqueId || '')) || 0);
-      const gross =
-        Number(orderMap.get(String(row.uniqueId || ''))) || Math.round((row.price || 0) * 100);
-      const refundStatus = refunded <= 0 ? 'none' : refunded >= gross ? 'full' : 'partial';
-      return { ...row, refundedAmountMinor: refunded, refundStatus };
+    const page = data.slice(0, limit);
+    // 一页批量匹配旧订单号和支付意图，避免逐条查库。退款只关联当前账户的订单。
+    const ids = page.map((row) => row.uniqueId).filter(Boolean);
+    const orders = ids.length ? await Order.find({
+      user: userId, $or: [{ uniqueId: { $in: ids } }, { paymentIntentId: { $in: ids } }],
+    }).select('uniqueId paymentIntentId amountMinor chargedAmountMinor currencyCode currencyProven').lean() : [];
+    const byId = new Map(orders.map((o) => [o.uniqueId, o]));
+    const byIntent = new Map(orders.map((o) => [o.paymentIntentId, o]));
+    const refunds = orders.length ? await RefundRecord.aggregate([
+      { $match: { status: 'succeeded', orderId: { $in: orders.map((o) => o._id) } } },
+      { $group: { _id: '$orderId', total: { $sum: '$amountMinor' } } },
+    ]) : [];
+    const refundedById = new Map(refunds.map((r) => [String(r._id), r.total]));
+    const withRefund = page.map((row) => {
+      const order = row.uniqueId && (byId.get(row.uniqueId) || byIntent.get(row.uniqueId));
+      const refunded = order ? refundedById.get(String(order._id)) || 0 : 0;
+      const gross = order?.chargedAmountMinor || order?.amountMinor || row.amountMinor;
+      const code = order?.currencyCode || row.currencyCode || currency.code;
+      return {
+        ...row,
+        amountMinor: gross ?? null,
+        displayCurrency: { code, symbol: code === currency.code ? currency.symbol : '', proven: !!order?.currencyProven },
+        refundedAmountMinor: refunded,
+        refundStatus: refunded <= 0 ? 'none' : gross > 0 && refunded >= gross ? 'full' : 'partial',
+      };
     });
-    res.json({ status: true, message: 'Retrieve all histories.', data: withRefund });
+    res.json({ status: true, message: 'Retrieve all histories.', hasMore: data.length > limit, data: withRefund });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
@@ -106,13 +105,13 @@ router.get('/getEpisodeUnlockHistory', clientUserAuth, async (req, res) => {
         select: 'episodeNumber movieSeries',
         populate: { path: 'movieSeries', select: 'name' },
       })
-      .sort({ createdAt: -1 })
+      .sort({ createdAt: -1, _id: -1 })
       .skip((start - 1) * limit)
-      .limit(limit)
+      .limit(limit + 1)
       .lean();
 
     // 扁平化为原版合约
-    const data = rows.map((r) => {
+    const data = rows.slice(0, limit).map((r) => {
       const video = r.shortVideo || {};
       return {
         _id: r._id,
@@ -126,6 +125,7 @@ router.get('/getEpisodeUnlockHistory', clientUserAuth, async (req, res) => {
     res.json({
       status: true,
       message: 'Successfully retrieved the episode unlock history for the specified user.',
+      hasMore: rows.length > limit,
       data,
     });
   } catch (err) {

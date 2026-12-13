@@ -312,6 +312,41 @@ test('L88 H5 真机举报提交 → 隔离库落账', async (t) => {
 });
 
 
+async function walletFlow(page) {
+  let reads = 0;
+  const rows = Array.from({ length: 21 }, (_, i) => ({
+    _id: String(i), planType: i ? 'coin' : 'vip', coin: 100, price: 14.99, amountMinor: 799,
+    paymentGateway: 'Stripe', uniqueId: 'demo_purchase_wallet_' + i + '-abcdef0123456789',
+    displayCurrency: { proven: true, code: 'USD', symbol: '$' },
+    refundedAmountMinor: i ? 0 : 300, refundStatus: i ? 'none' : 'partial', createdAt: '2026-12-11T02:00:00.000Z',
+  }));
+  await page.route(/fetchCoinplanHistoryOfUser/, (route) => {
+    reads++;
+    const n = Number(new URL(route.request().url()).searchParams.get('start'));
+    if (reads === 2) return route.abort();
+    return route.fulfill({ json: { status: true, hasMore: n === 1, data: rows.slice((n - 1) * 20, n * 20) } });
+  });
+  await page.route(/getEpisodeUnlockHistory/, (route) => route.fulfill({ json: { status: true, hasMore: false, data: [] } }));
+  await page.goto('/account/wallet', { waitUntil: 'networkidle' });
+  const articles = page.locator('.wallet-history article');
+  assert.equal(reads, 1);
+  assert.equal(await articles.count(), 20);
+  const first = await articles.first().innerText();
+  assert(first.includes('$7.99') && first.includes('$3.00'));
+  await page.locator('.wallet-result button').click();
+  await page.locator('.wallet-result [role=alert]').waitFor();
+  assert.equal(await articles.count(), 20);
+  await page.locator('.wallet-result button').click();
+  await articles.nth(20).waitFor();
+  assert.equal(await articles.count(), 21);
+  await page.locator('.wallet-page nav a').nth(1).click();
+  await page.waitForURL('**/wallet?tab=episodes');
+  await page.reload({ waitUntil: 'networkidle' });
+  assert((await page.locator('.wallet-page nav a[aria-current]').getAttribute('href')).includes('episodes'));
+  assert.equal(await articles.count(), 0);
+  assert.equal(reads, 3);
+}
+
 // 浏览器在本地模拟支付表单和异步确认，真实订单与幂等性由 payment-intent.test.js 独立校验。
 async function checkoutFlow(page) {
   page.setDefaultTimeout(8000);

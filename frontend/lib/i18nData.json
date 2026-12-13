@@ -650,7 +650,17 @@
       "reviewWarning": "This order could still complete. Check your wallet before buying again. Hide for now?",
       "canceled": "Payment canceled",
       "refunded": "Payment refunded",
-      "profilePending": "Order complete. Your profile could not refresh. Check your wallet."
+      "profilePending": "Order complete. Your profile could not refresh. Check your wallet.",
+      "loadMore": "Load more",
+      "loadError": "Unable to load records. Please try again.",
+      "full": "Fully refunded",
+      "partial": "Partially refunded",
+      "unknownCurrency": "Currency unverified",
+      "signIn": "Sign in to view your balance and transactions",
+      "login": "Sign in",
+      "noHistory": "No records yet",
+      "paid": "Amount paid",
+      "refundAmount": "Refund amount"
     },
     "history": {
       "empty": "No transactions yet",
@@ -1357,7 +1367,17 @@
       "reviewWarning": "订单仍可能完成。请先在钱包核对结果，避免重复购买。确定暂时收起？",
       "canceled": "付款已取消",
       "refunded": "付款已退回",
-      "profilePending": "订单已完成，账户信息暂未刷新。请前往钱包核对。"
+      "profilePending": "订单已完成，账户信息暂未刷新。请前往钱包核对。",
+      "loadMore": "加载更多",
+      "loadError": "记录加载失败，请重试。",
+      "full": "已全额退款",
+      "partial": "已部分退款",
+      "unknownCurrency": "币种待核实",
+      "signIn": "登录后查看余额和交易记录",
+      "login": "登录",
+      "noHistory": "暂无相关记录",
+      "paid": "支付金额",
+      "refundAmount": "退款金额"
     },
     "history": {
       "empty": "您还没有任何交易。",

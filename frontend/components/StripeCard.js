@@ -83,7 +83,7 @@ export function OfferNotice({ failed, onRetry, vipOnly = false }) {
   </section>;
 }
 
-export function PaymentNotice({ checkout }) {
+export function PaymentNotice({ checkout, showWalletLink = true }) {
   const { t } = useApp();
   const { notice, pending, busy, check, dismiss } = checkout;
   const ref = useRef(null);
@@ -98,6 +98,6 @@ export function PaymentNotice({ checkout }) {
       <button className="guest-action" type="button" onClick={check} disabled={busy}>{t(busy ? 'wallet.processing' : 'wallet.checkStatus')}</button>
       <button className="guest-action" type="button" onClick={dismiss} disabled={busy}>{t('wallet.tryLater')}</button>
     </>}
-    <Link className="guest-action" href="/account/wallet">{t('wallet.title')}</Link>
+    {showWalletLink && <Link className="guest-action" href="/account/wallet">{t('wallet.title')}</Link>}
   </section>;
 }

@@ -4200,3 +4200,33 @@ video::cue {
   .shop-page .shop-body { padding:24px 32px 32px; }
   .shop-body .paymem__plans { grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); }
 }
+
+.wallet-page { padding:78px 0 110px; max-width:980px; margin:auto; }
+.wallet-page header, .wallet-history dl > div { display:flex; align-items:center; gap:8px; justify-content:space-between; flex-wrap:wrap; }
+.wallet-page h1, .wallet-guest h1 { font-size:clamp(24px,2.1vw,32px); font-weight:720; }
+.wallet-guest { min-height:72dvh; padding:150px 20px 80px; text-align:center; }
+.wallet-guest p { margin:14px 0; color:#cccbd5; }
+.wallet-page .guest-action, .wallet-guest button { background:#f7cc88; color:#281e11; margin:0; }
+.wallet-stats, .wallet-history dl { display:grid; gap:12px; grid-template-columns:repeat(3,minmax(0,1fr)); }
+.wallet-stats { margin:20px 0; }
+.wallet-stats .coin-stat:first-child { background:linear-gradient(125deg,#3a3021,#211e1b); border-color:#907142; }
+.wallet-page nav { display:flex; gap:16px; border-bottom:1px solid #ffffff1f; overflow:auto; }
+.wallet-page nav a { font-size:14px; flex:none; padding:14px 0; color:#cac9d3; border-bottom:3px solid transparent; text-decoration:none; }
+.wallet-page nav a[aria-current] { border-color:#ff476b; color:white; font-weight:700; }
+.wallet-history article { padding:18px; background:#18181e; border:1px solid #ffffff12; border-radius:14px; margin-top:14px; }
+.wallet-history h3 { font-weight:650; overflow-wrap:anywhere; }
+.wallet-history time, .wallet-history article p { font-size:13px; color:#b9b9c6; overflow-wrap:anywhere; }
+.wallet-history dl { margin:15px 0 0; font-size:14px; grid-template-columns:repeat(2,minmax(0,1fr)); column-gap:32px; }
+.wallet-history dt { color:#bbbcc9; }
+.wallet-history dd { font-weight:580; overflow-wrap:anywhere; }
+.wallet-history .wallet-refund dd { color:#f8cb7d; }
+.wallet-history article p { padding-top:12px; margin:14px 0 0; border-top:1px solid #ffffff18; }
+.wallet-result { padding:28px 0; color:#cecedb; text-align:center; }
+.wallet-result [role=alert] { display:grid; justify-items:center; gap:14px; }
+@media(min-width:1024px) { .wallet-page { padding-top:0; } }
+@media(max-width:700px) {
+  .wallet-stats { grid-template-columns:repeat(2,minmax(0,1fr)); gap:9px; }
+  .wallet-stats .coin-stat:first-child { grid-column:1/-1; }
+  .wallet-stats .coin-stat:first-child strong { font-size:28px; }
+  .wallet-history dl { grid-template-columns:1fr; gap:8px; }
+}

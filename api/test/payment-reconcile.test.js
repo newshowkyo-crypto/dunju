@@ -366,6 +366,9 @@ test('全额退款：扣回金币、订单转 refunded、同键重放不重复�
   assert.ok(row, '钱包缺少对应购买流水');
   assert.equal(row.refundedAmountMinor, 799);
   assert.equal(row.refundStatus, 'full');
+  assert.equal(row.amountMinor, 799);
+  assert.equal(row.displayCurrency.proven, true);
+  assert.equal(row.displayCurrency.code, 'USD');
 });
 
 test('部分退款累计、超退拒绝与按币种汇总', async (t) => {

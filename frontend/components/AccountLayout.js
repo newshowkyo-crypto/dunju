@@ -25,6 +25,7 @@ function SideButton({ icon: Icon, label, active = false, highlight = false, onCl
     <button
       type="button"
       onClick={onClick}
+      aria-current={active ? 'page' : undefined}
       className={`w-full px-4 py-2.5 rounded-xl text-left border transition ${cls}`}
     >
       <div className="flex items-center gap-3">
@@ -139,7 +140,7 @@ export default function AccountLayout({
             </div>
           )}
 
-          <main className="w-full lg:flex-1 min-w-0">{children}</main>
+          <div className="w-full lg:flex-1 min-w-0">{children}</div>
         </div>
       </div>
     </div>
