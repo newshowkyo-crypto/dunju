@@ -185,7 +185,7 @@ export default function User() {
     },
     {
       Header: t.user.block,
-      Cell: ({ row }) => <Switch value={row.isBlock} onChange={() => toggleBlock(row)} />,
+      Cell: ({ row }) => <Switch label={t.user.block + ' · ' + (row.name || row._id)} value={row.isBlock} onChange={() => toggleBlock(row)} />,
     },
     {
       Header: t.common.action,

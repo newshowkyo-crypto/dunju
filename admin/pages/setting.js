@@ -532,7 +532,7 @@ function CurrencyTab({ t, lang, currencies, loadCurrencies }) {
     {
       Header: t.setting.default,
       Cell: ({ row }) => (
-        <Switch value={row.isDefault} onChange={() => setDefault(row)} disabled={row.isDefault} />
+        <Switch label={t.setting.default + ' · ' + row.currencyCode} value={row.isDefault} onChange={() => setDefault(row)} disabled={row.isDefault} />
       ),
     },
     {

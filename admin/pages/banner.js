@@ -139,7 +139,7 @@ export default function Banner() {
       Header: t.banner.isActive,
       body: 'isActive',
       Cell: ({ row }) => (
-        <Switch value={row.isActive} onChange={() => toggleActive(row)} />
+        <Switch label={t.common.active + ' · ' + (row.name || row.code || row._id)} value={row.isActive} onChange={() => toggleActive(row)} />
       ),
     },
     {
@@ -237,7 +237,7 @@ export default function Banner() {
             </div>
             <div className="mb-3">
               <label className="m-0">{t.banner.isActive}</label>
-              <Switch value={isActive} onChange={(e) => setIsActive(e.target.checked)} />
+              <Switch label={t.common.active} value={isActive} onChange={(e) => setIsActive(e.target.checked)} />
             </div>
           </div>
         </form>

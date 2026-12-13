@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
 import Layout from '../components/Layout';
 import TablerIcon from '../components/TablerIcon';
-import Table from '../components/Table';
+import Link from 'next/link';
 import Pagination from '../components/Pagination';
 import Modal from '../components/Modal';
 import Switch from '../components/Switch';
@@ -14,13 +14,48 @@ import useLang from '../lib/useLang';
 import { LOCALE_TAGS, LOCALE_LABELS, DEFAULT_LOCALE } from '../lib/locales';
 import { toast } from '../components/Toast';
 
-// 日期统一 DD/MM/YYYY，空值显示 '-'
-const fmtDate = (d) => {
-  if (!d) return '-';
-  const dt = new Date(d);
-  if (Number.isNaN(dt.getTime())) return '-';
-  return dt.toLocaleDateString('en-GB');
+const copy = {
+  zh: {
+    all: '全部状态', active: '已启用', inactive: '已停用', scheduled: '待发布', takedown: '已撤下',
+    search: '搜索', placeholder: '片名、分类或完整编号', status: '发布状态', reset: '清空筛选',
+    failed: '无法读取影片列表，请检查网络或权限。', retry: '重试', loading: '正在读取影片…',
+    noMatch: '没有符合条件的影片', enable: '启用', disable: '停用', noCover: '暂无封面', noEpisodes: '未添加剧集',
+    confirm: '确认改变影片的启用状态？此操作会影响前台展示和播放权限。',
+    date: '本地时间', zones: '地区代码请使用两个英文字母，以逗号分隔。', saved: '影片已保存',
+    changed: '已更新', error: '未能确认操作结果，请刷新列表核对。', invalid: '请输入有效时间和非负整数。',
+    categories: '读取分类失败', vip: '会员专属', summary: '简介', refresh: '刷新影片',
+  },
+  en: {
+    all: 'All statuses', active: 'Enabled', inactive: 'Disabled', scheduled: 'Scheduled', takedown: 'Withdrawn',
+    search: 'Search', placeholder: 'Title, category or exact ID', status: 'Publication status', reset: 'Clear filters',
+    failed: 'Could not load titles. Check your connection or permissions.', retry: 'Retry', loading: 'Loading titles…',
+    noMatch: 'No matching titles', enable: 'Enable', disable: 'Disable', noCover: 'No cover', noEpisodes: 'No episodes',
+    confirm: 'Change availability? This affects discovery and playback.',
+    date: 'Local time', zones: 'Use comma-separated two-letter region codes.', saved: 'Title saved',
+    changed: 'Updated', error: 'Unable to confirm. Refresh to check the latest state.', invalid: 'Enter a valid date and a non-negative whole number.',
+    categories: 'Cannot load categories', vip: 'Members only', summary: 'Synopsis', refresh: 'Refresh titles',
+  },
 };
+const states = ['all', 'active', 'scheduled', 'inactive', 'takedown'];
+
+function statusOf(item) {
+  if (item.takedownStatus === 'takedown') return 'takedown';
+  if (!item.isActive) return 'inactive';
+  if (new Date(item.publishAt || item.releaseDate) > new Date()) return 'scheduled';
+  return 'active';
+}
+
+function localInput(value) {
+  if (!value) return '';
+  const date = new Date(value);
+  return new Date(date.getTime() - date.getTimezoneOffset() * 60000).toISOString().slice(0, 16);
+}
+
+function Poster({ src, label }) {
+  const [failed, setFailed] = useState(false);
+  return src && !failed ? <img loading="lazy" src={src} alt="" onError={() => setFailed(true)} />
+    : <span className="catalog-no-cover"><i className="bi bi-image" />{label}</span>;
+}
 
 // 兼容相对路径与已带域名的绝对路径
 const fileUrl = (p) => (p ? (/^https?:\/\//i.test(p) ? p : `${API_BASE_URL}${p}`) : '');
@@ -55,10 +90,6 @@ export default function FilmList() {
   const router = useRouter();
   const [lang, setLang] = useLang('zh');
   const t = i18n[lang];
-  const [rows, setRows] = useState([]);
-  const [total, setTotal] = useState(0);
-  const [page, setPage] = useState(1);
-  const [size, setSize] = useState(20);
   const [categories, setCategories] = useState([]);
   const [open, setOpen] = useState(false);
   const [editing, setEditing] = useState(null);
@@ -68,28 +99,51 @@ export default function FilmList() {
   const [locLocale, setLocLocale] = useState('en-US');
   const [preview, setPreview] = useState(null);
   const [previewing, setPreviewing] = useState(false);
+  useEffect(() => () => { if (form.posterPreview) URL.revokeObjectURL(form.posterPreview); }, [form.posterPreview]);
+  useEffect(() => () => { if (form.bannerPreview) URL.revokeObjectURL(form.bannerPreview); }, [form.bannerPreview]);
 
-  const load = () => {
-    api
-      .get(`/api/admin/movieSeries/fetchAllMediaContent?start=${page}&limit=${size}`)
-      .then((res) => {
-        if (res.status) {
-          setRows(res.data || []);
-          setTotal(res.total || 0);
-        }
-      });
-  };
-
+  const [term, setTerm] = useState('');
+  const [version, update] = useState(0);
+  const [busy, setBusy] = useState('');
+  const [categoryFailed, setCategoryFailed] = useState(false);
+  const [result, setResult] = useState(null);
+  const c = copy[lang] || copy.en;
+  const search = typeof router.query.search === 'string' ? router.query.search.slice(0, 80) : '';
+  const state = states.includes(router.query.state) ? router.query.state : 'all';
+  const page = Math.max(1, parseInt(router.query.page, 10) || 1);
+  const size = [5, 10, 15, 20].includes(Number(router.query.size)) ? Number(router.query.size) : 20;
+  const navigate = (changes) => router.push({
+    pathname: '/filmList', query: { page: 1, size, search, state, ...changes },
+  }, undefined, { shallow: true });
+  const url = '/api/admin/movieSeries/fetchAllMediaContent?' + new URLSearchParams({ start: page, limit: size, state, search });
+  const key = url + '#' + version;
+  const load = () => update((n) => n + 1);
+  const current = result?.key === key ? result : null;
+  useEffect(() => setTerm(search), [search]);
   useEffect(() => {
-    load();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [page, size]);
+    if (!router.isReady) return;
+    let active = true;
+    api.get(url).then((res) => {
+      if (!active) return;
+      if (!res?.status || !Array.isArray(res.data)) throw new Error();
+      const last = Math.max(1, Math.ceil(res.total / size));
+      if (page > last) {
+        router.replace({ pathname: '/filmList', query: { ...router.query, page: last } }, undefined, { shallow: true });
+        return;
+      }
+      setResult({ key, rows: res.data, total: res.total });
+    }).catch(() => { if (active) setResult({ key, failed: true }); });
+    return () => { active = false; };
+  }, [router.isReady, key, page, size, url]);
 
-  useEffect(() => {
+  const loadCategories = () => {
+    setCategoryFailed(false);
     api.get('/api/admin/category/getFilmCategoryOptions').then((res) => {
-      if (res.status) setCategories(res.data || []);
-    });
-  }, []);
+      if (!res.status || !Array.isArray(res.data)) throw new Error();
+      setCategories(res.data);
+    }).catch(() => setCategoryFailed(true));
+  };
+  useEffect(loadCategories, []);
 
   const set = (key, value) => {
     setForm((f) => ({ ...f, [key]: value }));
@@ -97,6 +151,8 @@ export default function FilmList() {
   };
 
   const openAdd = () => {
+    setPreview(null);
+    setLocLocale('en-US');
     setEditing(null);
     setForm(EMPTY_FORM);
     setErrors({});
@@ -126,7 +182,7 @@ export default function FilmList() {
       ),
       thumbnailLocalized: { ...(row.thumbnailLocalized || {}) },
       bannerLocalized: { ...(row.bannerLocalized || {}) },
-      publishAt: row.publishAt ? new Date(row.publishAt).toISOString().slice(0, 16) : '',
+      publishAt: localInput(row.publishAt),
       allowedRegions: (row.allowedRegions || []).join(', '),
       takedownStatus: row.takedownStatus || 'published',
     });
@@ -138,8 +194,8 @@ export default function FilmList() {
 
   const validate = () => {
     const e = {};
-    if (!form.name) e.name = t.film.pleaseEnterName;
-    if (!form.description) e.description = t.film.pleaseEnterDescription;
+    if (!form.name.trim()) e.name = t.film.pleaseEnterName;
+    if (!form.description.trim()) e.description = t.film.pleaseEnterDescription;
     if (!form.categoryId) e.category = t.film.pleaseSelectCategory;
     if (form.maxAdsForFreeView === '' || form.maxAdsForFreeView == null) {
       e.maxAdsForFreeView = t.film.pleaseEnterMaxAds;
@@ -163,6 +219,10 @@ export default function FilmList() {
 
   // L36：把输入写入指定语言的条目（不进标量，标量由默认语言同步）
   const setLocalized = (field, value) => {
+    if (locLocale === DEFAULT_LOCALE && field !== 'aliases') {
+      set(field === 'thumbnail' ? 'posterUrl' : field, value);
+      return;
+    }
     setForm((f) => ({
       ...f,
       [`${field}Localized`]: { ...(f[`${field}Localized`] || {}), [locLocale]: value },
@@ -189,7 +249,12 @@ export default function FilmList() {
   };
 
   const handleSave = async () => {
-    if (!validate()) return;
+    if (submitting || !validate()) return;
+    if (!Number.isInteger(Number(form.maxAdsForFreeView)) || Number(form.maxAdsForFreeView) < 0 ||
+        (form.publishAt && Number.isNaN(Date.parse(form.publishAt)))) return toast.error(c.invalid);
+    if (form.allowedRegions.trim() && form.allowedRegions.split(/[,，]/).some((v) => !/^[a-z]{2}$/i.test(v.trim()))) {
+      return toast.error(c.zones);
+    }
     setSubmitting(true);
     try {
       let poster = form.posterUrl;
@@ -213,8 +278,8 @@ export default function FilmList() {
         banner = url;
       }
       const body = {
-        name: form.name,
-        description: form.description,
+        name: form.name.trim(),
+        description: form.description.trim(),
         categoryId: form.categoryId,
         thumbnail: poster, // 后端 MovieSeries 字段名为 thumbnail（原版合约中的 poster）
         banner,
@@ -223,8 +288,8 @@ export default function FilmList() {
         isTrending: form.isTrending,
         isAutoAnimateBanner: form.isAutoAnimateBanner,
         // L36 本地化：标量字段即默认语言条目，后台提交时一并写回
-        nameLocalized: { ...form.nameLocalized, [DEFAULT_LOCALE]: form.name },
-        descriptionLocalized: { ...form.descriptionLocalized, [DEFAULT_LOCALE]: form.description },
+        nameLocalized: { ...form.nameLocalized, [DEFAULT_LOCALE]: form.name.trim() },
+        descriptionLocalized: { ...form.descriptionLocalized, [DEFAULT_LOCALE]: form.description.trim() },
         thumbnailLocalized: { ...form.thumbnailLocalized, [DEFAULT_LOCALE]: poster },
         bannerLocalized: { ...form.bannerLocalized, [DEFAULT_LOCALE]: banner },
         aliasesLocalized: Object.fromEntries(
@@ -236,8 +301,9 @@ export default function FilmList() {
               .filter(Boolean),
           ])
         ),
-        publishAt: form.publishAt || null,
-        allowedRegions: form.allowedRegions,
+        publishAt: form.publishAt === localInput(editing?.publishAt)
+          ? editing?.publishAt || null : form.publishAt ? new Date(form.publishAt).toISOString() : null,
+        allowedRegions: form.allowedRegions.replaceAll('，', ','),
         takedownStatus: form.takedownStatus,
       };
       const res = editing
@@ -247,7 +313,7 @@ export default function FilmList() {
           })
         : await api.post('/api/admin/movieSeries/createContent', body);
       if (res.status) {
-        toast.success(res.message);
+        toast.success(c.saved);
         setOpen(false);
         load();
       } else {
@@ -260,274 +326,100 @@ export default function FilmList() {
     }
   };
 
-  const toggleAutoAnimateBanner = (row) => {
-    api
-      .put(`/api/admin/movieSeries/toggleAutoAnimateBanner?movieWebseriesId=${row._id}`)
-      .then((res) => {
-        if (res.status) {
-          const enabled = res.data ? res.data.isAutoAnimateBanner : !row.isAutoAnimateBanner;
-          toast.success(enabled ? t.film.bannerEnabled : t.film.bannerDisabled);
-          load();
-        } else {
-          toast.error(res.message);
-        }
-      })
-      .catch((err) => toast.error(err.message));
+  const perform = async (row, action) => {
+    if (busy) return;
+    const remove = action === 'removeMovieSeries';
+    if ((remove || action === 'toggleActiveStatus') &&
+        !window.confirm(row.name + '\n' + (remove ? t.film.deleteFilmWarning : c.confirm))) return;
+    setBusy(row._id);
+    try {
+      const endpoint = '/api/admin/movieSeries/' + action + '?movieWebseriesId=' + row._id;
+      const res = remove ? await api.del(endpoint) : await api.put(endpoint);
+      if (!res?.status) throw new Error();
+      toast.success(c.changed);
+    } catch {
+      toast.error(c.error);
+    } finally {
+      load();
+      setBusy('');
+    }
   };
-
-  const toggleTrending = (row) => {
-    api
-      .put(`/api/admin/movieSeries/toggleTrendingStatus?movieWebseriesId=${row._id}`)
-      .then((res) => {
-        if (res.status) {
-          toast.success(res.message);
-          load();
-        } else {
-          toast.error(res.message);
-        }
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  const toggleActive = (row) => {
-    api
-      .put(`/api/admin/movieSeries/toggleActiveStatus?movieWebseriesId=${row._id}`)
-      .then((res) => {
-        if (res.status) {
-          toast.success(res.message);
-          load();
-        } else {
-          toast.error(res.message);
-        }
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  const handleDelete = (row) => {
-    // 原版此处使用 film.deleteFilmWarning 作为二次确认文案
-    if (!window.confirm(t.film.deleteFilmWarning)) return;
-    api
-      .del(`/api/admin/movieSeries/removeMovieSeries?movieWebseriesId=${row._id}`)
-      .then((res) => {
-        if (res.status) {
-          toast.success(res.message);
-          load();
-        } else {
-          toast.error(res.message);
-        }
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  const columns = [
-    {
-      Header: t.common.no,
-      body: 'no',
-      Cell: ({ index }) => <span className="  text-nowrap">{(page - 1) * size + index + 1}</span>,
-    },
-    {
-      Header: t.film.image,
-      body: 'image',
-      Cell: ({ row }) => {
-        const src = fileUrl(row.poster || row.thumbnail);
-        return src ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src={src} width={75} height={100} alt="Thumbnail" />
-        ) : (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img src="/images/default-movie-poster.jpg" width={75} height={100} alt="Thumbnail" />
-        );
-      },
-    },
-    {
-      Header: t.film.category,
-      body: 'category',
-      Cell: ({ row }) => (
-        <span
-          className="text-capitalize   cursorPointer text-nowrap"
-          style={{ paddingLeft: '10px' }}
-        >
-          {row.category || '-'}
-        </span>
-      ),
-    },
-    {
-      Header: t.film.name,
-      body: 'name',
-      Cell: ({ row }) => (
-        <span
-          className="text-capitalize   cursorPointer"
-          style={{ paddingLeft: '10px', width: '150px', display: 'inline-block', whiteSpace: 'wrap' }}
-        >
-          {row.name || '-'}
-        </span>
-      ),
-    },
-    {
-      Header: t.film.description,
-      body: 'description',
-      Cell: ({ row }) => (
-        <span
-          className="text-capitalize cursorPointer"
-          style={{
-            display: '-webkit-box',
-            WebkitBoxOrient: 'vertical',
-            WebkitLineClamp: 3,
-            overflow: 'hidden',
-            textOverflow: 'ellipsis',
-            whiteSpace: 'normal',
-            width: '180px',
-          }}
-        >
-          {row.description || '-'}
-        </span>
-      ),
-    },
-    {
-      Header: t.common.date,
-      body: 'date',
-      Cell: ({ row }) => (
-        <span className="text-capitalize cursorPointer">
-          {fmtDate(row.createdAt || row.releaseDate)}
-        </span>
-      ),
-    },
-    {
-      Header: t.film.totalEpisodes,
-      body: 'totalShortVideos',
-      Cell: ({ row }) => (
-        <span className="text-lowercase cursorPointer">
-          {row.totalShortVideos === 0
-            ? 0
-            : row.totalShortVideos ?? row.videoCount ?? '-'}
-        </span>
-      ),
-    },
-    {
-      Header: t.film.maxAdsForFreeView,
-      body: 'maxAdsForFreeView',
-      Cell: ({ row }) => (
-        <span className="text-lowercase cursorPointer">{row.maxAdsForFreeView ?? '-'}</span>
-      ),
-    },
-    {
-      Header: t.film.banner,
-      body: 'isAutoAnimateBanner',
-      Cell: ({ row }) => (
-        <Switch value={row.isAutoAnimateBanner} onChange={() => toggleAutoAnimateBanner(row)} />
-      ),
-    },
-    {
-      Header: t.film.trending,
-      body: 'isTrending',
-      Cell: ({ row }) => (
-        <Switch value={row.isTrending} onChange={() => toggleTrending(row)} />
-      ),
-    },
-    {
-      Header: t.common.active,
-      body: 'isActive',
-      Cell: ({ row }) => <Switch value={row.isActive} onChange={() => toggleActive(row)} />,
-    },
-    {
-      Header: t.film.addEpisode,
-      body: 'episode',
-      Cell: ({ row }) => (
-        <div className="action-button">
-          <Button
-            btnIcon={<TablerIcon name="video-plus" size={18} className="text-secondary" />}
-            onClick={() =>
-              router.push(`/ViewShortVideo?movieSeriesId=${row._id}&type=add`)
-            }
-          />
-        </div>
-      ),
-    },
-    {
-      Header: t.film.viewEpisodes,
-      body: 'episodes',
-      Cell: ({ row }) => (
-        <div className="action-button">
-          <Button
-            btnIcon={<TablerIcon name="eye" size={18} className="text-secondary" />}
-            onClick={() => router.push(`/ViewShortVideo?movieSeriesId=${row._id}`)}
-          />
-        </div>
-      ),
-    },
-    {
-      Header: t.common.action,
-      body: 'action',
-      Cell: ({ row }) => (
-        <div className="action-button">
-          <Button
-            btnIcon={<TablerIcon name="pencil" size={18} className="text-secondary" />}
-            onClick={() => openEdit(row)}
-          />
-          <Button
-            btnIcon={<TablerIcon name="trash" size={18} className="text-secondary" />}
-            onClick={() => handleDelete(row)}
-          />
-        </div>
-      ),
-    },
-  ];
 
   return (
     <Layout t={t} lang={lang} setLang={setLang}>
-      <div className="userPage">
-        <div className="">
-          <div className="user-table real-user mb-3">
-            <div className="user-table-top">
-              <div style={{ width: '100%' }}>
-                <h5
-                  style={{
-                    fontWeight: '500',
-                    fontSize: '20px',
-                    marginTop: '5px',
-                    marginBottom: '4px',
-                  }}
-                >
-                  {t.film.title}
-                </h5>
-              </div>
-              <div className="col-6 d-flex justify-content-end">
-                <div className="ms-auto">
-                  <div className="new-fake-btn d-flex ">
-                    <button className="themeBtn text-center  " onClick={openAdd}>
-                      <TablerIcon name="plus" size={20} className="" />
-                      {t.film.new}
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-            <Table
-              columns={columns}
-              rows={rows}
-              rowKey="_id"
-              colSpan={25}
-              emptyText={t.common.noDataFound}
-            />
-            <Pagination
-              type="server"
-              total={total}
-              rowsPerPage={size}
-              activePage={page}
-              onPageChange={setPage}
-              onRowsPerPageChange={(n) => {
-                setPage(1);
-                setSize(n);
-              }}
-              lang={lang}
-            />
-          </div>
+      <header className="ops-heading">
+        <h1>{t.film.title}</h1>
+        <div className="catalog-actions">
+          <button type="button" aria-label={c.refresh} disabled={!current} onClick={load}><i className="bi bi-arrow-clockwise" /></button>
+          <button type="button" className="catalog-primary" onClick={openAdd}><TablerIcon name="plus" size={18} />{t.film.new}</button>
         </div>
-      </div>
+      </header>
+      <section className="catalog-list">
+        <div className="catalog-toolbar">
+          <select value={state} aria-label={c.status} onChange={(e) => navigate({ state: e.target.value })}>
+            {states.map((key) => <option key={key} value={key}>{c[key]}</option>)}
+          </select>
+          <form onSubmit={(e) => { e.preventDefault(); navigate({ search: term.trim() }); }} role="search">
+            <input type="search" placeholder={c.placeholder} aria-label={c.placeholder} value={term}
+              onChange={(e) => setTerm(e.target.value)} maxLength={80} />
+            <button type="submit">{c.search}</button>
+          </form>
+          {(state !== 'all' || search) && <button onClick={() => navigate({ search: '', state: 'all' })}>{c.reset}</button>}
+        </div>
+        {!current ? <div role="status" className="ops-feedback">{c.loading}</div>
+          : current.failed ? <div role="alert" className="ops-feedback">{c.failed}<button onClick={load}>{c.retry}</button></div>
+          : !current.rows.length ? <div role="status" className="ops-feedback">{search || state !== 'all' ? c.noMatch : t.common.noDataFound}</div>
+          : current.rows.map((row) => {
+            const status = statusOf(row);
+            const episodes = '/ViewShortVideo?movieSeriesId=' + row._id;
+            const poster = fileUrl(row.poster || row.thumbnail);
+            return <article key={row._id} aria-busy={busy === row._id}>
+              <Poster key={poster} src={poster} label={c.noCover} />
+              <div className="catalog-info">
+                <div>
+                  <span className={'catalog-state state-' + status}>{c[status]}</span>
+                  {row.vipUnlock && <span>{c.vip}</span>}
+                  <span>{row.category}</span>
+                </div>
+                <h2><Link href={episodes}>{row.name}</Link></h2>
+                <p>{row.totalShortVideos ? t.film.totalEpisodes + ' ' + row.totalShortVideos : c.noEpisodes}
+                  {row.publishAt && <> · <time>{new Date(row.publishAt).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US')}</time></>}</p>
+                <details>
+                  <summary>{c.summary}</summary>
+                  <p>{row.description || '—'}</p>
+                  <p>{t.film.maxAdsForFreeView} · {row.maxAdsForFreeView ?? '—'}</p>
+                  <p>{t.common.date} · {new Date(row.createdAt || row.releaseDate).toLocaleDateString()}</p>
+                  <p>ID · <bdi>{row._id}</bdi></p>
+                </details>
+              </div>
+              <div className="catalog-toggles">
+                {[
+                  ['isActive', t.common.active, 'toggleActiveStatus'],
+                  ['isTrending', t.film.trending, 'toggleTrendingStatus'],
+                  ['isAutoAnimateBanner', t.film.banner, 'toggleAutoAnimateBanner'],
+                ].map(([field, label, action]) => <div key={field}>
+                  <span>{label}</span>
+                  <Switch label={label + ' · ' + row.name} value={row[field]} disabled={!!busy} onChange={() => perform(row, action)} />
+                </div>)}
+              </div>
+              <div className="catalog-actions">
+                <Link href={episodes} className="catalog-primary">{t.film.viewEpisodes}</Link>
+                <Link href={episodes + '&type=add'}>{t.film.addEpisode}</Link>
+                <button disabled={!!busy} onClick={() => openEdit(row)}>{t.common.edit}</button>
+                <button className="catalog-remove" disabled={!!busy} onClick={() => perform(row, 'removeMovieSeries')}
+                  aria-label={t.common.delete + ' · ' + row.name} title={t.common.delete}>
+                  <i className="bi bi-trash3" />
+                </button>
+              </div>
+            </article>;
+          })}
+        {current?.total > 0 && <Pagination total={current.total} rowsPerPage={size} activePage={page}
+          onPageChange={(n) => navigate({ page: n })} onRowsPerPageChange={(n) => navigate({ size: n })} lang={lang} />}
+      </section>
 
       <Modal
         open={open}
-        onClose={() => setOpen(false)}
+        onClose={() => { if (!submitting) setOpen(false); }}
         title={editing ? t.film.editFilm : t.film.addFilm}
         footer={
           <div className="m-3 d-flex justify-content-end">
@@ -552,8 +444,11 @@ export default function FilmList() {
           </div>
         }
       >
-        <form>
-          <div className="row sound-add-box" style={{ overflowX: 'hidden' }}>
+        <form className="catalog-form" onSubmit={(e) => e.preventDefault()}>
+          {categoryFailed && <div role="alert" className="ops-feedback">{c.categories}
+            <button type="button" onClick={loadCategories}>{c.retry}</button></div>}
+          <div className="row sound-add-box">
+            <h3>{lang === 'zh' ? '影片信息' : 'Title details'}</h3>
             <div className="mt-3">
               <label className="form-label type-label">{t.film.type}</label>
               <div className="type-radio-group gap-3 d-flex">
@@ -637,14 +532,11 @@ export default function FilmList() {
             </div>
 
             <div className="mt-2">
-              <Input
-                type="text"
-                label={t.film.description}
-                name="description"
-                value={form.description}
-                errorMessage={errors.description}
-                onChange={(e) => set('description', e.target.value)}
-              />
+              <label htmlFor="filmDescription">{t.film.description}</label>
+              <textarea id="filmDescription" name="description" className="form-control" rows={3} value={form.description}
+                aria-invalid={!!errors.description} aria-describedby={errors.description ? 'description-error' : undefined}
+                onChange={(e) => set('description', e.target.value)} />
+              {errors.description && <p role="alert" id="description-error" className="errorMessage">{errors.description}</p>}
             </div>
 
             <div className="mt-2">
@@ -662,7 +554,7 @@ export default function FilmList() {
               <div className="mt-2 col-6">
                 <Input
                   type="file"
-                  label={t.film.poster}
+                  name="posterFile" label={t.film.poster}
                   accept="image/*"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
@@ -690,7 +582,7 @@ export default function FilmList() {
               <div className="mt-2 col-6">
                 <Input
                   type="file"
-                  label={t.film.banner}
+                  name="bannerFile" label={t.film.banner}
                   accept="image/*"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
@@ -717,13 +609,13 @@ export default function FilmList() {
               </div>
             </div>
 
-            {/* L36：同一内容按语言分别录入，默认语言仍走标量字段 */}
+            <h3>{lang === 'zh' ? '多语言内容' : 'Translations'}</h3>
             <div className="mt-2">
-              <label className="m-0">{t.film.contentLocale}</label>
-              <select
+              <label className="m-0" htmlFor="locLocale">{t.film.contentLocale}</label>
+              <select id="locLocale" disabled={previewing}
                 className="form-select"
                 value={locLocale}
-                onChange={(e) => setLocLocale(e.target.value)}
+                onChange={(e) => { setLocLocale(e.target.value); setPreview(null); }}
               >
                 {LOCALE_TAGS.map((tag) => (
                   <option key={tag} value={tag}>
@@ -737,7 +629,7 @@ export default function FilmList() {
                 type="text"
                 label={t.film.localizedName}
                 name="localizedName"
-                value={form.nameLocalized?.[locLocale] || ''}
+                value={locLocale === DEFAULT_LOCALE ? form.name : form.nameLocalized?.[locLocale] || ''}
                 onChange={(e) => setLocalized('name', e.target.value)}
               />
             </div>
@@ -746,7 +638,7 @@ export default function FilmList() {
                 type="text"
                 label={t.film.localizedDescription}
                 name="localizedDescription"
-                value={form.descriptionLocalized?.[locLocale] || ''}
+                value={locLocale === DEFAULT_LOCALE ? form.description : form.descriptionLocalized?.[locLocale] || ''}
                 onChange={(e) => setLocalized('description', e.target.value)}
               />
             </div>
@@ -764,17 +656,18 @@ export default function FilmList() {
                 type="text"
                 label={t.film.localizedThumbnail}
                 name="localizedThumbnail"
-                value={form.thumbnailLocalized?.[locLocale] || ''}
+                value={locLocale === DEFAULT_LOCALE ? form.posterUrl : form.thumbnailLocalized?.[locLocale] || ''}
+                disabled={locLocale === DEFAULT_LOCALE && !!form.posterFile}
                 onChange={(e) => setLocalized('thumbnail', e.target.value)}
               />
             </div>
 
-            {/* L36 发布窗口 / 投放地区 / 撤下状态（与播放授权共用规则） */}
+            <h3>{lang === 'zh' ? '发布与地区' : 'Publishing and regions'}</h3>
             <div className="row mt-2">
               <div className="col-6">
                 <Input
                   type="datetime-local"
-                  label={t.film.publishAt}
+                  label={t.film.publishAt + ' (' + c.date + ')'}
                   name="publishAt"
                   value={form.publishAt}
                   onChange={(e) => set('publishAt', e.target.value)}
@@ -792,8 +685,8 @@ export default function FilmList() {
               </div>
             </div>
             <div className="mt-2">
-              <label className="m-0">{t.film.takedownStatus}</label>
-              <select
+              <label className="m-0" htmlFor="takedown">{t.film.takedownStatus}</label>
+              <select id="takedown"
                 className="form-select"
                 value={form.takedownStatus}
                 onChange={(e) => set('takedownStatus', e.target.value)}
@@ -843,14 +736,14 @@ export default function FilmList() {
             <div className="mt-2">
               <label className="m-0">{t.film.trending}</label>
               <Switch
-                value={form.isTrending}
+                label={t.film.trending} value={form.isTrending}
                 onChange={(e) => set('isTrending', e.target.checked)}
               />
             </div>
             <div className="mt-2">
               <label className="m-0">{t.film.banner}</label>
               <Switch
-                value={form.isAutoAnimateBanner}
+                label={t.film.banner} value={form.isAutoAnimateBanner}
                 onChange={(e) => set('isAutoAnimateBanner', e.target.checked)}
               />
             </div>

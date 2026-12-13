@@ -399,6 +399,30 @@ test('后台列表接口保留本地化 Map（toObject/toJSON 序列化不丢字
     // Mongoose 9 的 toObject() 会丢 Map，必须走 toJSON 语义保留分语言条目
     assert.deepEqual(row.nameLocalized, { 'zh-CN': '列表剧', 'en-US': 'List Drama' });
     assert.deepEqual(row.aliasesLocalized['en-US'], ['alias-us']);
+    const headers = { Authorization: token, key: process.env.ADMIN_KEY };
+    const scheduled = await MovieSeries.create({
+      name: '排期 [样片]', publishAt: new Date(Date.now() + 3600_000),
+    });
+    await MovieSeries.create({ name: '排期 [撤片]', takedownStatus: 'takedown' });
+    const ShortVideo = require('../models/ShortVideo');
+    await ShortVideo.create({ movieSeries: { _id: scheduled._id }, episodeNumber: 1 });
+    const fetchList = async (params) => {
+      const query = new URLSearchParams(params);
+      const response = await fetch(base + '/api/admin/movieSeries/fetchAllMediaContent?' + query, { headers });
+      return response.json();
+    };
+    const pending = await fetchList({ search: '排期 [', state: 'scheduled' });
+    assert.equal(pending.total, 1);
+    assert.equal(pending.data[0].totalShortVideos, 1);
+    const takenDown = await fetchList({ state: 'takedown', search: '排期' });
+    assert.equal(takenDown.total, 1);
+    assert.equal(takenDown.data[0].totalShortVideos, 0);
+    const invalid = await fetch(base + '/api/admin/movieSeries/updateContent', {
+      method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ movieWebseriesId: scheduled._id, publishAt: 'invalid' }),
+    });
+    assert.equal(invalid.status, 400);
+    assert.equal((await MovieSeries.findById(scheduled._id)).publishAt.toISOString(), scheduled.publishAt.toISOString());
   } finally {
     await mongoose.disconnect();
     if (previousKey === undefined) delete process.env.ADMIN_KEY;

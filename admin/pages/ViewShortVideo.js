@@ -627,7 +627,7 @@ export default function ViewShortVideo() {
             <div className="mt-2">
               <label className="m-0">{t.film.lockStatus}</label>
               <Switch
-                value={form.isLocked}
+                label={t.film.lockStatus} value={form.isLocked}
                 onChange={(e) => set('isLocked', e.target.checked)}
               />
             </div>

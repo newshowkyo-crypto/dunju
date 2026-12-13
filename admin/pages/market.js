@@ -309,7 +309,7 @@ export default function Market() {
     {
       Header: t.common.active,
       body: 'isActive',
-      Cell: ({ row }) => <Switch value={row.isActive} onChange={() => toggleActive(row)} />,
+      Cell: ({ row }) => <Switch label={t.common.active + ' · ' + (row.name || row.code || row._id)} value={row.isActive} onChange={() => toggleActive(row)} />,
     },
     {
       Header: t.common.action,

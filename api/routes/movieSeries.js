@@ -1,6 +1,7 @@
 const express = require('express');
 const MovieSeries = require('../models/MovieSeries');
 const ShortVideo = require('../models/ShortVideo');
+const { validId, parsePage } = require('../lib/read-policy');
 const { adminAuth } = require('../middlewares/auth');
 // L36：本地化与发布字段口径
 const {
@@ -14,6 +15,12 @@ const { normalizeRegions } = require('../services/region-policy');
 
 const router = express.Router();
 router.use(adminAuth);
+router.use((req, res, next) => {
+  if (req.body?.publishAt && Number.isNaN(Date.parse(req.body.publishAt))) {
+    return res.status(400).json({ status: false, message: 'Invalid publication time' });
+  }
+  next();
+});
 
 // 发布/地区/撤下字段白名单（防止后台误传任意字段）
 function applyPublishingInput(body = {}) {
@@ -124,18 +131,38 @@ router.delete('/delete/:id', async (req, res) => {
 // 获取剧集内容（含视频数）—— 原版合约 fetchAllMediaContent?start=&limit= → {status,message,data,total}
 router.get('/fetchAllMediaContent', async (req, res) => {
   try {
-    const start = Math.max(1, Number(req.query.start) || 1);
-    const limit = Math.max(1, Number(req.query.limit) || 20);
-    const total = await MovieSeries.countDocuments();
-    const data = await MovieSeries.find().sort({ createdAt: -1 }).skip((start - 1) * limit).limit(limit);
-    const result = await Promise.all(
-      data.map(async (m) => {
-        const count = await ShortVideo.countDocuments({ 'movieSeries._id': m._id });
-        // L36：Mongoose 9 的 toObject() 会丢掉 Map 字段（返回 {}），必须用 toJSON 语义，
-        // 否则后台编辑页读不到 nameLocalized/aliasesLocalized 等分语言条目。
-        return { ...m.toJSON(), videoCount: count, totalShortVideos: count };
-      })
-    );
+    const { start, limit } = parsePage(req.query, { defaultLimit: 20 });
+    const filter = {};
+    const search = typeof req.query.search === 'string' ? req.query.search.trim().slice(0, 80) : '';
+    if (search) {
+      const literal = new RegExp(search.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'), 'i');
+      filter.$or = [{ name: literal }, { category: literal }];
+      if (validId(search)) filter.$or.push({ _id: search });
+    }
+    const now = new Date();
+    if (req.query.state === 'takedown') filter.takedownStatus = 'takedown';
+    if (['inactive', 'scheduled', 'active'].includes(req.query.state)) {
+      filter.takedownStatus = { $ne: 'takedown' };
+      filter.isActive = req.query.state !== 'inactive';
+      if (filter.isActive) {
+        const publication = { $ifNull: ['$publishAt', '$releaseDate'] };
+        filter.$expr = req.query.state === 'scheduled' ? { $gt: [publication, now] } : { $lte: [publication, now] };
+      }
+    }
+    const [total, data] = await Promise.all([
+      MovieSeries.countDocuments(filter),
+      MovieSeries.find(filter).sort({ createdAt: -1, _id: -1 }).skip((start - 1) * limit).limit(limit),
+    ]);
+    const counts = await ShortVideo.aggregate([
+      { $match: { 'movieSeries._id': { $in: data.map((m) => m._id) } } },
+      { $group: { _id: '$movieSeries._id', count: { $sum: 1 } } },
+    ]);
+    const bySeries = new Map(counts.map((entry) => [String(entry._id), entry.count]));
+    const result = data.map((m) => {
+      const count = bySeries.get(String(m._id)) || 0;
+      // 保留分语言 Map 字段供编辑页回读。
+      return { ...m.toJSON(), videoCount: count, totalShortVideos: count };
+    });
     res.json({ status: true, message: 'Success', total, data: result });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
