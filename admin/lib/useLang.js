@@ -1,11 +1,12 @@
 import { useState, useEffect } from 'react';
+import { i18n } from './i18n';
 
 // 后台语言状态：默认 zh，持久化到 localStorage.admin_lang
 export default function useLang(initial = 'zh') {
   const [lang, setLangState] = useState(initial);
   useEffect(() => {
     const saved = localStorage.getItem('admin_lang');
-    if (saved) setLangState(saved);
+    if (Object.hasOwn(i18n, saved)) setLangState(saved);
   }, []);
   const setLang = (l) => {
     setLangState(l);

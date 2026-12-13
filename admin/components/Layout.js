@@ -120,8 +120,9 @@ export default function Layout({ children, t = i18n.zh, lang = 'zh', setLang }) 
           {setLang && (
             <select aria-label={lang === 'zh' ? '界面语言' : 'Language'} value={lang}
               onChange={(e) => setLang(e.target.value)}>
-              <option value="zh">中文</option>
-              <option value="en">English</option>
+              {Object.keys(i18n).map((code) => (
+                <option key={code} value={code}>{new Intl.DisplayNames([code], { type: 'language' }).of(code)}</option>
+              ))}
             </select>
           )}
           <Link href="/profile" className="ops-icon" aria-label={labels.profile}>
