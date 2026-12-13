@@ -5,7 +5,7 @@ const User = require('../../models/User');
 const UserVideoList = require('../../models/UserVideoList');
 // L20：历史解锁记录与统一播放授权口径
 const UnlockHistory = require('../../models/UnlockHistory');
-const { PLAYBACK_STATUS, resolvePlayback, projectVideo } = require('../../services/playback-policy');
+const { PLAYBACK_STATUS, SERIES_POLICY_FIELDS, resolvePlayback, projectVideo } = require('../../services/playback-policy');
 const {
   unlockPaidVideo,
   unlockEpisodesAuto,
@@ -293,29 +293,23 @@ router.post('/deductCoinForVideoView', clientUserAuth, async (req, res) => {
     let seriesDoc = null;
     if (video.movieSeries?._id) {
       seriesDoc = await MovieSeries.findById(video.movieSeries._id)
-        .select('vipUnlock regions allowedRegions publishStart publishEnd releaseDate')
+        .select(SERIES_POLICY_FIELDS)
         .lean();
     }
     const [setting, unlockRows] = await Promise.all([
       Setting.findOne().lean(),
-      UnlockHistory.find({ user: req.user.id, shortVideo: video._id }).select('_id').lean(),
+      UnlockHistory.find({ user: req.user.id, shortVideo: video._id }).select('shortVideo').lean(),
     ]);
     const policy = resolvePlayback({
       user,
       series: seriesDoc,
       video,
       setting,
-      unlockedVideoIds: unlockRows.map((r) => r._id),
+      unlockedVideoIds: unlockRows.map((r) => r.shortVideo),
       // L68：解锁入口与目录 / 详情 / 媒体共用同一地区口径。
       region: resolveRequestMarketRegion(req).region,
     });
-    if (
-      [
-        PLAYBACK_STATUS.VIP_REQUIRED,
-        PLAYBACK_STATUS.UNPUBLISHED,
-        PLAYBACK_STATUS.REGION_BLOCKED,
-      ].includes(policy.status)
-    ) {
+    if (!policy.canWatch && policy.status !== PLAYBACK_STATUS.LOCKED) {
       return res.status(403).json({
         status: false,
         code: 'playback_forbidden',
@@ -361,7 +355,7 @@ router.post('/viewAdToUnlockVideo', clientUserAuth, async (req, res) => {
     let seriesDoc = null;
     if (video.movieSeries?._id) {
       seriesDoc = await MovieSeries.findById(video.movieSeries._id)
-        .select('vipUnlock regions allowedRegions publishStart publishEnd releaseDate')
+        .select(SERIES_POLICY_FIELDS)
         .lean();
     }
     const authSetting = await Setting.findOne().lean();
@@ -374,13 +368,7 @@ router.post('/viewAdToUnlockVideo', clientUserAuth, async (req, res) => {
       // L68：广告解锁同样只认统一地区信号。
       region: resolveRequestMarketRegion(req).region,
     });
-    if (
-      [
-        PLAYBACK_STATUS.VIP_REQUIRED,
-        PLAYBACK_STATUS.UNPUBLISHED,
-        PLAYBACK_STATUS.REGION_BLOCKED,
-      ].includes(adPolicy.status)
-    ) {
+    if (!adPolicy.canWatch && adPolicy.status !== PLAYBACK_STATUS.LOCKED) {
       return res.status(403).json({
         status: false,
         code: 'playback_forbidden',
@@ -428,7 +416,7 @@ router.post('/unlockEpisodesAutomatically', clientUserAuth, async (req, res) => 
     const user = await User.findById(req.user.id);
     const isVip = !!(user.plan && user.planExpiry && new Date(user.planExpiry) > new Date());
     const videos = await ShortVideo.find({ _id: { $in: shortVideoIds } });
-    const region = req.body?.region || req.query?.region || null;
+    const region = resolveRequestMarketRegion(req).region;
 
     // L20：批量入口先做统一授权——硬拒绝整单拒绝；试看/已授权集不计费
     const seriesIds = [
@@ -446,7 +434,7 @@ router.post('/unlockEpisodesAutomatically', clientUserAuth, async (req, res) => 
       }).select('shortVideo'),
       seriesIds.length
         ? MovieSeries.find({ _id: { $in: seriesIds } })
-            .select('vipUnlock regions allowedRegions publishStart publishEnd releaseDate')
+            .select(SERIES_POLICY_FIELDS)
             .lean()
         : [],
     ]);
@@ -463,13 +451,7 @@ router.post('/unlockEpisodesAutomatically', clientUserAuth, async (req, res) => 
         unlockedVideoIds: [...unlockedSet],
         region,
       });
-      if (
-        [
-          PLAYBACK_STATUS.VIP_REQUIRED,
-          PLAYBACK_STATUS.UNPUBLISHED,
-          PLAYBACK_STATUS.REGION_BLOCKED,
-        ].includes(p.status)
-      ) {
+      if (!p.canWatch && p.status !== PLAYBACK_STATUS.LOCKED) {
         hardDeniedIds.push(String(v._id));
       } else if (!p.canWatch) {
         payable.push(v);

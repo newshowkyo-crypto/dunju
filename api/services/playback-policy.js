@@ -28,6 +28,9 @@ const PLAYBACK_STATUS = Object.freeze({
   TAKEDOWN: 'takedown',
 });
 
+// 策略读取的剧集字段集中在此，防止部分加载时丢失撤片状态与定时发布窗口。
+const SERIES_POLICY_FIELDS = 'isActive takedownStatus publishAt vipUnlock regions allowedRegions publishStart publishEnd releaseDate';
+
 const MEDIA_CREDENTIAL_TTL_MS = 15 * 60 * 1000;
 const DEFAULT_FREE_EPISODES = 2;
 
@@ -92,7 +95,7 @@ function resolvePlayback({
   }
 
   // 撤下优先于发布窗口与地区判断（运营下架的内容任何人都不可播）
-  if (isTakedown(series) || isTakedown(video)) {
+  if (series?.isActive === false || isTakedown(series) || isTakedown(video)) {
     return {
       canWatch: false,
       status: PLAYBACK_STATUS.TAKEDOWN,
@@ -244,6 +247,7 @@ function verifyMediaCredential(token, { secret, now = Date.now() } = {}) {
 
 module.exports = {
   PLAYBACK_STATUS,
+  SERIES_POLICY_FIELDS,
   MEDIA_CREDENTIAL_TTL_MS,
   DEFAULT_FREE_EPISODES,
   isVipActive,

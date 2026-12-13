@@ -3,7 +3,8 @@ const WatchHistory = require('../../models/WatchHistory');
 const MovieSeries = require('../../models/MovieSeries');
 const Setting = require('../../models/Setting');
 const UnlockHistory = require('../../models/UnlockHistory');
-const { projectVideo } = require('../../services/playback-policy');
+const { resolveRequestMarketRegion } = require('../../services/market-region');
+const { projectVideo, SERIES_POLICY_FIELDS } = require('../../services/playback-policy');
 const { clientUserAuth } = require('../../middlewares/auth');
 
 const router = express.Router();
@@ -71,13 +72,13 @@ router.get('/getWatchHistory', clientUserAuth, async (req, res) => {
         : [],
       seriesIds.length
         ? MovieSeries.find({ _id: { $in: seriesIds } })
-            .select('vipUnlock regions publishStart publishEnd releaseDate')
+            .select(SERIES_POLICY_FIELDS)
             .lean()
         : [],
     ]);
     const unlockedSet = new Set(unlockRows.map((r) => String(r.shortVideo)));
     const seriesMap = new Map(seriesDocs.map((s) => [String(s._id), s]));
-    const region = req.query.region || null;
+    const region = resolveRequestMarketRegion(req).region;
     for (const row of data) {
       if (!row.shortVideo) continue;
       const seriesId = row.movieSeries?._id ? row.movieSeries._id : row.movieSeries;

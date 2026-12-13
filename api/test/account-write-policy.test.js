@@ -881,3 +881,29 @@ test('集成：后台设置白名单生效且合法更新可用', async () => {
   assert.equal(fetched.status, 200);
   assert.equal((await fetched.json()).status, true);
 });
+
+test('运营撤片、停用和定时发布状态阻止所有解锁且不扣币', async () => {
+  const headers = clientHeaders(await clientLogin('writer-a@example.test'));
+  const before = (await dbUser(userA)).coins;
+  const series = await conn.db.collection('movieseries').insertOne({ name: '排期验收', isActive: true });
+  const video = await conn.db.collection('shortvideos').insertOne({
+    movieSeries: { _id: series.insertedId }, episodeNumber: 8, coin: 5, isLocked: true, releaseDate: new Date(0),
+  });
+  const id = String(video.insertedId);
+  for (const state of [
+    { takedownStatus: 'takedown' },
+    { takedownStatus: 'published', isActive: false },
+    { isActive: true, publishAt: new Date(Date.now() + 3600_000) },
+  ]) {
+    await conn.db.collection('movieseries').updateOne({ _id: series.insertedId }, { $set: state });
+    for (const path of ['deductCoinForVideoView', 'unlockEpisodesAutomatically', 'viewAdToUnlockVideo']) {
+      const response = await fetch(`${BASE}/api/client/shortVideo/${path}`, {
+        method: 'POST', headers, body: JSON.stringify({ shortVideoId: id, shortVideoIds: [id] }),
+      });
+      assert.equal(response.status, 403, path);
+      assert.equal((await response.json()).code, 'playback_forbidden', path);
+    }
+  }
+  assert.equal((await dbUser(userA)).coins, before);
+  assert.equal(await conn.db.collection('unlockhistories').countDocuments({ shortVideo: video.insertedId }), 0);
+});
