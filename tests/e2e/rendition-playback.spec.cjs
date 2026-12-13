@@ -332,7 +332,7 @@ test('未登录直达剧集和兼容入口均可播放免费样片，无授权�
 
 test('兼容播放入口等待、断网提示和键盘重试后恢复播放', async (t) => {
   if (!seeded || !browser) return t.skip('需要真实转码和浏览器');
-  const context = await browser.newContext({ baseURL: stack.bases.frontend, viewport: { width: 320, height: 640 } });
+  const context = await browser.newContext({ baseURL: stack.bases.frontend, locale: 'en-US', viewport: { width: 320, height: 640 } });
   let release;
   const paused = new Promise((resolve) => { release = resolve; });
   try {
@@ -342,13 +342,13 @@ test('兼容播放入口等待、断网提示和键盘重试后恢复播放', as
       await paused;
       await route.abort('failed');
     });
-    await page.goto('/watch?s=episode-1-' + seeded.series._id, { waitUntil: 'domcontentloaded' });
+    await page.goto('/en-US/watch?s=episode-1-' + seeded.series._id, { waitUntil: 'domcontentloaded' });
     const frame = page.locator('.ep-frame');
     assert.ok((await frame.getByRole('status').innerText({ timeout: 8000 })).trim());
     release();
     assert.ok((await frame.getByRole('alert').innerText({ timeout: 8000 })).trim());
     const home = await frame.getByRole('link').getAttribute('href');
-    assert.equal(home, '/');
+    assert.equal(home, '/en-US');
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
     await page.unroute(url);
     await frame.getByRole('button').press('Enter');

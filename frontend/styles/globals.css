@@ -3386,6 +3386,8 @@ video::cue {
   #site-header nav:not(.site-header-mobile-tabs) a {font-size:13px}
 }
 #site-header .site-header-mobile-tabs {padding-inline:3.5vw}
+#site-header .site-header-mobile-tabs > a {display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:44px}
+#site-header .site-header-mobile-tabs > .nav-gradient-active:after {bottom:1px;left:20%;height:3px}
 #site-header:has(.site-header-mobile-tabs) > div:first-child {pointer-events:none}
 .browse-catalog,.catalog-search {background:#08080a;min-height:80vh;color:white;padding-block:98px 86px}
 .catalog-search-box {position:sticky;top:66px;z-index:12;background:#08080a;padding-block:12px}
