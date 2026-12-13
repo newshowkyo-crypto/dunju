@@ -5,7 +5,7 @@
       "home": "Home",
       "forYou": "For You",
       "rewards": "Rewards",
-      "newHot": "New Hot",
+      "newHot": "New releases",
       "myList": "My List",
       "account": "Account",
       "search": "Search",
@@ -1598,10 +1598,13 @@
       "search": "搜尋",
       "genres": "分類",
       "ranking": "排行榜",
-      "new": "新的",
-      "signIn": "訪客登入",
+      "new": "新片",
+      "signIn": "登入",
       "signOut": "登出",
-      "newHot": "新片熱播"
+      "newHot": "新片熱播",
+      "forYouAlt": "為你推薦",
+      "myListAlt": "我的片單",
+      "profileAlt": "個人資料"
     },
     "navigation": {
       "home": "首頁",
@@ -1629,7 +1632,9 @@
       "downloadOnIOSOrAndroid": "在 iOS 或 Android 上下載"
     },
     "download": {
-      "majorPlatforms": "支援主流平台"
+      "majorPlatforms": "支援主流平台",
+      "webOnly": "應用程式暫未開放下載，可直接在瀏覽器觀看。",
+      "continue": "繼續在網頁觀看"
     },
     "home": {
       "playNow": "立即播放",
@@ -1656,7 +1661,18 @@
       "vipExclusiveTag": "每月更新 30 部+",
       "vipExclusiveSub": "加入任一會員即可觀看，每月 US$13.99 起",
       "viewPlans": "查看方案",
-      "memberBadge": "會員"
+      "memberBadge": "會員",
+      "saved": "已加入片單",
+      "removed": "已從片單移除",
+      "featured": "精選短劇",
+      "previous": "上一部",
+      "next": "下一部",
+      "pause": "暫停輪播",
+      "resume": "繼續輪播",
+      "popular": "熱播榜",
+      "recent": "新劇上架",
+      "save": "加入片單",
+      "inList": "已收藏"
     },
     "auth": {
       "profile": "個人資料",
@@ -1691,7 +1707,21 @@
       "verifyConfirmText": "現在確認驗證該信箱位址？",
       "verifySuccess": "信箱已驗證，現在可以登入。",
       "verifyInvalid": "該驗證連結無效或已過期。",
-      "backToLogin": "返回登入"
+      "backToLogin": "返回登入",
+      "expired": "登入已失效，請重新登入。",
+      "localOnly": "已登出這部裝置，無法確認其他工作階段是否已登出。",
+      "recoveryHint": "輸入註冊時使用的電子郵件地址，取得重設密碼的連結。",
+      "registerHint": "建立帳號，跨裝置繼續觀看。",
+      "show": "顯示密碼",
+      "hide": "隱藏密碼",
+      "emailInvalid": "請輸入完整的電子郵件地址。",
+      "requiredPassword": "請輸入密碼。",
+      "passwordMax": "密碼最多 72 位元組，請縮短後重試。",
+      "registrationFailed": "無法註冊，請檢查電子郵件地址或嘗試登入。",
+      "neutral": "若此電子郵件地址已註冊，請至收件匣或垃圾郵件查看重設說明。",
+      "browse": "先逛逛",
+      "recoverGuest": "找回本機訪客紀錄",
+      "deviceFailed": "無法復原訪客紀錄，請改用電子郵件登入。"
     },
     "account": {
       "title": "帳戶",
@@ -1721,12 +1751,23 @@
       "feedback": "回饋",
       "contactUs": "聯絡我們",
       "deleteAccount": "刪除帳戶",
-      "deleteDesc": "此操作將永久刪除您的帳戶及資料，且無法恢復。",
+      "deleteDesc": "刪除後將無法登入，片單、觀看紀錄和帳號權益無法復原。部分交易紀錄會去除個人識別資訊後保留。請先匯出需要的資料。",
       "deleteConfirm": "確定要刪除帳戶嗎？",
       "deleteFailed": "刪除失敗，請稍後重試。",
       "contactSupport": "聯絡客服",
       "supportSubject": "退款、退訂與帳單諮詢",
-      "supportNotConfigured": "目前尚未設定客服信箱，請聯絡站點營運。"
+      "supportNotConfigured": "目前尚未設定客服信箱，請聯絡站點營運。",
+      "exportData": "匯出我的資料",
+      "exportFailed": "無法匯出完整資料，請重試。",
+      "exportStarted": "已開始下載，請妥善保管個人資料。",
+      "findReceipt": "查詢刪除進度",
+      "lookupFailed": "查無結果，請核對回執編號及註冊信箱後重試。",
+      "processing": "正在處理，請保留回執編號，稍後再查詢。",
+      "completed": "帳號已刪除。請保留回執編號。",
+      "failed": "刪除尚未完成，請保留回執編號並聯絡客服。",
+      "receipt": "回執編號",
+      "lookup": "查詢進度",
+      "permanent": "永久刪除"
     },
     "profile": {
       "forYou": "推薦",
@@ -1774,7 +1815,15 @@
       "emailUnverified": "你的信箱尚未驗證。",
       "resendVerification": "重新發送驗證郵件",
       "verifyEmailSent": "驗證郵件已發送，請查收。",
-      "verifyEmailNotDelivered": "無法發送驗證郵件：郵件通道未設定，請聯絡客服。"
+      "verifyEmailNotDelivered": "無法發送驗證郵件：郵件通道未設定，請聯絡客服。",
+      "name": "暱稱",
+      "email": "電子郵件",
+      "changePassword": "變更密碼",
+      "updated": "暱稱已更新",
+      "editName": "編輯暱稱",
+      "save": "儲存",
+      "validUntil": "有效期限至",
+      "seePlans": "查看方案"
     },
     "rewards": {
       "title": "參與獎勵",
@@ -1802,7 +1851,14 @@
       "coinsEarned": "+{coins} 金幣已獲得！",
       "checkInFailed": "簽到失敗",
       "adRewardFailed": "廣告獎勵失敗",
-      "lost": "已錯過"
+      "lost": "已錯過",
+      "days": "已連續簽到 {count} 天",
+      "day": "第 {day} 天",
+      "signInHint": "登入後查看簽到進度與可領取的獎勵",
+      "claim": "簽到領取 {count} 金幣",
+      "claimed": "已領取",
+      "unavailable": "今天暫無可領取的簽到獎勵",
+      "verify": "尚未收到簽到確認，正在核對帳號紀錄。"
     },
     "common": {
       "home": "首頁",
@@ -1836,7 +1892,48 @@
       "notFoundTitle": "頁面未找到",
       "notFoundDesc": "您訪問的頁面不存在。",
       "comingSoon": "待開放",
-      "errorInvalidToken": "驗證連結無效或已過期。"
+      "errorInvalidToken": "驗證連結無效或已過期。",
+      "paymentDisabled": "暫時無法付款，請稍後再試。",
+      "or": "或",
+      "errorInvalidDetails": "請檢查填寫內容後重試。",
+      "errorNameRequired": "請填寫姓名。",
+      "errorNameInvalid": "姓名格式不正確。",
+      "errorInvalidCredentials": "電子郵件地址或密碼不正確。",
+      "errorAccountBlocked": "帳號已停用，請聯絡客服。",
+      "errorUserNotFound": "找不到此帳號。",
+      "errorUnauthorized": "請先登入。",
+      "errorInvalidRequestId": "申請編號無效。",
+      "errorRequestNotFound": "找不到此申請。",
+      "errorInvalidExportCollection": "不支援此匯出資料類型。",
+      "errorInvalidExportCursor": "匯出游標無效或已過期。",
+      "errorInvalidExportLimit": "匯出數量上限無效。",
+      "errorUnsupportedMediaType": "不支援此檔案類型。",
+      "errorEmailProofRequired": "帳號刪除後需要驗證註冊信箱。",
+      "errorContactMismatch": "聯絡方式不符。",
+      "errorConfirmRequired": "請先確認才能繼續。",
+      "errorDeleteFailed": "帳號刪除失敗，請重試。",
+      "errorInvalidReferralCode": "邀請碼無效。",
+      "errorReferralDisabled": "邀請獎勵尚未開啟。",
+      "errorReferralNotConfigured": "邀請獎勵尚未設定。",
+      "errorOwnReferralCode": "不能使用自己的邀請碼。",
+      "errorReferralAlreadyApplied": "此邀請碼已使用過。",
+      "errorDailyAdLimitReached": "今日廣告次數已達上限。",
+      "errorPlanNotFound": "找不到此方案。",
+      "errorOrderNotFound": "找不到此訂單。",
+      "errorInvalidOrderId": "訂單編號無效。",
+      "errorPaymentCanceled": "付款已取消。",
+      "errorGateway": "付款服務異常，請重試。",
+      "errorInternal": "發生錯誤，請重試。",
+      "errorAdsUnavailable": "目前無法觀看廣告。",
+      "errorAdsDisabled": "廣告獎勵尚未開啟。",
+      "retry": "重新載入",
+      "backHome": "返回首頁",
+      "offersFailed": "方案載入失敗",
+      "offersHint": "請檢查網路後再試，目前不會建立訂單。",
+      "offersEmpty": "此地區暫無可購買的方案。您可以先瀏覽免費劇集。",
+      "plansUnavailable": "暫無可用的會員方案",
+      "cardUnavailable": "付款表單載入失敗，請檢查網路後重試。",
+      "cardLoading": "正在載入安全付款表單…"
     },
     "movieDetails": {
       "play": "播放",
@@ -1861,7 +1958,7 @@
       "unlockAt": "僅需 {coins} 金幣解鎖",
       "coinBalance": "金幣餘額",
       "unlocking": "解鎖中...",
-      "unlockButton": "用硬幣觀看",
+      "unlockButton": "支付 {coins} 金幣解鎖",
       "topUpBonus": "儲值獲取贈送金幣 →",
       "lockedMessage": "第 {ep} 集已鎖定",
       "coinsToUnlock": "解鎖需 {coins} 金幣",
@@ -1888,11 +1985,21 @@
       "epTitle": "集 {ep} - {title}",
       "episodeRange": "{start} - {end}",
       "viewAllEpisodes": "全部",
-      "watchOnApp": "在{appName}觀看完整劇集。"
+      "watchOnApp": "在{appName}觀看完整劇集。",
+      "subtitleTracks": "字幕",
+      "subtitleOff": "關閉",
+      "subtitleAuto": "自動",
+      "subtitleUnavailable": "字幕無法使用",
+      "quality": "畫質",
+      "prev": "上一集",
+      "next": "下一集",
+      "like": "為本集按讚",
+      "preferenceUnavailable": "此裝置無法儲存偏好設定，自動解鎖已關閉。",
+      "autoUnlockHint": "開啟後，在此裝置選擇本劇其他鎖定集數時，將依該集價格從目前帳號自動扣除金幣。"
     },
     "vip": {
       "title": "VIP 方案",
-      "subscribe": "訂閱",
+      "subscribe": "確認付款",
       "activeUntil": "購買日期",
       "perMonth": "/ 月",
       "perYear": "/ 年",
@@ -1917,18 +2024,18 @@
       "unitWeeks": " / {n} 週",
       "unitOnce": "一次性付款",
       "heroTitle": "每一部劇，都更近一點。",
-      "heroSub": "會員就是定期送金幣、更划算，還能看會員專屬劇。可隨時在「我的」取消。",
+      "heroSub": "付款前請確認方案期間、權益與價格。",
       "promoTitle": "會員劇集 · 每月更新",
       "promoSub": "每月新增 30 部以上會員專屬劇，加入任一方案即可全部觀看。",
       "mostPicked": "最多人選",
       "savePct": "省 {n}%",
       "coinsMonthly": "每月 {n} 幣",
       "coinsGift": "贈送 {n} 幣",
-      "coinsIncluded": "含會員全部權益",
+      "coinsIncluded": "包含會員權益",
       "perDay": "每天約 {price}",
       "benefitUpdate": "會員劇集每月更新 30 部+",
       "benefitExclusive": "所有會員專屬劇",
-      "benefitEpisodeCoin": "其他劇集每集只要 4 幣",
+      "benefitEpisodeCoin": "單集價格請見播放頁",
       "benefitPriority": "新劇優先看",
       "giftMonths": "相當於送 2 個月",
       "yourOrder": "你的訂單",
@@ -1938,7 +2045,7 @@
       "renewNote": "到期將按 {price} 續費，可隨時取消。",
       "agreePay": "同意並支付 {price}",
       "agreePayCoins": "同意並支付 {price} · {n} 幣",
-      "billingNote": "帳單顯示為支付渠道商戶名，不顯示 App 品牌名。",
+      "billingNote": "付款前請核對方案、金額及幣別。",
       "agreeTerms": "點擊「同意並支付」即表示你同意退款規則，並要求立即發放權益；金幣使用後不再享有本次購買的撤回權。",
       "orBuyCoins": "或單次購買金幣",
       "orBuyCoinsSub": "一次付款，不自動續費",
@@ -1961,11 +2068,15 @@
       "whatBonusAmt": "+",
       "faqTitle": "常見問題",
       "faqRefundQ": "可以退款嗎？",
-      "faqRefundA": "付款後 24 小時內，未使用的訂單可全額退款（花過金幣或看過會員專屬劇即算已使用）。請在「我的 › 購買與退款」申請。",
+      "faqRefundA": "請保留訂單編號，聯絡客服查詢退款資格與處理進度。",
       "faqBillQ": "信用卡帳單上會顯示什麼？",
-      "faqBillA": "帳單顯示為支付渠道商戶名，不顯示 App 品牌名。",
-      "faqCancelQ": "如何取消續費？",
-      "faqCancelA": "在「我的」裡可隨時取消。已付費週期內權益仍然有效，到期後不再扣款。"
+      "faqBillA": "帳單上顯示的名稱依付款管道與商家設定而定。",
+      "faqCancelQ": "方案會自動續費嗎？",
+      "faqCancelA": "不會。會員資格將於購買的期間結束後到期。",
+      "checkoutSummary": "{name} · {amount}",
+      "singlePayment": "本次為單次購買，到期不會自動續費。",
+      "planLabel": "會員方案",
+      "paymentTerms": "付款前請閱讀"
     },
     "search": {
       "title": "人們正在尋找",
@@ -1975,14 +2086,20 @@
       "mostSearched": "熱門搜尋",
       "recommendedForYou": "為你推薦",
       "noMoviesFound": "沒有找到影片",
-      "viewAllResults": "查看全部結果"
+      "viewAllResults": "查看全部結果",
+      "clear": "清除搜尋"
     },
     "myList": {
       "title": "我的片單",
       "empty": "這裡還沒有任何內容！！",
       "browse": "瀏覽劇集",
       "nothingYet": "這裡還沒有內容",
-      "collectionCount": "已儲存 {count} 部"
+      "collectionCount": "已儲存 {count} 部",
+      "historyTitle": "觀看紀錄",
+      "noHistory": "看過的劇集會顯示在這裡",
+      "signInHint": "登入後可在不同裝置查看片單",
+      "noSaved": "還沒有收藏的劇集",
+      "signIn": "登入"
     },
     "forYou": {
       "title": "為你推薦",
@@ -1995,7 +2112,14 @@
       "reportSuccess": "檢舉已提交",
       "reportFailed": "檢舉提交失敗",
       "tabRecommend": "推薦",
-      "tabSaved": "收藏"
+      "tabSaved": "收藏",
+      "describe": "補充說明（也可單獨填寫）",
+      "likeFailed": "無法更新按讚狀態，請重試",
+      "unavailable": "暫時無法載入推薦內容",
+      "play": "播放",
+      "pause": "暫停",
+      "mute": "靜音",
+      "unmute": "開啟聲音"
     },
     "ranking": {
       "title": "排行榜",
@@ -2005,7 +2129,9 @@
     "newPage": {
       "title": "新發布",
       "subtitle": "最新劇集",
-      "empty": "暫無新內容"
+      "empty": "暫無新內容",
+      "actList": "我的片單",
+      "actShare": "分享"
     },
     "filter": {
       "title": "篩選",
@@ -2074,7 +2200,9 @@
       "applied": "已套用！",
       "failed": "失敗",
       "inviteCardDesc": "好友用你的連結註冊，雙方都可獲得獎勵金幣",
-      "viewInviteDetail": "查看邀請明細"
+      "viewInviteDetail": "查看邀請明細",
+      "reward": "好友確認使用邀請碼後，雙方各得 {count} 金幣。",
+      "signInHint": "請登入後核對並提交邀請碼"
     },
     "footer": {
       "about": "條款與政策",
@@ -2103,7 +2231,8 @@
       "teamIntro": "團隊介紹",
       "playbackIssues": "播放問題",
       "membershipBenefits": "會員權益說明",
-      "siteStatement": "本站聲明"
+      "siteStatement": "本站聲明",
+      "channel": "頻道"
     },
     "privacy": {
       "title": "隱私偏好",
@@ -2120,7 +2249,8 @@
       "saved": "隱私偏好已儲存",
       "withdrawn": "已撤回可選資料用途",
       "versionLine": "同意版本 {version}",
-      "policyLine": "政策版本 {policyVersion}"
+      "policyLine": "政策版本 {policyVersion}",
+      "saveFailed": "儲存空間無法使用，未能儲存偏好設定。已停止收集選用資料。"
     },
     "fandom": {
       "title": "粉絲社群",
@@ -2147,7 +2277,9 @@
       "perkExclusive": "會員專屬劇全部隨便看",
       "perkCoins": "購買立即贈送 {n} 幣",
       "approxMonth": "≈ {price}/月",
-      "cardHint": "有銀行卡？可繼續目前的購買，在付款頁選擇銀行卡或你熟悉的可用方式。"
+      "cardHint": "有銀行卡？可繼續目前的購買，在付款頁選擇銀行卡或你熟悉的可用方式。",
+      "coinCheckoutTitle": "以 {amount} 購買 {coins} 金幣",
+      "coinCheckoutCta": "支付 {amount}"
     },
     "wallet": {
       "title": "我的錢包",
@@ -2155,7 +2287,26 @@
       "pay": "提幣",
       "processing": "處理中...",
       "paymentSuccess": "付款成功！金幣已到帳。",
-      "paymentFailed": "付款失敗"
+      "paymentFailed": "付款失敗",
+      "pending": "付款結果待確認",
+      "pendingNote": "請先查詢這筆訂單，避免重複付款。",
+      "checkStatus": "查詢訂單",
+      "unknown": "暫時無法確認付款結果",
+      "tryLater": "稍後核對",
+      "reviewWarning": "訂單仍可能完成。請先在錢包核對結果，避免重複購買。確定暫時收起？",
+      "canceled": "付款已取消",
+      "refunded": "款項已退回",
+      "profilePending": "訂單已完成，帳號資料尚未更新。請至錢包核對。",
+      "loadMore": "載入更多",
+      "loadError": "紀錄載入失敗，請重試。",
+      "full": "已全額退款",
+      "partial": "已部分退款",
+      "unknownCurrency": "幣別待確認",
+      "signIn": "登入後查看餘額及交易紀錄",
+      "login": "登入",
+      "noHistory": "暫無相關紀錄",
+      "paid": "付款金額",
+      "refundAmount": "退款金額"
     },
     "history": {
       "empty": "您還沒有任何交易。",
@@ -2175,7 +2326,8 @@
       "notFoundDesc": "您訪問的頁面不存在或已被移動。",
       "goHome": "返回首頁",
       "loadFailed": "內容載入失敗",
-      "noContent": "暫無內容。"
+      "noContent": "暫無內容。",
+      "help": "說明中心"
     },
     "newHot": {
       "comingSoon": "即將上線",
@@ -2197,7 +2349,11 @@
       "vipHint": "會員可看全部會員專屬劇",
       "mute": "靜音",
       "unmute": "開聲",
-      "openPlayer": "在播放頁繼續觀看"
+      "openPlayer": "在播放頁繼續觀看",
+      "preview": "試看",
+      "price": "{count} 金幣",
+      "freeCount": "免費 {count} 集",
+      "unavailable": "暫時無法播放"
     },
     "messages": {
       "title": "消息",
@@ -2209,15 +2365,29 @@
       "unreadAria": "消息，{count}條未讀",
       "expand": "展開",
       "collapse": "收起"
+    },
+    "playback": {
+      "unavailable": "暫時無法播放，請稍後再試。"
+    },
+    "payment": {
+      "channelsTitle": "付款管道",
+      "state": {
+        "available": "可用",
+        "pending": "待串接",
+        "off": "未接通"
+      },
+      "mode": "後端模式",
+      "market": "營運市場",
+      "noButton": "接通前不顯示購買入口"
     }
   },
   "ar": {
-    "appName": "س토리 بوكس",
+    "appName": "LumeDrama",
     "nav": {
       "home": "الرئيسية",
       "forYou": "لك",
       "rewards": "المكافآت",
-      "myList": "قائمة",
+      "myList": "قائمتي",
       "account": "حسابي",
       "search": "بحث",
       "genres": "التصنيفات",
@@ -2225,29 +2395,40 @@
       "new": "جديد",
       "signIn": "تسجيل الدخول",
       "signOut": "تسجيل الخروج",
-      "newHot": "الجديد"
+      "newHot": "الجديد",
+      "forYouAlt": "لك",
+      "myListAlt": "قائمتي",
+      "profileAlt": "ملفي"
     },
     "navigation": {
       "home": "الرئيسية",
       "explore": "استكشاف",
-      "new": "جديد",
+      "new": "الجديد",
       "genre": "التصنيفات",
       "ranking": "الترتيب",
       "search": "بحث",
       "filter": "تصفية",
       "history": "السجل",
-      "download": "تحميل",
+      "download": "تنزيل",
       "myList": "قائمتي",
       "more": "المزيد",
-      "playedToEpisode": "تمت المشاهدة حتى الحلقة {episode}",
-      "rewards": "المكافآت"
+      "playedToEpisode": "شاهدت حتى الحلقة {episode}",
+      "rewards": "المكافآت",
+      "series": "المسلسلات",
+      "forYou": "لك",
+      "coins": "العملات",
+      "vip": "العضوية",
+      "messages": "الرسائل",
+      "watchlist": "قائمتي"
     },
     "qrDownload": {
       "scanQRCodeToDownloadApp": "امسح رمز QR لتحميل تطبيق {appName}",
       "downloadOnIOSOrAndroid": "حمّل على iOS أو Android"
     },
     "download": {
-      "majorPlatforms": "متوفر على المنصات الرئيسية"
+      "majorPlatforms": "متوفر على المنصات الرئيسية",
+      "webOnly": "التطبيق غير متاح للتنزيل حاليًا. يمكنك المشاهدة من المتصفح.",
+      "continue": "المشاهدة عبر المتصفح"
     },
     "home": {
       "playNow": "يذهب",
@@ -2274,7 +2455,7 @@
       "guest": "زائر",
       "logoutTitle": "تسجيل الخروج؟",
       "logoutDesc": "ستحتاج إلى تسجيل الدخول مرة أخرى للوصول إلى حسابك وسجل المشاهدة.",
-      "welcome": "مرحبا بكم في ستوري بوكس!",
+      "welcome": "مرحبًا بك في {appName}",
       "signInDesc": "سجّل الدخول لفتح الحلقات وحفظ قائمتك وشحن العملات.",
       "continueGoogle": "تواصل مع أبل",
       "signingIn": "جارٍ تسجيل الدخول...",
@@ -2466,7 +2647,7 @@
       "unlockAt": "افتح مقابل {coins} عملة فقط",
       "coinBalance": "رصيد العملات",
       "unlocking": "جارٍ الفتح...",
-      "unlockButton": "ساعة مع عملة معدنية",
+      "unlockButton": "فتح الحلقة مقابل {coins} عملة",
       "topUpBonus": "اشحن للحصول على عملات إضافية ←",
       "lockedMessage": "الحلقة {ep} مقفلة",
       "coinsToUnlock": "{coins} عملة للفتح",
@@ -2663,7 +2844,8 @@
       "notFoundDesc": "الصفحة التي تبحث عنها غير موجودة أو تم نقلها.",
       "goHome": "العودة إلى الرئيسية",
       "loadFailed": "فشل تحميل المحتوى",
-      "noContent": "لا يوجد محتوى."
+      "noContent": "لا يوجد محتوى.",
+      "help": "مركز المساعدة"
     },
     "seriesDetail": {
       "title": "Series",
@@ -2716,7 +2898,9 @@
       "downloadOnIOSOrAndroid": "iOS বা Android-এ ডাউনলোড করুন"
     },
     "download": {
-      "majorPlatforms": "প্রধান প্ল্যাটফর্মে উপলব্ধ"
+      "majorPlatforms": "প্রধান প্ল্যাটফর্মে উপলব্ধ",
+      "webOnly": "অ্যাপটি এখন ডাউনলোড করা যাচ্ছে না। ব্রাউজারেই দেখতে পারেন।",
+      "continue": "ব্রাউজারে দেখুন"
     },
     "home": {
       "playNow": "Goযাওযাও",
@@ -2742,7 +2926,7 @@
       "guest": "অতিথি",
       "logoutTitle": "সাইন আউট করবেন?",
       "logoutDesc": "আপনার অ্যাকাউন্ট ও দেখার ইতিহাসে প্রবেশ করতে আবার সাইন ইন করতে হবে।",
-      "welcome": "স্টোরিবক্সে স্বাগতম!",
+      "welcome": "{appName}-এ স্বাগতম",
       "signInDesc": "এপিসোড আনলক, তালিকা সংরক্ষণ ও কয়েন টপ-আপ করতে সাইন ইন করুন।",
       "continueGoogle": "অ্যাপলের সাথে চালিয়ে যান",
       "signingIn": "সাইন ইন হচ্ছে...",
@@ -2897,7 +3081,7 @@
       "unlockAt": "মাত্র {coins} কয়েনে আনলক",
       "coinBalance": "কয়েন ব্যালেন্স",
       "unlocking": "আনলক হচ্ছে...",
-      "unlockButton": "কয়েন দিয়ে দেখুন",
+      "unlockButton": "{coins} কয়েন দিয়ে পর্বটি খুলুন",
       "topUpBonus": "বোনাস কয়েন পেতে টপ-আপ করুন →",
       "lockedMessage": "এপিসোড {ep} লক করা",
       "coinsToUnlock": "আনলক করতে {coins} কয়েন",
@@ -3077,7 +3261,8 @@
       "notFoundDesc": "আপনি যে পৃষ্ঠাটি খুঁজছেন তা নেই বা সরানো হয়েছে।",
       "goHome": "হোমে ফিরে যান",
       "loadFailed": "কনটেন্ট লোড করতে ব্যর্থ",
-      "noContent": "কোনো কনটেন্ট নেই।"
+      "noContent": "কোনো কনটেন্ট নেই।",
+      "help": "সহায়তা কেন্দ্র"
     },
     "seriesDetail": {
       "title": "Series",
@@ -3130,7 +3315,9 @@
       "downloadOnIOSOrAndroid": "Télécharger sur iOS ou Android"
     },
     "download": {
-      "majorPlatforms": "Disponible sur les principales plateformes"
+      "majorPlatforms": "Disponible sur les principales plateformes",
+      "webOnly": "L’application n’est pas encore disponible. Vous pouvez regarder vos séries dans votre navigateur.",
+      "continue": "Regarder sur le Web"
     },
     "home": {
       "playNow": "AllerAller",
@@ -3311,7 +3498,7 @@
       "unlockAt": "Débloquer pour seulement {coins} pièces",
       "coinBalance": "Solde de pièces",
       "unlocking": "Déblocage...",
-      "unlockButton": "Regarder avec une pièce",
+      "unlockButton": "Débloquer pour {coins} pièces",
       "topUpBonus": "Rechargez pour obtenir des pièces bonus →",
       "lockedMessage": "L'épisode {ep} est verrouillé",
       "coinsToUnlock": "{coins} pièces pour débloquer",
@@ -3491,7 +3678,8 @@
       "notFoundDesc": "La page que vous recherchez n'existe pas ou a été déplacée.",
       "goHome": "Retour à l'accueil",
       "loadFailed": "Échec du chargement du contenu",
-      "noContent": "Aucun contenu."
+      "noContent": "Aucun contenu.",
+      "help": "Centre d’aide"
     },
     "seriesDetail": {
       "title": "Series",
@@ -3510,41 +3698,53 @@
     }
   },
   "de": {
-    "appName": "Boîte à histoires",
+    "appName": "LumeDrama",
     "nav": {
-      "home": "Maison",
-      "forYou": "Pour toi",
-      "rewards": "Récompenses",
-      "myList": "Liste",
-      "account": "Profil",
+      "home": "Startseite",
+      "forYou": "Für dich",
+      "rewards": "Prämien",
+      "myList": "Meine Liste",
+      "account": "Konto",
       "search": "Suche",
-      "genres": "Kategorien",
-      "ranking": "Bestenliste",
-      "new": "Nouveau",
-      "signIn": "Continuer avec l'invité",
-      "signOut": "déconnexion"
+      "genres": "Genres",
+      "ranking": "Toplisten",
+      "new": "Neu",
+      "signIn": "Anmelden",
+      "signOut": "Abmelden",
+      "newHot": "Neu & beliebt",
+      "forYouAlt": "Für dich",
+      "myListAlt": "Meine Liste",
+      "profileAlt": "Profil"
     },
     "navigation": {
       "home": "Startseite",
       "explore": "Entdecken",
       "new": "Neu",
       "genre": "Kategorien",
-      "ranking": "Bestenliste",
+      "ranking": "Toplisten",
       "search": "Suche",
-      "filter": "Filtern",
+      "filter": "Filter",
       "history": "Verlauf",
-      "download": "Herunterladen",
+      "download": "Download",
       "myList": "Meine Liste",
       "more": "Mehr",
       "playedToEpisode": "Bis Folge {episode} gesehen",
-      "rewards": "Belohnungen"
+      "rewards": "Prämien",
+      "series": "Serien",
+      "forYou": "Für dich",
+      "coins": "Münzen",
+      "vip": "VIP",
+      "messages": "Nachrichten",
+      "watchlist": "Meine Liste"
     },
     "qrDownload": {
       "scanQRCodeToDownloadApp": "QR-Code scannen, um die {appName}-App herunterzuladen",
       "downloadOnIOSOrAndroid": "Für iOS oder Android herunterladen"
     },
     "download": {
-      "majorPlatforms": "Verfügbar auf allen großen Plattformen"
+      "majorPlatforms": "Verfügbar auf allen großen Plattformen",
+      "webOnly": "Die App steht noch nicht zum Download bereit. Du kannst direkt im Browser weiterschauen.",
+      "continue": "Im Browser ansehen"
     },
     "home": {
       "playNow": "GehenAller",
@@ -3570,7 +3770,7 @@
       "guest": "Gast",
       "logoutTitle": "Abmelden?",
       "logoutDesc": "Du musst dich erneut anmelden, um auf dein Konto und den Wiedergateverlauf zuzugreifen.",
-      "welcome": "Bienvenue sur {appName} !",
+      "welcome": "Willkommen bei {appName}",
       "signInDesc": "Melde dich an, um Episoden freizuschalten, deine Liste zu speichern und Münzen aufzuladen.",
       "continueGoogle": "Continuer avec Apple",
       "signingIn": "Anmeldung läuft...",
@@ -3725,7 +3925,7 @@
       "unlockAt": "Freischalten für nur {coins} Münzen",
       "coinBalance": "Münzguthaben",
       "unlocking": "Wird freigeschaltet...",
-      "unlockButton": "Uhr mit Münze",
+      "unlockButton": "Für {coins} Münzen freischalten",
       "topUpBonus": "Aufladen für Bonusmünzen →",
       "lockedMessage": "Episode {ep} ist gesperrt",
       "coinsToUnlock": "{coins} Münzen zum Freischalten",
@@ -3905,7 +4105,8 @@
       "notFoundDesc": "Die gesuchte Seite existiert nicht oder wurde verschoben.",
       "goHome": "Zur Startseite",
       "loadFailed": "Inhalt konnte nicht geladen werden",
-      "noContent": "Kein Inhalt."
+      "noContent": "Kein Inhalt.",
+      "help": "Hilfe"
     },
     "seriesDetail": {
       "title": "Series",
@@ -3958,7 +4159,9 @@
       "downloadOnIOSOrAndroid": "iOS या Android पर डाउनलोड करें"
     },
     "download": {
-      "majorPlatforms": "प्रमुख प्लेटफ़ॉर्म पर उपलब्ध"
+      "majorPlatforms": "प्रमुख प्लेटफ़ॉर्म पर उपलब्ध",
+      "webOnly": "ऐप अभी डाउनलोड के लिए उपलब्ध नहीं है। आप ब्राउज़र में देख सकते हैं।",
+      "continue": "ब्राउज़र में देखें"
     },
     "home": {
       "playNow": "जाना",
@@ -3984,7 +4187,7 @@
       "guest": "अतिथि",
       "logoutTitle": "साइन आउट करें?",
       "logoutDesc": "अपने खाते और देखने के इतिहास तक पहुँचने के लिए आपको फिर से साइन इन करना होगा।",
-      "welcome": "स्टोरीबॉक्स में आपका स्वागत है!",
+      "welcome": "{appName} में आपका स्वागत है",
       "signInDesc": "एपिसोड अनलॉक करने, सूची सहेजने और सिक्के टॉप अप करने के लिए साइन इन करें।",
       "continueGoogle": "एप्पल के साथ जारी रखें",
       "signingIn": "साइन इन हो रहा है...",
@@ -4139,7 +4342,7 @@
       "unlockAt": "केवल {coins} सिक्कों में अनलॉक",
       "coinBalance": "सिक्का शेष",
       "unlocking": "अनलॉक हो रहा है...",
-      "unlockButton": "सिक्के वाली घड़ी",
+      "unlockButton": "{coins} सिक्कों में एपिसोड खोलें",
       "topUpBonus": "बोनस सिक्के पाने के लिए टॉप अप करें →",
       "lockedMessage": "एपिसोड {ep} लॉक है",
       "coinsToUnlock": "अनलॉक के लिए {coins} सिक्के",
@@ -4319,7 +4522,8 @@
       "notFoundDesc": "आप जिस पृष्ठ की तलाश कर रहे हैं वह मौजूद नहीं है या स्थानांतरित हो गया है।",
       "goHome": "होम पर वापस जाएँ",
       "loadFailed": "कंटेंट लोड करने में विफल",
-      "noContent": "कोई कंटेंट नहीं।"
+      "noContent": "कोई कंटेंट नहीं।",
+      "help": "सहायता केंद्र"
     },
     "seriesDetail": {
       "title": "Series",
@@ -4372,7 +4576,9 @@
       "downloadOnIOSOrAndroid": "Scarica su iOS o Android"
     },
     "download": {
-      "majorPlatforms": "Disponibile sulle principali piattaforme"
+      "majorPlatforms": "Disponibile sulle principali piattaforme",
+      "webOnly": "L’app non è ancora disponibile. Puoi guardare le serie nel browser.",
+      "continue": "Guarda sul web"
     },
     "home": {
       "playNow": "GoAndareAndare",
@@ -4553,7 +4759,7 @@
       "unlockAt": "Sblocca per soli {coins} monete",
       "coinBalance": "Saldo monete",
       "unlocking": "Sblocco...",
-      "unlockButton": "Orologio con moneta",
+      "unlockButton": "Sblocca per {coins} monete",
       "topUpBonus": "Ricarica per monete bonus →",
       "lockedMessage": "L'episodio {ep} è bloccato",
       "coinsToUnlock": "{coins} monete per sbloccare",
@@ -4733,7 +4939,8 @@
       "notFoundDesc": "La pagina che cerchi non esiste o è stata spostata.",
       "goHome": "Torna alla home",
       "loadFailed": "Impossibile caricare il contenuto",
-      "noContent": "Nessun contenuto."
+      "noContent": "Nessun contenuto.",
+      "help": "Centro assistenza"
     },
     "seriesDetail": {
       "title": "Series",
@@ -4786,7 +4993,9 @@
       "downloadOnIOSOrAndroid": "Unduh di iOS atau Android"
     },
     "download": {
-      "majorPlatforms": "Tersedia di platform utama"
+      "majorPlatforms": "Tersedia di platform utama",
+      "webOnly": "Aplikasi belum bisa diunduh. Kamu bisa menonton di browser.",
+      "continue": "Tonton di browser"
     },
     "home": {
       "playNow": "Pergi",
@@ -4812,7 +5021,7 @@
       "guest": "Tamu",
       "logoutTitle": "Keluar?",
       "logoutDesc": "Anda perlu masuk kembali untuk mengakses akun dan riwayat tontonan.",
-      "welcome": "Selamat datang di Kotak Cerita!",
+      "welcome": "Selamat datang di {appName}",
       "signInDesc": "Masuk untuk membuka episode, menyimpan daftar, dan isi ulang koin.",
       "continueGoogle": "Lanjutkan dengan Apple",
       "signingIn": "Sedang masuk...",
@@ -4967,7 +5176,7 @@
       "unlockAt": "Buka hanya dengan {coins} koin",
       "coinBalance": "Saldo koin",
       "unlocking": "Membuka...",
-      "unlockButton": "Jam Tangan dengan Koin",
+      "unlockButton": "Buka dengan {coins} koin",
       "topUpBonus": "Isi ulang untuk bonus koin →",
       "lockedMessage": "Episode {ep} terkunci",
       "coinsToUnlock": "{coins} koin untuk membuka",
@@ -5147,7 +5356,8 @@
       "notFoundDesc": "Halaman yang Anda cari tidak ada atau telah dipindahkan.",
       "goHome": "Kembali ke Beranda",
       "loadFailed": "Gagal memuat konten",
-      "noContent": "Tidak ada konten."
+      "noContent": "Tidak ada konten.",
+      "help": "Pusat bantuan"
     },
     "seriesDetail": {
       "title": "Series",
@@ -5200,7 +5410,9 @@
       "downloadOnIOSOrAndroid": "iOSまたはAndroidでダウンロード"
     },
     "download": {
-      "majorPlatforms": "主要プラットフォームで利用可能"
+      "majorPlatforms": "主要プラットフォームで利用可能",
+      "webOnly": "現在アプリはダウンロードできません。ブラウザで引き続き視聴できます。",
+      "continue": "ブラウザで視聴"
     },
     "home": {
       "playNow": "今すぐ再生",
@@ -5381,7 +5593,7 @@
       "unlockAt": "わずか{coins}コインで解除",
       "coinBalance": "コイン残高",
       "unlocking": "解除中...",
-      "unlockButton": "解除 · {coins}コイン",
+      "unlockButton": "{coins}コインで解放",
       "topUpBonus": "チャージしてボーナスコインを獲得 →",
       "lockedMessage": "第{ep}話はロック中",
       "coinsToUnlock": "解除に{coins}コイン",
@@ -5561,7 +5773,8 @@
       "notFoundDesc": "お探しのページは存在しないか、移動されました。",
       "goHome": "ホームに戻る",
       "loadFailed": "コンテンツの読み込みに失敗しました",
-      "noContent": "コンテンツがありません。"
+      "noContent": "コンテンツがありません。",
+      "help": "ヘルプセンター"
     },
     "seriesDetail": {
       "title": "Series",
@@ -5614,7 +5827,9 @@
       "downloadOnIOSOrAndroid": "iOS 또는 Android에서 다운로드"
     },
     "download": {
-      "majorPlatforms": "주요 플랫폼에서 이용 가능"
+      "majorPlatforms": "주요 플랫폼에서 이용 가능",
+      "webOnly": "현재 앱을 다운로드할 수 없습니다. 브라우저에서 시청하실 수 있습니다.",
+      "continue": "웹에서 시청"
     },
     "home": {
       "playNow": "Go가다가다",
@@ -5640,7 +5855,7 @@
       "guest": "게스트",
       "logoutTitle": "로그아웃하시겠습니까?",
       "logoutDesc": "계정 및 시청 기록에 접근하려면 다시 로그인해야 합니다.",
-      "welcome": "스토리박스에 오신 것을 환영합니다!",
+      "welcome": "{appName}에 오신 것을 환영합니다",
       "signInDesc": "로그인하여 에피소드를 잠금 해제하고, 목록을 저장하고, 코인을 충전하세요.",
       "continueGoogle": "Apple과 함께 계속하세요",
       "signingIn": "로그인 중...",
@@ -5795,7 +6010,7 @@
       "unlockAt": "단 {coins}코인으로 잠금 해제",
       "coinBalance": "코인 잔액",
       "unlocking": "잠금 해제 중...",
-      "unlockButton": "Watch With Coin",
+      "unlockButton": "코인 {coins}개로 잠금 해제",
       "topUpBonus": "충전하여 보너스 코인 받기 →",
       "lockedMessage": "에피소드 {ep} 잠김",
       "coinsToUnlock": "잠금 해제 {coins}코인",
@@ -5975,7 +6190,8 @@
       "notFoundDesc": "찾으시는 페이지가 존재하지 않거나 이동되었습니다.",
       "goHome": "홈으로 돌아가기",
       "loadFailed": "콘텐츠 로드 실패",
-      "noContent": "콘텐츠가 없습니다."
+      "noContent": "콘텐츠가 없습니다.",
+      "help": "고객센터"
     },
     "seriesDetail": {
       "title": "Series",
@@ -6028,7 +6244,9 @@
       "downloadOnIOSOrAndroid": "iOS किंवा Android वर डाउनलोड करा"
     },
     "download": {
-      "majorPlatforms": "प्रमुख प्लॅटफॉर्मवर उपलब्ध"
+      "majorPlatforms": "प्रमुख प्लॅटफॉर्मवर उपलब्ध",
+      "webOnly": "अ‍ॅप अद्याप डाउनलोडसाठी उपलब्ध नाही. ब्राउझरमध्ये पाहू शकता.",
+      "continue": "ब्राउझरमध्ये पहा"
     },
     "home": {
       "playNow": "आता पहा",
@@ -6209,7 +6427,7 @@
       "unlockAt": "फक्त {coins} नाण्यांत अनलॉक",
       "coinBalance": "नाणी शिल्लक",
       "unlocking": "अनलॉक होत आहे...",
-      "unlockButton": "अनलॉक · {coins} नाणी",
+      "unlockButton": "{coins} नाण्यांत भाग अनलॉक करा",
       "topUpBonus": "बोनस नाण्यांसाठी टॉप अप →",
       "lockedMessage": "भाग {ep} लॉक आहे",
       "coinsToUnlock": "अनलॉकसाठी {coins} नाणी",
@@ -6389,7 +6607,8 @@
       "notFoundDesc": "तुम्ही शोधत असलेले पृष्ठ अस्तित्वात नाही किंवा हलवले गेले आहे.",
       "goHome": "होमवर परत",
       "loadFailed": "सामग्री लोड करण्यात अयशस्वी",
-      "noContent": "सामग्री नाही."
+      "noContent": "सामग्री नाही.",
+      "help": "मदत केंद्र"
     },
     "seriesDetail": {
       "title": "Series",
@@ -6442,7 +6661,9 @@
       "downloadOnIOSOrAndroid": "Baixar no iOS ou Android"
     },
     "download": {
-      "majorPlatforms": "Disponível nas principais plataformas"
+      "majorPlatforms": "Disponível nas principais plataformas",
+      "webOnly": "O aplicativo ainda não está disponível para download. Você pode assistir pelo navegador.",
+      "continue": "Assistir pelo navegador"
     },
     "home": {
       "playNow": "Ir",
@@ -6623,7 +6844,7 @@
       "unlockAt": "Desbloquear por apenas {coins} moedas",
       "coinBalance": "Saldo de moedas",
       "unlocking": "Desbloqueando...",
-      "unlockButton": "Assistir com moeda",
+      "unlockButton": "Desbloquear por {coins} moedas",
       "topUpBonus": "Recarregue para ganhar moedas bônus →",
       "lockedMessage": "Episódio {ep} bloqueado",
       "coinsToUnlock": "{coins} moedas para desbloquear",
@@ -6803,7 +7024,8 @@
       "notFoundDesc": "A página que você procura não existe ou foi movida.",
       "goHome": "Voltar ao início",
       "loadFailed": "Falha ao carregar conteúdo",
-      "noContent": "Sem conteúdo."
+      "noContent": "Sem conteúdo.",
+      "help": "Central de ajuda"
     },
     "seriesDetail": {
       "title": "Series",
@@ -6856,7 +7078,9 @@
       "downloadOnIOSOrAndroid": "Скачать на iOS или Android"
     },
     "download": {
-      "majorPlatforms": "Доступно на основных платформах"
+      "majorPlatforms": "Доступно на основных платформах",
+      "webOnly": "Приложение пока недоступно для скачивания. Вы можете смотреть сериалы в браузере.",
+      "continue": "Смотреть в браузере"
     },
     "home": {
       "playNow": "Идти",
@@ -7037,7 +7261,7 @@
       "unlockAt": "Разблокировать всего за {coins} монет",
       "coinBalance": "Баланс монет",
       "unlocking": "Разблокировка...",
-      "unlockButton": "Часы с монетой",
+      "unlockButton": "Открыть за {coins} монет",
       "topUpBonus": "Пополните для бонусных монет →",
       "lockedMessage": "Эпизод {ep} заблокирован",
       "coinsToUnlock": "{coins} монет для разблокировки",
@@ -7217,7 +7441,8 @@
       "notFoundDesc": "Страница, которую вы ищете, не существует или была перемещена.",
       "goHome": "На главную",
       "loadFailed": "Не удалось загрузить контент",
-      "noContent": "Нет контента."
+      "noContent": "Нет контента.",
+      "help": "Центр помощи"
     },
     "seriesDetail": {
       "title": "Series",
@@ -7270,7 +7495,9 @@
       "downloadOnIOSOrAndroid": "Descargar en iOS o Android"
     },
     "download": {
-      "majorPlatforms": "Disponible en las principales plataformas"
+      "majorPlatforms": "Disponible en las principales plataformas",
+      "webOnly": "La app todavía no está disponible para descargar. Puedes ver las series en el navegador.",
+      "continue": "Ver en el navegador"
     },
     "home": {
       "playNow": "Ir",
@@ -7451,7 +7678,7 @@
       "unlockAt": "Desbloquear por solo {coins} monedas",
       "coinBalance": "Saldo de monedas",
       "unlocking": "Desbloqueando...",
-      "unlockButton": "Reloj con moneda",
+      "unlockButton": "Desbloquear por {coins} monedas",
       "topUpBonus": "Recarga para obtener monedas extra →",
       "lockedMessage": "El episodio {ep} está bloqueado",
       "coinsToUnlock": "{coins} monedas para desbloquear",
@@ -7631,7 +7858,8 @@
       "notFoundDesc": "La página que buscas no existe o ha sido movida.",
       "goHome": "Volver al inicio",
       "loadFailed": "Error al cargar el contenido",
-      "noContent": "Sin contenido."
+      "noContent": "Sin contenido.",
+      "help": "Centro de ayuda"
     },
     "seriesDetail": {
       "title": "Series",
@@ -7684,7 +7912,9 @@
       "downloadOnIOSOrAndroid": "Pakua kwenye iOS au Android"
     },
     "download": {
-      "majorPlatforms": "Inapatikana kwenye majukwaa makuu"
+      "majorPlatforms": "Inapatikana kwenye majukwaa makuu",
+      "webOnly": "Programu bado haipatikani kwa kupakuliwa. Unaweza kutazama kwenye kivinjari.",
+      "continue": "Tazama kwenye kivinjari"
     },
     "home": {
       "playNow": "Nenda",
@@ -7865,7 +8095,7 @@
       "unlockAt": "Fungua kwa sarafu {coins} tu",
       "coinBalance": "Salio la sarafu",
       "unlocking": "Inafungua...",
-      "unlockButton": "Tazama Kwa Sarafu",
+      "unlockButton": "Fungua kwa sarafu {coins}",
       "topUpBonus": "Ongeza ili kupata sarafu za bonasi →",
       "lockedMessage": "Kipindi {ep} kimefungwa",
       "coinsToUnlock": "Sarafu {coins} kufungua",
@@ -8045,7 +8275,8 @@
       "notFoundDesc": "Ukurasa unaoutafuta haupo au umehamishwa.",
       "goHome": "Rudi nyumbani",
       "loadFailed": "Imeshindwa kupakia maudhui",
-      "noContent": "Hakuna maudhui."
+      "noContent": "Hakuna maudhui.",
+      "help": "Kituo cha usaidizi"
     },
     "seriesDetail": {
       "title": "Series",
@@ -8098,7 +8329,9 @@
       "downloadOnIOSOrAndroid": "iOS veya Android'de indirin"
     },
     "download": {
-      "majorPlatforms": "Büyük platformlarda mevcut"
+      "majorPlatforms": "Büyük platformlarda mevcut",
+      "webOnly": "Uygulama henüz indirilemiyor. Tarayıcınızdan izleyebilirsiniz.",
+      "continue": "Tarayıcıda izle"
     },
     "home": {
       "playNow": "Gitmek",
@@ -8279,7 +8512,7 @@
       "unlockAt": "Sadece {coins} jetonla aç",
       "coinBalance": "Jeton bakiyesi",
       "unlocking": "Açılıyor...",
-      "unlockButton": "Madeni Parayla İzle",
+      "unlockButton": "{coins} jetonla aç",
       "topUpBonus": "Bonus jeton için yükle →",
       "lockedMessage": "Bölüm {ep} kilitli",
       "coinsToUnlock": "Açmak için {coins} jeton",
@@ -8459,7 +8692,8 @@
       "notFoundDesc": "Aradığınız sayfa mevcut değil veya taşınmış.",
       "goHome": "Ana sayfaya dön",
       "loadFailed": "İçerik yüklenemedi",
-      "noContent": "İçerik yok."
+      "noContent": "İçerik yok.",
+      "help": "Yardım merkezi"
     },
     "seriesDetail": {
       "title": "Series",
@@ -8478,41 +8712,53 @@
     }
   },
   "te": {
-    "appName": "ఇంటర్నెట్ కనెక్షన్ లేదు",
+    "appName": "LumeDrama",
     "nav": {
-      "home": "నా జాబితా",
-      "forYou": "బహుమతులు",
-      "rewards": "నా రివార్డ్ కాయిన్",
-      "myList": "ట్రైలర్",
-      "account": "బహుమతులు సంపాదించండి",
-      "search": "శోధన",
-      "genres": "జానర్‌లు",
+      "home": "హోమ్",
+      "forYou": "మీ కోసం",
+      "rewards": "రివార్డులు",
+      "myList": "నా జాబితా",
+      "account": "ఖాతా",
+      "search": "వెతకండి",
+      "genres": "వర్గాలు",
       "ranking": "ర్యాంకింగ్",
-      "new": "కొత్తది",
-      "signIn": "Appleతో కొనసాగించండి",
-      "signOut": "స్టోర్"
+      "new": "కొత్తవి",
+      "signIn": "లాగిన్",
+      "signOut": "లాగ్ అవుట్",
+      "newHot": "కొత్త సిరీస్‌లు",
+      "forYouAlt": "మీ కోసం",
+      "myListAlt": "నా జాబితా",
+      "profileAlt": "ప్రొఫైల్"
     },
     "navigation": {
       "home": "హోమ్",
-      "explore": "అన్వేషించు",
-      "new": "కొత్త",
+      "explore": "చూడండి",
+      "new": "కొత్తవి",
       "genre": "వర్గాలు",
       "ranking": "ర్యాంకింగ్",
-      "search": "శోధించు",
+      "search": "వెతకండి",
       "filter": "ఫిల్టర్",
       "history": "చరిత్ర",
       "download": "డౌన్‌లోడ్",
       "myList": "నా జాబితా",
       "more": "మరిన్ని",
       "playedToEpisode": "ఎపిసోడ్ {episode} వరకు చూశారు",
-      "rewards": "రివార్డ్‌లు"
+      "rewards": "రివార్డులు",
+      "series": "సిరీస్‌లు",
+      "forYou": "మీ కోసం",
+      "coins": "నాణేలు",
+      "vip": "VIP",
+      "messages": "సందేశాలు",
+      "watchlist": "నా జాబితా"
     },
     "qrDownload": {
       "scanQRCodeToDownloadApp": "{appName} యాప్ డౌన్‌లోడ్ చేయడానికి QR కోడ్ స్కాన్ చేయండి",
       "downloadOnIOSOrAndroid": "iOS లేదా Androidలో డౌన్‌లోడ్ చేయండి"
     },
     "download": {
-      "majorPlatforms": "ప్రధాన ప్లాట్‌ఫారమ్‌లలో అందుబాటులో ఉంది"
+      "majorPlatforms": "ప్రధాన ప్లాట్‌ఫారమ్‌లలో అందుబాటులో ఉంది",
+      "webOnly": "యాప్ ఇంకా డౌన్‌లోడ్‌కు అందుబాటులో లేదు. బ్రౌజర్‌లో చూడవచ్చు.",
+      "continue": "బ్రౌజర్‌లో చూడండి"
     },
     "home": {
       "playNow": "సంపాదించారు",
@@ -8538,7 +8784,7 @@
       "guest": "అతిథి",
       "logoutTitle": "సైన్ అవుట్ చేయాలా?",
       "logoutDesc": "మీ ఖాతా మరియు చూసిన చరిత్రను యాక్సెస్ చేయడానికి మళ్లీ సైన్ ఇన్ చేయాలి.",
-      "welcome": "Googleతో కొనసాగించండి",
+      "welcome": "{appName}కు స్వాగతం",
       "signInDesc": "ఎపిసోడ్‌లను అన్‌లాక్ చేయడానికి, జాబితా సేవ్ చేయడానికి మరియు నాణేలు టాప్ అప్ చేయడానికి సైన్ ఇన్ చేయండి.",
       "continueGoogle": "చరిత్ర",
       "signingIn": "సైన్ ఇన్ అవుతోంది...",
@@ -8693,7 +8939,7 @@
       "unlockAt": "కేవలం {coins} నాణేలతో అన్‌లాక్",
       "coinBalance": "నాణేల బ్యాలెన్స్",
       "unlocking": "అన్‌లాక్ అవుతోంది...",
-      "unlockButton": "కాయిన్‌తో చూడండి",
+      "unlockButton": "{coins} నాణేలతో ఎపిసోడ్ తెరవండి",
       "topUpBonus": "బోనస్ నాణేల కోసం టాప్ అప్ →",
       "lockedMessage": "ఎపిసోడ్ {ep} లాక్",
       "coinsToUnlock": "అన్‌లాక్ {coins} నాణేలు",
@@ -8873,7 +9119,8 @@
       "notFoundDesc": "మీరు వెతుకుతున్న పేజీ లేదు లేదా తరలించబడింది.",
       "goHome": "హోమ్‌కు తిరిగి",
       "loadFailed": "కంటెంట్ లోడ్ చేయడం విఫలమైంది",
-      "noContent": "కంటెంట్ లేదు."
+      "noContent": "కంటెంట్ లేదు.",
+      "help": "సహాయ కేంద్రం"
     },
     "seriesDetail": {
       "title": "Series",
@@ -8892,41 +9139,53 @@
     }
   },
   "ta": {
-    "appName": "அச்சச்சோ",
+    "appName": "LumeDrama",
     "nav": {
-      "home": "உங்களுக்காக",
-      "forYou": "எனது பட்டியல்",
-      "rewards": "சுயவிவரம்",
-      "myList": "பகிரவும்",
-      "account": "எனது வெகுமதி நாணயம்",
-      "search": "தேடல்",
+      "home": "முகப்பு",
+      "forYou": "உங்களுக்காக",
+      "rewards": "பரிசுகள்",
+      "myList": "என் பட்டியல்",
+      "account": "கணக்கு",
+      "search": "தேடு",
       "genres": "வகைகள்",
       "ranking": "தரவரிசை",
-      "new": "புதியது",
-      "signIn": "Google உடன் தொடரவும்",
-      "signOut": "அறிக்கை"
+      "new": "புதியவை",
+      "signIn": "உள்நுழைக",
+      "signOut": "வெளியேறு",
+      "newHot": "புதிய தொடர்கள்",
+      "forYouAlt": "உங்களுக்காக",
+      "myListAlt": "என் பட்டியல்",
+      "profileAlt": "சுயவிவரம்"
     },
     "navigation": {
       "home": "முகப்பு",
-      "explore": "ஆராய்",
-      "new": "புதிய",
+      "explore": "கண்டறிக",
+      "new": "புதியவை",
       "genre": "வகைகள்",
       "ranking": "தரவரிசை",
       "search": "தேடு",
       "filter": "வடிகட்டு",
       "history": "வரலாறு",
-      "download": "பதிவிறக்கம்",
+      "download": "பதிவிறக்கு",
       "myList": "என் பட்டியல்",
       "more": "மேலும்",
-      "playedToEpisode": "எபிசோட் {episode} வரை பார்த்தது",
-      "rewards": "வெகுமதிகள்"
+      "playedToEpisode": "அத்தியாயம் {episode} வரை பார்த்துள்ளீர்கள்",
+      "rewards": "பரிசுகள்",
+      "series": "தொடர்கள்",
+      "forYou": "உங்களுக்காக",
+      "coins": "நாணயங்கள்",
+      "vip": "VIP",
+      "messages": "செய்திகள்",
+      "watchlist": "என் பட்டியல்"
     },
     "qrDownload": {
       "scanQRCodeToDownloadApp": "{appName} ஆப் பதிவிறக்க QR குறியீட்டை ஸ்கேன் செய்யவும்",
       "downloadOnIOSOrAndroid": "iOS அல்லது Android-ல் பதிவிறக்கவும்"
     },
     "download": {
-      "majorPlatforms": "முக்கிய தளங்களில் கிடைக்கும்"
+      "majorPlatforms": "முக்கிய தளங்களில் கிடைக்கும்",
+      "webOnly": "செயலியை இப்போது பதிவிறக்க முடியாது. உலாவியில் பார்க்கலாம்.",
+      "continue": "உலாவியில் பார்க்கவும்"
     },
     "home": {
       "playNow": "நிச்சயதார்த்த வெகுமதிகள்",
@@ -8952,7 +9211,7 @@
       "guest": "விருந்தினர்",
       "logoutTitle": "வெளியேறவா?",
       "logoutDesc": "உங்கள் கணக்கு மற்றும் பார்வை வரலாற்றை அணுக மீண்டும் உள்நுழைய வேண்டும்.",
-      "welcome": "விருந்தினருடன் தொடரவும்",
+      "welcome": "{appName} உங்களை வரவேற்கிறது",
       "signInDesc": "பகுதிகளைத் திறக்க, பட்டியலைச் சேமிக்க மற்றும் நாணயங்களை டாப் அப் செய்ய உள்நுழையவும்.",
       "continueGoogle": "நீங்கள் தொடர்ந்தால், சேவை விதிமுறைகள் மற்றும் தனியுரிமைக் கொள்கையை ஏற்கிறீர்கள்.",
       "signingIn": "உள்நுழைகிறது...",
@@ -9107,7 +9366,7 @@
       "unlockAt": "வெறும் {coins} நாணயங்களில் திற",
       "coinBalance": "நாணய இருப்பு",
       "unlocking": "திறக்கிறது...",
-      "unlockButton": "நாணயத்துடன் பார்க்கவும்",
+      "unlockButton": "{coins} நாணயங்களுக்கு அத்தியாயத்தைத் திறக்கவும்",
       "topUpBonus": "போனஸ் நாணயங்களுக்கு டாப் அப் →",
       "lockedMessage": "பகுதி {ep} பூட்டப்பட்டுள்ளது",
       "coinsToUnlock": "திறக்க {coins} நாணயங்கள்",
@@ -9287,7 +9546,8 @@
       "notFoundDesc": "நீங்கள் தேடும் பக்கம் இல்லை அல்லது நகர்த்தப்பட்டது.",
       "goHome": "முகப்புக்கு திரும்பு",
       "loadFailed": "உள்ளடக்கம் ஏற்ற முடியவில்லை",
-      "noContent": "உள்ளடக்கம் இல்லை."
+      "noContent": "உள்ளடக்கம் இல்லை.",
+      "help": "உதவி மையம்"
     },
     "seriesDetail": {
       "title": "Series",
@@ -9308,40 +9568,51 @@
   "ur": {
     "appName": "اسٹوری باکس",
     "nav": {
-      "home": "گھر",
+      "home": "ہوم",
       "forYou": "آپ کے لیے",
       "rewards": "انعامات",
-      "myList": "فہرست",
-      "account": "میرا اکاؤنٹ",
+      "myList": "میری فہرست",
+      "account": "اکاؤنٹ",
       "search": "تلاش",
       "genres": "اقسام",
       "ranking": "درجہ بندی",
       "new": "نیا",
-      "signIn": "مہمان کے ساتھ جاری رکھیں",
+      "signIn": "لاگ ان",
       "signOut": "لاگ آؤٹ",
-      "newHot": "نئی پیشکش"
+      "newHot": "نئی سیریز",
+      "forYouAlt": "آپ کے لیے",
+      "myListAlt": "میری فہرست",
+      "profileAlt": "پروفائل"
     },
     "navigation": {
       "home": "ہوم",
       "explore": "دریافت",
-      "new": "نیا",
-      "genre": "زمرے",
+      "new": "نئے",
+      "genre": "اقسام",
       "ranking": "درجہ بندی",
       "search": "تلاش",
       "filter": "فلٹر",
-      "history": "تاریخ",
+      "history": "ہسٹری",
       "download": "ڈاؤن لوڈ",
       "myList": "میری فہرست",
       "more": "مزید",
       "playedToEpisode": "قسط {episode} تک دیکھا",
-      "rewards": "انعامات"
+      "rewards": "انعامات",
+      "series": "سیریز",
+      "forYou": "آپ کے لیے",
+      "coins": "سکے",
+      "vip": "رکنیت",
+      "messages": "پیغامات",
+      "watchlist": "میری فہرست"
     },
     "qrDownload": {
       "scanQRCodeToDownloadApp": "{appName} ایپ ڈاؤن لوڈ کرنے کے لیے QR کوڈ اسکین کریں",
       "downloadOnIOSOrAndroid": "iOS یا Android پر ڈاؤن لوڈ کریں"
     },
     "download": {
-      "majorPlatforms": "اہم پلیٹ فارمز پر دستیاب"
+      "majorPlatforms": "اہم پلیٹ فارمز پر دستیاب",
+      "webOnly": "ایپ ابھی ڈاؤن لوڈ کے لیے دستیاب نہیں ہے۔ آپ براؤزر میں دیکھ سکتے ہیں۔",
+      "continue": "براؤزر میں دیکھیں"
     },
     "home": {
       "playNow": "جاؤ",
@@ -9525,7 +9796,7 @@
       "unlockAt": "صرف {coins} سکوں میں کھولیں",
       "coinBalance": "سکہ بیلنس",
       "unlocking": "کھولا جا رہا ہے...",
-      "unlockButton": "سکے کے ساتھ دیکھیں",
+      "unlockButton": "{coins} سکوں میں قسط کھولیں",
       "topUpBonus": "بونس سکے کے لیے ٹاپ اپ →",
       "lockedMessage": "قسط {ep} مقفل ہے",
       "coinsToUnlock": "کھولنے کے لیے {coins} سکے",
@@ -9722,7 +9993,8 @@
       "notFoundDesc": "جس صفحے کی آپ تلاش کر رہے ہیں وہ موجود نہیں یا منتقل ہو گیا ہے۔",
       "goHome": "ہوم پر واپس",
       "loadFailed": "مواد لوڈ نہیں ہو سکا",
-      "noContent": "کوئی مواد نہیں۔"
+      "noContent": "کوئی مواد نہیں۔",
+      "help": "مرکزِ مدد"
     },
     "seriesDetail": {
       "title": "Series",
@@ -9745,14 +10017,14 @@
     "nav": {
       "home": "Trang chủ",
       "forYou": "Đề xuất",
-      "rewards": "Phần thưởng",
+      "rewards": "Thưởng",
       "myList": "Danh sách",
       "account": "Tài khoản",
       "search": "Tìm kiếm",
       "genres": "Thể loại",
       "ranking": "Xếp hạng",
       "new": "Mới",
-      "newHot": "Phim mới hot",
+      "newHot": "Phim mới",
       "signIn": "Đăng nhập",
       "signOut": "Đăng xuất",
       "forYouAlt": "Dành cho bạn",
@@ -9779,7 +10051,11 @@
       "vipHint": "VIP mở khóa phim dành riêng cho hội viên",
       "mute": "Tắt tiếng",
       "unmute": "Bật tiếng",
-      "openPlayer": "Tiếp tục trên trình phát"
+      "openPlayer": "Tiếp tục trên trình phát",
+      "preview": "Xem thử",
+      "price": "{count} xu",
+      "freeCount": "{count} tập miễn phí",
+      "unavailable": "Hiện không thể phát"
     },
     "navigation": {
       "home": "Trang chủ",
@@ -9818,7 +10094,9 @@
       "downloadOnIOSOrAndroid": "Tải trên iOS hoặc Android"
     },
     "download": {
-      "majorPlatforms": "Có trên các nền tảng chính"
+      "majorPlatforms": "Có trên các nền tảng chính",
+      "webOnly": "Ứng dụng chưa có sẵn để tải xuống. Bạn có thể xem ngay trên trình duyệt.",
+      "continue": "Xem trên web"
     },
     "home": {
       "playNow": "Phát ngay",
@@ -9845,7 +10123,18 @@
       "viewPlans": "Xem gói",
       "memberBadge": "VIP",
       "emptyTitle": "Chưa có phim để hiển thị",
-      "emptySubtitle": "Chúng tôi đang tuyển chọn nội dung mới. Quay lại sau, hoặc duyệt các thể loại bạn thích."
+      "emptySubtitle": "Chúng tôi đang tuyển chọn nội dung mới. Quay lại sau, hoặc duyệt các thể loại bạn thích.",
+      "saved": "Đã lưu vào danh sách",
+      "removed": "Đã bỏ khỏi danh sách",
+      "featured": "Nổi bật",
+      "previous": "Phim trước",
+      "next": "Phim tiếp theo",
+      "pause": "Tạm dừng trình chiếu",
+      "resume": "Tiếp tục trình chiếu",
+      "popular": "Thịnh hành",
+      "recent": "Phim mới",
+      "save": "Danh sách của tôi",
+      "inList": "Đã lưu"
     },
     "auth": {
       "profile": "Hồ sơ",
@@ -9859,7 +10148,42 @@
       "continueGuest": "Tiếp tục với tư cách khách",
       "signingIn": "Đang đăng nhập...",
       "backHome": "Về trang chủ",
-      "termsNote": "Nếu tiếp tục, bạn đồng ý với Điều khoản dịch vụ và Chính sách quyền riêng tư."
+      "termsNote": "Nếu tiếp tục, bạn đồng ý với Điều khoản dịch vụ và Chính sách quyền riêng tư.",
+      "emailLabel": "Email",
+      "passwordLabel": "Mật khẩu",
+      "signInAction": "Đăng nhập",
+      "registerAction": "Đăng ký",
+      "forgotPassword": "Quên mật khẩu?",
+      "sendResetLink": "Gửi liên kết đặt lại",
+      "resetTitle": "Đặt lại mật khẩu",
+      "newPassword": "Mật khẩu mới",
+      "confirmPassword": "Xác nhận mật khẩu",
+      "resetSubmit": "Đặt lại mật khẩu",
+      "resetSuccess": "Đã đặt lại mật khẩu.",
+      "resetInvalid": "Liên kết đặt lại không hợp lệ hoặc đã hết hạn.",
+      "passwordMin": "Mật khẩu phải có ít nhất 8 ký tự.",
+      "passwordMismatch": "Mật khẩu không khớp.",
+      "verifyTitle": "Xác minh email",
+      "verifyDesc": "Nhấn nút bên dưới để xác nhận địa chỉ email này.",
+      "verifyConfirm": "Xác nhận",
+      "verifyConfirmText": "Xác minh địa chỉ email này ngay?",
+      "verifySuccess": "Đã xác minh email. Bạn có thể đăng nhập ngay.",
+      "verifyInvalid": "Liên kết xác minh không hợp lệ hoặc đã hết hạn.",
+      "backToLogin": "Quay lại đăng nhập",
+      "expired": "Phiên đã hết hạn. Vui lòng đăng nhập lại.",
+      "localOnly": "Đã đăng xuất trên thiết bị này. Chưa thể xác nhận trạng thái đăng xuất trên các thiết bị khác.",
+      "recoveryHint": "Nhập email đã đăng ký để nhận liên kết đặt lại mật khẩu.",
+      "registerHint": "Tạo tài khoản để tiếp tục xem trên nhiều thiết bị.",
+      "show": "Hiện mật khẩu",
+      "hide": "Ẩn mật khẩu",
+      "emailInvalid": "Nhập địa chỉ email đầy đủ.",
+      "requiredPassword": "Nhập mật khẩu.",
+      "passwordMax": "Mật khẩu không được vượt quá 72 byte.",
+      "registrationFailed": "Không thể đăng ký. Hãy kiểm tra email hoặc thử đăng nhập.",
+      "neutral": "Nếu địa chỉ email này đã được đăng ký, hãy kiểm tra hộp thư đến và thư rác để xem hướng dẫn đặt lại mật khẩu.",
+      "browse": "Xem với tư cách khách",
+      "recoverGuest": "Khôi phục lịch sử của khách",
+      "deviceFailed": "Không thể khôi phục lịch sử của khách. Hãy đăng nhập bằng email."
     },
     "account": {
       "title": "Tài khoản",
@@ -9889,9 +10213,23 @@
       "feedback": "Phản hồi",
       "contactUs": "Liên hệ",
       "deleteAccount": "Xóa tài khoản",
-      "deleteDesc": "Thao tác này sẽ xóa vĩnh viễn tài khoản và dữ liệu. Không thể hoàn tác.",
+      "deleteDesc": "Xóa tài khoản sẽ làm mất quyền đăng nhập, danh sách, lịch sử xem và các quyền lợi. Một số hồ sơ giao dịch được giữ lại sau khi loại bỏ thông tin nhận dạng. Hãy xuất dữ liệu cần thiết trước khi xóa.",
       "deleteConfirm": "Bạn có chắc muốn xóa tài khoản?",
-      "deleteFailed": "Không thể xóa tài khoản. Vui lòng thử lại."
+      "deleteFailed": "Không thể xóa tài khoản. Vui lòng thử lại.",
+      "contactSupport": "Liên hệ hỗ trợ",
+      "supportSubject": "Hỗ trợ hoàn tiền, hủy và thanh toán",
+      "supportNotConfigured": "Chưa có email hỗ trợ. Hãy liên hệ đơn vị vận hành trang web.",
+      "exportData": "Xuất dữ liệu của tôi",
+      "exportFailed": "Không thể xuất toàn bộ dữ liệu. Vui lòng thử lại.",
+      "exportStarted": "Đã bắt đầu tải xuống. Hãy bảo vệ dữ liệu cá nhân của bạn.",
+      "findReceipt": "Kiểm tra tiến độ xóa tài khoản",
+      "lookupFailed": "Không thể tra cứu. Kiểm tra mã biên nhận và email đã đăng ký rồi thử lại.",
+      "processing": "Đang xử lý. Hãy lưu mã biên nhận và kiểm tra lại sau.",
+      "completed": "Đã xóa tài khoản. Hãy giữ lại mã biên nhận.",
+      "failed": "Chưa xóa xong tài khoản. Hãy lưu mã biên nhận và liên hệ hỗ trợ.",
+      "receipt": "Mã biên nhận",
+      "lookup": "Tra cứu",
+      "permanent": "Xóa vĩnh viễn"
     },
     "profile": {
       "forYou": "Đề xuất",
@@ -9935,7 +10273,19 @@
       "regularUpdates": "Cập nhật thường xuyên",
       "support": "Hỗ trợ 24/7",
       "today": "Hôm nay",
-      "day": "Ngày"
+      "day": "Ngày",
+      "name": "Tên hiển thị",
+      "email": "Email",
+      "changePassword": "Đổi mật khẩu",
+      "emailUnverified": "Email của bạn chưa được xác minh.",
+      "resendVerification": "Gửi lại email xác minh",
+      "verifyEmailSent": "Đã gửi email xác minh. Hãy kiểm tra hộp thư đến.",
+      "verifyEmailNotDelivered": "Không thể gửi email xác minh. Hãy thử lại sau hoặc liên hệ hỗ trợ.",
+      "updated": "Đã cập nhật tên",
+      "editName": "Sửa tên",
+      "save": "Lưu",
+      "validUntil": "Có hiệu lực đến",
+      "seePlans": "Xem gói"
     },
     "rewards": {
       "title": "Nhận thưởng",
@@ -9960,7 +10310,17 @@
       "coinsEarned": "+{coins} xu!",
       "checkInFailed": "Điểm danh thất bại",
       "adRewardFailed": "Nhận thưởng QC thất bại",
-      "lost": "Mất"
+      "lost": "Mất",
+      "adsDisabled": "Hiện không có quảng cáo.",
+      "consentRequired": "Hãy cho phép quảng cáo để tiếp tục.",
+      "allowAds": "Cho phép quảng cáo",
+      "days": "Đã điểm danh {count} ngày liên tiếp",
+      "day": "Ngày {day}",
+      "signInHint": "Đăng nhập để xem chuỗi điểm danh và phần thưởng",
+      "claim": "Điểm danh nhận {count} xu",
+      "claimed": "Đã nhận",
+      "unavailable": "Hôm nay không có phần thưởng điểm danh.",
+      "verify": "Kết nối bị gián đoạn. Đang kiểm tra lại số dư."
     },
     "common": {
       "home": "Trang chủ",
@@ -9993,7 +10353,49 @@
       "stripeNotConfigured": "Stripe chưa được cấu hình trong cài đặt admin.",
       "copyFailed": "Sao chép thất bại",
       "notFoundTitle": "Không tìm thấy trang",
-      "notFoundDesc": "Trang bạn tìm không tồn tại."
+      "notFoundDesc": "Trang bạn tìm không tồn tại.",
+      "paymentDisabled": "Hiện chưa thể thanh toán. Hãy thử lại sau.",
+      "or": "hoặc",
+      "errorInvalidDetails": "Hãy kiểm tra thông tin và thử lại.",
+      "errorNameRequired": "Vui lòng nhập tên.",
+      "errorNameInvalid": "Tên không hợp lệ.",
+      "errorInvalidCredentials": "Email hoặc mật khẩu không đúng.",
+      "errorAccountBlocked": "Tài khoản bị khóa. Vui lòng liên hệ hỗ trợ.",
+      "errorUserNotFound": "Không tìm thấy tài khoản.",
+      "errorUnauthorized": "Vui lòng đăng nhập để tiếp tục.",
+      "errorInvalidRequestId": "Mã yêu cầu không hợp lệ.",
+      "errorRequestNotFound": "Không tìm thấy yêu cầu.",
+      "errorInvalidExportCollection": "Không hỗ trợ xuất loại dữ liệu này.",
+      "errorInvalidExportCursor": "Mã phân trang khi xuất không hợp lệ hoặc đã hết hạn.",
+      "errorInvalidExportLimit": "Giới hạn xuất không hợp lệ.",
+      "errorUnsupportedMediaType": "Loại tệp không được hỗ trợ.",
+      "errorEmailProofRequired": "Cần xác minh email sau khi xóa tài khoản.",
+      "errorContactMismatch": "Thông tin liên hệ không khớp.",
+      "errorConfirmRequired": "Cần xác nhận trước khi tiếp tục.",
+      "errorDeleteFailed": "Không thể xóa tài khoản. Vui lòng thử lại.",
+      "errorInvalidReferralCode": "Mã mời không hợp lệ.",
+      "errorReferralDisabled": "Tính năng mời đang tắt.",
+      "errorReferralNotConfigured": "Chưa thiết lập phần thưởng giới thiệu.",
+      "errorOwnReferralCode": "Bạn không thể dùng mã mời của chính mình.",
+      "errorReferralAlreadyApplied": "Mã mời đã được sử dụng.",
+      "errorDailyAdLimitReached": "Đã đạt giới hạn quảng cáo trong ngày.",
+      "errorPlanNotFound": "Không tìm thấy gói.",
+      "errorOrderNotFound": "Không tìm thấy đơn hàng.",
+      "errorInvalidOrderId": "Mã đơn hàng không hợp lệ.",
+      "errorPaymentCanceled": "Đã hủy thanh toán.",
+      "errorGateway": "Cổng thanh toán gặp sự cố. Vui lòng thử lại.",
+      "errorInternal": "Đã xảy ra lỗi. Vui lòng thử lại.",
+      "errorAdsUnavailable": "Hiện không có quảng cáo.",
+      "errorAdsDisabled": "Quảng cáo đã bị tắt.",
+      "errorInvalidToken": "Liên kết xác minh không hợp lệ hoặc đã hết hạn.",
+      "retry": "Tải lại",
+      "backHome": "Về trang chủ",
+      "offersFailed": "Không thể tải các gói",
+      "offersHint": "Hãy kiểm tra kết nối và thử lại. Chưa tạo đơn hàng nào.",
+      "offersEmpty": "Khu vực của bạn chưa có gói nào. Bạn vẫn có thể xem các tập miễn phí.",
+      "plansUnavailable": "Chưa có gói hội viên",
+      "cardUnavailable": "Không thể tải biểu mẫu thanh toán. Hãy kiểm tra kết nối rồi thử lại.",
+      "cardLoading": "Đang tải biểu mẫu thanh toán bảo mật…"
     },
     "movieDetails": {
       "play": "Phát",
@@ -10014,7 +10416,7 @@
       "unlockAt": "Mở khóa chỉ với {coins} xu",
       "coinBalance": "Số dư xu",
       "unlocking": "Đang mở khóa...",
-      "unlockButton": "Mở khóa · {coins} xu",
+      "unlockButton": "Mở khóa với {coins} xu",
       "topUpBonus": "Nạp xu để nhận thưởng →",
       "lockedMessage": "Tập {ep} đã bị khóa",
       "coinsToUnlock": "{coins} xu để mở khóa",
@@ -10038,12 +10440,29 @@
       "share": "Chia sẻ",
       "epTitle": "Tập {ep} - {title}",
       "episodeRange": "{start} - {end}",
-      "viewAllEpisodes": "Tất cả"
+      "viewAllEpisodes": "Tất cả",
+      "vipRequiredCta": "Đăng ký hội viên",
+      "vipRequiredTitle": "Dành cho hội viên",
+      "vipRequiredMessage": "Đăng ký hội viên để xem. Các tập khóa bằng xu vẫn cần xu.",
+      "vipRequiredUnlock": "Cần tư cách hội viên để mở khóa",
+      "subtitleTracks": "Phụ đề",
+      "subtitleOff": "Tắt",
+      "subtitleAuto": "Tự động",
+      "subtitleUnavailable": "Không có phụ đề",
+      "adsDisabled": "Hiện chưa thể mở khóa bằng quảng cáo.",
+      "consentRequired": "Hãy cho phép quảng cáo để mở khóa tập này.",
+      "allowAds": "Cho phép quảng cáo",
+      "quality": "Chất lượng video",
+      "prev": "Tập trước",
+      "next": "Tập sau",
+      "like": "Thích tập này",
+      "preferenceUnavailable": "Không thể lưu lựa chọn trên thiết bị này. Đã tắt tự động mở khóa.",
+      "autoUnlockHint": "Khi bạn chọn tập bị khóa khác của phim này trên thiết bị này, tài khoản hiện tại sẽ tự động bị trừ số xu tương ứng với giá của tập đó."
     },
     "vip": {
       "title": "Gói VIP",
       "pageTitle": "Hội viên",
-      "subscribe": "Đăng ký",
+      "subscribe": "Xác nhận thanh toán",
       "activeUntil": "Có hiệu lực đến",
       "perMonth": "/ tháng",
       "perYear": "/ năm",
@@ -10067,7 +10486,7 @@
       "payStripe": "Stripe",
       "activated": "Đã kích hoạt VIP!",
       "heroTitle": "Mỗi câu chuyện, gần hơn một chút.",
-      "heroSub": "Hội viên mang lại giá trị tốt hơn, xu định kỳ và phim độc quyền. Hủy bất cứ lúc nào trong Hồ sơ.",
+      "heroSub": "Hãy xem thời hạn, quyền lợi và giá trước khi thanh toán.",
       "promoTitle": "Phim hội viên · cập nhật hàng tháng",
       "promoSub": "Hơn 30 phim độc quyền mới mỗi tháng. Mọi gói đều mở khóa toàn bộ.",
       "mostPicked": "Phổ biến nhất",
@@ -10079,7 +10498,7 @@
       "perDay": "Khoảng {price} / ngày",
       "benefitUpdate": "30+ phim hội viên cập nhật hàng tháng",
       "benefitExclusive": "Tất cả phim độc quyền hội viên",
-      "benefitEpisodeCoin": "Các tập khác từ 4 xu",
+      "benefitEpisodeCoin": "Xem giá trên trang phát của từng tập",
       "benefitPriority": "Ưu tiên xem phim mới",
       "giftMonths": "Tương đương 2 tháng miễn phí",
       "yourOrder": "Đơn của bạn",
@@ -10088,7 +10507,7 @@
       "renewNote": "Tự gia hạn với {price}. Hủy bất cứ lúc nào.",
       "agreePay": "Đồng ý & thanh toán {price}",
       "agreePayCoins": "Đồng ý & thanh toán {price} · {n} xu",
-      "billingNote": "Giao dịch hiện dưới tên cổng thanh toán, không phải tên thương hiệu ứng dụng.",
+      "billingNote": "Kiểm tra gói, số tiền và loại tiền trước khi thanh toán.",
       "agreeTerms": "Bằng cách nhấn Đồng ý & thanh toán, bạn chấp nhận quy tắc hoàn tiền và yêu cầu giao ngay. Xu đã dùng không hoàn lại.",
       "orBuyCoins": "Hoặc mua xu một lần",
       "orBuyCoinsSub": "Một lần · không tự gia hạn",
@@ -10111,11 +10530,15 @@
       "whatBonusAmt": "+",
       "faqTitle": "Câu hỏi thường gặp",
       "faqRefundQ": "Tôi có được hoàn tiền không?",
-      "faqRefundA": "Đơn chưa dùng có thể hoàn trong 24 giờ. Dùng xu hoặc xem phim hội viên được tính là đã dùng. Gửi yêu cầu trong Hồ sơ › Mua hàng.",
+      "faqRefundA": "Giữ lại mã đơn hàng và liên hệ hỗ trợ để biết điều kiện và tiến độ hoàn tiền.",
       "faqBillQ": "Sao kê thẻ hiện gì?",
-      "faqBillA": "Giao dịch dùng tên cổng thanh toán, không phải thương hiệu ứng dụng.",
-      "faqCancelQ": "Làm sao để hủy?",
-      "faqCancelA": "Mở Hồ sơ và quản lý hội viên bất cứ lúc nào. Quyền truy cập còn đến hết kỳ đã trả."
+      "faqBillA": "Tên hiển thị trên sao kê tùy thuộc vào kênh thanh toán và đơn vị bán hàng.",
+      "faqCancelQ": "Gói có tự động gia hạn không?",
+      "faqCancelA": "Không. Quyền hội viên kết thúc khi hết thời hạn đã mua.",
+      "checkoutSummary": "{name} · {amount}",
+      "singlePayment": "Thanh toán một lần. Gói sẽ không tự động gia hạn.",
+      "planLabel": "Gói hội viên",
+      "paymentTerms": "Trước khi thanh toán, hãy đọc"
     },
     "search": {
       "title": "Tìm kiếm",
@@ -10125,14 +10548,20 @@
       "mostSearched": "Tìm nhiều nhất",
       "recommendedForYou": "Đề xuất cho bạn",
       "noMoviesFound": "Không tìm thấy phim",
-      "viewAllResults": "Xem tất cả kết quả"
+      "viewAllResults": "Xem tất cả kết quả",
+      "clear": "Xóa tìm kiếm"
     },
     "myList": {
       "title": "Danh sách của tôi",
       "empty": "Danh sách trống",
       "browse": "Duyệt phim",
       "nothingYet": "Chưa có gì ở đây.",
-      "collectionCount": "Đã lưu {count}"
+      "collectionCount": "Đã lưu {count}",
+      "historyTitle": "Lịch sử xem",
+      "noHistory": "Phim đã xem gần đây sẽ xuất hiện ở đây",
+      "signInHint": "Đăng nhập để xem danh sách trên nhiều thiết bị",
+      "noSaved": "Chưa lưu phim nào",
+      "signIn": "Đăng nhập"
     },
     "forYou": {
       "title": "Đề xuất",
@@ -10145,7 +10574,14 @@
       "reportReason": "Lý do báo cáo",
       "reportSending": "Đang gửi báo cáo...",
       "reportSuccess": "Đã gửi báo cáo",
-      "reportFailed": "Không gửi được báo cáo"
+      "reportFailed": "Không gửi được báo cáo",
+      "describe": "Mô tả vấn đề hoặc bổ sung chi tiết",
+      "likeFailed": "Không thể cập nhật lượt thích. Hãy thử lại.",
+      "unavailable": "Không thể tải gợi ý",
+      "play": "Phát",
+      "pause": "Tạm dừng",
+      "mute": "Tắt tiếng",
+      "unmute": "Bật tiếng"
     },
     "ranking": {
       "title": "Xếp hạng",
@@ -10155,7 +10591,9 @@
     "newPage": {
       "title": "Phát hành mới",
       "subtitle": "Phim & series mới nhất",
-      "empty": "Không có nội dung mới"
+      "empty": "Không có nội dung mới",
+      "actList": "Danh sách của tôi",
+      "actShare": "Chia sẻ"
     },
     "filter": {
       "title": "Lọc",
@@ -10224,7 +10662,9 @@
       "referralPlaceholder": "Mã giới thiệu",
       "applyCode": "Áp dụng mã",
       "applied": "Đã áp dụng!",
-      "failed": "Thất bại"
+      "failed": "Thất bại",
+      "reward": "Sau khi bạn bè xác nhận mã mời, mỗi người sẽ nhận {count} xu.",
+      "signInHint": "Đăng nhập để kiểm tra và gửi mã mời."
     },
     "footer": {
       "about": "Giới thiệu",
@@ -10247,7 +10687,14 @@
       "ageStatement": "Tuyên bố nội dung & độ tuổi",
       "contactUs": "Liên hệ",
       "disclaimer": "{appName} dành cho người từ 18 tuổi trở lên. Nhân vật do AI thể hiện; trò chuyện không phải với người thật. Giao dịch hiện là {billingName}, không phải thương hiệu {appName}.",
-      "copyright": "© {year} {appName} · v{version}"
+      "copyright": "© {year} {appName} · v{version}",
+      "privacyPreferences": "Tùy chọn quyền riêng tư",
+      "aboutUs": "Giới thiệu",
+      "teamIntro": "Đội ngũ",
+      "playbackIssues": "Sự cố phát video",
+      "membershipBenefits": "Quyền lợi hội viên",
+      "siteStatement": "Thông báo",
+      "channel": "Kênh"
     },
     "fandom": {
       "title": "Fandom",
@@ -10274,7 +10721,9 @@
       "perkExclusive": "Xem tất cả phim độc quyền hội viên",
       "perkCoins": "Tặng ngay {n} xu khi mua",
       "approxMonth": "≈ {price}/tháng",
-      "cardHint": "Có thẻ ngân hàng? Tiếp tục và chọn thẻ hoặc phương thức khác trên trang thanh toán."
+      "cardHint": "Có thẻ ngân hàng? Tiếp tục và chọn thẻ hoặc phương thức khác trên trang thanh toán.",
+      "coinCheckoutTitle": "Mua {coins} xu với giá {amount}",
+      "coinCheckoutCta": "Thanh toán {amount}"
     },
     "wallet": {
       "title": "Ví",
@@ -10282,7 +10731,26 @@
       "pay": "Thanh toán",
       "processing": "Đang xử lý...",
       "paymentSuccess": "Thanh toán thành công! Đã cộng xu.",
-      "paymentFailed": "Thanh toán thất bại"
+      "paymentFailed": "Thanh toán thất bại",
+      "pending": "Chờ xác nhận thanh toán",
+      "pendingNote": "Hãy kiểm tra đơn hàng trước khi thanh toán lại.",
+      "checkStatus": "Kiểm tra đơn hàng",
+      "unknown": "Chưa thể xác nhận trạng thái thanh toán",
+      "tryLater": "Kiểm tra sau",
+      "reviewWarning": "Đơn này vẫn có thể hoàn tất. Hãy kiểm tra ví trước khi mua lại. Tạm ẩn đơn hàng?",
+      "canceled": "Đã hủy thanh toán",
+      "refunded": "Đã hoàn tiền",
+      "profilePending": "Đơn hàng đã hoàn tất. Hồ sơ chưa được cập nhật. Hãy kiểm tra ví.",
+      "loadMore": "Tải thêm",
+      "loadError": "Không tải được lịch sử. Vui lòng thử lại.",
+      "full": "Đã hoàn tiền toàn bộ",
+      "partial": "Đã hoàn tiền một phần",
+      "unknownCurrency": "Chưa xác minh loại tiền",
+      "signIn": "Đăng nhập để xem số dư và giao dịch",
+      "login": "Đăng nhập",
+      "noHistory": "Chưa có giao dịch",
+      "paid": "Đã thanh toán",
+      "refundAmount": "Số tiền hoàn lại"
     },
     "history": {
       "empty": "Chưa có giao dịch",
@@ -10302,7 +10770,40 @@
       "notFoundDesc": "Trang bạn tìm không tồn tại hoặc đã được di chuyển.",
       "goHome": "Về trang chủ",
       "loadFailed": "Tải nội dung thất bại",
-      "noContent": "Không có nội dung."
+      "noContent": "Không có nội dung.",
+      "help": "Trung tâm trợ giúp"
+    },
+    "playback": {
+      "unavailable": "Hiện không thể phát. Vui lòng thử lại sau."
+    },
+    "privacy": {
+      "title": "Tùy chọn quyền riêng tư",
+      "desc": "Hãy chọn cách sử dụng dữ liệu tùy chọn mà bạn cho phép. Bạn không thể tắt các chức năng cần thiết để trang web hoạt động.",
+      "necessary": "Cần thiết",
+      "necessaryDesc": "Đăng nhập, bảo mật, ghi nhớ tùy chọn và phòng chống gian lận.",
+      "analytics": "Phân tích",
+      "analyticsDesc": "Số liệu tổng hợp giúp cải thiện nội dung và hiệu suất.",
+      "ads": "Quảng cáo",
+      "adsDesc": "Yêu cầu từ bộ công cụ quảng cáo bên thứ ba và quảng cáo cá nhân hóa.",
+      "save": "Lưu tùy chọn",
+      "acceptAll": "Chấp nhận tất cả",
+      "rejectAll": "Chỉ cho phép mục cần thiết",
+      "saved": "Đã lưu tùy chọn quyền riêng tư",
+      "saveFailed": "Không thể lưu tùy chọn vì bộ nhớ không khả dụng. Dữ liệu tùy chọn sẽ không được thu thập.",
+      "withdrawn": "Đã rút lại quyền sử dụng dữ liệu tùy chọn",
+      "versionLine": "Phiên bản đồng ý {version}",
+      "policyLine": "Phiên bản chính sách {policyVersion}"
+    },
+    "payment": {
+      "channelsTitle": "Kênh thanh toán",
+      "state": {
+        "available": "Sẵn sàng",
+        "pending": "Đang tích hợp",
+        "off": "Không khả dụng"
+      },
+      "mode": "Chế độ hệ thống",
+      "market": "Thị trường",
+      "noButton": "Chỉ hiển thị nút mua khi đã kết nối"
     }
   }
 }

@@ -47,7 +47,10 @@ test('SSR 页面预取调用不得携带 req（避免透传会话）', () => {
 
 test('详情 / 播放页仍保留客户端静默刷新，保证本人体验', () => {
   const series = read('pages/series/[id].js');
-  assert.match(series, /loadSeries\(\{ silent: !!initialSeries \}\)/);
+  assert.match(series, /const \[loading, setLoading\] = useState\(!initialSeries\)/);
+  assert.match(series, /useEffect\(\(\) => \{\s*loadSeries\(\);/);
+  assert.match(series, /await fetchVideosForSeries\(seriesId, user\?\._id\);\s*if \(seq !== request\.current\) return;/);
+  assert.doesNotMatch(series, /setLoading\(true\)/);
   const episode = read('pages/episodes/[slug].js');
   assert.match(episode, /loadVideos\(\{ silent: !!initialSeries \}\)/);
 });

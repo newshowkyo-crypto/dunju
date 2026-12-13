@@ -46,7 +46,7 @@ test('L86 剧集页：档位状态由页面持有并传入播放视图，切换�
   );
   // L103：页面把档位/选中档/锁定态交给共享回退解析 hook
   assert.match(episodeSource, /usePlaybackSource\(\{/);
-  assert.match(episodeSource, /videoId: String\(current\?\._id \|\| ''\),[\s\S]{0,200}?videoUrl: String\(current\?\.videoUrl \|\| ''\),[\s\S]{0,200}?locked: !!current\?\.isLocked,[\s\S]{0,200}?renditions,[\s\S]{0,200}?preferredUrl: preferredRenditionUrl,/);
+  assert.match(episodeSource, /videoId: mounted \? String\(current\?\._id \|\| ''\) : '',[\s\S]{0,200}?videoUrl: String\(current\?\.videoUrl \|\| ''\),[\s\S]{0,200}?locked: !!current\?\.isLocked,[\s\S]{0,200}?renditions,[\s\S]{0,200}?preferredUrl: preferredRenditionUrl,/);
   // 页面把列表/已选档/切换回调下发给播放视图（回归原 500：不再引用未定义标识符）
   assert.match(episodeSource, /renditions=\{renditions\}/);
   assert.match(episodeSource, /renditionName=\{renditionName\}/);
@@ -58,10 +58,10 @@ test('L86 剧集页：档位状态由页面持有并传入播放视图，切换�
   assert.match(episodeSource, /onChange=\{\(e\) => onSelectRendition\?\.\(e\.target\.value\)\}/);
 });
 
-test('L86 剧集页：切档换源保留进度，切集归零', () => {
+test('L86 剧集页：切档换源保留进度，切集时只恢复本账户目标集的进度', () => {
   // 换源前捕获同一集进度；切集（resumeVideoRef 变化）时重置为 0
   assert.match(episodeSource, /if \(resumeVideoRef\.current !== current\?\._id\) \{/);
-  assert.match(episodeSource, /resumeVideoRef\.current = current\?\._id;\s*resumeRef\.current = 0;/);
+  assert.match(episodeSource, /resumeVideoRef\.current = current\?\._id;\s*lastPlayed\.current = null;\s*resumeRef\.current = getResumeTime\(current\?\._id, user\?\._id\);\s*return;/);
   assert.match(episodeSource, /if \(v && v\.src && Number\.isFinite\(v\.currentTime\) && v\.currentTime > 0\) \{\s*resumeRef\.current = v\.currentTime;/);
   assert.match(episodeSource, /const resumeAt = resumeRef\.current \|\| 0;/);
   assert.match(episodeSource, /v\.addEventListener\('loadedmetadata', restore, \{ once: true \}\);/);
@@ -73,7 +73,7 @@ test('L86 For You：读取真实档位并按默认档播放，失败回退', () 
   assert.match(forYouSource, /setRenditions\(list\)/);
   // 默认最高档作为首选候选，最终 src 由共享回退链解析（含原地址兜底）
   assert.match(forYouSource, /preferredUrl: pickRendition\(renditions\)\?\.url \|\| ''/);
-  assert.match(forYouSource, /usePlaybackSource\(\{[\s\S]{0,200}?videoId: String\(video\?\._id \|\| ''\),[\s\S]{0,200}?videoUrl: String\(video\?\.videoUrl \|\| ''\),[\s\S]{0,200}?locked: !!video\?\.isLocked,/);
+  assert.match(forYouSource, /usePlaybackSource\(\{[\s\S]{0,200}?videoId: String\(video\?\._id \|\| ''\),[\s\S]{0,200}?videoUrl: String\(video\?\.videoUrl \|\| ''\),[\s\S]{0,200}?locked: !isActive \|\| !userId \|\| !!video\?\.isLocked,/);
 });
 
 test('L103 共享回退源：候选有序、媒体错误有界推进、拒绝时直落原始地址兜底', () => {
@@ -94,10 +94,11 @@ test('L103 共享回退源：候选有序、媒体错误有界推进、拒绝时
 test('L103 两页接线：媒体错误驱动回退并有可感知的最终反馈', () => {
   // 剧集页：视频 onError 接入回退；候选用尽显示 data-playback-status
   assert.match(episodeSource, /onMediaError=\{handleMediaError\}/);
-  assert.match(episodeSource, /data-playback-status="exhausted"/);
-  assert.match(episodeSource, /t\('playback\.unavailable'\)/);
+  assert.match(episodeSource, /playbackExhausted=\{playbackStatus === PLAYBACK_STATUS\.exhausted\}/);
+  assert.match(episodeSource, /data-playback-status=\{playbackExhausted \? 'exhausted' : 'failed'\}/);
+  assert.match(episodeSource, /t\(fetchFailed \? 'content\.loadFailed' : 'playback\.unavailable'\)/);
   // For You：竖屏视频同样接入错误回调与最终反馈
-  assert.match(forYouSource, /onError=\{handleMediaError\}/);
+  assert.match(forYouSource, /onError=\{userId \? handleMediaError : \(\) => setGuestFailed\(true\)\}/);
   assert.match(forYouSource, /playbackStatus === PLAYBACK_STATUS\.exhausted/);
   assert.match(forYouSource, /data-playback-status="exhausted"/);
   assert.match(forYouSource, /t\('playback\.unavailable'\)/);

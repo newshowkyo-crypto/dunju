@@ -18,7 +18,7 @@ export default function TermsOfService() {
       <a href={privacy} className="viewer-secondary">{t('settings.privacyPolicy')} ↗</a>
     </div> :
       <article className="content-html" lang="zh-CN" dir="ltr">
-        <p>本服务条款（“本条款”）规范您访问和使用由 <a href="/">{typeof window !== 'undefined' ? window.location.origin : ''}</a> 运营的 <strong>LumeDrama</strong> 网站、TikTok 小程序体验及相关服务（“本服务”）。</p>
+        <p>本服务条款（“本条款”）规范您访问和使用由 <Link href="/">{typeof window !== 'undefined' ? window.location.origin : ''}</Link> 运营的 <strong>LumeDrama</strong> 网站、TikTok 小程序体验及相关服务（“本服务”）。</p>
         <p>创建账户或使用本服务，即表示您同意本条款及我们的 <a href={privacy}>隐私政策</a>。如果您不同意，请勿使用本服务。</p>
 
         <h2>1. 使用资格</h2>
