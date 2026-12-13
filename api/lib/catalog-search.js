@@ -190,6 +190,12 @@ function buildLanguageQuery(languages) {
 function buildSearchClause(raw) {
   const normalized = normalizeSearchText(raw);
   if (!normalized) return {};
+  // searchIndex is an array of normalized titles, aliases and descriptions.
+  // Keep the catalog availability $and intact even when words match different fields.
+  const terms = [...new Set(normalized.split(' '))];
+  if (terms.length > 1) {
+    return { searchIndex: { $all: terms.map((term) => new RegExp(escapeRegExp(term), 'i')) } };
+  }
   return { searchIndex: { $regex: escapeRegExp(normalized), $options: 'i' } };
 }
 

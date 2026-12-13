@@ -59,6 +59,7 @@ before(async () => {
     {
       _id: S1,
       name: '玫瑰荆棘',
+      isAutoAnimateBanner: true,
       description: '旧简介',
       nameLocalized: { 'zh-CN': '玫瑰荆棘', 'en-US': 'Rose & Thorns' },
       aliasesLocalized: { 'zh-CN': ['爱情', '带刺的玫瑰'], en: ['romance'] },
@@ -165,9 +166,15 @@ before(async () => {
     await MovieSeries.create(doc);
   }
 
+  const ShortVideo = require('../models/ShortVideo');
+  await ShortVideo.insertMany([0, 1, 2].map((episodeNumber) => ({
+    movieSeries: { _id: S1 }, episodeNumber,
+  })));
+
   app = express();
   app.use(express.json());
   app.use('/api/client/movieSeries', require('../routes/client/movieSeries'));
+  app.use('/api/client/searchHistory', require('../routes/client/searchHistory'));
   app.use('/api/client/category', require('../routes/client/category'));
   server = app.listen(0);
   await new Promise((resolve) => server.once('listening', resolve));
@@ -541,4 +548,35 @@ test('重建脚本：补齐历史文档且重复执行幂等', async () => {
     await dropGuarded(db);
     await conn.close(true);
   }
+});
+
+
+test('轮播按可见剧集投影多语言标题和实际正片集数，排除预告片', async () => {
+  const { body } = await get('/api/client/movieSeries/fetchMoviesSeries?locale=en-US');
+  const title = body.data.find((item) => item._id === String(S1));
+  assert.equal(title.episodeCount, 2);
+  assert.equal(title.localized.name, 'Rose & Thorns');
+  assert.equal(title.description, '旧简介');
+});
+
+test('多词搜索允许跨标题与别名，保留可见性条件和字面量匹配', async () => {
+  const search = async (query) => {
+    const { body } = await get('/api/client/movieSeries/getContentBySearch?searchString=' + encodeURIComponent(query));
+    return ids(body.searchData);
+  };
+  assert.deepEqual(await search('爱情   rose'), [String(S1)]);
+  assert.deepEqual(await search('荆棘 玫瑰'), [String(S1)]);
+  assert.deepEqual(await search('rose .*'), []);
+  assert.deepEqual(await search('future drama'), []);
+  assert.deepEqual(await search('gulf drama'), []);
+});
+
+
+test('热搜接口不公开用户搜索历史和账号信息', async () => {
+  const SearchHistory = require('../models/SearchHistory');
+  await SearchHistory.create([{ user: S1, keyword: 'private' }, { keyword: 'public' }]);
+  const { body } = await get('/api/client/searchHistory/getMostSearched?start=1&limit=10');
+  assert.equal(body.totalResults, 1);
+  assert.equal(body.data[0].keyword, 'public');
+  assert.equal(Object.hasOwn(body.data[0], 'user'), false);
 });

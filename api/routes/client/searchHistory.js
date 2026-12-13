@@ -11,12 +11,13 @@ router.get('/getMostSearched', clientOptionalAuth, async (req, res) => {
     const start = Math.max(1, parseInt(req.query.start, 10) || 1);
     const limit = Math.min(50, Math.max(1, parseInt(req.query.limit, 10) || 10));
     const [data, total] = await Promise.all([
-      SearchHistory.find()
+      // Only unowned, public suggestions belong in anonymous discovery.
+      SearchHistory.find({ user: null }).select('keyword count')
         .sort({ count: -1, updatedAt: -1 })
         .skip((start - 1) * limit)
         .limit(limit)
         .lean(),
-      SearchHistory.countDocuments(),
+      SearchHistory.countDocuments({ user: null }),
     ]);
     res.json({
       status: true,

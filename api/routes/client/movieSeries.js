@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const MovieSeries = require('../../models/MovieSeries');
+const ShortVideo = require('../../models/ShortVideo');
 const Category = require('../../models/Category');
 const History = require('../../models/WatchHistory');
 const { clientOptionalAuth, clientUserAuth } = require('../../middlewares/auth');
@@ -102,11 +103,21 @@ router.get('/fetchMoviesSeries', clientOptionalAuth, async (req, res) => {
       isAutoAnimateBanner: true,
     })
       .sort({ _id: 1 })
-      .select('name banner thumbnail vipUnlock category')
+      .select('name banner thumbnail vipUnlock category description nameLocalized descriptionLocalized thumbnailLocalized bannerLocalized')
       .lean();
+    // 预告片为第 0 集。与实际选集列表使用同一集合，避免引用旧的冗余总数。
+    const counts = data.length ? await ShortVideo.aggregate([
+      { $match: { 'movieSeries._id': { $in: data.map((m) => m._id) }, episodeNumber: { $gt: 0 } } },
+      { $group: { _id: '$movieSeries._id', count: { $sum: 1 } } },
+    ]) : [];
+    const episodeCounts = new Map(counts.map((row) => [String(row._id), row.count]));
+    const locale = resolveRequestLocale(req);
     const rows = data.map((m) => ({
       _id: m._id,
       name: m.name,
+      localized: localizedBlock(m, locale),
+      description: m.description || '',
+      episodeCount: episodeCounts.get(String(m._id)) || 0,
       banner: m.banner || '',
       thumbnail: m.thumbnail || '',
       vipUnlock: !!m.vipUnlock,
@@ -254,6 +265,9 @@ router.get('/getContentBySearch', clientOptionalAuth, async (req, res) => {
       return res.json({ status: false, message: 'Oops ! Invalid details!' });
     }
     const search = raw.trim();
+    if (search.length > 160) {
+      return res.status(400).json({ status: false, message: 'Search query too long' });
+    }
     // L37：先过可见性，再匹配归一化关键词索引（本地化标题 / 简介 / 别名）。
     // 原版特例：trim 后恰为 'All'（区分大小写）→ 不附加关键词条件。
     const keyword = search === 'All' ? {} : buildSearchClause(search);
