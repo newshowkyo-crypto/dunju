@@ -336,13 +336,15 @@ export async function fetchLatestContentPage(page = 1, userId = '', limit = 50) 
 }
 
 // 对齐原版 movieSeries/getContentBySearch?searchString=
-export async function searchContentPage({ query, userId } = {}) {
+export async function searchContentPage({ query, userId, page = 1, limit = 10 } = {}) {
   // 原版无关键字时传字面量 'All'（区分大小写），后端据此返回全部影片
-  const qs = new URLSearchParams({ searchString: query || 'All' });
+  const qs = new URLSearchParams({ searchString: query || 'All', start: page, limit });
   if (userId) qs.set('userId', userId);
   const res = await api.get(`/api/client/movieSeries/getContentBySearch?${qs.toString()}`);
-  if (!res?.status) throw new Error('Search failed');
-  return res.searchData || res.data || [];
+  if (!res?.status || !Array.isArray(res.searchData) || !Number.isSafeInteger(res.total)) {
+    throw new Error('Search failed');
+  }
+  return { items: res.searchData, total: res.total };
 }
 
 // 对齐原版 movieSeries/getFilterContent?start=&limit=&categories=&sortBy=

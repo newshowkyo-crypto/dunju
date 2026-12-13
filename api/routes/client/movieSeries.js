@@ -277,12 +277,15 @@ router.get('/getContentBySearch', clientOptionalAuth, async (req, res) => {
     // 线上实测按 views 降序、同 views 再按 _id 降序（'演' → 4/3/1/0；' ' → 4/3/1/0）
     // L37：limit 可选（默认 50、上限 200），用于长结果集；旧调用不传时行为不变。
     const limit = Math.min(toInt(req.query.limit, 50), 200);
-    const data = await MovieSeries.find(filter)
-      .sort({ views: -1, _id: -1 })
-      .limit(limit)
-      .lean();
+    const paged = req.query.start !== undefined;
+    const offset = (toInt(req.query.start, 1) - 1) * limit;
+    if (!Number.isSafeInteger(offset)) return res.status(400).json({ status: false, message: 'Invalid page' });
+    const [data, total] = await Promise.all([
+      MovieSeries.find(filter).sort({ views: -1, _id: -1 }).skip(offset).limit(limit).lean(),
+      paged ? MovieSeries.countDocuments(filter) : undefined,
+    ]);
     const searchData = data.map((m) => listItem(m, locale));
-    res.json({ status: true, message: 'Success', searchData });
+    res.json({ status: true, message: 'Success', searchData, total });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }

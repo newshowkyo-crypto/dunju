@@ -414,6 +414,16 @@ test('搜索：长结果集完整返回，且不受可见性规则影响', async
   );
   assert.equal(res.body.status, true);
   assert.equal(res.body.searchData.length, 120, '长结果集应完整返回而不是固定 50');
+  const pages = [];
+  for (let start = 1; start <= 13; start++) {
+    const { body } = await get('/api/client/movieSeries/getContentBySearch?searchString=星球&limit=10&start=' + start);
+    assert.equal(body.total, 120);
+    assert.equal(body.searchData.length, start === 13 ? 0 : 10);
+    pages.push(...body.searchData);
+  }
+  assert.deepEqual(ids(pages), ids(res.body.searchData));
+  const hidden = await get('/api/client/movieSeries/getContentBySearch?searchString=future%20drama&start=1');
+  assert.equal(hidden.body.total, 0);
 });
 
 test('搜索：未发布与撤下内容不可被搜到，地区不匹配同样隐藏', async () => {

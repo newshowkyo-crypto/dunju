@@ -502,7 +502,10 @@
       "recommendedForYou": "Recommended for you",
       "noMoviesFound": "No movies found",
       "viewAllResults": "View all results",
-      "clear": "Clear search"
+      "clear": "Clear search",
+      "prevPage": "Previous page",
+      "nextPage": "Next page",
+      "page": "Page {n}"
     },
     "myList": {
       "title": "My List",
@@ -1297,7 +1300,10 @@
       "recommendedForYou": "为你推荐",
       "noMoviesFound": "没有找到影片",
       "viewAllResults": "查看全部结果",
-      "clear": "清除搜索"
+      "clear": "清除搜索",
+      "prevPage": "上一页",
+      "nextPage": "下一页",
+      "page": "第 {n} 页"
     },
     "myList": {
       "title": "我的片单",
@@ -2089,7 +2095,10 @@
       "recommendedForYou": "為你推薦",
       "noMoviesFound": "沒有找到影片",
       "viewAllResults": "查看全部結果",
-      "clear": "清除搜尋"
+      "clear": "清除搜尋",
+      "prevPage": "上一頁",
+      "nextPage": "下一頁",
+      "page": "第 {n} 頁"
     },
     "myList": {
       "title": "我的片單",
@@ -2884,7 +2893,10 @@
       "recommendedForYou": "موصى به لك",
       "noMoviesFound": "لم يتم العثور على أفلام",
       "viewAllResults": "عرض كل النتائج",
-      "clear": "مسح البحث"
+      "clear": "مسح البحث",
+      "prevPage": "الصفحة السابقة",
+      "nextPage": "الصفحة التالية",
+      "page": "الصفحة {n}"
     },
     "myList": {
       "title": "قائمتي",
@@ -3679,7 +3691,10 @@
       "recommendedForYou": "আপনার জন্য সুপারিশ",
       "noMoviesFound": "কোনো সিনেমা পাওয়া যায়নি",
       "viewAllResults": "সব ফলাফল দেখুন",
-      "clear": "অনুসন্ধান মুছুন"
+      "clear": "অনুসন্ধান মুছুন",
+      "prevPage": "আগের পৃষ্ঠা",
+      "nextPage": "পরের পৃষ্ঠা",
+      "page": "পৃষ্ঠা {n}"
     },
     "myList": {
       "title": "আমার তালিকা",
@@ -4474,7 +4489,10 @@
       "recommendedForYou": "Recommandé pour vous",
       "noMoviesFound": "Aucun film trouvé",
       "viewAllResults": "Voir tous les résultats",
-      "clear": "Effacer la recherche"
+      "clear": "Effacer la recherche",
+      "prevPage": "Page précédente",
+      "nextPage": "Page suivante",
+      "page": "Page {n}"
     },
     "myList": {
       "title": "Ma liste",
@@ -5269,7 +5287,10 @@
       "recommendedForYou": "Empfohlen für dich",
       "noMoviesFound": "Keine Filme gefunden",
       "viewAllResults": "Alle Ergebnisse ansehen",
-      "clear": "Suche löschen"
+      "clear": "Suche löschen",
+      "prevPage": "Vorherige Seite",
+      "nextPage": "Nächste Seite",
+      "page": "Seite {n}"
     },
     "myList": {
       "title": "Meine Liste",
@@ -6064,7 +6085,10 @@
       "recommendedForYou": "आपके लिए अनुशंसित",
       "noMoviesFound": "कोई फ़िल्म नहीं मिली",
       "viewAllResults": "सभी परिणाम देखें",
-      "clear": "खोज साफ़ करें"
+      "clear": "खोज साफ़ करें",
+      "prevPage": "पिछला पेज",
+      "nextPage": "अगला पेज",
+      "page": "पेज {n}"
     },
     "myList": {
       "title": "मेरी सूची",
@@ -6859,7 +6883,10 @@
       "recommendedForYou": "Consigliati per te",
       "noMoviesFound": "Nessun film trovato",
       "viewAllResults": "Vedi tutti i risultati",
-      "clear": "Cancella ricerca"
+      "clear": "Cancella ricerca",
+      "prevPage": "Pagina precedente",
+      "nextPage": "Pagina successiva",
+      "page": "Pagina {n}"
     },
     "myList": {
       "title": "La mia lista",
@@ -7654,7 +7681,10 @@
       "recommendedForYou": "Rekomendasi untuk Anda",
       "noMoviesFound": "Tidak ada film ditemukan",
       "viewAllResults": "Lihat semua hasil",
-      "clear": "Hapus pencarian"
+      "clear": "Hapus pencarian",
+      "prevPage": "Halaman sebelumnya",
+      "nextPage": "Halaman berikutnya",
+      "page": "Halaman {n}"
     },
     "myList": {
       "title": "Daftar Saya",
@@ -8449,7 +8479,10 @@
       "recommendedForYou": "あなたへのおすすめ",
       "noMoviesFound": "作品が見つかりません",
       "viewAllResults": "すべての結果を表示",
-      "clear": "検索をクリア"
+      "clear": "検索をクリア",
+      "prevPage": "前のページ",
+      "nextPage": "次のページ",
+      "page": "{n} ページ目"
     },
     "myList": {
       "title": "マイリスト",
@@ -9244,7 +9277,10 @@
       "recommendedForYou": "추천 작품",
       "noMoviesFound": "작품을 찾을 수 없습니다",
       "viewAllResults": "모든 결과 보기",
-      "clear": "검색 지우기"
+      "clear": "검색 지우기",
+      "prevPage": "이전 페이지",
+      "nextPage": "다음 페이지",
+      "page": "{n}페이지"
     },
     "myList": {
       "title": "내 목록",
@@ -10039,7 +10075,10 @@
       "recommendedForYou": "तुमच्यासाठी शिफारस",
       "noMoviesFound": "चित्रपट सापडले नाहीत",
       "viewAllResults": "सर्व परिणाम पहा",
-      "clear": "शोध पुसा"
+      "clear": "शोध पुसा",
+      "prevPage": "मागील पान",
+      "nextPage": "पुढील पान",
+      "page": "पान {n}"
     },
     "myList": {
       "title": "माझी यादी",
@@ -10834,7 +10873,10 @@
       "recommendedForYou": "Recomendado para você",
       "noMoviesFound": "Nenhum filme encontrado",
       "viewAllResults": "Ver todos os resultados",
-      "clear": "Limpar busca"
+      "clear": "Limpar busca",
+      "prevPage": "Página anterior",
+      "nextPage": "Próxima página",
+      "page": "Página {n}"
     },
     "myList": {
       "title": "Minha lista",
@@ -11629,7 +11671,10 @@
       "recommendedForYou": "Рекомендуем для вас",
       "noMoviesFound": "Фильмы не найдены",
       "viewAllResults": "Показать все результаты",
-      "clear": "Очистить поиск"
+      "clear": "Очистить поиск",
+      "prevPage": "Предыдущая страница",
+      "nextPage": "Следующая страница",
+      "page": "Страница {n}"
     },
     "myList": {
       "title": "Мой список",
@@ -12424,7 +12469,10 @@
       "recommendedForYou": "Recomendado para ti",
       "noMoviesFound": "No se encontraron películas",
       "viewAllResults": "Ver todos los resultados",
-      "clear": "Borrar búsqueda"
+      "clear": "Borrar búsqueda",
+      "prevPage": "Página anterior",
+      "nextPage": "Página siguiente",
+      "page": "Página {n}"
     },
     "myList": {
       "title": "Mi lista",
@@ -13219,7 +13267,10 @@
       "recommendedForYou": "Inapendekezwa kwako",
       "noMoviesFound": "Hakuna filamu zilizopatikana",
       "viewAllResults": "Tazama matokeo yote",
-      "clear": "Futa utafutaji"
+      "clear": "Futa utafutaji",
+      "prevPage": "Ukurasa uliopita",
+      "nextPage": "Ukurasa unaofuata",
+      "page": "Ukurasa wa {n}"
     },
     "myList": {
       "title": "Orodha yangu",
@@ -14014,7 +14065,10 @@
       "recommendedForYou": "Sana önerilen",
       "noMoviesFound": "Film bulunamadı",
       "viewAllResults": "Tüm sonuçları gör",
-      "clear": "Aramayı temizle"
+      "clear": "Aramayı temizle",
+      "prevPage": "Önceki sayfa",
+      "nextPage": "Sonraki sayfa",
+      "page": "Sayfa {n}"
     },
     "myList": {
       "title": "Listem",
@@ -14809,7 +14863,10 @@
       "recommendedForYou": "మీ కోసం సిఫార్సు",
       "noMoviesFound": "సినిమాలు కనుగొనబడలేదు",
       "viewAllResults": "అన్ని ఫలితాలను చూడండి",
-      "clear": "శోధనను తొలగించండి"
+      "clear": "శోధనను తొలగించండి",
+      "prevPage": "మునుపటి పేజీ",
+      "nextPage": "తర్వాతి పేజీ",
+      "page": "పేజీ {n}"
     },
     "myList": {
       "title": "నా జాబితా",
@@ -15604,7 +15661,10 @@
       "recommendedForYou": "உங்களுக்கான பரிந்துரை",
       "noMoviesFound": "திரைப்படங்கள் இல்லை",
       "viewAllResults": "அனைத்து முடிவுகளையும் பார்க்க",
-      "clear": "தேடலை அழி"
+      "clear": "தேடலை அழி",
+      "prevPage": "முந்தைய பக்கம்",
+      "nextPage": "அடுத்த பக்கம்",
+      "page": "பக்கம் {n}"
     },
     "myList": {
       "title": "எனது பட்டியல்",
@@ -16399,7 +16459,10 @@
       "recommendedForYou": "آپ کے لیے تجویز",
       "noMoviesFound": "کوئی فلم نہیں ملی",
       "viewAllResults": "تمام نتائج دیکھیں",
-      "clear": "تلاش صاف کریں"
+      "clear": "تلاش صاف کریں",
+      "prevPage": "پچھلا صفحہ",
+      "nextPage": "اگلا صفحہ",
+      "page": "صفحہ {n}"
     },
     "myList": {
       "title": "میری فہرست",
@@ -17231,7 +17294,10 @@
       "recommendedForYou": "Đề xuất cho bạn",
       "noMoviesFound": "Không tìm thấy phim",
       "viewAllResults": "Xem tất cả kết quả",
-      "clear": "Xóa tìm kiếm"
+      "clear": "Xóa tìm kiếm",
+      "prevPage": "Trang trước",
+      "nextPage": "Trang sau",
+      "page": "Trang {n}"
     },
     "myList": {
       "title": "Danh sách của tôi",

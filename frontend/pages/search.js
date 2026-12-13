@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import MovieCard from '../components/MovieCard';
@@ -23,6 +23,10 @@ export default function SearchPage() {
   const keyword = typeof router.query.keyword === 'string' ? router.query.keyword : '';
 
   const [results, setResults] = useState([]);
+  const [total, setTotal] = useState(0);
+  const resultList = useRef(null);
+  const searchField = useRef(null);
+  const focusPage = useRef(false);
   const [mostSearched, setMostSearched] = useState([]);
   const [mostTotal, setMostTotal] = useState(0);
   const [mostPage, setMostPage] = useState(1);
@@ -35,7 +39,8 @@ export default function SearchPage() {
   const composing = useRef(false);
   const timer = useRef();
   const lastQuery = useRef('');
-  const page = Math.max(1, Math.min(Math.ceil(results.length / VP), parseInt(router.query.page, 10) || 1));
+  const requested = Number(router.query.page);
+  const page = Number.isSafeInteger(requested * VP) && Number.isInteger(requested) && requested > 0 ? requested : 1;
 
   useEffect(() => () => clearTimeout(timer.current), []);
   useEffect(() => {
@@ -49,12 +54,29 @@ export default function SearchPage() {
     setLoading(true);
     setFailed(false);
     setResults([]);
-    searchContentPage({ query: keyword.trim() || 'All' })
-      .then((rows) => { if (alive) setResults(rows); })
+    setTotal(0);
+    searchContentPage({ query: keyword.trim() || 'All', page, limit: VP })
+      .then(({ items, total }) => {
+        if (!alive) return;
+        const last = Math.max(1, Math.ceil(total / VP));
+        if (page > last) {
+          router.replace({ pathname: '/search', query: { ...router.query, page: last } }, undefined, { shallow: true });
+          return;
+        }
+        setResults(items);
+        setTotal(total);
+      })
       .catch(() => { if (alive) setFailed(true); })
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
-  }, [router.isReady, keyword, retry, locale]);
+  }, [router.isReady, keyword, page, retry, locale, router.query.region, router.query.market]);
+
+  useEffect(() => {
+    if (loading || !focusPage.current || !resultList.current) return;
+    focusPage.current = false;
+    resultList.current.focus({ preventScroll: true });
+    resultList.current.scrollIntoView({ block: 'start', behavior: 'instant' });
+  }, [loading]);
 
   useEffect(() => {
     if (keyword || !router.isReady) return;
@@ -71,11 +93,6 @@ export default function SearchPage() {
       .finally(() => { if (alive) setPendingTopics(false); });
     return () => { alive = false; };
   }, [keyword, locale, router.isReady]);
-
-  const visible = useMemo(() => {
-    const start = (page - 1) * VP;
-    return results.slice(start, start + VP);
-  }, [results, page]);
 
   const goSearch = (value, now = false) => {
     setDraft(value);
@@ -127,6 +144,7 @@ export default function SearchPage() {
                 <img src="/assets/images/search.svg" alt="" className="w-5 h-5" />
               </span>
               <input
+                ref={searchField}
                 type="text"
                 placeholder={t('search.placeholder')}
                 aria-label={t('navigation.search')}
@@ -145,7 +163,7 @@ export default function SearchPage() {
               {draft.length > 0 && (
                 <button
                   type="button"
-                  onClick={() => goSearch('', true)}
+                  onClick={() => { goSearch('', true); searchField.current?.focus(); }}
                   className="absolute right-1 w-11 h-11 top-1/2 -translate-y-1/2 text-gray-400 hover:text-white transition"
                   aria-label={t('search.clear')}
                 >
@@ -198,27 +216,28 @@ export default function SearchPage() {
             </div>
           )}
 
-          {loading ? <SearchSkeleton /> : <div className="grid grid-cols-1 gap-5 my-6">
+          {loading ? <SearchSkeleton /> : <div ref={resultList} role="region" tabIndex={-1}
+            aria-label={t('search.page', { n: page })} className="search-page-results grid grid-cols-1 gap-5 my-6">
             {failed ? (
               <div role="alert" className="catalog-alert">
                 {t('content.loadFailed')}<button onClick={() => setRetry((n) => n + 1)}>{t('common.retry')}</button>
               </div>
-            ) : visible.length > 0 ? (
-              visible.map((movie) => <MovieCard key={movie._id} movie={movie} variant="row" />)
+            ) : results.length > 0 ? (
+              results.map((movie) => <MovieCard key={movie._id} movie={movie} variant="row" />)
             ) : (
               <p className="text-white text-center col-span-full py-12">{t('search.noMoviesFound')}</p>
             )}
           </div>}
 
           <div className="pb-10 md:pb-[72px] pt-[30px]">
-            {results.length > VP && (
+            {total > VP && (
               <Pagination
-                totalItems={results.length}
+                totalItems={total}
                 itemsPerPage={VP}
                 currentPage={page}
                 onPageChange={(page) => {
-                  router.push({ pathname: '/search', query: { ...router.query, page } }, undefined, { shallow: true });
-                  window.scrollTo(0, 0);
+                  focusPage.current = true;
+                  router.push({ pathname: '/search', query: { ...router.query, page } }, undefined, { shallow: true, scroll: false });
                 }}
               />
             )}
