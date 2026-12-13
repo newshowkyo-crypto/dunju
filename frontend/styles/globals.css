@@ -3386,7 +3386,9 @@ video::cue {
   #site-header nav:not(.site-header-mobile-tabs) a {font-size:13px}
 }
 #site-header .site-header-mobile-tabs {padding-inline:3.5vw}
-#site-header .site-header-mobile-tabs > a {display:inline-flex;align-items:center;justify-content:center;min-width:32px;min-height:44px}
+#site-header div.site-header-mobile-tabs {justify-content:safe center;overflow-x:auto;scrollbar-width:none;gap:clamp(12px,4vw,28px)}
+#site-header .site-header-mobile-tabs > a {display:inline-flex;align-items:center;justify-content:center;flex:none;white-space:nowrap;min-width:32px;min-height:44px;font-size:clamp(14px,4.2vw,18px)}
+#site-header .site-header-mobile-tabs > a:focus-visible {outline:2px solid #ffd58f;outline-offset:-2px}
 #site-header .site-header-mobile-tabs > .nav-gradient-active:after {bottom:1px;left:20%;height:3px}
 #site-header:has(.site-header-mobile-tabs) > div:first-child {pointer-events:none}
 .browse-catalog,.catalog-search {background:#08080a;min-height:80vh;color:white;padding-block:98px 86px}
