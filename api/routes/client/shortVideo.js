@@ -131,13 +131,18 @@ router.get('/loadMovieSeriesVideosForUser', clientOptionalAuth, async (req, res)
     // L20：列表统一复用服务端授权投影（发布窗口、地区、试看、已解锁、VIP 到期）。
     // 锁定态一律清空 videoUrl，避免付费集地址随列表泄露。
     const playbackCtx = {
+      includePlaybackStatus: true,
       user: userDoc,
       series,
       setting,
       unlockedVideoIds: [...unlockedSet],
       region,
     };
-    const list = videos.map((v) => projectVideo(v, playbackCtx));
+    const likedIds = new Set((userDoc?.likedVideos || []).map((like) => String(like.shortVideo)));
+    const list = videos.map((v) => ({
+      ...projectVideo(v, playbackCtx),
+      isLike: likedIds.has(String(v._id)),
+    }));
 
     res.json({
       status: true,
@@ -150,6 +155,7 @@ router.get('/loadMovieSeriesVideosForUser', clientOptionalAuth, async (req, res)
       data: {
         _id: series._id,
         movieSeriesName: series.name,
+        categoryName: series.category || '',
         movieSeriesDescription: series.description || '',
         movieSeriesThumbnail: series.thumbnail || '',
         // L40：新增字段，旧标量键保持不变；SSR / OG 用 localized 输出当前语言
@@ -529,7 +535,7 @@ router.post('/likeOrDislikeOfVideo', clientUserAuth, async (req, res) => {
     // L15：主体固定为会话用户，忽略请求传入 userId
     const userId = req.user.id;
     const shortVideoId =
-      req.body?.shortVideoId || req.query.videoId || req.query.shortVideoId;
+      req.body?.shortVideoId || req.body?.videoId || req.query.videoId || req.query.shortVideoId;
     if (!shortVideoId || !/^[a-f\d]{24}$/i.test(String(shortVideoId))) {
       return res.json({ status: false, message: 'Oops! Invalid details.' });
     }

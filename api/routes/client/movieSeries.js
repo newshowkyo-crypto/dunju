@@ -300,21 +300,32 @@ router.get('/fetchMediaCollection', clientOptionalAuth, async (req, res) => {
         return res.status(401).json({ status: false, message: 'Unauthorized !' });
       }
       const userId = String(req.user.id);
-      const rows = await History.find({ user: userId })
-        .populate('shortVideo', 'episodeNumber videoImage')
-        .populate('movieSeries', 'name thumbnail totalShortVideos')
-        .sort({ watchedAt: -1 })
-        .limit(30)
-        .lean();
-      const videos = rows.map((r) => {
-        const ms = r.movieSeries || {};
-        const sv = r.shortVideo || {};
+      // Limit distinct series, not episodes. A binge must not push every other title out.
+      const recent = await History.aggregate([
+        { $match: { user: new mongoose.Types.ObjectId(userId), movieSeries: { $ne: null } } },
+        { $sort: { watchedAt: -1, _id: -1 } },
+        { $group: { _id: '$movieSeries', latest: { $first: '$$ROOT' } } },
+        { $replaceRoot: { newRoot: '$latest' } },
+        { $sort: { watchedAt: -1, _id: -1 } },
+        { $limit: 50 },
+      ]);
+      const rows = await History.populate(recent, [
+        { path: 'shortVideo', select: 'episodeNumber videoImage', options: { lean: true } },
+        { path: 'movieSeries', select: 'name thumbnail totalShortVideos nameLocalized thumbnailLocalized', options: { lean: true } },
+      ]);
+      const locale = resolveRequestLocale(req);
+      const videos = rows.filter((r) => r.movieSeries && r.shortVideo).map((r) => {
+        const ms = r.movieSeries;
+        const sv = r.shortVideo;
         return {
-          _id: ms._id || r._id,
-          name: ms.name || '',
-          thumbnail: sv.videoImage || ms.thumbnail || '',
+          _id: ms._id,
+          name: pickLocalized(ms, 'name', locale).value || ms.name,
+          thumbnail: pickLocalized(ms, 'thumbnail', locale).value || sv.videoImage || '',
           currentEpisode: sv.episodeNumber || 1,
           totalEpisodes: ms.totalShortVideos || 0,
+          videoId: sv._id,
+          currentWatchTime: r.currentWatchTime || 0,
+          watchedAt: r.watchedAt,
         };
       });
       return res.json({ status: true, message: 'Success', videos });

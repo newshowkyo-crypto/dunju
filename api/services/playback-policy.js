@@ -171,6 +171,7 @@ function projectVideo(video, context = {}) {
     videoUrl: resolved.videoUrl,
     duration: video.duration,
     isLocked: resolved.isLocked,
+    ...(context.includePlaybackStatus ? { playbackStatus: resolved.status } : {}),
     coin: video.coin || 0,
     totalLikes: video.totalLikes || 0,
     subtitles: authorized ? publicSubtitleTracks(video) : [],

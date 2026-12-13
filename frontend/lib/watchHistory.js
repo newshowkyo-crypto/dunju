@@ -33,12 +33,13 @@ export function getWatchHistory(userId) {
   return read(historyKey(userId));
 }
 
-export function addWatchHistory({ movieSeriesId, name, thumbnail, currentEpisode = 1, totalEpisodes }, userId) {
+export function addWatchHistory({ movieSeriesId, videoId, name, thumbnail, currentEpisode = 1, totalEpisodes }, userId) {
   if (!movieSeriesId) return;
   const rest = getWatchHistory(userId).filter((item) => item?._id !== movieSeriesId);
   write(historyKey(userId), [
     {
-      _id: movieSeriesId, name, thumbnail, currentEpisode, totalEpisodes,
+      _id: movieSeriesId, videoId, name, thumbnail, currentEpisode, totalEpisodes,
+      watchedAt: new Date().toISOString(),
       movieSeries: { _id: movieSeriesId, name, thumbnail },
     },
     ...rest,

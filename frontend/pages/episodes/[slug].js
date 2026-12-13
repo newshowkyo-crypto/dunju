@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { useApp } from '../../lib/store';
+import { useCollection } from '../../lib/collection';
 import { useUI } from '../../lib/ui';
 import {
   assetUrl,
@@ -14,7 +15,6 @@ import {
   viewAdToUnlockVideo,
   setAutoUnlock as unlockEpisodesAuto,
   likeVideo,
-  addToList,
   reportWatchProgress,
 } from '../../lib/api';
 import { addWatchHistory, getResumeTime, saveResumeTime } from '../../lib/watchHistory';
@@ -1166,6 +1166,8 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
   const { push, replace } = router;
   const slug = router.query?.slug || router.query?.s || rawSlug || '';
   const seriesId = parseId(slug);
+  const collection = useCollection();
+  const inList = collection.saved(seriesId);
   // L19：前台状态与服务端开关同步（关闭时任何入口都不发起广告请求/解锁）
   const adUnlockEnabled = settings?.ads?.unlockEnabled === true;
 
@@ -1224,7 +1226,7 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
     lastPlayed.current = current._id;
     void trackAnalytics('play', { videoId: String(current._id) });
     addWatchHistory({
-      movieSeriesId: seriesId, name: series.movieSeriesName, thumbnail: series.movieSeriesThumbnail,
+      movieSeriesId: seriesId, videoId: current._id, name: series.movieSeriesName, thumbnail: series.movieSeriesThumbnail,
       currentEpisode: current.episodeNumber, totalEpisodes: videos.length,
     }, user?._id);
   };
@@ -1244,13 +1246,14 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
     if (!series) return null;
     return {
       ...series,
+      isAddedList: inList,
       movieSeriesName: series.localized?.name || series.movieSeriesName || '',
       movieSeriesDescription:
         series.localized?.description || series.movieSeriesDescription || '',
       movieSeriesThumbnail:
         series.localized?.thumbnail || series.movieSeriesThumbnail || '',
     };
-  }, [series]);
+  }, [series, inList]);
 
   useEffect(() => {
     // 旧版只按剧存储，不能推断曾授权扣币的是哪位用户。
@@ -1535,19 +1538,9 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
     }
   }, [isAuth, isAnonymous, openLogin, user?._id, current, loadVideos, showToast, t]);
 
-  // 加入 / 移出列表（原版 ea）
-  const handleToggleList = useCallback(async () => {
-    if (!isAuth || isAnonymous) {
-      openLogin(window.location.pathname + window.location.search);
-      return;
-    }
-    try {
-      await addToList(user._id, seriesId);
-      await loadVideos({ silent: true });
-    } catch {
-      showToast(t('content.loadFailed'), 'error');
-    }
-  }, [isAuth, isAnonymous, openLogin, user?._id, seriesId, loadVideos, showToast, t]);
+  const handleToggleList = () => collection.toggle({
+    _id: seriesId, name: displaySeries?.movieSeriesName, thumbnail: displaySeries?.movieSeriesThumbnail,
+  });
 
   // 选择剧集（原版 ec）
   const handleSelectEpisode = useCallback(

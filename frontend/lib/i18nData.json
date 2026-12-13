@@ -470,7 +470,12 @@
       "empty": "Your list is empty",
       "browse": "Browse shows",
       "nothingYet": "Nothing here yet.",
-      "collectionCount": "{count} saved"
+      "collectionCount": "{count} saved",
+      "historyTitle": "Watch history",
+      "noHistory": "Your recently watched titles will appear here",
+      "signInHint": "Sign in to access your list across devices",
+      "noSaved": "No saved titles yet",
+      "signIn": "Sign in"
     },
     "forYou": {
       "title": "For You",
@@ -720,7 +725,11 @@
       "vipHint": "VIP unlocks member-only series",
       "mute": "Mute",
       "unmute": "Unmute",
-      "openPlayer": "Continue in the player"
+      "openPlayer": "Continue in the player",
+      "preview": "Preview",
+      "price": "{count} coins",
+      "freeCount": "Free episodes · {count}",
+      "unavailable": "Currently unavailable"
     },
     "messages": {
       "title": "Messages",
@@ -1205,7 +1214,12 @@
       "empty": "这里还没有任何内容！！",
       "browse": "浏览剧集",
       "nothingYet": "这里还没有内容",
-      "collectionCount": "已保存 {count} 部"
+      "collectionCount": "已保存 {count} 部",
+      "historyTitle": "观看历史",
+      "noHistory": "看过的剧会出现在这里",
+      "signInHint": "登录后可在不同设备上查看片单",
+      "noSaved": "还没有收藏的剧集",
+      "signIn": "登录"
     },
     "forYou": {
       "title": "为你推荐",
@@ -1455,7 +1469,11 @@
       "vipHint": "会员可看全部会员专属剧",
       "mute": "静音",
       "unmute": "开声",
-      "openPlayer": "在播放页继续观看"
+      "openPlayer": "在播放页继续观看",
+      "preview": "试看",
+      "price": "{count} 金币",
+      "freeCount": "免费 {count} 集",
+      "unavailable": "暂不可播放"
     },
     "messages": {
       "title": "消息",

@@ -416,3 +416,22 @@ test('集成：片单、观看历史、广告次数均以本人为准', async ()
   ).json();
   assert.equal(adB.userWatchAds.count, 2);
 });
+
+
+test('片单操作按目标状态重试不会反向切换，且忽略传入的另一账号', async () => {
+  const a = await login('owner-a@example.test');
+  const b = await login('owner-b@example.test');
+  const list = async (token) => (await (await fetch(BASE + '/api/client/userVideoList/getAllVideosAddedToMyListByUser',
+    { headers: authHeaders(token) })).json()).data;
+  const [film] = await list(b);
+  for (const inList of [true, true, false, false]) {
+    const result = await fetch(BASE + '/api/client/userVideoList/videoAddedToMyListByUser?movieSeriesId=' + film._id + '&userId=' + userB, {
+      method: 'POST', headers: { ...authHeaders(a), 'Content-Type': 'application/json' },
+      body: JSON.stringify({ inList }),
+    });
+    assert.equal((await result.json()).data.inList, inList);
+    const matches = (rows) => rows.filter((item) => item._id === film._id).length;
+    assert.equal(matches(await list(a)), inList ? 1 : 0);
+    assert.equal(matches(await list(b)), 1);
+  }
+});

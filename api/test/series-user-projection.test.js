@@ -169,6 +169,8 @@ test('详情：匿名即使伪造 userId 也只能拿到公开投影', async () 
   assert.equal(status, 200);
   assert.equal(body.status, true);
   assert.equal(body.userInfo, null, '匿名响应不得携带余额/VIP/广告额度');
+  assert.equal(byEpisode(body, 1).isLike, false);
+  assert.equal(byEpisode(body, 1).playbackStatus, 'free_preview');
   assert.equal(body.data.isAddedToList, false, '匿名不得看到他人片单状态');
   assert.equal(byEpisode(body, 3).isLocked, true, '未授权付费集保持锁定');
   assert.equal(byEpisode(body, 3).videoUrl, '', '未授权付费集不得泄露地址');
@@ -196,6 +198,7 @@ test('详情：有效会话返回本人私有投影，且忽略请求传入的 u
   });
   assert.equal(own.status, 200);
   assert.equal(own.body.data.isAddedToList, true);
+  assert.equal(byEpisode(own.body, 1).isLike, true);
   assert.equal(own.body.userInfo.coin, 500);
   assert.equal(byEpisode(own.body, 3).isLocked, false, '本人已解锁集应可播');
   assert.equal(byEpisode(own.body, 3).videoUrl, '/media/a3.mp4');
@@ -299,4 +302,24 @@ test('缓存边界：随会话变化的响应禁止共享缓存', async () => {
     { token: tokenFor(USER_1, 0) }
   );
   assert.match(feed.headers.get('cache-control') || '', /no-store/);
+});
+
+
+test('观看历史按剧取最近一集，返回断点和时间', async () => {
+  const WatchHistory = require('../models/WatchHistory');
+  const second = await WatchHistory.findOne({ user: USER_2 }).lean();
+  const row = await WatchHistory.create({
+    user: USER_1, shortVideo: second.shortVideo, movieSeries: SERIES_A,
+    watchedAt: new Date('2026-12-03T12:30:00Z'), currentWatchTime: 18,
+  });
+  try {
+    const { body } = await get('/api/client/movieSeries/fetchMediaCollection?userId=' + USER_1, { token: tokenFor(USER_1, 0) });
+    assert.equal(body.videos.length, 1);
+    assert.equal(body.videos[0].currentEpisode, 2);
+    assert.equal(body.videos[0].currentWatchTime, 18);
+    assert.equal(body.videos[0].watchedAt, row.watchedAt.toISOString());
+    assert.equal(body.videos[0].videoId, String(second.shortVideo));
+  } finally {
+    await WatchHistory.deleteOne({ _id: row._id });
+  }
 });

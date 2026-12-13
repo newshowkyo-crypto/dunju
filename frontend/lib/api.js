@@ -505,10 +505,10 @@ export async function fetchMyList(userId = '') {
 }
 
 // 对齐原版：POST userVideoList/videoAddedToMyListByUser?userId=&movieSeriesId=
-export async function toggleMyList(movieSeriesId, userId = '') {
+export async function toggleMyList(movieSeriesId, userId = '', inList) {
   const qs = new URLSearchParams({ movieSeriesId });
   if (userId) qs.set('userId', userId);
-  return api.post(`/api/client/userVideoList/videoAddedToMyListByUser?${qs.toString()}`);
+  return api.post(`/api/client/userVideoList/videoAddedToMyListByUser?${qs.toString()}`, { inList });
 }
 
 export async function addToList(userId, movieSeriesId) {

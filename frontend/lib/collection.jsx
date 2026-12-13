@@ -2,16 +2,17 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { useRouter } from 'next/router';
 import { useApp } from './store';
 import { useUI } from './ui';
-import { fetchMyList, toggleMyList } from './api';
+import { getWatchHistory, getResumeTime } from './watchHistory';
+import { fetchMyList, toggleMyList, fetchMediaCollection } from './api';
 
 const Collection = createContext(null);
 
 // Lazily load once per route with save buttons, never once per card.
 export function CollectionProvider({ children }) {
-  const { user, t, showToast } = useApp();
+  const { user, t, showToast, isAnonymous } = useApp();
   const { openLogin } = useUI();
   const router = useRouter();
-  const account = user?._id;
+  const account = isAnonymous ? null : user?._id;
   const key = account ? account + ':' + router.asPath : '';
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState([]);
@@ -43,7 +44,8 @@ export function CollectionProvider({ children }) {
     pending.current.add(requestKey);
     setBusy((ids) => [...ids, requestKey]);
     try {
-      const result = await toggleMyList(id, account);
+      const desired = !current.rows.some((item) => item._id === id);
+      const result = await toggleMyList(id, account, desired);
       if (!result?.status) throw new Error();
       if (active.current !== key) return;
       const saved = result.data.inList;
@@ -78,10 +80,52 @@ export function useCollection() {
   }, [account, current, load]);
   return {
     rows: current?.rows || [],
+    saved: (id) => !!current?.rows.some((row) => row._id === id),
     failed: current?.failed,
     loading: !!account && !current,
     busy: (id) => busy.includes(account + ':' + id),
     toggle,
     reload: load,
+  };
+}
+
+
+export function useRecentTitles() {
+  const { user, isAnonymous, mounted, locale } = useApp();
+  const id = user?._id;
+  const owner = id || 'guest';
+  const [data, setData] = useState(null);
+  const [attempt, setAttempt] = useState(0);
+
+  useEffect(() => {
+    if (!mounted) return;
+    let alive = true;
+    const local = getWatchHistory(id).map((item) => ({
+      ...item,
+      currentWatchTime: getResumeTime(item.videoId, id),
+    }));
+    setData({ owner, rows: local, loading: !!id && !isAnonymous });
+    if (!id || isAnonymous) return;
+    fetchMediaCollection(id).then((res) => {
+      if (!alive) return;
+      if (!res?.status) throw new Error();
+      const sorted = [...(res.videos || []), ...local].sort((a, b) =>
+        (Date.parse(b.watchedAt) || 0) - (Date.parse(a.watchedAt) || 0));
+      const unique = new Map();
+      for (const entry of sorted) {
+        if (entry._id && !unique.has(entry._id)) unique.set(entry._id, entry);
+      }
+      setData({ owner, rows: [...unique.values()] });
+    }).catch(() => {
+      if (alive) setData({ owner, rows: local, failed: true });
+    });
+    return () => { alive = false; };
+  }, [id, isAnonymous, owner, mounted, locale, attempt]);
+
+  const rows = data?.owner === owner ? data.rows : [];
+  return {
+    rows, loading: data?.owner !== owner || data.loading,
+    failed: data?.owner === owner && data.failed,
+    reload: () => setAttempt((n) => n + 1),
   };
 }

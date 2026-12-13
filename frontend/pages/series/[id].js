@@ -3,7 +3,9 @@ import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { useApp } from '../../lib/store';
 import { DEFAULT_LOCALE } from '../../lib/locale';
+import { useCollection } from '../../lib/collection';
 import { useUI } from '../../lib/ui';
+import { Cover, displayMovie } from '../../components/MovieCard';
 import SeoHead from '../../components/SeoHead';
 // L40：SSR 元数据与首屏数据预取
 import {
@@ -17,15 +19,11 @@ import {
   episodeHref,
   fetchVideosForSeries,
   fetchTrendingPage,
-  addToList,
-  likeVideo,
+  likeOrDislike,
+  isPrivateMediaPath,
+  fetchMediaStreamUrl,
 } from '../../lib/api';
 
-// 复刻原版模块 201（剧集详情页 /series/[id]）
-// 原版路由：/series/[id]，移动端为竖屏详情页，桌面端仅提示「在播放页继续观看」。
-// 原版无站头/页脚/底部导航，只有 header.mbar（返回 + 标题 + 分享）。
-
-// ===== 图标（与原版内联 SVG 逐 path 对齐） =====
 function BackIcon({ className = 'sd__ico' }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
@@ -81,22 +79,6 @@ function ThumbIcon({ className = 'sd__ico sd__ico--lg' }) {
   );
 }
 
-function MuteIcon({ className = 'sd__ico sd__ico--sm', muted }) {
-  return muted ? (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-      <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
-      <line x1="22" x2="16" y1="9" y2="15" />
-      <line x1="16" x2="22" y1="9" y2="15" />
-    </svg>
-  ) : (
-    <svg className={className} viewBox="0 0 24 24" fill="none" stroke="currentColor" aria-hidden="true">
-      <path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" />
-      <path d="M16 9a5 5 0 0 1 0 6" />
-      <path d="M19.364 18.364a9 9 0 0 0 0-12.728" />
-    </svg>
-  );
-}
-
 function VipIcon({ className = 'sd__ico sd__ico--sm' }) {
   return (
     <svg className={className} viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -124,87 +106,80 @@ function SeriesDetail({ seriesId, showToast, initialSeries }) {
   const router = useRouter();
   const { t, user, isAuth } = useApp();
   const { openLogin } = useUI();
-  const videoRef = useRef(null);
+  const request = useRef(0);
 
   // L40：服务端预取结果作为首帧数据，避免 SSR HTML 为空、浏览器二次拉取闪烁。
   const [series, setSeries] = useState(initialSeries || null);
   const [loading, setLoading] = useState(!initialSeries);
   const [tab, setTab] = useState('eps');
-  const [muted, setMuted] = useState(true);
-  const [addedToList, setAddedToList] = useState(false);
+  const [preview, setPreview] = useState(null);
+  const [failed, setFailed] = useState(false);
+  const [liking, setLiking] = useState(false);
+  const collection = useCollection();
+  const addedToList = collection.saved(seriesId);
   const [liked, setLiked] = useState(false);
   const [similar, setSimilar] = useState([]);
 
-  const videos = series?.videos || [];
+  const videos = useMemo(() => (series?.videos || []).filter((ep) => ep.episodeNumber > 0), [series]);
   // L40：展示层改用本地化字段（回退到旧标量键），SSR HTML 即包含当前语言内容。
   const seriesName = series?.localized?.name || series?.movieSeriesName || '';
   const thumbnail = series?.localized?.thumbnail || series?.movieSeriesThumbnail || '';
   const description =
     series?.localized?.description || series?.movieSeriesDescription || '';
-  // 原版取 category?.name || categoryName 渲染类型行；线上实测两者皆空（接口不回传分类），
-  // 故复刻版同样不渲染类型行。
+  const vipGated = videos.some((v) => v.playbackStatus === 'vip_required');
+  const heroVideo = videos.find((v) => !v.isLocked && v.videoUrl) || videos[0];
+  const freeCount = videos.filter((v) => v.playbackStatus === 'free_preview').length;
+  const allowed = videos.some((v) => ['free_preview', 'unlocked', 'allowed', 'locked', 'vip_required'].includes(v.playbackStatus));
+  const available = allowed || videos.some((v) => !v.isLocked && v.videoUrl);
+  const canPreview = heroVideo?.videoUrl && !heroVideo.isLocked;
+  const previewUrl = canPreview && preview?.id === heroVideo._id ? preview.url : '';
 
-  // 线上原版实测（2026-11-14，模块 201）：ea = series.vipUnlock && !user.isVip。
-  // 命中「会员专属」时：头图不自动播放、免费集数记 0、角标追加「会员专属」、
-  // 播放按钮变为「开通会员」（未登录先弹登录，已登录直接跳 /account/vip）。
-  const vipGated = !!series?.vipUnlock && !user?.isVip;
-
-  // 原版 W：第一个「未锁定且有地址」的剧集，否则回退到第一集（用于头图自动播放）。
-  // 会员专属（ea）时不再自动播放，直接取第一集占位。
-  const heroVideo = useMemo(
-    () => (vipGated ? videos[0] : videos.find((v) => !v.isLocked && v.videoUrl) || videos[0]),
-    [videos, vipGated]
-  );
-
-  // 原版 $：免费（未锁定且 coin<=0）的集数，用于「第 N 集免费」；会员专属时恒为 0
-  const freeCount = useMemo(
-    () =>
-      vipGated
-        ? 0
-        : videos.filter((v) => !v.isLocked && !(Number(v.coin) > 0)).length ||
-          videos.filter((v) => !v.isLocked).length,
-    [videos, vipGated]
-  );
-
-  const loadSeries = useCallback(
-    async ({ silent = false } = {}) => {
-      if (!seriesId) return;
-      if (!silent) setLoading(true);
-      try {
-        const res = await fetchVideosForSeries(seriesId, user?._id);
-        if (res?.status && res.data) {
-          setSeries(res.data);
-          setAddedToList(!!res.data.isAddedToList);
-        }
-      } catch (err) {
-        console.error(err);
-      } finally {
-        if (!silent) setLoading(false);
-      }
-    },
-    [seriesId, user?._id]
-  );
+  const loadSeries = useCallback(async () => {
+    if (!seriesId) return;
+    const seq = ++request.current;
+    setFailed(false);
+    try {
+      const res = await fetchVideosForSeries(seriesId, user?._id);
+      if (seq !== request.current) return;
+      if (!res?.status) throw new Error();
+      setSeries(res.data);
+    } catch {
+      if (seq === request.current) setFailed(true);
+    } finally {
+      if (seq === request.current) setLoading(false);
+    }
+  }, [seriesId, user?._id]);
 
   useEffect(() => {
-    // 已有 SSR 数据时静默刷新（补充登录态相关的「已加入片单」等字段）
-    loadSeries({ silent: !!initialSeries });
-  }, [loadSeries, initialSeries]);
+    loadSeries();
+    return () => { request.current += 1; };
+  }, [loadSeries]);
 
-  // 相似推荐：原版取 getTrendingMoviesSeries 第 1 页，剔除本剧后取前 9
   useEffect(() => {
-    fetchTrendingPage(1)
-      .then(({ rows }) => setSimilar((rows || []).filter((r) => r._id !== seriesId).slice(0, 9)))
-      .catch(() => setSimilar([]));
+    setLiked(!!heroVideo?.isLike);
+  }, [heroVideo?._id, heroVideo?.isLike]);
+
+  useEffect(() => {
+    let alive = true;
+    fetchTrendingPage(1).then(({ rows }) => {
+      if (alive) setSimilar(rows.filter((r) => r._id !== seriesId).map(displayMovie).slice(0, 9));
+    }).catch(() => { if (alive) setSimilar([]); });
+    return () => { alive = false; };
   }, [seriesId]);
 
-  // 头图自动播放：静音状态变化时同步 video.muted 并尝试播放
-  useEffect(() => {
-    const el = videoRef.current;
-    if (el && heroVideo?.videoUrl && !heroVideo.isLocked) {
-      el.muted = muted;
-      el.play().catch(() => {});
+  const previewEpisode = async () => {
+    if (!canPreview) return;
+    const { videoUrl, _id } = heroVideo;
+    setPreview({ id: _id, loading: true });
+    const src = isPrivateMediaPath(videoUrl) ? await fetchMediaStreamUrl(videoUrl) : assetUrl(videoUrl);
+    if (src) setPreview({ id: _id, url: src });
+    else {
+      setPreview(null);
+      showToast(t('content.loadFailed'), 'error');
     }
-  }, [heroVideo?._id, heroVideo?.videoUrl, heroVideo?.isLocked, muted]);
+  };
+
+  const back = () => window.history.length > 1 ? router.back() : router.push('/genres');
 
   const play = useCallback(
     (ep = 1) => {
@@ -225,42 +200,33 @@ function SeriesDetail({ seriesId, showToast, initialSeries }) {
         showToast(t('common.copied'));
       }
     } catch (err) {
-      /* 用户取消分享时原版同样静默 */
+      if (err.name !== 'AbortError') showToast(t('common.copyFailed'), 'error');
     }
   }, [router, seriesId, seriesName, description, t, showToast]);
 
-  const toggleList = useCallback(async () => {
-    if (!isAuth || !user?._id) {
-      openLogin(window.location.pathname + window.location.search);
-      return;
-    }
-    try {
-      await addToList(user._id, seriesId);
-      setAddedToList((v) => !v);
-      showToast(addedToList ? t('movieDetails.removeFromMyList') : t('movieDetails.addToMyList'));
-    } catch (err) {
-      showToast(t('share.failed'));
-    }
-  }, [isAuth, user?._id, openLogin, seriesId, addedToList, t, showToast]);
+  const toggleList = () => collection.toggle({ _id: seriesId, name: seriesName, thumbnail });
 
   const toggleLike = useCallback(async () => {
     if (!isAuth || !user?._id) {
       openLogin(window.location.pathname + window.location.search);
       return;
     }
-    const videoId = heroVideo?._id || videos[0]?._id;
-    if (!videoId) return;
+    if (!heroVideo?._id || liking) return;
+    setLiking(true);
     try {
-      await likeVideo(user._id, videoId);
-      setLiked((v) => !v);
-    } catch (err) {
-      showToast(t('share.failed'));
+      const result = await likeOrDislike(heroVideo._id, !liked);
+      if (!result?.status) throw new Error();
+      setLiked(result.data.isLike);
+    } catch {
+      showToast(t('content.loadFailed'), 'error');
+    } finally {
+      setLiking(false);
     }
-  }, [isAuth, user?._id, openLogin, heroVideo?._id, videos, t, showToast]);
+  }, [isAuth, user?._id, openLogin, heroVideo?._id, liking, liked, t, showToast]);
 
   if (loading) {
     return (
-      <div className="sd lg:hidden">
+      <div className="sd">
         <div className="sd__loading">{t('common.loading')}</div>
       </div>
     );
@@ -268,15 +234,16 @@ function SeriesDetail({ seriesId, showToast, initialSeries }) {
 
   if (!series) {
     return (
-      <div className="sd lg:hidden">
+      <div className="sd">
         <header className="mbar">
-          <button type="button" className="sd__iconbtn" aria-label={t('common.back')} onClick={() => router.back()}>
+          <button type="button" className="sd__iconbtn" aria-label={t('common.back')} onClick={back}>
             <BackIcon />
           </button>
           <span className="mbar__t">{t('seriesDetail.title')}</span>
         </header>
         <div className="emptybox" style={{ paddingTop: 96 }}>
-          <p>{t('seriesDetail.notFound')}</p>
+          <p>{t(failed ? 'content.loadFailed' : 'seriesDetail.notFound')}</p>
+          {failed && <button onClick={loadSeries}>{t('common.retry')}</button>}
           <Link href="/new" className="newhot__cta">
             {t('nav.newHot')}
           </Link>
@@ -285,12 +252,11 @@ function SeriesDetail({ seriesId, showToast, initialSeries }) {
     );
   }
 
-  const heroPlaying = !!heroVideo?.videoUrl && !heroVideo?.isLocked;
 
   return (
-    <div className="sd lg:hidden">
+    <div className="sd">
       <header className="mbar">
-        <button type="button" className="sd__iconbtn" aria-label={t('common.back')} onClick={() => router.back()}>
+        <button type="button" className="sd__iconbtn" aria-label={t('common.back')} onClick={back}>
           <BackIcon />
         </button>
         <span className="mbar__t">{seriesName}</span>
@@ -300,50 +266,31 @@ function SeriesDetail({ seriesId, showToast, initialSeries }) {
       </header>
 
       <div className="sd__page">
-        <div className={`sd__hero${heroPlaying ? ' is-playing' : ''}`}>
-          {thumbnail ? <img src={assetUrl(thumbnail)} alt="" className="art" /> : null}
-          {heroPlaying ? (
-            <video
-              ref={videoRef}
-              src={assetUrl(heroVideo.videoUrl)}
-              muted={muted}
-              playsInline
-              loop
-              preload="metadata"
-            />
-          ) : null}
-          {heroPlaying ? (
-            <button
-              type="button"
-              className="sd__mute"
-              aria-label={muted ? t('seriesDetail.unmute') : t('seriesDetail.mute')}
-              onClick={() => setMuted((v) => !v)}
-            >
-              <MuteIcon muted={muted} />
-            </button>
-          ) : null}
+        <div className={`sd__hero${previewUrl ? ' is-playing' : ''}`}>
+          <Cover movie={{ thumbnail }} className="art" priority />
+          {previewUrl ? <video src={previewUrl} playsInline autoPlay controls
+            onEnded={() => setPreview(null)}
+            onError={() => { setPreview(null); showToast(t('content.loadFailed'), 'error'); }} />
+            : canPreview && <button type="button" disabled={preview?.loading} className="series-preview" onClick={previewEpisode}>
+              <PlayIcon />{preview?.loading ? t('common.loading') : t('seriesDetail.preview')}
+            </button>}
         </div>
-
         <div className="sd__body">
           <h1 className="sd__tt">{seriesName}</h1>
           <div className="sd__meta">
-            <span className="sd__age">18+</span>
-            <span>{new Date().getFullYear()}</span>
+            {series.categoryName && <span>{series.categoryName}</span>}
             <span>{t('episode.episodesCount', { count: videos.length })}</span>
-            <span className="sd__age">HD</span>
-            {freeCount > 0 ? (
-              <span className="is-free">{t('seriesDetail.freeEp', { n: Math.min(freeCount, 1) })}</span>
-            ) : null}
+            {freeCount > 0 && <span className="is-free">{t('seriesDetail.freeCount', { count: freeCount })}</span>}
+            {series.vipUnlock && <span className="series-vip-label">{t('home.vipExclusive')}</span>}
           </div>
-          <div className="sd__badges">
-            <span className="newitem__badge">{t('home.updatedBadge')}</span>
-            {vipGated ? (
-              <span className="newitem__badge">{t('home.vipExclusive')}</span>
-            ) : null}
-          </div>
+          {failed && <div className="catalog-alert" role="alert">
+            {t('content.loadFailed')}<button onClick={loadSeries}>{t('common.retry')}</button>
+          </div>}
+          {description ? <p className="sd__desc">{description}</p> : null}
           <button
             type="button"
             className="sd__play"
+            disabled={!available}
             onClick={() => {
               if (vipGated) {
                 // 线上原版：未登录先弹登录（带 redirect），已登录直接跳 /account/vip
@@ -354,34 +301,33 @@ function SeriesDetail({ seriesId, showToast, initialSeries }) {
                 router.push('/account/vip');
                 return;
               }
-              play(1);
+              play(videos[0].episodeNumber);
             }}
           >
             <PlayIcon className="sd__ico sd__ico--lg sd__ico--fill" />
-            {vipGated ? t('episode.vipRequiredCta') : t('movieDetails.play')}
+            {!available ? t('seriesDetail.unavailable') : vipGated ? t('episode.vipRequiredCta') : t('home.playNow')}
           </button>
-          {description ? <p className="sd__desc">{description}</p> : null}
           <div className="sd__acts">
-            <button type="button" className={addedToList ? 'is-on' : undefined} onClick={toggleList}>
+            <button type="button" className={addedToList ? 'is-on' : undefined} aria-pressed={addedToList}
+              disabled={collection.loading || collection.busy(seriesId)} onClick={toggleList}>
               {addedToList ? <CheckIcon /> : <PlusIcon />}
               {t('navigation.myList')}
             </button>
-            <button type="button" className={liked ? 'is-on' : undefined} onClick={toggleLike}>
+            <button type="button" className={liked ? 'is-on' : undefined} aria-pressed={liked} disabled={liking || !heroVideo} onClick={toggleLike}>
               <ThumbIcon />
               {t('seriesDetail.like')}
             </button>
           </div>
-          <Link href="/account/vip" className="sd__vip">
+          {vipGated && <Link href="/account/vip" className="sd__vip">
             <VipIcon />
             <span>{t('seriesDetail.vipHint')}</span>
             <span className="sd__vip-go">{t('home.viewPlans')}</span>
-          </Link>
-          <div className="sd__tabs" role="tablist">
+          </Link>}
+          <div className="sd__tabs">
             {TABS.map((item) => (
               <button
                 type="button"
-                role="tab"
-                aria-selected={tab === item.id}
+                aria-pressed={tab === item.id}
                 className={tab === item.id ? 'is-on' : undefined}
                 onClick={() => setTab(item.id)}
                 key={item.id}
@@ -398,12 +344,13 @@ function SeriesDetail({ seriesId, showToast, initialSeries }) {
               {videos.map((ep, idx) => (
                 <button
                   type="button"
-                  className={`sd__ep${idx === 0 ? ' is-current' : ''}`}
+                  className="sd__ep"
+                  disabled={!available}
                   onClick={() => play(ep.episodeNumber || idx + 1)}
                   key={ep._id || idx}
                 >
                   <div className="sd__ep-thumb">
-                    <img src={assetUrl(ep.videoImage || thumbnail)} alt="" loading="lazy" />
+                    <Cover movie={{ thumbnail: ep.videoImage || thumbnail }} />
                     {ep.isLocked ? (
                       <span className="sd__ep-lock" aria-hidden="true">
                         <LockIcon />
@@ -420,16 +367,14 @@ function SeriesDetail({ seriesId, showToast, initialSeries }) {
                     <span className="sd__ep-title">
                       {t('seriesDetail.epN', { n: ep.episodeNumber || idx + 1 })}
                     </span>
-                    {ep.description || description ? (
-                      <p className="sd__ep-desc">{ep.description || description}</p>
-                    ) : null}
+                    {ep.duration > 0 && <span className="sd__ep-desc">
+                      {Math.floor(ep.duration / 60)}:{String(Math.floor(ep.duration % 60)).padStart(2, '0')}
+                    </span>}
                   </div>
                   <span className={`sd__ep-state${ep.isLocked ? ' is-coin' : ' is-free'}`}>
-                    {ep.isLocked
-                      ? Number(ep.coin) > 0
-                        ? String(ep.coin)
-                        : t('episode.locked')
-                      : t('seriesDetail.free')}
+                    {!available ? t('seriesDetail.unavailable') : vipGated ? t('home.vipExclusive')
+                      : ep.isLocked ? (Number(ep.coin) > 0 ? t('seriesDetail.price', { count: ep.coin }) : t('episode.locked'))
+                      : ep.playbackStatus === 'free_preview' ? t('seriesDetail.free') : t('movieDetails.play')}
                   </span>
                 </button>
               ))}
@@ -451,7 +396,7 @@ function SeriesDetail({ seriesId, showToast, initialSeries }) {
                     key={item._id}
                   >
                     <div className="sd__sim-art">
-                      <img src={assetUrl(item.thumbnail)} alt="" loading="lazy" />
+                      <Cover movie={item} />
                       <span className="sd__sim-name">{item.name}</span>
                     </div>
                   </button>
@@ -531,27 +476,12 @@ export async function getServerSideProps(context) {
 }
 
 export default function SeriesPage({ seriesId, initialSeries, seo }) {
-  const router = useRouter();
-  const { t, showToast } = useApp();
-
-  if (!router.isReady) return null;
-
+  const { showToast, user } = useApp();
   return (
     <div className="min-h-screen bg-black">
       <SeoHead {...seo} />
-      <SeriesDetail seriesId={seriesId} showToast={showToast} initialSeries={initialSeries} />
-      <div className="hidden lg:flex min-h-screen items-center justify-center px-6">
-        <div className="text-center max-w-md">
-          <p className="text-white/70 mb-6">{t('seriesDetail.openPlayer')}</p>
-          <button
-            type="button"
-            className="px-6 py-3 rounded-xl bg-white text-black font-semibold"
-            onClick={() => router.push(episodeHref({ _id: seriesId, name: 'series' }, 1))}
-          >
-            {t('movieDetails.play')}
-          </button>
-        </div>
-      </div>
+      <SeriesDetail key={seriesId + ':' + (user?._id || '')} seriesId={seriesId}
+        showToast={showToast} initialSeries={initialSeries} />
     </div>
   );
 }

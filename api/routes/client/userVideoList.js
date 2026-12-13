@@ -1,6 +1,7 @@
 const express = require('express');
 const UserVideoList = require('../../models/UserVideoList');
-const MovieSeries = require('../../models/MovieSeries');
+const mongoose = require('mongoose');
+const { resolveRequestLocale, pickLocalized } = require('../../lib/localized');
 const { clientUserAuth } = require('../../middlewares/auth');
 
 const router = express.Router();
@@ -11,18 +12,31 @@ const router = express.Router();
 router.get('/getAllVideosAddedToMyListByUser', clientUserAuth, async (req, res) => {
   try {
     const userId = req.user.id;
+    res.set('Cache-Control', 'private, no-store');
+    const locale = resolveRequestLocale(req);
     const rows = await UserVideoList.find({ user: userId })
       .populate({
         path: 'movieSeries',
-        select: 'name thumbnail description language category views totalShortVideos',
+        select: 'name thumbnail description language category views totalShortVideos vipUnlock nameLocalized thumbnailLocalized descriptionLocalized',
       })
       .sort({ createdAt: -1 })
       .lean();
 
+    const seen = new Set();
     const data = rows
-      .filter((r) => r.movieSeries)
+      .filter((r) => {
+        const id = String(r.movieSeries?._id || '');
+        if (!id || seen.has(id)) return false;
+        seen.add(id);
+        return true;
+      })
       .map((r) => ({
         ...r.movieSeries,
+        localized: {
+          name: pickLocalized(r.movieSeries, 'name', locale).value,
+          description: pickLocalized(r.movieSeries, 'description', locale).value,
+          thumbnail: pickLocalized(r.movieSeries, 'thumbnail', locale).value,
+        },
         _id: r.movieSeries._id,
         isAddedToList: true,
       }));
@@ -42,9 +56,19 @@ router.post('/videoAddedToMyListByUser', clientUserAuth, async (req, res) => {
     if (!movieSeriesId && !shortVideoId) {
       return res.status(400).json({ status: false, message: 'movieSeriesId or shortVideoId is required' });
     }
+    if ([movieSeriesId, shortVideoId].some((id) => id && !mongoose.isObjectIdOrHexString(id))) {
+      return res.status(400).json({ status: false, message: 'Invalid content id' });
+    }
     const query = { user: userId };
     if (movieSeriesId) query.movieSeries = movieSeriesId;
     if (shortVideoId) query.shortVideo = shortVideoId;
+    // New clients send the desired state. A retried removal cannot add the title back.
+    if (movieSeriesId && !shortVideoId && typeof req.body?.inList === 'boolean') {
+      const inList = req.body.inList;
+      if (inList) await UserVideoList.updateOne(query, { $setOnInsert: query }, { upsert: true });
+      else await UserVideoList.deleteMany(query);
+      return res.json({ status: true, data: { inList } });
+    }
     const existing = await UserVideoList.findOne(query);
     if (existing) {
       await UserVideoList.findByIdAndDelete(existing._id);

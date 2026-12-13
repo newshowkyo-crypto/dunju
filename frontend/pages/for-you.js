@@ -3,7 +3,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useApp } from '../lib/store';
 import { useUI } from '../lib/ui';
-import { assetUrl, episodeHref, fetchForYouFeed, fetchLatestContentPage, fetchReportReasons, fetchVideosForSeries, createReport, likeVideo, addToList, fetchRenditions, pickRendition } from '../lib/api';
+import { useCollection } from '../lib/collection';
+import { assetUrl, episodeHref, fetchForYouFeed, fetchLatestContentPage, fetchReportReasons, fetchVideosForSeries, createReport, likeVideo, fetchRenditions, pickRendition } from '../lib/api';
 // L38：与播放页共用同一份 SRT→WebVTT 转换，避免两处副本漂移
 import { srtToVtt } from '../lib/subtitle';
 // L103：竖屏信息流同样走有界回退（选中档→其它档→原始媒体→直链）
@@ -516,6 +517,7 @@ function ReelSlide({
           </button>
           <button
             type="button"
+            aria-pressed={isFav}
             onClick={guard(() => onFav(reel._id))}
             className="reel-btn"
             aria-label="Favourite"
@@ -624,7 +626,7 @@ function ReelsFeed({ items, loading, loadingMore, onLoadMore, hasMore, onItemCha
   }, []);
 
   const [liking, setLiking] = useState(false);
-  const [adding, setAdding] = useState(false);
+  const collection = useCollection();
   const [episodesOpen, setEpisodesOpen] = useState(false);
   const [activeReel, setActiveReel] = useState(null);
   const [reportOpen, setReportOpen] = useState(false);
@@ -652,17 +654,11 @@ function ReelsFeed({ items, loading, loadingMore, onLoadMore, hasMore, onItemCha
     }
   };
 
-  const handleFav = async (reelId) => {
-    if (!userId) return;
-    setAdding(true);
-    try {
-      await addToList(userId, reelId);
-      onItemChange && onItemChange(reelId, (r) => ({ ...r, isAddedList: !r.isAddedList }));
-    } catch (e) {
-      console.error('Add to list failed:', e);
-    } finally {
-      setAdding(false);
-    }
+  const handleFav = (reelId) => {
+    const reel = items.find((item) => item._id === reelId);
+    return collection.toggle({
+      _id: reelId, name: reel?.movieSeriesName || reel?.name, thumbnail: reel?.movieSeriesThumbnail,
+    });
   };
 
   const openEpisodes = (reel) => {
@@ -747,7 +743,7 @@ function ReelsFeed({ items, loading, loadingMore, onLoadMore, hasMore, onItemCha
           {items.map((reel, i) => (
             <ReelSlide
               key={reel._id}
-              reel={reel}
+              reel={{ ...reel, isAddedList: collection.saved(reel._id) }}
               index={i}
               isActive={i === activeIndex}
               setRef={setRef}
@@ -758,7 +754,7 @@ function ReelsFeed({ items, loading, loadingMore, onLoadMore, hasMore, onItemCha
               onShare={share}
               onReport={openReport}
               isLiking={liking}
-              isAddingToList={adding}
+              isAddingToList={collection.loading || collection.busy(reel._id)}
               pushLogin={openLogin}
             />
           ))}

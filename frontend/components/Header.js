@@ -4,7 +4,9 @@ import { useRouter } from 'next/router';
 import { useApp } from '../lib/store';
 import { useMediaQuery, useUI } from '../lib/ui';
 import { LANGS } from '../lib/i18n';
-import { api, assetUrl, episodeHref, listCategory, searchContent, fetchInboxUnreadCount } from '../lib/api';
+import { Cover, displayMovie } from './MovieCard';
+import { useCollection, useRecentTitles } from '../lib/collection';
+import { assetUrl, episodeHref, listCategory, searchContent, fetchInboxUnreadCount } from '../lib/api';
 import { useSiteBrand } from '../lib/brand';
 
 // 复刻原版模块 6775（Header 及其子组件 I/S/A/N/D/x/v）与模块 6628（useMediaQuery）
@@ -340,142 +342,62 @@ function DownloadButton() {
   );
 }
 
-// 原版 A：历史 / 我的列表 hover 面板
-function HistoryPanel() {
-  const { push } = useRouter();
-  const { t, user } = useApp();
-  const [open, setOpen] = useState(false);
+function HistoryContent({ close }) {
+  const { t } = useApp();
+  const history = useRecentTitles();
+  const collection = useCollection();
   const [tab, setTab] = useState('history');
-  const [history, setHistory] = useState([]);
-  const [list, setList] = useState([]);
-
-  useEffect(() => {
-    if (!user?._id) return;
-    const qs = `?userId=${user._id}`;
-    api
-      .get(`/api/client/movieSeries/fetchMediaCollection${qs}`)
-      .then((res) => {
-        if (res && res.status) setHistory((res.videos || []).slice(0, 12));
-      })
-      .catch(() => {});
-    api
-      .get(`/api/client/userVideoList/getAllVideosAddedToMyListByUser${qs}`)
-      .then((res) => {
-        if (res && res.status) {
-          setList(
-            (res.videos || res.data || [])
-              .slice(0, 12)
-              .map((e) => {
-                const ms = e.movieSeries || e;
-                return {
-                  _id: ms._id,
-                  name: ms.name || ms.movieSeriesName,
-                  thumbnail: ms.thumbnail,
-                  currentEpisode: e.currentEpisode || 1,
-                };
-              })
-          );
-        }
-      })
-      .catch(() => {});
-  }, [user?._id]);
-
-  const go = (item) => {
-    const ep = item?.currentEpisode || 1;
-    push(episodeHref(item, ep));
-    setOpen(false);
-  };
-
-  const items = tab === 'history' ? history : list;
-  const empty = items.length === 0;
-
+  const recent = tab === 'history';
+  const { rows, failed, loading, reload } = recent ? history : collection;
   return (
-    <div
-      className="relative hidden md:block"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-    >
-      <button
-        type="button"
-        className="text-white hover:text-gray-300 flex flex-col items-center justify-center"
-        aria-expanded={open}
-        aria-label={t('navigation.history')}
-        onClick={() => setOpen((prev) => !prev)}
-      >
+    <section id="quick-library" className="quick-library" aria-label={t('navigation.history')}>
+      <div className="library-tabs">
+        <button type="button" aria-pressed={recent} onClick={() => setTab('history')}>{t('navigation.history')}</button>
+        <button type="button" aria-pressed={!recent} onClick={() => setTab('list')}>{t('navigation.myList')}</button>
+      </div>
+      {failed && <button type="button" className="library-retry" onClick={reload}>{t('content.loadFailed')} · {t('common.retry')}</button>}
+      {!rows.length && !failed && <p role="status">{t(loading ? 'common.loading' : 'myList.nothingYet')}</p>}
+      {rows.slice(0, 3).map((entry) => {
+        const item = displayMovie(entry);
+        return <Link className="quick-title" key={item._id} href={episodeHref(item, item.currentEpisode || 1)}
+          prefetch={false} onClick={close}>
+          <Cover movie={item} />
+          <span><strong>{item.name}</strong>
+            {recent && <small>{t('navigation.playedToEpisode', { episode: item.currentEpisode })}</small>}
+          </span>
+        </Link>;
+      })}
+      <Link className="library-more" href={recent ? '/my-list?tab=history' : '/my-list'} onClick={close}>
+        {t('navigation.more')}<span aria-hidden="true">›</span>
+      </Link>
+    </section>
+  );
+}
+
+function HistoryPanel() {
+  const { t } = useApp();
+  const [open, setOpen] = useState(false);
+  const panel = useRef(null);
+  const trigger = useRef(null);
+  useEffect(() => {
+    if (!open) return;
+    const dismiss = (e) => { if (!panel.current?.contains(e.target)) setOpen(false); };
+    document.addEventListener('pointerdown', dismiss);
+    return () => document.removeEventListener('pointerdown', dismiss);
+  }, [open]);
+  return (
+    <div ref={panel} className="relative hidden md:block"
+      onBlur={(e) => { if (!e.currentTarget.contains(e.relatedTarget)) setOpen(false); }}
+      onKeyDown={(e) => {
+        if (e.key === 'Escape') { setOpen(false); trigger.current?.focus(); }
+      }}>
+      <button ref={trigger} type="button" className="text-white hover:text-gray-300 flex flex-col items-center justify-center"
+        aria-expanded={open} aria-controls={open ? 'quick-library' : undefined}
+        aria-label={t('navigation.history')} onClick={() => setOpen((prev) => !prev)}>
         <ClockIcon />
         <span className="hidden xl:block text-sm font-normal">{t('navigation.history')}</span>
       </button>
-      {open && (
-        <div className="bg-[#222222] text-white rounded-md shadow-lg p-3 w-[300px] absolute right-0 top-full mt-1 z-[100]">
-          <div className="flex justify-between items-center pb-2">
-            <button
-              type="button"
-              className={`text-lg w-full text-center cursor-pointer font-normal ${
-                tab === 'history' ? 'text-red-500' : 'text-gray-400'
-              }`}
-              onClick={() => setTab('history')}
-            >
-              {t('navigation.history')}
-            </button>
-            <button
-              type="button"
-              className={`text-lg w-full text-center cursor-pointer font-normal ${
-                tab === 'list' ? 'text-red-500' : 'text-gray-400'
-              }`}
-              onClick={() => setTab('list')}
-            >
-              {t('navigation.myList')}
-            </button>
-          </div>
-          <div className="mt-4">
-            {empty ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={ASSETS.nothing} alt="" className="w-full max-w-[200px] mx-auto" />
-            ) : (
-              <>
-                {items.slice(0, 3).map((item) => (
-                  <div
-                    key={item._id}
-                    className="flex gap-3 cursor-pointer rounded-md transition mt-5 first:mt-0"
-                    onClick={() => go(item)}
-                  >
-                    {/* eslint-disable-next-line @next/next/no-img-element */}
-                    <img
-                      src={item.thumbnail}
-                      alt={item.name}
-                      className="w-[84px] h-[112px] object-cover rounded-md shrink-0"
-                    />
-                    <div className="flex flex-col min-w-0">
-                      <span className="text-lg leading-tight line-clamp-2 font-normal">{item.name}</span>
-                      {tab === 'history' && item.currentEpisode && (
-                        <span className="text-sm text-gray-400 mt-3 font-normal">
-                          {t('navigation.playedToEpisode', { episode: item.currentEpisode })}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-                {items.length > 3 && (
-                  <div
-                    className="mt-4 flex justify-center items-center"
-                    onClick={() => {
-                      push(tab === 'history' ? '/' : '/my-list');
-                      setOpen(false);
-                    }}
-                  >
-                    <span className="text-sm text-red-500 cursor-pointer flex gap-2 items-center font-normal">
-                      {t('navigation.more')}
-                      <svg width="10" height="10" viewBox="0 0 24 24" fill="currentColor">
-                        <path d="M8 5v14l11-7z" />
-                      </svg>
-                    </span>
-                  </div>
-                )}
-              </>
-            )}
-          </div>
-        </div>
-      )}
+      {open && <HistoryContent close={() => setOpen(false)} />}
     </div>
   );
 }
