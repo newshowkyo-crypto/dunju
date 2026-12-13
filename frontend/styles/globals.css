@@ -3827,8 +3827,7 @@ dialog.access-card::backdrop { background: #07060ac9; backdrop-filter: blur(7px)
 }
 
 /* Editorial pages and shared site links */
-.reader-page {max-width:842px;min-height:64vh;padding:112px 30px 90px;margin:auto;color:white;overflow-wrap:anywhere}
-.terms-page {min-height:100svh}
+.reader-page {max-width:842px;min-height:100svh;padding:112px 30px 90px;margin:auto;color:white;overflow-wrap:anywhere}
 .reader-page nav,.reader-actions {display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .reader-page nav {margin-bottom:20px;color:#bfbacb;font-size:14px}
 .reader-page nav a,.reader-retry {display:inline-flex;align-items:center;min-height:44px;min-width:32px;color:#ff96a9}
