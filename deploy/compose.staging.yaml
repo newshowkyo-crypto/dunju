@@ -1,0 +1,44 @@
+# L50 预发布（staging）覆盖编排。
+#
+# 与生产共用同一份镜像与配置来源，但项目名、端口、卷、数据库全部隔离：
+#   docker compose -f compose.yaml -f compose.staging.yaml up -d
+#   docker compose -f compose.yaml -f compose.staging.yaml ps
+#
+# 要求 Docker Compose v2.24+（ports 使用 !override 替换生产映射，避免两环境端口叠加）。
+# 必填变量与生产相同（MONGO_URI 指向 staging 库，例如 mongodb://mongo:27017/lumedrama_staging），
+# 密钥只经环境注入，不写入本文件。监控信号见 docs/runbooks/monitoring.md。
+
+name: lumedrama-staging
+
+services:
+  mongo:
+    volumes:
+      - staging-mongo-data:/data/db
+
+  api:
+    # L105：显式绑定回环，避免 staging 端口监听 0.0.0.0。
+    ports: !override
+      - "127.0.0.1:181:81"
+    environment:
+      # L93：预发布同样属于公开部署，明文测试收件箱一律拒绝。
+      APP_DEPLOYMENT: public-staging
+      LOG_FORMAT: json
+      OPS_TOKEN: ${OPS_TOKEN:-}
+    volumes:
+      - staging-api-uploads:/app/api/uploads
+
+  admin:
+    ports: !override
+      - "127.0.0.1:182:82"
+
+  transcode-worker:
+    volumes: !override
+      - staging-api-uploads:/app/api/uploads
+
+  frontend:
+    ports: !override
+      - "127.0.0.1:183:83"
+
+volumes:
+  staging-mongo-data:
+  staging-api-uploads:

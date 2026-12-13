@@ -1,0 +1,73 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "PRODUCT-CLOSEOUT-2026-12-13",
+  "mode": "continuous",
+  "goal": "READY_FOR_CREDENTIALS",
+  "baseLoop": "docs/plans/2026-12-09-short-drama-loop/tasks.json",
+  "doNotStopBetweenPhases": true,
+  "doNotMarkLive": true,
+  "readyForCredentials": true,
+  "live": false,
+  "completedAt": "2026-12-13",
+  "phases": [
+    {
+      "id": "P0",
+      "title": "发现并验证 VirtualBox Docker VM",
+      "owner": "工程",
+      "inputs": ["VirtualBox VM 状态", "VM SSH 用户或已授权 CLI"],
+      "deliverables": ["evidence/PRODUCT-docker-vm.md", "真实 Docker Engine 与 Compose 版本", "staging 冒烟 JSON"],
+      "status": "completed",
+      "acceptance": ["docker-ubuntu 已识别", "Engine 可连接", "Compose config/build/up/health/transaction/restart/down 有退出码", "无法连接时明确 blocked"],
+      "commands": ["D:/VirtualBox/VBoxManage.exe list vms", "D:/VirtualBox/VBoxManage.exe showvminfo docker-ubuntu --machinereadable", "docker version", "docker compose version"]
+    },
+    {
+      "id": "P1",
+      "title": "后台凭证中心与供应商健康探针",
+      "owner": "工程",
+      "inputs": ["部署主密钥仅在授权环境注入"],
+      "deliverables": ["api/services/credential-vault.js", "api/models/ProviderCredential.js", "admin/pages/credentials.js", "evidence/PRODUCT-credentials.md"],
+      "status": "completed",
+      "acceptance": ["密文存储", "GET 不返回明文", "保存/测试/启用/停用/轮换/回滚", "审计记录", "邮件支付存储媒体广告社交监控和 VPS 字段均可视化", "未填真实值时失败关闭"],
+      "commands": ["node --test api/test/credential-vault.test.js", "node --test frontend/test/credentials-page.test.cjs", "node --test tests/config/credential-contract.test.cjs"]
+    },
+    {
+      "id": "P2",
+      "title": "前后台/API 映射与全站 QC",
+      "owner": "工程",
+      "inputs": ["现有路由、页面和语言包"],
+      "deliverables": ["tests/qc/run-full-qc.cjs", "tests/qc/route-page-map.json", "evidence/PRODUCT-qc.md"],
+      "status": "completed",
+      "acceptance": ["API 到后台页面映射完整", "前后台按钮和字段可回读", "游客用户管理员和拒绝态覆盖", "桌面平板手机覆盖", "语言货币地区 RTL 覆盖", "无死菜单死按钮和未处理错误态"],
+      "commands": ["node tests/qc/run-full-qc.cjs", "node --test --test-concurrency=1 frontend/test/*.test.cjs", "node --test tests/config/*.test.cjs"]
+    },
+    {
+      "id": "P3",
+      "title": "VPS 搬迁与发布自动化",
+      "owner": "工程",
+      "inputs": ["VPS 地址", "SSH 或部署 runner", "DNS/TLS 权限"],
+      "deliverables": ["docs/runbooks/vps-migration.md", "docs/runbooks/credential-center.md", "docs/runbooks/go-live.md", "evidence/PRODUCT-vps.md"],
+      "status": "completed",
+      "acceptance": ["预检脚本", "Compose 生产配置", "反向代理和 HTTPS", "副本集和迁移", "备份恢复和回滚", "worker 和媒体恢复", "真实 VPS 缺失时保留 blocked 证据"],
+      "commands": ["docker compose config", "docker compose build", "docker compose up -d", "docker compose exec api node scripts/migrate.js --status"]
+    },
+    {
+      "id": "P4",
+      "title": "上线前全量回归与凭证填写清单",
+      "owner": "联合",
+      "inputs": ["负责人业务决定", "供应商授权测试凭证"],
+      "deliverables": ["evidence/PRODUCT-go-live.md", "PRODUCT-INPUTS.md", "READY_FOR_CREDENTIALS 状态"],
+      "status": "completed",
+      "result": {
+        "api": "521 tests / 439 pass / 0 fail / 82 skip（隔离库门控）",
+        "frontend": "67 tests / 62 pass / 0 fail / 5 skip",
+        "config": "120/120 pass",
+        "selfboot": "13/13 pass",
+        "qc": "ok=true，未映射页面 API 0，浏览器 14/14",
+        "composeSmoke": "EXIT=0，12/12 步，事务 committed=2 rolledBack=0",
+        "builds": "frontend/admin EXIT=0"
+      },
+      "acceptance": ["API/前端/config/selfboot 全绿", "真实浏览器矩阵完成", "后台凭证表单覆盖全部外部输入", "剩余事项只有负责人填写或外部开通", "明确未部署/未上线"],
+      "commands": ["node --test --test-concurrency=1 api/test/*.test.js", "node --test --test-concurrency=1 frontend/test/*.test.cjs", "node --test --test-concurrency=1 tests/config/*.test.cjs", "node api/scripts/selfboot-tests.cjs", "node tests/qc/run-full-qc.cjs", "node tests/deploy/compose-smoke.cjs --with-transcode"]
+    }
+  ]
+}

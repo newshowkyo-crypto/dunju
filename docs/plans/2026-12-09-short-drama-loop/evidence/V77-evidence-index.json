@@ -1,0 +1,2725 @@
+{
+  "evidenceCount": 561,
+  "evidence": [
+    {
+      "file": "evidence/V01-api-smoke.log",
+      "evidenceId": "V01"
+    },
+    {
+      "file": "evidence/V01-install-build.log",
+      "evidenceId": "V01"
+    },
+    {
+      "file": "evidence/V01-web.json",
+      "evidenceId": "V01"
+    },
+    {
+      "file": "evidence/V01.md",
+      "evidenceId": "V01"
+    },
+    {
+      "file": "evidence/V02-env-boundary.log",
+      "evidenceId": "V02"
+    },
+    {
+      "file": "evidence/V02-verify.log",
+      "evidenceId": "V02"
+    },
+    {
+      "file": "evidence/V02-web.json",
+      "evidenceId": "V02"
+    },
+    {
+      "file": "evidence/V02.md",
+      "evidenceId": "V02"
+    },
+    {
+      "file": "evidence/V03-api-test.log",
+      "evidenceId": "V03"
+    },
+    {
+      "file": "evidence/V03-web.json",
+      "evidenceId": "V03"
+    },
+    {
+      "file": "evidence/V03.md",
+      "evidenceId": "V03"
+    },
+    {
+      "file": "evidence/V04-api-test.log",
+      "evidenceId": "V04"
+    },
+    {
+      "file": "evidence/V04-cli.log",
+      "evidenceId": "V04"
+    },
+    {
+      "file": "evidence/V04-seed-guard.log",
+      "evidenceId": "V04"
+    },
+    {
+      "file": "evidence/V04-web.json",
+      "evidenceId": "V04"
+    },
+    {
+      "file": "evidence/V04.md",
+      "evidenceId": "V04"
+    },
+    {
+      "file": "evidence/V05-api-test.log",
+      "evidenceId": "V05"
+    },
+    {
+      "file": "evidence/V05-cli.log",
+      "evidenceId": "V05"
+    },
+    {
+      "file": "evidence/V05.md",
+      "evidenceId": "V05"
+    },
+    {
+      "file": "evidence/V06-api-test.log",
+      "evidenceId": "V06"
+    },
+    {
+      "file": "evidence/V06-build.log",
+      "evidenceId": "V06"
+    },
+    {
+      "file": "evidence/V06-web.json",
+      "evidenceId": "V06"
+    },
+    {
+      "file": "evidence/V06.md",
+      "evidenceId": "V06"
+    },
+    {
+      "file": "evidence/V07-audit.log",
+      "evidenceId": "V07"
+    },
+    {
+      "file": "evidence/V07-build.log",
+      "evidenceId": "V07"
+    },
+    {
+      "file": "evidence/V07-web.json",
+      "evidenceId": "V07"
+    },
+    {
+      "file": "evidence/V07.md",
+      "evidenceId": "V07"
+    },
+    {
+      "file": "evidence/V08-api-test.log",
+      "evidenceId": "V08"
+    },
+    {
+      "file": "evidence/V08-audit-before.log",
+      "evidenceId": "V08"
+    },
+    {
+      "file": "evidence/V08-audit.log",
+      "evidenceId": "V08"
+    },
+    {
+      "file": "evidence/V08-web.json",
+      "evidenceId": "V08"
+    },
+    {
+      "file": "evidence/V08.md",
+      "evidenceId": "V08"
+    },
+    {
+      "file": "evidence/V09-api-test.log",
+      "evidenceId": "V09"
+    },
+    {
+      "file": "evidence/V09-config.log",
+      "evidenceId": "V09"
+    },
+    {
+      "file": "evidence/V09-web.json",
+      "evidenceId": "V09"
+    },
+    {
+      "file": "evidence/V09-yaml.log",
+      "evidenceId": "V09"
+    },
+    {
+      "file": "evidence/V09.md",
+      "evidenceId": "V09"
+    },
+    {
+      "file": "evidence/V10-api-test.log",
+      "evidenceId": "V10"
+    },
+    {
+      "file": "evidence/V10-web.json",
+      "evidenceId": "V10"
+    },
+    {
+      "file": "evidence/V10.md",
+      "evidenceId": "V10"
+    },
+    {
+      "file": "evidence/V12-api-test.log",
+      "evidenceId": "V12"
+    },
+    {
+      "file": "evidence/V12-config.log",
+      "evidenceId": "V12"
+    },
+    {
+      "file": "evidence/V12-web.json",
+      "evidenceId": "V12"
+    },
+    {
+      "file": "evidence/V12.md",
+      "evidenceId": "V12"
+    },
+    {
+      "file": "evidence/V13-api-test.log",
+      "evidenceId": "V13"
+    },
+    {
+      "file": "evidence/V13-config.log",
+      "evidenceId": "V13"
+    },
+    {
+      "file": "evidence/V13-frontend-lint.log",
+      "evidenceId": "V13"
+    },
+    {
+      "file": "evidence/V13-web.json",
+      "evidenceId": "V13"
+    },
+    {
+      "file": "evidence/V13-web.log",
+      "evidenceId": "V13"
+    },
+    {
+      "file": "evidence/V13.md",
+      "evidenceId": "V13"
+    },
+    {
+      "file": "evidence/V14-api-test.log",
+      "evidenceId": "V14"
+    },
+    {
+      "file": "evidence/V14-config.log",
+      "evidenceId": "V14"
+    },
+    {
+      "file": "evidence/V14-web.json",
+      "evidenceId": "V14"
+    },
+    {
+      "file": "evidence/V14-web.log",
+      "evidenceId": "V14"
+    },
+    {
+      "file": "evidence/V14.md",
+      "evidenceId": "V14"
+    },
+    {
+      "file": "evidence/V15-api-test.log",
+      "evidenceId": "V15"
+    },
+    {
+      "file": "evidence/V15-config.log",
+      "evidenceId": "V15"
+    },
+    {
+      "file": "evidence/V15-frontend-lint.log",
+      "evidenceId": "V15"
+    },
+    {
+      "file": "evidence/V15-web.json",
+      "evidenceId": "V15"
+    },
+    {
+      "file": "evidence/V15-web.log",
+      "evidenceId": "V15"
+    },
+    {
+      "file": "evidence/V15.md",
+      "evidenceId": "V15"
+    },
+    {
+      "file": "evidence/V16-api-test.log",
+      "evidenceId": "V16"
+    },
+    {
+      "file": "evidence/V16-config.log",
+      "evidenceId": "V16"
+    },
+    {
+      "file": "evidence/V16-frontend-lint.log",
+      "evidenceId": "V16"
+    },
+    {
+      "file": "evidence/V16-targeted.log",
+      "evidenceId": "V16"
+    },
+    {
+      "file": "evidence/V16-web.json",
+      "evidenceId": "V16"
+    },
+    {
+      "file": "evidence/V16-web.log",
+      "evidenceId": "V16"
+    },
+    {
+      "file": "evidence/V16.md",
+      "evidenceId": "V16"
+    },
+    {
+      "file": "evidence/V17-api-lint.log",
+      "evidenceId": "V17"
+    },
+    {
+      "file": "evidence/V17-api-test.log",
+      "evidenceId": "V17"
+    },
+    {
+      "file": "evidence/V17-config.log",
+      "evidenceId": "V17"
+    },
+    {
+      "file": "evidence/V17-mongod-rs.log",
+      "evidenceId": "V17"
+    },
+    {
+      "file": "evidence/V17-syntax-check.log",
+      "evidenceId": "V17"
+    },
+    {
+      "file": "evidence/V17-targeted.log",
+      "evidenceId": "V17"
+    },
+    {
+      "file": "evidence/V17-web.json",
+      "evidenceId": "V17"
+    },
+    {
+      "file": "evidence/V17-web.log",
+      "evidenceId": "V17"
+    },
+    {
+      "file": "evidence/V17.md",
+      "evidenceId": "V17"
+    },
+    {
+      "file": "evidence/V18-api-full.log",
+      "evidenceId": "V18"
+    },
+    {
+      "file": "evidence/V18-config.log",
+      "evidenceId": "V18"
+    },
+    {
+      "file": "evidence/V18-syntax-check.log",
+      "evidenceId": "V18"
+    },
+    {
+      "file": "evidence/V18-targeted.log",
+      "evidenceId": "V18"
+    },
+    {
+      "file": "evidence/V18-validate.log",
+      "evidenceId": "V18"
+    },
+    {
+      "file": "evidence/V18-web.json",
+      "evidenceId": "V18"
+    },
+    {
+      "file": "evidence/V18-web.log",
+      "evidenceId": "V18"
+    },
+    {
+      "file": "evidence/V18.md",
+      "evidenceId": "V18"
+    },
+    {
+      "file": "evidence/V19-api-full.log",
+      "evidenceId": "V19"
+    },
+    {
+      "file": "evidence/V19-config.log",
+      "evidenceId": "V19"
+    },
+    {
+      "file": "evidence/V19-targeted.log",
+      "evidenceId": "V19"
+    },
+    {
+      "file": "evidence/V19-validate.log",
+      "evidenceId": "V19"
+    },
+    {
+      "file": "evidence/V19-web.json",
+      "evidenceId": "V19"
+    },
+    {
+      "file": "evidence/V19-web.log",
+      "evidenceId": "V19"
+    },
+    {
+      "file": "evidence/V19.md",
+      "evidenceId": "V19"
+    },
+    {
+      "file": "evidence/V20-api-full.log",
+      "evidenceId": "V20"
+    },
+    {
+      "file": "evidence/V20-config.log",
+      "evidenceId": "V20"
+    },
+    {
+      "file": "evidence/V20-mid.log",
+      "evidenceId": "V20"
+    },
+    {
+      "file": "evidence/V20-red.log",
+      "evidenceId": "V20"
+    },
+    {
+      "file": "evidence/V20-targeted.log",
+      "evidenceId": "V20"
+    },
+    {
+      "file": "evidence/V20-web.json",
+      "evidenceId": "V20"
+    },
+    {
+      "file": "evidence/V20-web.log",
+      "evidenceId": "V20"
+    },
+    {
+      "file": "evidence/V20.md",
+      "evidenceId": "V20"
+    },
+    {
+      "file": "evidence/V21-api-full.log",
+      "evidenceId": "V21"
+    },
+    {
+      "file": "evidence/V21-config.log",
+      "evidenceId": "V21"
+    },
+    {
+      "file": "evidence/V21-red.log",
+      "evidenceId": "V21"
+    },
+    {
+      "file": "evidence/V21-targeted.log",
+      "evidenceId": "V21"
+    },
+    {
+      "file": "evidence/V21-validate.log",
+      "evidenceId": "V21"
+    },
+    {
+      "file": "evidence/V21-web.json",
+      "evidenceId": "V21"
+    },
+    {
+      "file": "evidence/V21-web.log",
+      "evidenceId": "V21"
+    },
+    {
+      "file": "evidence/V21.md",
+      "evidenceId": "V21"
+    },
+    {
+      "file": "evidence/V22-api-full.log",
+      "evidenceId": "V22"
+    },
+    {
+      "file": "evidence/V22-config.log",
+      "evidenceId": "V22"
+    },
+    {
+      "file": "evidence/V22-red.log",
+      "evidenceId": "V22"
+    },
+    {
+      "file": "evidence/V22-targeted.log",
+      "evidenceId": "V22"
+    },
+    {
+      "file": "evidence/V22-validate.log",
+      "evidenceId": "V22"
+    },
+    {
+      "file": "evidence/V22-web.json",
+      "evidenceId": "V22"
+    },
+    {
+      "file": "evidence/V22-web.log",
+      "evidenceId": "V22"
+    },
+    {
+      "file": "evidence/V22.md",
+      "evidenceId": "V22"
+    },
+    {
+      "file": "evidence/V23-api-full.log",
+      "evidenceId": "V23"
+    },
+    {
+      "file": "evidence/V23-config.log",
+      "evidenceId": "V23"
+    },
+    {
+      "file": "evidence/V23-red.log",
+      "evidenceId": "V23"
+    },
+    {
+      "file": "evidence/V23-targeted.log",
+      "evidenceId": "V23"
+    },
+    {
+      "file": "evidence/V23-validate.log",
+      "evidenceId": "V23"
+    },
+    {
+      "file": "evidence/V23-web.json",
+      "evidenceId": "V23"
+    },
+    {
+      "file": "evidence/V23-web.log",
+      "evidenceId": "V23"
+    },
+    {
+      "file": "evidence/V23.md",
+      "evidenceId": "V23"
+    },
+    {
+      "file": "evidence/V24-api-full.log",
+      "evidenceId": "V24"
+    },
+    {
+      "file": "evidence/V24-config.log",
+      "evidenceId": "V24"
+    },
+    {
+      "file": "evidence/V24-marketdisplay-red.log",
+      "evidenceId": "V24"
+    },
+    {
+      "file": "evidence/V24-money-targeted.log",
+      "evidenceId": "V24"
+    },
+    {
+      "file": "evidence/V24-red.log",
+      "evidenceId": "V24"
+    },
+    {
+      "file": "evidence/V24-targeted.log",
+      "evidenceId": "V24"
+    },
+    {
+      "file": "evidence/V24-validate.log",
+      "evidenceId": "V24"
+    },
+    {
+      "file": "evidence/V24-web.json",
+      "evidenceId": "V24"
+    },
+    {
+      "file": "evidence/V24-web.log",
+      "evidenceId": "V24"
+    },
+    {
+      "file": "evidence/V24.md",
+      "evidenceId": "V24"
+    },
+    {
+      "file": "evidence/V25-api-full.log",
+      "evidenceId": "V25"
+    },
+    {
+      "file": "evidence/V25-config.log",
+      "evidenceId": "V25"
+    },
+    {
+      "file": "evidence/V25-probe-red.log",
+      "evidenceId": "V25"
+    },
+    {
+      "file": "evidence/V25-red.log",
+      "evidenceId": "V25"
+    },
+    {
+      "file": "evidence/V25-targeted.log",
+      "evidenceId": "V25"
+    },
+    {
+      "file": "evidence/V25-validate.log",
+      "evidenceId": "V25"
+    },
+    {
+      "file": "evidence/V25-web.json",
+      "evidenceId": "V25"
+    },
+    {
+      "file": "evidence/V25-web.log",
+      "evidenceId": "V25"
+    },
+    {
+      "file": "evidence/V25.md",
+      "evidenceId": "V25"
+    },
+    {
+      "file": "evidence/V26-api-full.log",
+      "evidenceId": "V26"
+    },
+    {
+      "file": "evidence/V26-config.log",
+      "evidenceId": "V26"
+    },
+    {
+      "file": "evidence/V26-probe-red.log",
+      "evidenceId": "V26"
+    },
+    {
+      "file": "evidence/V26-red.log",
+      "evidenceId": "V26"
+    },
+    {
+      "file": "evidence/V26-targeted.log",
+      "evidenceId": "V26"
+    },
+    {
+      "file": "evidence/V26-validate.log",
+      "evidenceId": "V26"
+    },
+    {
+      "file": "evidence/V26-web.json",
+      "evidenceId": "V26"
+    },
+    {
+      "file": "evidence/V26-web.log",
+      "evidenceId": "V26"
+    },
+    {
+      "file": "evidence/V26.md",
+      "evidenceId": "V26"
+    },
+    {
+      "file": "evidence/V27-api-full.log",
+      "evidenceId": "V27"
+    },
+    {
+      "file": "evidence/V27-config.log",
+      "evidenceId": "V27"
+    },
+    {
+      "file": "evidence/V27-probe-red.log",
+      "evidenceId": "V27"
+    },
+    {
+      "file": "evidence/V27-targeted-rerun.log",
+      "evidenceId": "V27"
+    },
+    {
+      "file": "evidence/V27-targeted.log",
+      "evidenceId": "V27"
+    },
+    {
+      "file": "evidence/V27-validate.log",
+      "evidenceId": "V27"
+    },
+    {
+      "file": "evidence/V27-web.json",
+      "evidenceId": "V27"
+    },
+    {
+      "file": "evidence/V27-web.log",
+      "evidenceId": "V27"
+    },
+    {
+      "file": "evidence/V27.md",
+      "evidenceId": "V27"
+    },
+    {
+      "file": "evidence/V28-api-full.log",
+      "evidenceId": "V28"
+    },
+    {
+      "file": "evidence/V28-config.log",
+      "evidenceId": "V28"
+    },
+    {
+      "file": "evidence/V28-probe-red.log",
+      "evidenceId": "V28"
+    },
+    {
+      "file": "evidence/V28-targeted.log",
+      "evidenceId": "V28"
+    },
+    {
+      "file": "evidence/V28-validate.log",
+      "evidenceId": "V28"
+    },
+    {
+      "file": "evidence/V28-web.json",
+      "evidenceId": "V28"
+    },
+    {
+      "file": "evidence/V28-web.log",
+      "evidenceId": "V28"
+    },
+    {
+      "file": "evidence/V28.md",
+      "evidenceId": "V28"
+    },
+    {
+      "file": "evidence/V30-admin-build.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-admin-lint.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-api-full.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-config.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-frontend-build.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-frontend-lint.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-probe-red.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-red.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-targeted.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-ui-admin-build.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-ui-admin-setting.png",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-ui-admin.err.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-ui-admin.out.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-ui-api.err.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-ui-api.out.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-ui-frontend-build.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-ui-frontend.err.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-ui-frontend.out.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-ui-shopping.png",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-ui-vip.png",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-validate.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-web.json",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30-web.log",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V30.md",
+      "evidenceId": "V30"
+    },
+    {
+      "file": "evidence/V33-api-full.log",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-config.log",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-frontend-build-rerun.log",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-frontend-build.log",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-legacy-redirect.log",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-probe-red.log",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-red.log",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-targeted-rerun.log",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-targeted-rerun2.log",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-targeted.log",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-ui-ar-rtl.png",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-ui-frontend.err.log",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-ui-frontend.out.log",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-ui-zh-hant-search.png",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-validate.log",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-web-final.json",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-web-final.log",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-web.json",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33-web.log",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V33.md",
+      "evidenceId": "V33"
+    },
+    {
+      "file": "evidence/V34-audit.json",
+      "evidenceId": "V34"
+    },
+    {
+      "file": "evidence/V34-build.log",
+      "evidenceId": "V34"
+    },
+    {
+      "file": "evidence/V34-cli.log",
+      "evidenceId": "V34"
+    },
+    {
+      "file": "evidence/V34-config.log",
+      "evidenceId": "V34"
+    },
+    {
+      "file": "evidence/V34-focused.log",
+      "evidenceId": "V34"
+    },
+    {
+      "file": "evidence/V34-lint.log",
+      "evidenceId": "V34"
+    },
+    {
+      "file": "evidence/V34-plan.json",
+      "evidenceId": "V34"
+    },
+    {
+      "file": "evidence/V34-publish-vi-example.json",
+      "evidenceId": "V34"
+    },
+    {
+      "file": "evidence/V34-publish.json",
+      "evidenceId": "V34"
+    },
+    {
+      "file": "evidence/V34-red.log",
+      "evidenceId": "V34"
+    },
+    {
+      "file": "evidence/V34-smoke.log",
+      "evidenceId": "V34"
+    },
+    {
+      "file": "evidence/V34-validate.log",
+      "evidenceId": "V34"
+    },
+    {
+      "file": "evidence/V34-web.json",
+      "evidenceId": "V34"
+    },
+    {
+      "file": "evidence/V34.md",
+      "evidenceId": "V34"
+    },
+    {
+      "file": "evidence/V35-admin-build.log",
+      "evidenceId": "V35"
+    },
+    {
+      "file": "evidence/V35-admin-lint.log",
+      "evidenceId": "V35"
+    },
+    {
+      "file": "evidence/V35-api-client-error-codes.log",
+      "evidenceId": "V35"
+    },
+    {
+      "file": "evidence/V35-api-full.log",
+      "evidenceId": "V35"
+    },
+    {
+      "file": "evidence/V35-config.log",
+      "evidenceId": "V35"
+    },
+    {
+      "file": "evidence/V35-frontend-build.log",
+      "evidenceId": "V35"
+    },
+    {
+      "file": "evidence/V35-frontend-lint.log",
+      "evidenceId": "V35"
+    },
+    {
+      "file": "evidence/V35-frontend-tests.log",
+      "evidenceId": "V35"
+    },
+    {
+      "file": "evidence/V35-green-critical-copy.log",
+      "evidenceId": "V35"
+    },
+    {
+      "file": "evidence/V35-locales.log",
+      "evidenceId": "V35"
+    },
+    {
+      "file": "evidence/V35-red-critical-copy.log",
+      "evidenceId": "V35"
+    },
+    {
+      "file": "evidence/V35-viewport",
+      "evidenceId": "V35"
+    },
+    {
+      "file": "evidence/V35.md",
+      "evidenceId": "V35"
+    },
+    {
+      "file": "evidence/V36-admin-build-final.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-admin-build.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-api-test-final.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-api-test.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-config-final.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-config-test.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-live-category-preview.png",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-live-preview.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-map-green.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-map-red.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-probe-green.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-probe-red-localized.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-probe-red-region.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-red.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-smoke-final.json",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-smoke-final.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-smoke.json",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-smoke.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-targeted-green.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36-validate.log",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V36.md",
+      "evidenceId": "V36"
+    },
+    {
+      "file": "evidence/V37-admin-build.log",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V37-admin-lint.log",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V37-api-full.log",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V37-check-locales.log",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V37-config.log",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V37-e2e.log",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V37-frontend-build.log",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V37-frontend-lint.log",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V37-frontend-tests.log",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V37-green.log",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V37-live-build.log",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V37-live.log",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V37-probe-green.log",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V37-probe-red.log",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V37-red.log",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V37.md",
+      "evidenceId": "V37"
+    },
+    {
+      "file": "evidence/V38-build-admin-rerun.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-build-admin.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-build-frontend-rerun.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-build-frontend.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-green-api-all.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-green-api-rerun.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-green-config-all.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-green-config-rerun.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-green-config.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-green-playback.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-green-postprobe.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-green-subtitles.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-lint-frontend-rerun.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-admin-list.png",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-admin-subtitles.png",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-admin.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-api.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-foryou-desktop.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-foryou-desktop.png",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-foryou-iphone-14.png",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-foryou-iphone.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-foryou-loggedin.png",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-frontend-18196.err.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-frontend-18196.out.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-frontend.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-mobile-iphone-14-ep1.png",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-mobile-pixel-7-ep1.png",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-mobile-probe.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-player-fallback.png",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-live-seed.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-probe-red-authz.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-probe-red-status.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-red-lang.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-red-playback.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-red-subtitles.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-smoke-rerun.json",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-smoke-rerun.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-smoke.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-validate.log",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38-web.json",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V38.md",
+      "evidenceId": "V38"
+    },
+    {
+      "file": "evidence/V40-api-full.exit.txt",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-api-full.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-api-probe.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-check-locales.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-config.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-frontend-build-live.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-frontend-build.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-frontend-lint.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-frontend-tests.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-green-api.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-green-seo.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-green-ssr.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-live-episode-es.html",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-live-home.html",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-live-robots.html",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-live-series-es.html",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-live-series-zh.html",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-live-sitemap.html",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-live.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-locale-ssr.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-red-api.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-red-seo.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40-red-ssr.log",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V40.md",
+      "evidenceId": "V40"
+    },
+    {
+      "file": "evidence/V41-api.log",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41-build-admin.log",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41-build-frontend.log",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41-config.log",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41-lint-frontend.log",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41-live-cms-contact-noconfig.png",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41-live-cms-contact.png",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41-live-cms-disclaimer-en.png",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41-live-mobile.png",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41-live-noconfig.log",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41-live-probe.json",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41-live-probe.log",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41-live-terms-noconfig.png",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41-live-terms.png",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41-smoke.log",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41-web.json",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V41.md",
+      "evidenceId": "V41"
+    },
+    {
+      "file": "evidence/V44-api.log",
+      "evidenceId": "V44"
+    },
+    {
+      "file": "evidence/V44-build-frontend.log",
+      "evidenceId": "V44"
+    },
+    {
+      "file": "evidence/V44-focused.log",
+      "evidenceId": "V44"
+    },
+    {
+      "file": "evidence/V44-lint-frontend.log",
+      "evidenceId": "V44"
+    },
+    {
+      "file": "evidence/V44.md",
+      "evidenceId": "V44"
+    },
+    {
+      "file": "evidence/V45-api.log",
+      "evidenceId": "V45"
+    },
+    {
+      "file": "evidence/V45-build-admin.log",
+      "evidenceId": "V45"
+    },
+    {
+      "file": "evidence/V45-build-frontend.log",
+      "evidenceId": "V45"
+    },
+    {
+      "file": "evidence/V45-config.log",
+      "evidenceId": "V45"
+    },
+    {
+      "file": "evidence/V45-consent-default.png",
+      "evidenceId": "V45"
+    },
+    {
+      "file": "evidence/V45-consent-saved.png",
+      "evidenceId": "V45"
+    },
+    {
+      "file": "evidence/V45-consent-withdrawn.png",
+      "evidenceId": "V45"
+    },
+    {
+      "file": "evidence/V45-lint-frontend.log",
+      "evidenceId": "V45"
+    },
+    {
+      "file": "evidence/V45-mobile-anonymous.png",
+      "evidenceId": "V45"
+    },
+    {
+      "file": "evidence/V45-probe.json",
+      "evidenceId": "V45"
+    },
+    {
+      "file": "evidence/V45-probe.log",
+      "evidenceId": "V45"
+    },
+    {
+      "file": "evidence/V45-red-contract.log",
+      "evidenceId": "V45"
+    },
+    {
+      "file": "evidence/V45-smoke.log",
+      "evidenceId": "V45"
+    },
+    {
+      "file": "evidence/V45-web.json",
+      "evidenceId": "V45"
+    },
+    {
+      "file": "evidence/V45.md",
+      "evidenceId": "V45"
+    },
+    {
+      "file": "evidence/V50-api.log",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V50-backup-drill.log",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V50-backup-sample.json",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V50-build-admin.log",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V50-build-frontend.log",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V50-compose-parse.log",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V50-config.log",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V50-drill-api.log",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V50-drill.json",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V50-focused-api.log",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V50-focused-config.log",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V50-red-api.log",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V50-red-config.log",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V50-smoke.log",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V50-web.json",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V50.md",
+      "evidenceId": "V50"
+    },
+    {
+      "file": "evidence/V51-api-test.log",
+      "evidenceId": "V51"
+    },
+    {
+      "file": "evidence/V51-cli.log",
+      "evidenceId": "V51"
+    },
+    {
+      "file": "evidence/V51-config.log",
+      "evidenceId": "V51"
+    },
+    {
+      "file": "evidence/V51-drill.json",
+      "evidenceId": "V51"
+    },
+    {
+      "file": "evidence/V51-guard.log",
+      "evidenceId": "V51"
+    },
+    {
+      "file": "evidence/V51-red-contract.log",
+      "evidenceId": "V51"
+    },
+    {
+      "file": "evidence/V51-red-drill.log",
+      "evidenceId": "V51"
+    },
+    {
+      "file": "evidence/V51-validate.log",
+      "evidenceId": "V51"
+    },
+    {
+      "file": "evidence/V51.md",
+      "evidenceId": "V51"
+    },
+    {
+      "file": "evidence/V53-api-full-clean.log",
+      "evidenceId": "V53"
+    },
+    {
+      "file": "evidence/V53-api-full-green.log",
+      "evidenceId": "V53"
+    },
+    {
+      "file": "evidence/V53-api-full.log",
+      "evidenceId": "V53"
+    },
+    {
+      "file": "evidence/V53-config.log",
+      "evidenceId": "V53"
+    },
+    {
+      "file": "evidence/V53-contentpage-with-key.log",
+      "evidenceId": "V53"
+    },
+    {
+      "file": "evidence/V53-e2e-market-green.log",
+      "evidenceId": "V53"
+    },
+    {
+      "file": "evidence/V53-e2e-market-red.log",
+      "evidenceId": "V53"
+    },
+    {
+      "file": "evidence/V53-e2e-operations-green.log",
+      "evidenceId": "V53"
+    },
+    {
+      "file": "evidence/V53-e2e-operations-red.log",
+      "evidenceId": "V53"
+    },
+    {
+      "file": "evidence/V53-e2e-operations-red2.log",
+      "evidenceId": "V53"
+    },
+    {
+      "file": "evidence/V53-e2e-operations-red3.log",
+      "evidenceId": "V53"
+    },
+    {
+      "file": "evidence/V53-e2e-operations-red4.log",
+      "evidenceId": "V53"
+    },
+    {
+      "file": "evidence/V53.md",
+      "evidenceId": "V53"
+    },
+    {
+      "file": "evidence/V67-frontend-build-default.log",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-frontend-build-live.log",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-green-ssr.log",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-green.log",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-lint-api.log",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-lint-frontend.log",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-live-episode.html",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-live-home.html",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-live-series.html",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-live.log",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-red.log",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-regress-api.log",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-regress-frontend.log",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-regress-playback-policy.log",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-regress-subtitles.log",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-regress-vip-term-selfboot.log",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67-regress-vip-term.log",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V67.md",
+      "evidenceId": "V67"
+    },
+    {
+      "file": "evidence/V68-build-frontend.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-cfg-deploy-contract.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-cfg-env-contract.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-cfg-locales-check.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-cfg-localized-catalog.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-cfg-seo-contract.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-fe-catalog-api.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-fe-locale.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-fe-seo-ssr.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-fe-ssr-public-projection.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-green.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-live-second.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-live.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-red.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-reg-catalog-search.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-reg-market-region.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-reg-media-stream.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-reg-playback-policy.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-reg-public-catalog.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-reg-series-user-projection.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-reg-session-policy.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-reg-smoke.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-reg-subtitles.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68-reg-vip-term.log",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V68.md",
+      "evidenceId": "V68"
+    },
+    {
+      "file": "evidence/V69-admin-build.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-admin-lint.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-api-full.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-baseline.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-frontend-build.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-frontend-lint.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-frontend-tests.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-green-selfboot.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-green-unit.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-live.md",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-market-admin.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-market-checkout.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-market-display.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-payment-fulfillment.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-payment-intent.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-red-selfboot.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-red-unit.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-regression-a.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-regression-b.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69-vip-term.log",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V69.md",
+      "evidenceId": "V69"
+    },
+    {
+      "file": "evidence/V70-api-full.log",
+      "evidenceId": "V70"
+    },
+    {
+      "file": "evidence/V70-frontend-full.log",
+      "evidenceId": "V70"
+    },
+    {
+      "file": "evidence/V70-fulfillment.log",
+      "evidenceId": "V70"
+    },
+    {
+      "file": "evidence/V70-gateway-refunds.log",
+      "evidenceId": "V70"
+    },
+    {
+      "file": "evidence/V70-intent.log",
+      "evidenceId": "V70"
+    },
+    {
+      "file": "evidence/V70-market-admin.log",
+      "evidenceId": "V70"
+    },
+    {
+      "file": "evidence/V70-market-checkout.log",
+      "evidenceId": "V70"
+    },
+    {
+      "file": "evidence/V70-market-display.log",
+      "evidenceId": "V70"
+    },
+    {
+      "file": "evidence/V70-reconcile.log",
+      "evidenceId": "V70"
+    },
+    {
+      "file": "evidence/V70-vip-term.log",
+      "evidenceId": "V70"
+    },
+    {
+      "file": "evidence/V70.md",
+      "evidenceId": "V70"
+    },
+    {
+      "file": "evidence/V71-api-full.log",
+      "evidenceId": "V71"
+    },
+    {
+      "file": "evidence/V71-config-all.log",
+      "evidenceId": "V71"
+    },
+    {
+      "file": "evidence/V71-equivalence.log",
+      "evidenceId": "V71"
+    },
+    {
+      "file": "evidence/V71-lifecycle-ops.log",
+      "evidenceId": "V71"
+    },
+    {
+      "file": "evidence/V71-mongod-rs.log",
+      "evidenceId": "V71"
+    },
+    {
+      "file": "evidence/V71-red.log",
+      "evidenceId": "V71"
+    },
+    {
+      "file": "evidence/V71-topology.log",
+      "evidenceId": "V71"
+    },
+    {
+      "file": "evidence/V71.md",
+      "evidenceId": "V71"
+    },
+    {
+      "file": "evidence/V72-api.err.log",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V72-api.out.log",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V72-config-all.log",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V72-fe-caseA.err.log",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V72-fe-caseA.out.log",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V72-fe-caseB0.err.log",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V72-fe-caseB0.out.log",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V72-fe-caseC.err.log",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V72-fe-caseC.out.log",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V72-frontend-build.log",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V72-frontend-lint.log",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V72-frontend-test.log",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V72-red.log",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V72-seo.log",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V72-ssr.log",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V72.md",
+      "evidenceId": "V72"
+    },
+    {
+      "file": "evidence/V73-api-full.log",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V73-api.err.log",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V73-api.out.log",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V73-config-all.log",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V73-fe.err.log",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V73-fe.out.log",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V73-frontend-build.log",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V73-frontend-lint.log",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V73-frontend-test.log",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V73-public-catalog.log",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V73-red-api.log",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V73-red-fe.log",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V73-seo-routing.log",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V73-ssr-503.log",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V73-ssr.log",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V73.md",
+      "evidenceId": "V73"
+    },
+    {
+      "file": "evidence/V74-api-default.log",
+      "evidenceId": "V74"
+    },
+    {
+      "file": "evidence/V74-e2e-exit.txt",
+      "evidenceId": "V74"
+    },
+    {
+      "file": "evidence/V74-e2e.log",
+      "evidenceId": "V74"
+    },
+    {
+      "file": "evidence/V74-guard-integration.log",
+      "evidenceId": "V74"
+    },
+    {
+      "file": "evidence/V74-guard-unit.log",
+      "evidenceId": "V74"
+    },
+    {
+      "file": "evidence/V74-locale.log",
+      "evidenceId": "V74"
+    },
+    {
+      "file": "evidence/V74-matrix-green.log",
+      "evidenceId": "V74"
+    },
+    {
+      "file": "evidence/V74-probe-fulfill.log",
+      "evidenceId": "V74"
+    },
+    {
+      "file": "evidence/V74-probe-reconcile.log",
+      "evidenceId": "V74"
+    },
+    {
+      "file": "evidence/V74-red.log",
+      "evidenceId": "V74"
+    },
+    {
+      "file": "evidence/V74-selfboot.json",
+      "evidenceId": "V74"
+    },
+    {
+      "file": "evidence/V74-selfboot.log",
+      "evidenceId": "V74"
+    },
+    {
+      "file": "evidence/V74-serial.log",
+      "evidenceId": "V74"
+    },
+    {
+      "file": "evidence/V74.md",
+      "evidenceId": "V74"
+    },
+    {
+      "file": "evidence/V75-api-full.log",
+      "evidenceId": "V75"
+    },
+    {
+      "file": "evidence/V75-baseline.log",
+      "evidenceId": "V75"
+    },
+    {
+      "file": "evidence/V75-config.log",
+      "evidenceId": "V75"
+    },
+    {
+      "file": "evidence/V75-e2e-market.log",
+      "evidenceId": "V75"
+    },
+    {
+      "file": "evidence/V75-e2e-operations.log",
+      "evidenceId": "V75"
+    },
+    {
+      "file": "evidence/V75-gateway.log",
+      "evidenceId": "V75"
+    },
+    {
+      "file": "evidence/V75-guard-green.log",
+      "evidenceId": "V75"
+    },
+    {
+      "file": "evidence/V75-guard-integration.log",
+      "evidenceId": "V75"
+    },
+    {
+      "file": "evidence/V75-guard-unit.log",
+      "evidenceId": "V75"
+    },
+    {
+      "file": "evidence/V75-red.log",
+      "evidenceId": "V75"
+    },
+    {
+      "file": "evidence/V75-restore-drill.log",
+      "evidenceId": "V75"
+    },
+    {
+      "file": "evidence/V75-targeted1.log",
+      "evidenceId": "V75"
+    },
+    {
+      "file": "evidence/V75-targeted2.log",
+      "evidenceId": "V75"
+    },
+    {
+      "file": "evidence/V75.md",
+      "evidenceId": "V75"
+    },
+    {
+      "file": "evidence/V77.md",
+      "evidenceId": "V77"
+    }
+  ],
+  "tasks": [
+    {
+      "id": "L01",
+      "title": "建立三应用可重跑验收",
+      "status": "done",
+      "evidenceId": "V01"
+    },
+    {
+      "id": "L02",
+      "title": "补齐环境配置与密钥边界",
+      "status": "done",
+      "evidenceId": "V02"
+    },
+    {
+      "id": "L03",
+      "title": "拆分服务存活就绪与优雅关闭",
+      "status": "done",
+      "evidenceId": "V03"
+    },
+    {
+      "id": "L04",
+      "title": "隔离初始化演示种子与数据库迁移",
+      "status": "done",
+      "evidenceId": "V04"
+    },
+    {
+      "id": "L05",
+      "title": "交付可校验的媒体导入包",
+      "status": "done",
+      "evidenceId": "V05"
+    },
+    {
+      "id": "L06",
+      "title": "建立可复现生产构建和 CI",
+      "status": "done",
+      "evidenceId": "V06"
+    },
+    {
+      "id": "L07",
+      "title": "升级两个 Next.js 应用与依赖",
+      "status": "done",
+      "evidenceId": "V07"
+    },
+    {
+      "id": "L08",
+      "title": "升级 API 运行依赖",
+      "status": "done",
+      "evidenceId": "V08"
+    },
+    {
+      "id": "L09",
+      "title": "建立安全的环境网络和请求边界",
+      "status": "done",
+      "evidenceId": "V09"
+    },
+    {
+      "id": "L10",
+      "title": "为公开设置建立显式响应模型",
+      "status": "done",
+      "evidenceId": "V10"
+    },
+    {
+      "id": "L11",
+      "title": "盘点既有配置并验证密钥轮换",
+      "status": "todo",
+      "evidenceId": "V11"
+    },
+    {
+      "id": "L12",
+      "title": "受控引导首个管理员",
+      "status": "done",
+      "evidenceId": "V12"
+    },
+    {
+      "id": "L13",
+      "title": "分离管理与用户会话及授权",
+      "status": "done",
+      "evidenceId": "V13"
+    },
+    {
+      "id": "L14",
+      "title": "限制个人资料和历史读取范围",
+      "status": "done",
+      "evidenceId": "V14"
+    },
+    {
+      "id": "L15",
+      "title": "绑定用户写入和严格校验请求",
+      "status": "done",
+      "evidenceId": "V15"
+    },
+    {
+      "id": "L16",
+      "title": "关闭未配置收款与模拟发货",
+      "status": "done",
+      "evidenceId": "V16"
+    },
+    {
+      "id": "L17",
+      "title": "建立钱包流水与解锁事务",
+      "status": "done",
+      "evidenceId": "V17"
+    },
+    {
+      "id": "L18",
+      "title": "让签到注册和邀请奖励由服务端决定",
+      "status": "done",
+      "evidenceId": "V18"
+    },
+    {
+      "id": "L19",
+      "title": "关闭生产模拟广告奖励和解锁",
+      "status": "done",
+      "evidenceId": "V19"
+    },
+    {
+      "id": "L20",
+      "title": "建立剧集和视频服务端权限判断",
+      "status": "done",
+      "evidenceId": "V20"
+    },
+    {
+      "id": "L21",
+      "title": "收紧媒体上传与存储边界",
+      "status": "done",
+      "evidenceId": "V21"
+    },
+    {
+      "id": "L22",
+      "title": "接通私有视频与拖动续播",
+      "status": "done",
+      "evidenceId": "V22"
+    },
+    {
+      "id": "L23",
+      "title": "定义市场价格与历史订单数据",
+      "status": "done",
+      "evidenceId": "V23"
+    },
+    {
+      "id": "L24",
+      "title": "联通后台地区定价和客户端显示",
+      "status": "done",
+      "evidenceId": "V24"
+    },
+    {
+      "id": "L25",
+      "title": "写入订单再接测试支付网关",
+      "status": "done",
+      "evidenceId": "V25"
+    },
+    {
+      "id": "L26",
+      "title": "只对有效支付结果幂等履约",
+      "status": "done",
+      "evidenceId": "V26"
+    },
+    {
+      "id": "L27",
+      "title": "补齐退款拒付和财务对账",
+      "status": "done",
+      "evidenceId": "V27"
+    },
+    {
+      "id": "L28",
+      "title": "明确 VIP 期限和一次性购买权益",
+      "status": "done",
+      "evidenceId": "V28"
+    },
+    {
+      "id": "L29",
+      "title": "接通自动续订退订和宽限期",
+      "status": "todo",
+      "evidenceId": "V29"
+    },
+    {
+      "id": "L30",
+      "title": "统一支付渠道显示及配置状态",
+      "status": "done",
+      "evidenceId": "V30"
+    },
+    {
+      "id": "L31",
+      "title": "确认首发商户渠道税务和结算条件",
+      "status": "todo",
+      "evidenceId": "V31"
+    },
+    {
+      "id": "L32",
+      "title": "按市场扩展经批准的支付渠道",
+      "status": "todo",
+      "evidenceId": "V32"
+    },
+    {
+      "id": "L33",
+      "title": "标准化语言地区路由和 SSR",
+      "status": "done",
+      "evidenceId": "V33"
+    },
+    {
+      "id": "L34",
+      "title": "建立 22 个语言包键和变量校验",
+      "status": "done",
+      "evidenceId": "V34"
+    },
+    {
+      "id": "L35",
+      "title": "本地化结算账户钱包及错误提示",
+      "status": "done",
+      "evidenceId": "V35"
+    },
+    {
+      "id": "L36",
+      "title": "支持剧集分类 CMS 和地区发布数据",
+      "status": "done",
+      "evidenceId": "V36"
+    },
+    {
+      "id": "L37",
+      "title": "修复语言筛选并支持本地化搜索",
+      "status": "done",
+      "evidenceId": "V37"
+    },
+    {
+      "id": "L38",
+      "title": "修通字幕录入分发和播放器选择",
+      "status": "done",
+      "evidenceId": "V38"
+    },
+    {
+      "id": "L39",
+      "title": "交付配音或多音轨语言版本",
+      "status": "todo",
+      "evidenceId": "V39"
+    },
+    {
+      "id": "L40",
+      "title": "实现地区落地页和可抓取分享",
+      "status": "done",
+      "evidenceId": "V40"
+    },
+    {
+      "id": "L41",
+      "title": "净化 CMS 和地区政策入口",
+      "status": "done",
+      "evidenceId": "V41"
+    },
+    {
+      "id": "L42",
+      "title": "接通账号验证找回举报与客服处理",
+      "status": "todo",
+      "evidenceId": "V42"
+    },
+    {
+      "id": "L43",
+      "title": "按批准范围接通真实社交登录",
+      "status": "todo",
+      "evidenceId": "V43"
+    },
+    {
+      "id": "L44",
+      "title": "实现账号删除导出与留存处理",
+      "status": "done",
+      "evidenceId": "V44"
+    },
+    {
+      "id": "L45",
+      "title": "实现推广隐私同意与撤回",
+      "status": "done",
+      "evidenceId": "V45"
+    },
+    {
+      "id": "L46",
+      "title": "打通广告归因转化和收入核对",
+      "status": "todo",
+      "evidenceId": "V46"
+    },
+    {
+      "id": "L47",
+      "title": "有条件启用可校验的广告奖励",
+      "status": "todo",
+      "evidenceId": "V47"
+    },
+    {
+      "id": "L48",
+      "title": "确认站内消息推送和通知运营",
+      "status": "todo",
+      "evidenceId": "V48"
+    },
+    {
+      "id": "L49",
+      "title": "接通对象存储转码队列和 CDN",
+      "status": "todo",
+      "evidenceId": "V49"
+    },
+    {
+      "id": "L50",
+      "title": "建立预发布部署日志监控和告警",
+      "status": "done",
+      "evidenceId": "V50"
+    },
+    {
+      "id": "L51",
+      "title": "完成备份恢复与素材交接演练",
+      "status": "done",
+      "evidenceId": "V51"
+    },
+    {
+      "id": "L52",
+      "title": "验证海外移动网和峰值容量",
+      "status": "todo",
+      "evidenceId": "V52"
+    },
+    {
+      "id": "L53",
+      "title": "建立持续端到端回归矩阵",
+      "status": "done",
+      "evidenceId": "V53"
+    },
+    {
+      "id": "L54",
+      "title": "确定首发市场范围与正式资源",
+      "status": "todo",
+      "evidenceId": "V54"
+    },
+    {
+      "id": "L55",
+      "title": "出具授权片单和地区发行证明",
+      "status": "todo",
+      "evidenceId": "V55"
+    },
+    {
+      "id": "L56",
+      "title": "验收母语内容条款与客服政策",
+      "status": "todo",
+      "evidenceId": "V56"
+    },
+    {
+      "id": "L57",
+      "title": "验收公网免费 H5",
+      "status": "todo",
+      "evidenceId": "V57"
+    },
+    {
+      "id": "L58",
+      "title": "验收 H5 付费发布",
+      "status": "todo",
+      "evidenceId": "V58"
+    },
+    {
+      "id": "L59",
+      "title": "验收海外投流与灰度扩量",
+      "status": "todo",
+      "evidenceId": "V59"
+    },
+    {
+      "id": "L60",
+      "title": "整理交付版本和遗留排期",
+      "status": "todo",
+      "evidenceId": "V60"
+    },
+    {
+      "id": "L61",
+      "title": "盘点自有 Flutter 代码和商店权属",
+      "status": "todo",
+      "evidenceId": "V61"
+    },
+    {
+      "id": "L62",
+      "title": "接入双端原生构建及核心播放",
+      "status": "todo",
+      "evidenceId": "V62"
+    },
+    {
+      "id": "L63",
+      "title": "接入商店计费验证和原生推送",
+      "status": "todo",
+      "evidenceId": "V63"
+    },
+    {
+      "id": "L64",
+      "title": "完成双端商店测试与自有下载入口",
+      "status": "todo",
+      "evidenceId": "V64"
+    },
+    {
+      "id": "L65",
+      "title": "逐个补齐和验收其余已有语言包",
+      "status": "todo",
+      "evidenceId": "V65"
+    },
+    {
+      "id": "L66",
+      "title": "逐市场复用海外上线关卡",
+      "status": "todo",
+      "evidenceId": "V66"
+    },
+    {
+      "id": "L67",
+      "title": "收口剧集详情和推荐的私有状态",
+      "status": "done",
+      "evidenceId": "V67"
+    },
+    {
+      "id": "L68",
+      "title": "统一地区授权与语言偏好的来源",
+      "status": "done",
+      "evidenceId": "V68"
+    },
+    {
+      "id": "L69",
+      "title": "接通实际地区报价和最小单位扣款",
+      "status": "done",
+      "evidenceId": "V69"
+    },
+    {
+      "id": "L70",
+      "title": "接通退款网关凭证与财务一致性",
+      "status": "done",
+      "evidenceId": "V70"
+    },
+    {
+      "id": "L71",
+      "title": "接通预发布编排的事务拓扑和配置",
+      "status": "done",
+      "evidenceId": "V71"
+    },
+    {
+      "id": "L72",
+      "title": "明确索引开关与代理域名配置",
+      "status": "done",
+      "evidenceId": "V72"
+    },
+    {
+      "id": "L73",
+      "title": "补齐公开目录语言、集号与错误状态",
+      "status": "done",
+      "evidenceId": "V73"
+    },
+    {
+      "id": "L74",
+      "title": "修复全量回归和关键跳过的误判",
+      "status": "done",
+      "evidenceId": "V74"
+    },
+    {
+      "id": "L75",
+      "title": "规范测试删库守卫与证据归档",
+      "status": "done",
+      "evidenceId": "V75"
+    },
+    {
+      "id": "L76",
+      "title": "实地验收预发布域名媒体告警与恢复",
+      "status": "todo",
+      "evidenceId": "V76"
+    },
+    {
+      "id": "L77",
+      "title": "建立可追溯交接快照和发布证据索引",
+      "status": "done",
+      "evidenceId": "V77"
+    },
+    {
+      "id": "L78",
+      "title": "按首发市场验收隐私留存和同意规则",
+      "status": "todo",
+      "evidenceId": "V78"
+    },
+    {
+      "id": "L79",
+      "title": "评估剩余上传和运行依赖维护版本",
+      "status": "todo",
+      "evidenceId": "V79"
+    }
+  ]
+}

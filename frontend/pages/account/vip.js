@@ -3,6 +3,8 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useApp } from '../../lib/store';
 import { useUI } from '../../lib/ui';
+// L24：金额显示与结算/钱包同币种口径
+import { formatMoney, displayCurrencyFromSetting } from '../../lib/money';
 import {
   assetUrl,
   fetchVipPlans,
@@ -12,8 +14,28 @@ import {
   fetchProfile,
   processStripeVipPayment,
   processStripePayment,
+  fetchPaymentStatus,
 } from '../../lib/api';
 import StripeCard from '../../components/StripeCard';
+// L30：支付渠道状态目录（可用/待联调/关闭）
+import PaymentChannels from '../../components/PaymentChannels';
+// L42：退款/退订入口连接正式客服邮箱（未配置时如实说明）
+import SupportContact from '../../components/SupportContact';
+// L35：结算错误提示按服务端稳定错误码取词库文案
+import { errorText } from '../../lib/errorCopy';
+// L46：下单归因（与结算页同口径，重试不重复计）
+import { trackOrderEvent } from '../../lib/analytics';
+
+// L25：下单返回后按订单号刷新支付状态（3DS 回跳/异步成功都以此为准）
+async function refreshPaymentStatus(orderId) {
+  if (!orderId) return null;
+  try {
+    const res = await fetchPaymentStatus(orderId);
+    return res?.data || null;
+  } catch (e) {
+    return null;
+  }
+}
 
 // 复刻原版模块 3244（/account/vip：会员页）
 // 结构、字段、取值与文案全部按原版打包产物 pages/account/vip-a28dfe8c5eb6e117.js 逆向对齐：
@@ -127,10 +149,35 @@ function CoinIcon({ large = false }) {
   return <i className={`mb-coin${large ? ' mb-coin--lg' : ''}`} aria-hidden="true" />;
 }
 
-const fmtPrice = (value) => {
-  const n = Number(value);
-  return Number.isFinite(n) ? `US$${n % 1 === 0 ? n.toFixed(0) : n.toFixed(2)}` : 'US$0';
+const fmtPrice = (value, cur = {}) =>
+  formatMoney({ amount: value, currencyCode: cur.code || '', symbol: cur.symbol || '' });
+
+// L69：展示优先消费服务端地区报价（整数最小单位 + 该行币种），未装饰时回退站点口径。
+const planCur = (plan, siteCur) => ({
+  code: plan?.currencyCode || siteCur?.code || '',
+  symbol: plan?.currencySymbol ?? siteCur?.symbol ?? '',
+});
+const effMinor = (plan) => {
+  const offer = Number(plan?.offerAmountMinor);
+  const list = Number(plan?.amountMinor);
+  if (Number.isFinite(offer) && offer > 0) return offer;
+  if (Number.isFinite(list)) return list;
+  return null;
 };
+const fmtPlanValue = (plan, value, siteCur) => {
+  const cur = planCur(plan, siteCur);
+  return formatMoney({
+    amount: value,
+    currencyCode: cur.code,
+    symbol: cur.symbol,
+    amountIsMinor: true,
+  });
+};
+const fmtPlan = (plan, siteCur) => {
+  const minor = effMinor(plan);
+  return minor != null ? fmtPlanValue(plan, minor, siteCur) : fmtPrice(effPrice(plan), planCur(plan, siteCur));
+};
+const planCurrencyCode = (plan, siteCur) => planCur(plan, siteCur).code.toLowerCase();
 
 // 与原版 y() 一致
 const planDays = (plan) => {
@@ -201,6 +248,8 @@ const posterOf = (m) => m?.thumbnail || m?.poster || m?.image || m?.landscape ||
 
 export default function VipPage() {
   const { t, user, isAuth, settings, setUser, showToast } = useApp();
+  // L24：站点报价币种，展示与结算/钱包一致
+  const siteCur = displayCurrencyFromSetting(settings);
   const { openLogin } = useUI();
   const router = useRouter();
 
@@ -224,8 +273,10 @@ export default function VipPage() {
       fetchGroupedByGenre().catch(() => ({})),
     ]).then(([vipRes, coinRes, bannerRes, groupedRes]) => {
       if (!alive) return;
-      const vips = (vipRes?.status && vipRes.vipPlan) || [];
-      const coins = (coinRes?.status && coinRes.data) || [];
+      // L69：缺报价/已撤销市场由服务端标 available=false，前端不渲染这些方案，
+      // 避免回退站点主单位价格伪造本区金额。
+      const vips = ((vipRes?.status && vipRes.vipPlan) || []).filter((p) => p.available !== false);
+      const coins = ((coinRes?.status && coinRes.data) || []).filter((p) => p.available !== false);
       setVipPlans(vips);
       setCoinPlans(coins);
       if (vips.length) {
@@ -279,6 +330,13 @@ export default function VipPage() {
 
   const stripeKey = settings?.stripePublishableKey || '';
   const hasStripeKey = typeof stripeKey === 'string' && stripeKey.startsWith('pk_');
+  // L16：可售状态以服务端 payments.stripe.enabled 为准（开关 + 服务端支付配置）
+  const paymentsEnabled = settings?.payments?.stripe?.enabled === true;
+  const canCheckout = paymentsEnabled && hasStripeKey;
+  // L30：未接通渠道只展示状态，不产生购买入口
+  const paymentProviders = Array.isArray(settings?.payments?.providers)
+    ? settings.payments.providers
+    : [];
 
   const balance = user?.coin ?? 0;
 
@@ -308,8 +366,8 @@ export default function VipPage() {
     setShowCoinStripe(false);
   };
 
-  const vipPrice = selectedVip ? effPrice(selectedVip) : 0;
-  const coinPrice = selectedCoin ? effPrice(selectedCoin) : 0;
+  const vipPrice = selectedVip ? effMinor(selectedVip) ?? effPrice(selectedVip) : 0;
+  const coinPrice = selectedCoin ? effMinor(selectedCoin) ?? effPrice(selectedCoin) : 0;
   const coinTotal = selectedCoin ? (selectedCoin.coin || 0) + (selectedCoin.bonusCoin || 0) : 0;
 
   const bestCoin = useMemo(
@@ -354,7 +412,7 @@ export default function VipPage() {
 
   const submitVip = async (e) => {
     e.preventDefault();
-    if (!selectedVip || submitting) return;
+    if (!selectedVip || submitting || !canCheckout) return;
     setSubmitting(true);
     try {
       let paymentMethodId = '';
@@ -380,7 +438,7 @@ export default function VipPage() {
       }
       const res = await processStripeVipPayment({
         vipPlanId: selectedVip._id,
-        currency: 'usd',
+        currency: planCurrencyCode(selectedVip, siteCur),
         paymentGateway: 'stripe',
         payment_method_id: paymentMethodId,
         billing_details: {
@@ -389,27 +447,42 @@ export default function VipPage() {
           address: { line1: 'Web VIP', country: 'US' },
         },
       });
+      const orderId = res?.data?.orderId || '';
+      if (orderId) void trackOrderEvent(orderId);
       if (res?.requires_action && res?.payment_intent_client_secret) {
         const stripe = window.Stripe && window.Stripe(stripeKey);
-        const { error: confirmError } = await stripe.confirmCardPayment(
-          res.payment_intent_client_secret
-        );
-        if (confirmError) {
-          showToast(confirmError.message, 'error');
+        const confirmResult = stripe
+          ? await stripe.confirmCardPayment(res.payment_intent_client_secret)
+          : { error: { message: t('common.stripeNotConfigured') } };
+        if (confirmResult?.error) {
+          showToast(confirmResult.error.message, 'error');
         } else {
-          showToast(t('vip.activated'), 'success');
-          const profile = user?._id ? await fetchProfile(user._id) : null;
-          if (profile?.status && profile?.data) setUser(profile.data);
+          const status = await refreshPaymentStatus(orderId);
+          const state = status?.state || confirmResult?.paymentIntent?.status || '';
+          if (state === 'succeeded') {
+            showToast(t('vip.activated'), 'success');
+            const profile = user?._id ? await fetchProfile(user._id) : null;
+            if (profile?.status && profile?.data) setUser(profile.data);
+          } else if (['processing', 'pending', 'requires_action'].includes(state)) {
+            showToast(t('wallet.processing'), 'success');
+          } else {
+            showToast(t('wallet.paymentFailed'), 'error');
+          }
         }
-      } else if (res?.status) {
-        showToast(res.message || t('vip.activated'), 'success');
+      } else if (res?.status && res?.data?.payment_state === 'succeeded') {
+        showToast(t('vip.activated'), 'success');
         const profile = user?._id ? await fetchProfile(user._id) : null;
         if (profile?.status && profile?.data) setUser(profile.data);
+      } else if (
+        res?.status &&
+        ['processing', 'pending', 'requires_action'].includes(res?.data?.payment_state)
+      ) {
+        showToast(t('wallet.processing'), 'success');
       } else {
-        showToast(res?.message || 'Payment failed', 'error');
+        showToast(errorText(res, t) || t('wallet.paymentFailed'), 'error');
       }
     } catch (err) {
-      showToast(err?.response?.data?.message || err?.message || 'Payment failed', 'error');
+      showToast(errorText(err?.response?.data, t) || t('wallet.paymentFailed'), 'error');
     } finally {
       setSubmitting(false);
     }
@@ -417,7 +490,7 @@ export default function VipPage() {
 
   const submitCoin = async (e) => {
     e.preventDefault();
-    if (!selectedCoin || submitting) return;
+    if (!selectedCoin || submitting || !canCheckout) return;
     setSubmitting(true);
     try {
       let paymentMethodId = '';
@@ -443,7 +516,7 @@ export default function VipPage() {
       }
       const res = await processStripePayment({
         coinPlanId: selectedCoin._id,
-        currency: 'usd',
+        currency: planCurrencyCode(selectedCoin, siteCur),
         paymentGateway: 'stripe',
         payment_method_id: paymentMethodId,
         billing_details: {
@@ -452,27 +525,42 @@ export default function VipPage() {
           address: { line1: 'Web purchase', country: 'US' },
         },
       });
+      const orderId = res?.data?.orderId || '';
+      if (orderId) void trackOrderEvent(orderId);
       if (res?.requires_action && res?.payment_intent_client_secret) {
         const stripe = window.Stripe && window.Stripe(stripeKey);
-        const { error: confirmError } = await stripe.confirmCardPayment(
-          res.payment_intent_client_secret
-        );
-        if (confirmError) {
-          showToast(confirmError.message, 'error');
+        const confirmResult = stripe
+          ? await stripe.confirmCardPayment(res.payment_intent_client_secret)
+          : { error: { message: t('common.stripeNotConfigured') } };
+        if (confirmResult?.error) {
+          showToast(confirmResult.error.message, 'error');
         } else {
-          showToast(res.message || t('wallet.paymentSuccess'), 'success');
-          const profile = user?._id ? await fetchProfile(user._id) : null;
-          if (profile?.status && profile?.data) setUser(profile.data);
+          const status = await refreshPaymentStatus(orderId);
+          const state = status?.state || confirmResult?.paymentIntent?.status || '';
+          if (state === 'succeeded') {
+            showToast(t('wallet.paymentSuccess'), 'success');
+            const profile = user?._id ? await fetchProfile(user._id) : null;
+            if (profile?.status && profile?.data) setUser(profile.data);
+          } else if (['processing', 'pending', 'requires_action'].includes(state)) {
+            showToast(t('wallet.processing'), 'success');
+          } else {
+            showToast(status?.message || t('wallet.paymentFailed'), 'error');
+          }
         }
-      } else if (res?.status) {
-        showToast(res.message || t('wallet.paymentSuccess'), 'success');
+      } else if (res?.status && res?.data?.payment_state === 'succeeded') {
+        showToast(t('wallet.paymentSuccess'), 'success');
         const profile = user?._id ? await fetchProfile(user._id) : null;
         if (profile?.status && profile?.data) setUser(profile.data);
+      } else if (
+        res?.status &&
+        ['processing', 'pending', 'requires_action'].includes(res?.data?.payment_state)
+      ) {
+        showToast(t('wallet.processing'), 'success');
       } else {
-        showToast(res?.message || t('wallet.paymentFailed'), 'error');
+        showToast(errorText(res, t) || t('wallet.paymentFailed'), 'error');
       }
     } catch (err) {
-      showToast(err?.response?.data?.message || err?.message || t('wallet.paymentFailed'), 'error');
+      showToast(errorText(err?.response?.data, t) || t('wallet.paymentFailed'), 'error');
     } finally {
       setSubmitting(false);
     }
@@ -543,7 +631,7 @@ export default function VipPage() {
               <span className="mplan__radio" />
               <span className="mplan__name">{planName(heroPlan, t)}</span>
               <span className="mplan__price">
-                {fmtPrice(effPrice(heroPlan))}
+                {fmtPlan(heroPlan, siteCur)}
                 <small>{planSub(heroPlan, t)}</small>
                 {savePct(heroPlan) > 0 && (
                   <span className="mplan__save">{t('vip.savePct', { n: savePct(heroPlan) })}</span>
@@ -556,7 +644,14 @@ export default function VipPage() {
                 </span>
               )}
               <span className="mplan__day">
-                {t('vip.perDay', { price: fmtPrice(effPrice(heroPlan) / Math.max(1, planDays(heroPlan))) })}
+                {t('vip.perDay', {
+                  price: fmtPlanValue(
+                    heroPlan,
+                    (effMinor(heroPlan) ?? effPrice(heroPlan)) /
+                      Math.max(1, planDays(heroPlan)),
+                    siteCur
+                  ),
+                })}
               </span>
               <ul>
                 {benefits.map((b) => (
@@ -585,7 +680,7 @@ export default function VipPage() {
                     <span className="mplan__radio" />
                     <span className="mplan__name">{planName(plan, t)}</span>
                     <span className="mplan__price">
-                      {fmtPrice(effPrice(plan))}
+                      {fmtPlan(plan, siteCur)}
                       <small>{planSub(plan, t)}</small>
                       {save > 0 && (
                         <span className="mplan__save">{t('vip.savePct', { n: save })}</span>
@@ -603,7 +698,14 @@ export default function VipPage() {
                       </span>
                     )}
                     <span className="mplan__day">
-                      {t('vip.perDay', { price: fmtPrice(effPrice(plan) / Math.max(1, planDays(plan))) })}
+                      {t('vip.perDay', {
+                        price: fmtPlanValue(
+                          plan,
+                          (effMinor(plan) ?? effPrice(plan)) /
+                            Math.max(1, planDays(plan)),
+                          siteCur
+                        ),
+                      })}
                     </span>
                     {String(plan.validityType).toLowerCase().startsWith('year') && (
                       <span className="mplan__gift">
@@ -626,7 +728,7 @@ export default function VipPage() {
             <span>
               {planName(selectedVip, t)} · {t('vip.memberAccess')}
             </span>
-            <b>{fmtPrice(vipPrice)}</b>
+            <b>{fmtPlanValue(selectedVip, vipPrice, siteCur)}</b>
           </div>
           {(Number(selectedVip.bonusCoin) || 0) > 0 && (
             <div className="orderline">
@@ -637,9 +739,11 @@ export default function VipPage() {
           <hr className="v-hr" />
           <div className="orderline">
             <span>{t('vip.payToday')}</span>
-            <b className="orderline__total">{fmtPrice(vipPrice)}</b>
+            <b className="orderline__total">{fmtPlanValue(selectedVip, vipPrice, siteCur)}</b>
           </div>
-          <p className="v-note paynote">{t('vip.renewNote', { price: fmtPrice(vipPrice) })}</p>
+          <p className="v-note paynote">
+            {t('vip.renewNote', { price: fmtPlanValue(selectedVip, vipPrice, siteCur) })}
+          </p>
           {!showVipStripe && (
             <button
               type="button"
@@ -647,24 +751,25 @@ export default function VipPage() {
               onClick={() => {
                 if (!selectedVip) return;
                 if (!requireUser()) return;
-                if (hasStripeKey) {
+                if (canCheckout) {
                   setShowVipStripe(true);
                   setShowCoinStripe(false);
                 }
               }}
-              disabled={!hasStripeKey && isAuth}
+              disabled={!canCheckout && isAuth}
             >
-              {t('vip.agreePay', { price: fmtPrice(vipPrice) })}
+              {t('vip.agreePay', { price: fmtPlanValue(selectedVip, vipPrice, siteCur) })}
             </button>
           )}
-          {showVipStripe && hasStripeKey && (
+          {showVipStripe && canCheckout && (
             <div className="mbpay__stripe">
               <form
                 onSubmit={submitVip}
                 className="bg-surface-elevated rounded-2xl border border-white/10 p-6"
               >
                 <h3 className="font-semibold mb-1">
-                  {selectedVip.validity} {selectedVip.validityType} VIP — {fmtPrice(vipPrice)}
+                  {selectedVip.validity} {selectedVip.validityType} VIP —{' '}
+                  {fmtPlanValue(selectedVip, vipPrice, siteCur)}
                 </h3>
                 {selectedVip.tags && (
                   <p className="text-sm text-white/50 mb-4">{selectedVip.tags}</p>
@@ -682,7 +787,12 @@ export default function VipPage() {
               </form>
             </div>
           )}
-          {!hasStripeKey && <p className="mpage__warn">{t('common.stripeNotConfigured')}</p>}
+          {!canCheckout && (
+            <p className="mpage__warn">
+              {paymentsEnabled ? t('common.stripeNotConfigured') : t('common.paymentDisabled')}
+            </p>
+          )}
+          <PaymentChannels providers={paymentProviders} t={t} />
           <p className="v-note paynote paynote--stmt">{t('vip.billingNote')}</p>
           <p className="v-note paynote paynote--after">
             {t('vip.agreeTerms')}{' '}
@@ -692,6 +802,7 @@ export default function VipPage() {
             <summary>{t('vip.faqRefundQ')}</summary>
             <p>{t('vip.faqRefundA')}</p>
           </details>
+          <SupportContact />
         </section>
       )}
 
@@ -736,7 +847,7 @@ export default function VipPage() {
                       })}
                     </span>
                   </span>
-                  <span className="pk__price">{fmtPrice(effPrice(bestCoin))}</span>
+                  <span className="pk__price">{fmtPlan(bestCoin, siteCur)}</span>
                 </button>
               )}
               {coinPlans.length > 1 && (
@@ -770,7 +881,7 @@ export default function VipPage() {
                           <span className="pk__per">
                             {t('vip.approxEps', { n: Math.max(1, Math.floor(total / 5)) })}
                           </span>
-                          <span className="pk__price">{fmtPrice(effPrice(plan))}</span>
+                          <span className="pk__price">{fmtPlan(plan, siteCur)}</span>
                         </button>
                       );
                     })}
@@ -783,25 +894,29 @@ export default function VipPage() {
                 className="paybtn"
                 onClick={() => {
                   if (!selectedCoin) return;
-                  if (!requireUser()) return;
-                  if (hasStripeKey) {
-                    setShowCoinStripe(true);
-                    setShowVipStripe(false);
-                  }
-                }}
-                disabled={!hasStripeKey && isAuth}
+                if (!requireUser()) return;
+                if (canCheckout) {
+                  setShowCoinStripe(true);
+                  setShowVipStripe(false);
+                }
+              }}
+              disabled={!canCheckout && isAuth}
               >
-                {t('vip.agreePayCoins', { price: fmtPrice(coinPrice), n: coinTotal })}
+                {t('vip.agreePayCoins', {
+                  price: fmtPlanValue(selectedCoin, coinPrice, siteCur),
+                  n: coinTotal,
+                })}
               </button>
             )}
-            {showCoinStripe && hasStripeKey && selectedCoin && (
+            {showCoinStripe && canCheckout && selectedCoin && (
               <div className="mbpay__stripe">
                 <form
                   onSubmit={submitCoin}
                   className="bg-surface-elevated rounded-2xl border border-white/10 p-6"
                 >
                   <h3 className="font-semibold mb-4">
-                    Pay {fmtPrice(coinPrice)} for {selectedCoin.coin} coins
+                    Pay {fmtPlanValue(selectedCoin, coinPrice, siteCur)} for{' '}
+                    {selectedCoin.coin} coins
                   </h3>
                   <div className="bg-black/40 rounded-lg p-3 mb-4 border border-white/10">
                     <StripeCard stripeKey={stripeKey} onReady={setCardElement} />
@@ -813,7 +928,7 @@ export default function VipPage() {
                   >
                     {submitting
                       ? t('wallet.processing')
-                      : `${t('wallet.pay')} ${fmtPrice(coinPrice)}`}
+                      : `${t('wallet.pay')} ${fmtPlanValue(selectedCoin, coinPrice, siteCur)}`}
                   </button>
                 </form>
               </div>
@@ -867,6 +982,7 @@ export default function VipPage() {
           </summary>
           <p>{t('vip.faqCancelA')}</p>
         </details>
+        <SupportContact />
       </div>
     </div>
   );

@@ -1,0 +1,149 @@
+{
+  "format": "lumedrama-restore-drill@1",
+  "ok": true,
+  "startedAt": "2026-12-10T06:49:34.768Z",
+  "finishedAt": "2026-12-10T06:49:35.014Z",
+  "sourceUri": "mongodb://127.0.0.1:27017/lumedrama_v51_demo_source",
+  "targetUri": "mongodb://127.0.0.1:27017/lumedrama_v51_demo_target",
+  "backup": {
+    "file": "lumedrama-backup-2026-12-10T06-49-34-874Z.json",
+    "sizeBytes": 2368,
+    "collections": 5,
+    "documentCount": 8,
+    "generatedAt": "2026-12-10T06:49:34.874Z"
+  },
+  "source": {
+    "counts": {
+      "users": 1,
+      "coinhistories": 2,
+      "orders": 2,
+      "movieseries": 1,
+      "shortvideos": 2
+    },
+    "fingerprint": "94bb458a21cf94d816b37a3d435ef439e90c69768fad1e4989849a8e0e2720b6"
+  },
+  "checks": {
+    "fingerprintEqual": true,
+    "documentsWritten": true,
+    "balanceClosed": true,
+    "orderSpendMatchesLedger": true,
+    "episodesRestored": true,
+    "sourceFingerprint": {
+      "hash": "94bb458a21cf94d816b37a3d435ef439e90c69768fad1e4989849a8e0e2720b6",
+      "counts": {
+        "users": 1,
+        "coinhistories": 2,
+        "orders": 2,
+        "movieseries": 1,
+        "shortvideos": 2
+      }
+    },
+    "targetFingerprint": "94bb458a21cf94d816b37a3d435ef439e90c69768fad1e4989849a8e0e2720b6",
+    "counts": {
+      "users": 1,
+      "coinhistories": 2,
+      "orders": 2,
+      "movieseries": 1,
+      "shortvideos": 2
+    },
+    "subtitleTracks": 1
+  },
+  "media": {
+    "ok": true,
+    "checked": 4,
+    "external": 0,
+    "missing": [],
+    "entries": [
+      {
+        "source": "files/banner.png",
+        "target": "/uploads/LumeDrama/admin/drill/banner.png",
+        "kind": "banner",
+        "sha256": "2fb24b2b1218b87a255a32b4f6afa4a39292ab206f5d806f9ca88052f00903f3",
+        "bytes": 275,
+        "synthetic": false
+      },
+      {
+        "source": "files/poster.jpg",
+        "target": "/uploads/LumeDrama/admin/drill/poster.jpg",
+        "kind": "other",
+        "sha256": "2fb24b2b1218b87a255a32b4f6afa4a39292ab206f5d806f9ca88052f00903f3",
+        "bytes": 275,
+        "synthetic": false
+      },
+      {
+        "source": "files/ep01.mp4",
+        "target": "/uploads/LumeDrama/admin/drill/ep01.mp4",
+        "kind": "video",
+        "sha256": "828260a89f645c5ee1e9533de2ea94d80f02ea75b60b0c9aad8eb6f660681b2a",
+        "bytes": 71700,
+        "synthetic": false
+      },
+      {
+        "source": "files/ep01.srt",
+        "target": "/uploads/LumeDrama/admin/drill/ep01.srt",
+        "kind": "subtitle",
+        "sha256": "f8e873e1393f36d6de34f70ee6d6eb77606a4f373fc54dbe5a97d9a1dd195177",
+        "bytes": 567,
+        "synthetic": false
+      }
+    ],
+    "realCopied": [
+      {
+        "target": "/uploads/LumeDrama/admin/drill/banner.png",
+        "from": "E:\\童话短剧系统\\api\\uploads\\LumeDrama\\admin\\ui\\saveMovie.png"
+      },
+      {
+        "target": "/uploads/LumeDrama/admin/drill/poster.jpg",
+        "from": "E:\\童话短剧系统\\api\\uploads\\LumeDrama\\admin\\ui\\saveMovie.png"
+      },
+      {
+        "target": "/uploads/LumeDrama/admin/drill/ep01.mp4",
+        "from": "E:\\童话短剧系统\\api\\uploads\\LumeDrama\\admin\\l21-size-1796848217476\\content-1796848217480-771615828.mp4"
+      },
+      {
+        "target": "/uploads/LumeDrama/admin/drill/ep01.srt",
+        "from": "E:\\童话短剧系统\\api\\uploads\\LumeDrama\\admin\\episodeSrt\\聂小倩-ep0-subtitle-zht.srt"
+      }
+    ],
+    "synthesized": []
+  },
+  "metrics": {
+    "dropAndRestoreMs": 107,
+    "restoreMs": 51,
+    "mediaImportMs": 11,
+    "verifyMs": 5,
+    "rtoMs": 107,
+    "recoveryWindowMs": 8,
+    "plannedWindowMs": 220,
+    "backupSizeBytes": 2368
+  },
+  "errors": [],
+  "fixture": {
+    "userId": "665fa00000000000000000aa",
+    "seriesId": "665fa00000000000000000bb",
+    "videoIds": [
+      "665fa00000000000000000c1",
+      "665fa00000000000000000c2"
+    ],
+    "assetUrls": [
+      "/uploads/LumeDrama/admin/drill/banner.png",
+      "/uploads/LumeDrama/admin/drill/poster.jpg",
+      "/uploads/LumeDrama/admin/drill/ep01.mp4",
+      "/uploads/LumeDrama/admin/drill/ep01.srt"
+    ]
+  },
+  "baseline": {
+    "netLedger": -28,
+    "positiveLedger": 40,
+    "negativeLedger": 68,
+    "successChargedMinor": 6800,
+    "balances": [
+      {
+        "email": "drill-user@v51.test",
+        "coins": 72,
+        "rewardCoin": 40,
+        "purchasedCoin": 100
+      }
+    ]
+  }
+}

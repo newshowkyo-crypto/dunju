@@ -544,6 +544,7 @@ function ProfilePopover({ onClose }) {
 // 原版 v（header 变体）：语言切换 hover 下拉
 function LanguageSwitcher({ className = '' }) {
   const { t, lang, setLang } = useApp();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
   const current = LANGS.find((l) => l.code === lang) || LANGS[0];
@@ -586,6 +587,10 @@ function LanguageSwitcher({ className = '' }) {
               onClick={() => {
                 setLang(l.code);
                 setOpen(false);
+                // L33：手选语言同步到标准地区 URL，链接可分享且刷新后保持。
+                if (router.locale !== l.tag) {
+                  router.push(router.asPath, router.asPath, { locale: l.tag });
+                }
               }}
               className={`w-full flex items-center gap-2 px-3 py-2 text-sm text-left hover:bg-white/10 font-normal ${
                 l.code === lang ? 'text-demo-pink' : 'text-white/80'

@@ -1,0 +1,57 @@
+{
+  "total": 6,
+  "passed": 6,
+  "failed": 0,
+  "results": [
+    {
+      "name": "隔离 API 启动并 /api/health 200",
+      "ok": true
+    },
+    {
+      "name": "基线探针 exit=2 且含 PAYMENT_FAILED/DISPUTE_OPEN/MEDIA_MISSING",
+      "ok": true,
+      "value": {
+        "exitCode": 2,
+        "codes": [
+          "PAYMENT_FAILED",
+          "DISPUTE_OPEN",
+          "MEDIA_MISSING",
+          "MIGRATION_PENDING"
+        ]
+      }
+    },
+    {
+      "name": "重启日志含 server.listening/shutdown/closed",
+      "ok": true,
+      "value": {
+        "events": [
+          "server.listening",
+          "server.shutdown",
+          "server.closed"
+        ]
+      }
+    },
+    {
+      "name": "重启后恢复健康且告警持续可见",
+      "ok": true,
+      "value": {
+        "exitCode": 2
+      }
+    },
+    {
+      "name": "恢复后探针 exit=0 且无告警",
+      "ok": true,
+      "value": {
+        "exitCode": 0,
+        "alerts": []
+      }
+    },
+    {
+      "name": "服务不可达时探针 fail-closed exit=1",
+      "ok": true,
+      "value": {
+        "exitCode": 1
+      }
+    }
+  ]
+}

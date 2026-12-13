@@ -1,0 +1,4530 @@
+{
+  "schema": "lumedrama-handoff-manifest/v1",
+  "version": "lumedrama-handoff-2026-12-10-L77",
+  "createdAt": "2026-12-10T17:03:38.865Z",
+  "baselineCommit": "11d016affd709ecc0456080ab91b4285868bd67f",
+  "branch": "master",
+  "root": "E:/童话短剧系统",
+  "counts": {
+    "files": 583,
+    "trackedOrModified": 247,
+    "untracked": 336,
+    "mappedToTasks": 179
+  },
+  "treeHash": "5875764510dc6054b89f5838451606088ec73bca04b0f27b940aa64e2a0a7e1a",
+  "files": [
+    {
+      "path": ".dockerignore",
+      "status": "??",
+      "bytes": 254,
+      "sha256": "02e4f5b5d3c1871066693fd8db4cd8732d3298f20588a215ea2186100996eb0d",
+      "tasks": []
+    },
+    {
+      "path": ".github/workflows/verify.yml",
+      "status": "??",
+      "bytes": 4449,
+      "sha256": "2dae9d0c7aa824a055c5b5cfc12a4b94334d682157bf1a3ea1e3d95ea52ff7e9",
+      "tasks": [
+        "L06",
+        "L34",
+        "L53",
+        "L74"
+      ]
+    },
+    {
+      "path": ".gitignore",
+      "status": "M",
+      "bytes": 1028,
+      "sha256": "40c59ddec00b9a9b45a700bb4cb1a8cc772e8c97a9233fb1f265b58aa15899b4",
+      "tasks": [
+        "L75"
+      ]
+    },
+    {
+      "path": ".node-version",
+      "status": "??",
+      "bytes": 8,
+      "sha256": "55075b5ec4e8b31936cbbc282b8829116d1fd48f2f2f1856dee592a6650700ce",
+      "tasks": []
+    },
+    {
+      "path": "admin/.env.example",
+      "status": "??",
+      "bytes": 273,
+      "sha256": "9f62a537844d723be6e4b906025ab95f2b1f2904f23a168528d1094cbb07a7ac",
+      "tasks": [
+        "L02"
+      ]
+    },
+    {
+      "path": "admin/.eslintrc.json",
+      "status": "??",
+      "bytes": 40,
+      "sha256": "1589a15e55fbebc6519c95d91d8f0a090618f20dc78e479858b9c27552484961",
+      "tasks": []
+    },
+    {
+      "path": "admin/Dockerfile",
+      "status": "??",
+      "bytes": 1425,
+      "sha256": "80281739b53ee16c34554240fee059fec2edb97e80981dba63e7f592cc04c336",
+      "tasks": [
+        "L06"
+      ]
+    },
+    {
+      "path": "admin/components/AuthCheck.js",
+      "status": "M",
+      "bytes": 692,
+      "sha256": "b110d3a5093ceec65d564ba4292f3c9de5231324dad31358635dcd8605c8fa40",
+      "tasks": []
+    },
+    {
+      "path": "admin/components/Button.js",
+      "status": "M",
+      "bytes": 519,
+      "sha256": "25358b310c2c153d1f6499734a9eb185b804e6fcf34e952aa676fd0f28e31f53",
+      "tasks": []
+    },
+    {
+      "path": "admin/components/DateRangePicker.js",
+      "status": "M",
+      "bytes": 4154,
+      "sha256": "d90a46d2ee992c0ef6b3b66721469af59106e23f5357cf727986b2efd5bdb411",
+      "tasks": []
+    },
+    {
+      "path": "admin/components/Input.js",
+      "status": "M",
+      "bytes": 2326,
+      "sha256": "c924debd47b05ddae653320a18d8355d4d6d62888a6a970cc666eefb1363a7fa",
+      "tasks": []
+    },
+    {
+      "path": "admin/components/Layout.js",
+      "status": "M",
+      "bytes": 8660,
+      "sha256": "4d1c641721829dfb8b66b10e59411217f59cded9f78b19b4c95734113e5cdf42",
+      "tasks": [
+        "L35"
+      ]
+    },
+    {
+      "path": "admin/components/Modal.js",
+      "status": "M",
+      "bytes": 1028,
+      "sha256": "0158ae6cad4b521dbf06fbd6f1646075f6e17b0c947de3ae4afced9186d3504c",
+      "tasks": []
+    },
+    {
+      "path": "admin/components/MultiButton.js",
+      "status": "M",
+      "bytes": 1290,
+      "sha256": "264ba3d5f15fd91af3ab6ace4bf13072a1f7d04902a5b0500a74ead5ba68204c",
+      "tasks": []
+    },
+    {
+      "path": "admin/components/PageHeader.js",
+      "status": "M",
+      "bytes": 813,
+      "sha256": "7c99e86b7c434c5026cf833a27351a24ddfca9169be771ef3fb00b899afc5ec5",
+      "tasks": []
+    },
+    {
+      "path": "admin/components/Pagination.js",
+      "status": "M",
+      "bytes": 1936,
+      "sha256": "f3d72165c21929819d86b8bb916ab559f804c7df1241647b2877a38dcf2a3bb8",
+      "tasks": []
+    },
+    {
+      "path": "admin/components/SubtitleTrackEditor.js",
+      "status": "??",
+      "bytes": 7078,
+      "sha256": "5c9008a600f83ae42c013261ae8efc1c88783824e50343262c10118a3cb89ee5",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "admin/components/Switch.js",
+      "status": "M",
+      "bytes": 474,
+      "sha256": "93bd9a3112071de8a181eb3db0eba5798d472ca9514d6cd577a975b0b4ce7fd9",
+      "tasks": []
+    },
+    {
+      "path": "admin/components/Table.js",
+      "status": "M",
+      "bytes": 1720,
+      "sha256": "6d81040fcca5b8f36c776ddb39eb81eb51173e9bb8b4a414a9029944a87a8f2a",
+      "tasks": []
+    },
+    {
+      "path": "admin/components/TablerIcon.js",
+      "status": "M",
+      "bytes": 14970,
+      "sha256": "49d4ec03f2c7ec9704d097184c6e63fd6e009928cc361acdc51640e3a5985723",
+      "tasks": []
+    },
+    {
+      "path": "admin/components/Toast.js",
+      "status": "M",
+      "bytes": 332,
+      "sha256": "73b1682b328ce0f38a98ffebaaaefb3cea692f3a2e7062a2891a85e8ed5ec010",
+      "tasks": []
+    },
+    {
+      "path": "admin/lib/api.js",
+      "status": "M",
+      "bytes": 1644,
+      "sha256": "2025aca38344acc7dd6cec7519ca1fdf1eb93430212de402f895c0d3dcabc636",
+      "tasks": []
+    },
+    {
+      "path": "admin/lib/i18n.js",
+      "status": "M",
+      "bytes": 50096,
+      "sha256": "6dbfef21eb5da9915780e8255df8a74924231fdf31e8c13c93326b50435ca33d",
+      "tasks": []
+    },
+    {
+      "path": "admin/lib/locales.js",
+      "status": "??",
+      "bytes": 1210,
+      "sha256": "c9df56249189cbf17ecb4989cd4777ac7ab681d6c0a737bf1180b4a773a22495",
+      "tasks": [
+        "L36"
+      ]
+    },
+    {
+      "path": "admin/lib/subtitleLocales.js",
+      "status": "??",
+      "bytes": 1652,
+      "sha256": "09b04b43d7cf6c378d2e6e0a64d5ac63600e11d839a5fe19a109a4aa90135225",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "admin/lib/subtitleTracks.js",
+      "status": "??",
+      "bytes": 1725,
+      "sha256": "f11a015d2794af3901771f749e3d277d19dae09f4e960735113c3c2e81254236",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "admin/lib/useLang.js",
+      "status": "M",
+      "bytes": 463,
+      "sha256": "4884fb7554b04c17b6fad67f35e68aec44bb5f8c7dba75fbc7c2b2a3914e5ea3",
+      "tasks": []
+    },
+    {
+      "path": "admin/next.config.js",
+      "status": "M",
+      "bytes": 228,
+      "sha256": "8871b512a29d3892a63e9a500534584b2141d624ab14ab05c3bc5ac913d6baa1",
+      "tasks": []
+    },
+    {
+      "path": "admin/package-lock.json",
+      "status": "M",
+      "bytes": 250426,
+      "sha256": "2fdbf7743b37ae30b6da3911466fd6c109325b6d3afd75a7b340a7bbb6ee72f5",
+      "tasks": []
+    },
+    {
+      "path": "admin/package.json",
+      "status": "M",
+      "bytes": 1016,
+      "sha256": "08f200eec967879a1e8a3806e4e20087b97e01532b097fd610187f135ba20172",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/AuthCheck.js",
+      "status": "M",
+      "bytes": 562,
+      "sha256": "42b5eb65a60847f2fdf3bec50d8fd6a1f0876fd17e95d0b8fd814c9237ed3260",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/Registration.js",
+      "status": "M",
+      "bytes": 5398,
+      "sha256": "76fd4d11a9ff903febe72ee6c507de2906d5262917ca1339a101fabfb318ec9c",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/ViewShortVideo.js",
+      "status": "M",
+      "bytes": 23607,
+      "sha256": "0ff70fc629ab1edea575e0b4946bfb80184ffff7e554da91835f3c5b99bb648a",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "admin/pages/_app.js",
+      "status": "M",
+      "bytes": 570,
+      "sha256": "cb3e89fd5b4c8cd964b8dbefb9a9ad1289d6094ea590783b51181274cb0eb7fb",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/banner.js",
+      "status": "M",
+      "bytes": 7531,
+      "sha256": "913ca36c148d20ace3c025e3fd929dd2057245fe1fdd193853a611e9a460312a",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/changePassword.js",
+      "status": "M",
+      "bytes": 3420,
+      "sha256": "eebdc52b0af62f5c89340f4880a9891275e03c697df5d7317be3123faac9ed51",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/coinPlan.js",
+      "status": "M",
+      "bytes": 10170,
+      "sha256": "3e172c1b5fe5b0416551ec02d6526d745fc50751e57110aeb92d8707872dbf04",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/coinPlanHistory.js",
+      "status": "M",
+      "bytes": 4564,
+      "sha256": "3904e1ceb67defd81f96fbf2c86245e65f1383be633a8d7e9a1e9ec60d6a4078",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/dashboard.js",
+      "status": "M",
+      "bytes": 13156,
+      "sha256": "e7fad131e042992f8963f12d6a0c29a68a6fbda2d0ec95652ed72296e1a75c76",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/episodeList.js",
+      "status": "M",
+      "bytes": 20854,
+      "sha256": "d962b069ba0a38da43384e2065570113f38e1b846b8f516d6bda8496bf59472a",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "admin/pages/filmCategory.js",
+      "status": "M",
+      "bytes": 10755,
+      "sha256": "88a3060d1776d0c7b7d3d291484657a044e0f19a22285f4f25bcf7ba092aa4a3",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/filmList.js",
+      "status": "M",
+      "bytes": 29495,
+      "sha256": "fedf3c7975f8b9b6d138e83454ff195a9c7db90e9ea08bc6d46e9e09fdcf71ae",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/forgotPassword.js",
+      "status": "M",
+      "bytes": 3662,
+      "sha256": "f7aff5fcab126a33061ae1cb9ad6535997755e938168fd3133ad7d2533b18cac",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/index.js",
+      "status": "M",
+      "bytes": 917,
+      "sha256": "50ec3e4359b9388f18bffef983d3da3dc65cc0d10b867b120b536470ee2d433b",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/login.js",
+      "status": "M",
+      "bytes": 5086,
+      "sha256": "2d6a7e441da0758b92f73e17b328f391047b2464b95ed40a6705d8679fa1a920",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/market.js",
+      "status": "??",
+      "bytes": 22008,
+      "sha256": "4fd3c4cbe908bcd50a0e2851f71f7e72790e181b5f90a49451db1e256325e31f",
+      "tasks": [
+        "L69"
+      ]
+    },
+    {
+      "path": "admin/pages/orderHistory.js",
+      "status": "M",
+      "bytes": 8691,
+      "sha256": "92628b5fe6b5fd60ed55716dcbf139ee8e65de714c39bf029aee2d025abf4803",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/profile.js",
+      "status": "M",
+      "bytes": 12767,
+      "sha256": "333cfe7bd7aca22acc101cf44ed0d23bdf7b9ceda69a80d5a74b39974fbc1af2",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/reward.js",
+      "status": "M",
+      "bytes": 24338,
+      "sha256": "f1f9bc5fde4e2c37bd50827d7847df6e681fa94d0e55c85246091b2e1222a23e",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/setting.js",
+      "status": "M",
+      "bytes": 60451,
+      "sha256": "a4031024b1860fa4bfdb656d3bb1747d91e9edc383bd85f97c79914a263142e1",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/settingPage.js",
+      "status": "M",
+      "bytes": 1633,
+      "sha256": "1c7d22fd2ffccf5b7959217265418a4fac4d72a8b0e57d26b664d9c974271e84",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/user.js",
+      "status": "M",
+      "bytes": 9198,
+      "sha256": "09556028454e5288f6715261e0d049cf5ce4c7b6df2d299eba476ee52d12e0f0",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/viewProfile.js",
+      "status": "M",
+      "bytes": 5125,
+      "sha256": "bbcf2eb9bad14ec2eb05f96d581179789816878899f4ce474aeb5cbce4dce390",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/viewProfileHistory.js",
+      "status": "M",
+      "bytes": 14181,
+      "sha256": "cc8b9d526f75786135362912a43c6b105e24cbbe64df4e9a25169379b17047dd",
+      "tasks": []
+    },
+    {
+      "path": "admin/pages/vipPlan.js",
+      "status": "M",
+      "bytes": 11869,
+      "sha256": "8c5fd8b9221cb5345496b3e164d2441c60077cda4876a5e6b21b47b72dff6c4d",
+      "tasks": []
+    },
+    {
+      "path": "admin/public/_preview.html",
+      "status": "M",
+      "bytes": 462,
+      "sha256": "c757cc0813f6a78ddd97ff241a05d4e8ad8f229bf541a74c177d2c8a3a02051b",
+      "tasks": []
+    },
+    {
+      "path": "admin/public/images/login.png",
+      "status": "M",
+      "bytes": 306483,
+      "sha256": "b13e5b282e6cd258ba052f44439a3303b427206b790a311d4f5125cf28eace1e",
+      "tasks": []
+    },
+    {
+      "path": "admin/public/images/mainLogo.png",
+      "status": "M",
+      "bytes": 10221,
+      "sha256": "c00922401e817e29ca97926bb2f812dc6fe5d05950f962d010d2cf3e54b3810e",
+      "tasks": []
+    },
+    {
+      "path": "admin/public/media/DownArrow.4cf53b7a.svg",
+      "status": "M",
+      "bytes": 577,
+      "sha256": "b33b40ec2a68aa660122928ada9b8e8ac60d6a05501c0b7023acfed47d826313",
+      "tasks": []
+    },
+    {
+      "path": "admin/public/media/defaultImage.23e7bd5e.png",
+      "status": "M",
+      "bytes": 22577,
+      "sha256": "c5920e91aca632245ac5df62b8f72d5a23b717927736f11d28cdb86cd4e1a9ff",
+      "tasks": []
+    },
+    {
+      "path": "admin/public/media/forgetpassword.262bc567.png",
+      "status": "M",
+      "bytes": 1833167,
+      "sha256": "6a8ad206a64e083cc2395667cc7c7483573a6c20c48881c0752acfaaa55d1864",
+      "tasks": []
+    },
+    {
+      "path": "admin/public/media/login2.2fba3bb9.png",
+      "status": "M",
+      "bytes": 1290496,
+      "sha256": "c1ded77a8f9baa0145932cd923d9df13c25d83841591ab0e04c276d20669a66c",
+      "tasks": []
+    },
+    {
+      "path": "admin/public/media/logo.dd1f2c55.svg",
+      "status": "M",
+      "bytes": 1586,
+      "sha256": "7b413056ad0b21e175f6aab2702c74ae42609bdee63658206726e70b57b842a6",
+      "tasks": []
+    },
+    {
+      "path": "admin/public/media/mainLogo.9b0103f3.png",
+      "status": "M",
+      "bytes": 2279639,
+      "sha256": "b3ae2a0412aa73ee3d24207632ebc57735c14671030aad483ead1b8281172d2a",
+      "tasks": []
+    },
+    {
+      "path": "admin/styles/globals.css",
+      "status": "M",
+      "bytes": 5641,
+      "sha256": "9521a8ada526070462708b7b494759751aeef93f8ecf9d29697812dd246f0ca1",
+      "tasks": []
+    },
+    {
+      "path": "admin/styles/orig-admin.css",
+      "status": "M",
+      "bytes": 81324,
+      "sha256": "e9e1cdca38d461d7579c4c88393d722d3aa8bf0007d6c2745aa882bd7d34c9ff",
+      "tasks": []
+    },
+    {
+      "path": "api/.env.example",
+      "status": "??",
+      "bytes": 3262,
+      "sha256": "93b3a9afaa53c2f3640be558b131ab0ac2b8bd51c3a418e82e90c1485faab4e1",
+      "tasks": [
+        "L02",
+        "L68"
+      ]
+    },
+    {
+      "path": "api/Dockerfile",
+      "status": "??",
+      "bytes": 624,
+      "sha256": "bbeb8998ec83ad6dd14c6cb04c42e9b2b645407322f1a8c95183fff0c807086e",
+      "tasks": [
+        "L06"
+      ]
+    },
+    {
+      "path": "api/app.js",
+      "status": "??",
+      "bytes": 10588,
+      "sha256": "db0b6b27de7f776a0df3f6c59e504d9a681d1788305d43f13287b2f874fae09a",
+      "tasks": [
+        "L41",
+        "L68"
+      ]
+    },
+    {
+      "path": "api/config/db.js",
+      "status": "M",
+      "bytes": 958,
+      "sha256": "01330a34ec92aec7a417010d59243726f8060ac433a487aaa73d596fbd102e8a",
+      "tasks": []
+    },
+    {
+      "path": "api/config/env.js",
+      "status": "??",
+      "bytes": 3520,
+      "sha256": "db9120376938d5b19e9a72cf7b247d76e5bbac58898d758c7ce189a927d66668",
+      "tasks": [
+        "L02"
+      ]
+    },
+    {
+      "path": "api/config/net.js",
+      "status": "??",
+      "bytes": 5355,
+      "sha256": "8326b745ff3375ac6af82e417984654c39eba512b97d14ffc7d27587c492a1bb",
+      "tasks": []
+    },
+    {
+      "path": "api/config/payment-gateway.js",
+      "status": "??",
+      "bytes": 4243,
+      "sha256": "bacaabd662a1537108356491c0c6caf120deb5dbb87e76e6bd2fad7f9c480afc",
+      "tasks": [
+        "L69"
+      ]
+    },
+    {
+      "path": "api/lib/ad-policy.js",
+      "status": "??",
+      "bytes": 1398,
+      "sha256": "24f0c4f01a48c2c226ab64e6b94d53cd418082cb8c76e07b7197f5e42e4f842c",
+      "tasks": []
+    },
+    {
+      "path": "api/lib/catalog-search.js",
+      "status": "??",
+      "bytes": 7051,
+      "sha256": "6b3a222dec63b579f960cba084706a5a7693efe095aa7b08222f08050c705134",
+      "tasks": [
+        "L37",
+        "L68",
+        "L73"
+      ]
+    },
+    {
+      "path": "api/lib/checkout-policy.js",
+      "status": "??",
+      "bytes": 7647,
+      "sha256": "c5ddeef0f063ab8568e490c6eed998fd37957035046312e92e9db21b5483671a",
+      "tasks": []
+    },
+    {
+      "path": "api/lib/client-errors.js",
+      "status": "??",
+      "bytes": 2050,
+      "sha256": "6a828427c50fa91c2bc21ab6127019656a07deb95ec049c6c49f5297d4ccf99a",
+      "tasks": [
+        "L35"
+      ]
+    },
+    {
+      "path": "api/lib/localized.js",
+      "status": "??",
+      "bytes": 9217,
+      "sha256": "67dfa12df8dc4ceb2b2908719698d8ce3bc19cdb1f8b85ba7e01b79345a06b11",
+      "tasks": [
+        "L36"
+      ]
+    },
+    {
+      "path": "api/lib/logger.js",
+      "status": "??",
+      "bytes": 3476,
+      "sha256": "ce7e6c7ef85abf488687552478d8526ff652738a7ede55a3310b8a8da7631beb",
+      "tasks": [
+        "L50"
+      ]
+    },
+    {
+      "path": "api/lib/market-display.js",
+      "status": "??",
+      "bytes": 3200,
+      "sha256": "dfcbbd4f3b2ad84df68e0da7d95003a21d774c55d0c8185ff929c531abe577ac",
+      "tasks": [
+        "L53"
+      ]
+    },
+    {
+      "path": "api/lib/market-pricing.js",
+      "status": "??",
+      "bytes": 5063,
+      "sha256": "03c8856bad7bb08b80b6131476b0357b0791b8315d59502ace543e998907fe60",
+      "tasks": []
+    },
+    {
+      "path": "api/lib/market-quote.js",
+      "status": "??",
+      "bytes": 7294,
+      "sha256": "d4454abb7fe9d91d0cd83bb93a021a10e3a47fabb2bfb2d3d281a9b6b1d4662c",
+      "tasks": [
+        "L69"
+      ]
+    },
+    {
+      "path": "api/lib/password-policy.js",
+      "status": "??",
+      "bytes": 887,
+      "sha256": "3abefa35991b9a18aec847ea36f548ba30653f9636c34691242f77418dab9d2e",
+      "tasks": []
+    },
+    {
+      "path": "api/lib/payment-providers.js",
+      "status": "??",
+      "bytes": 3803,
+      "sha256": "a6e47b9d25a886b9da43b8e9eefbb20d7fe5988f62196721d3775dc5f4708e7c",
+      "tasks": []
+    },
+    {
+      "path": "api/lib/public-settings.js",
+      "status": "??",
+      "bytes": 2412,
+      "sha256": "7efad0d0728ed0272cdc191fb79f09a1a0260470e39ae4bc849a27e8b9312f21",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "api/lib/read-policy.js",
+      "status": "??",
+      "bytes": 2834,
+      "sha256": "4e37a7406ec652fbe4580bab4dfb9bdf381061481dd890076b03ee7a39ae440f",
+      "tasks": []
+    },
+    {
+      "path": "api/lib/reward-calendar.js",
+      "status": "??",
+      "bytes": 2767,
+      "sha256": "44ad9db48033dc32eac479bb7887e5c0923ba8115b63a6b4e0f68166c446716e",
+      "tasks": []
+    },
+    {
+      "path": "api/lib/session.js",
+      "status": "??",
+      "bytes": 1526,
+      "sha256": "de218d867a204d4afc9afbbcb63f6f4925bc846706f09f3698e1d16fa58fade3",
+      "tasks": []
+    },
+    {
+      "path": "api/lib/setting-policy.js",
+      "status": "??",
+      "bytes": 8375,
+      "sha256": "657024d5fc93b021b8732a6755b0714389f5dc758ad8f41f880fc14d756ea411",
+      "tasks": []
+    },
+    {
+      "path": "api/lib/subtitle-languages.js",
+      "status": "??",
+      "bytes": 2935,
+      "sha256": "c09b3ec4423c6d055abccfc8ad73780a9ae42880894d7100b51b27ea27a8b3fa",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "api/lib/subtitles.js",
+      "status": "??",
+      "bytes": 5567,
+      "sha256": "d56e70a4505f987c065febfe853eda35354681fc13c18d0d1e1ba06b9e62d8c4",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "api/middlewares/admin-access.js",
+      "status": "??",
+      "bytes": 1051,
+      "sha256": "8a51e0ed7b87e152907dd01e6f93c277762db540ae948e2107c4618f0daef01a",
+      "tasks": []
+    },
+    {
+      "path": "api/middlewares/auth.js",
+      "status": "M",
+      "bytes": 4058,
+      "sha256": "8cea03fe84c41e0af1a3a8a4ebeb24189e82ef68237355875fbe2e1b30534deb",
+      "tasks": []
+    },
+    {
+      "path": "api/middlewares/errors.js",
+      "status": "??",
+      "bytes": 859,
+      "sha256": "68f98c63392e2cc437c4be3379942ed837820fa5800e41a44638a39a078ac54c",
+      "tasks": []
+    },
+    {
+      "path": "api/middlewares/rate-limit.js",
+      "status": "??",
+      "bytes": 1313,
+      "sha256": "df9aaf09b72846a056981a6cbebec37c142bf05bd7d7ac53ddde5352792e8612",
+      "tasks": []
+    },
+    {
+      "path": "api/middlewares/request-forgery.js",
+      "status": "??",
+      "bytes": 1681,
+      "sha256": "c9743fd11d23a3c26eeb6a8e1d82f7f4c31b74095923a20e972200caef52f687",
+      "tasks": []
+    },
+    {
+      "path": "api/models/AdReward.js",
+      "status": "M",
+      "bytes": 347,
+      "sha256": "ebe081b71e3b808fd42e12653aac738f936768cc9903e4fe19cfb827bafe4cba",
+      "tasks": []
+    },
+    {
+      "path": "api/models/Admin.js",
+      "status": "M",
+      "bytes": 1077,
+      "sha256": "35794b61a3310fa41cad1fad5c280fc9b20714b185b0883edb7b301d58120025",
+      "tasks": []
+    },
+    {
+      "path": "api/models/Banner.js",
+      "status": "M",
+      "bytes": 322,
+      "sha256": "532d2ebe88426bfaa2ebbb128ce6e5b8a5074b754b895d88849ebdae08acc4cf",
+      "tasks": []
+    },
+    {
+      "path": "api/models/Category.js",
+      "status": "M",
+      "bytes": 574,
+      "sha256": "cb8fae901ef7e35d0e3535ce594033b4be47bd101c379880cb9484f492f13dd7",
+      "tasks": []
+    },
+    {
+      "path": "api/models/CoinHistory.js",
+      "status": "M",
+      "bytes": 1943,
+      "sha256": "9a7e08370e585934696b18a6a75c397848bd0d03645a464a44fa415ad6c7786e",
+      "tasks": []
+    },
+    {
+      "path": "api/models/CoinPlan.js",
+      "status": "M",
+      "bytes": 496,
+      "sha256": "f01ee1e1e75c7aa34f1f56dce634123872573833acd03befd53778ea6de3cb1a",
+      "tasks": []
+    },
+    {
+      "path": "api/models/ContentPage.js",
+      "status": "M",
+      "bytes": 1137,
+      "sha256": "dd18a7b469ae0a32fd3642230a74300b6b99f23f91087caeae5e7fd4bbc2dc0d",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "api/models/Currency.js",
+      "status": "M",
+      "bytes": 415,
+      "sha256": "bf04c7dd275b2600733c3fc97c9e857345e671fccb0d04fa6909c0d9eb8f3507",
+      "tasks": []
+    },
+    {
+      "path": "api/models/DailyReward.js",
+      "status": "M",
+      "bytes": 301,
+      "sha256": "108a44761271d8e5eed2c998263aa2c7a9a4f5b47e13a2841bc8497724dc7028",
+      "tasks": []
+    },
+    {
+      "path": "api/models/DataRequest.js",
+      "status": "??",
+      "bytes": 1649,
+      "sha256": "5bce3f140955da48aa70a14bcc19146e0c007edb735ec84d023274d471d14321",
+      "tasks": [
+        "L44"
+      ]
+    },
+    {
+      "path": "api/models/DisputeRecord.js",
+      "status": "??",
+      "bytes": 1378,
+      "sha256": "809561f1a49454b2f8f25335c9351a957b84b6b77ceb6e4d50971a8ff6cdb8f3",
+      "tasks": []
+    },
+    {
+      "path": "api/models/Market.js",
+      "status": "??",
+      "bytes": 1091,
+      "sha256": "0d2636553e0e65331b7bb6d9e80da1567af20820c5eee0a5d082578b3853ee4d",
+      "tasks": [
+        "L23",
+        "L69"
+      ]
+    },
+    {
+      "path": "api/models/MovieSeries.js",
+      "status": "M",
+      "bytes": 3645,
+      "sha256": "e673d5b792855ee11859fb021b784262fde2c800506a2847aa2ab3003d6e2140",
+      "tasks": [
+        "L37"
+      ]
+    },
+    {
+      "path": "api/models/Notification.js",
+      "status": "M",
+      "bytes": 1159,
+      "sha256": "97371c43a4597711167d73715b5db4ac7ec820ebdc1603970df6904c6045ffb2",
+      "tasks": []
+    },
+    {
+      "path": "api/models/OfferPrice.js",
+      "status": "??",
+      "bytes": 1209,
+      "sha256": "6a2ce5fd2048bb4443d2bdf79bdb9365bb5897366b34b506871c7bb490d9476f",
+      "tasks": [
+        "L23",
+        "L69"
+      ]
+    },
+    {
+      "path": "api/models/Order.js",
+      "status": "??",
+      "bytes": 2613,
+      "sha256": "15ba6ba9a1797943adc9960c5e8979e3bde00195b32d874d9ea75339a9a4c0a2",
+      "tasks": [
+        "L23",
+        "L70"
+      ]
+    },
+    {
+      "path": "api/models/PaymentEvent.js",
+      "status": "??",
+      "bytes": 1184,
+      "sha256": "ce4d75cd71e26c5b1854bbbbff7526d73cfc72014b1b232d05de8f6e3cbfa5b7",
+      "tasks": [
+        "L26",
+        "L70"
+      ]
+    },
+    {
+      "path": "api/models/PaymentHistory.js",
+      "status": "M",
+      "bytes": 1473,
+      "sha256": "af6b8d5dc7f1a4568170deceeb5753661c4d80e868b076b86df6821e30c70f71",
+      "tasks": []
+    },
+    {
+      "path": "api/models/ReconcileReview.js",
+      "status": "??",
+      "bytes": 747,
+      "sha256": "723fe91a40f17886ad17e2b91540f131c3afb39e2a26ad61f3723c39ce50107d",
+      "tasks": []
+    },
+    {
+      "path": "api/models/RefundRecord.js",
+      "status": "??",
+      "bytes": 1871,
+      "sha256": "9dd29c6023be8aa81086491229ec9ca3f1eabb3fb624e6bff6ff4f09002cae94",
+      "tasks": [
+        "L70"
+      ]
+    },
+    {
+      "path": "api/models/ReportReason.js",
+      "status": "M",
+      "bytes": 249,
+      "sha256": "9c84d3fbc35f566dcbadf17842d4fad145f4046f954ab203bd92b521b8d06208",
+      "tasks": []
+    },
+    {
+      "path": "api/models/SearchHistory.js",
+      "status": "M",
+      "bytes": 363,
+      "sha256": "e74c310d8a76de8cbda8dd35ec4ef02f7324a5557d76ea666d9ac04d64b8f061",
+      "tasks": []
+    },
+    {
+      "path": "api/models/Setting.js",
+      "status": "M",
+      "bytes": 5606,
+      "sha256": "298dcefe820d81b4d5f39f410b907228074c27cf1f7d45f26d0dda87be1fe153",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "api/models/ShortVideo.js",
+      "status": "M",
+      "bytes": 2081,
+      "sha256": "1c7f734b7b7c74bcdb1dd462ae6b0f79d11836dc7ba1e9ee7a7e511be5f6523d",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "api/models/UnlockHistory.js",
+      "status": "M",
+      "bytes": 812,
+      "sha256": "506d0f2ebbd9f0c8f56a26056c965940162f555dbc1963514f9e60378b732f70",
+      "tasks": []
+    },
+    {
+      "path": "api/models/User.js",
+      "status": "M",
+      "bytes": 3000,
+      "sha256": "625d9f3f5b9291c4dd69ec152c6aa32f4e8701dd9521d5a22e47dde058b82994",
+      "tasks": []
+    },
+    {
+      "path": "api/models/UserVideoList.js",
+      "status": "M",
+      "bytes": 462,
+      "sha256": "58d5f8005aee83bb4a1877299bd17bde40df90ef24c600500e9fe5d68067da7f",
+      "tasks": []
+    },
+    {
+      "path": "api/models/VipPlan.js",
+      "status": "M",
+      "bytes": 576,
+      "sha256": "12e4487f56fd7cc6a2255a7a5e207e5736aad07ec85e0042f2350a1046c09f84",
+      "tasks": []
+    },
+    {
+      "path": "api/models/WatchHistory.js",
+      "status": "M",
+      "bytes": 604,
+      "sha256": "27ae770ef8148c9693badca42289e866876eb3ff16696c9be1be8b7ac8688ddf",
+      "tasks": []
+    },
+    {
+      "path": "api/nodemon.json",
+      "status": "M",
+      "bytes": 116,
+      "sha256": "93e1e0d04aa08a84af7c24d3dadebf5510fe98bda9e5d4b61207fc8ccbc3b6ae",
+      "tasks": []
+    },
+    {
+      "path": "api/package-lock.json",
+      "status": "M",
+      "bytes": 73662,
+      "sha256": "fd6c07aed42beac6f5eb88c8563a8d70edbf98f909e4a889d14cc39722d8b050",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "api/package.json",
+      "status": "M",
+      "bytes": 1142,
+      "sha256": "95e568fa6249f26cd2e5604fb4708545fcd35d534f117f64180f4f666361ffbc",
+      "tasks": [
+        "L41",
+        "L51",
+        "L74"
+      ]
+    },
+    {
+      "path": "api/public/privacy-policy.html",
+      "status": "M",
+      "bytes": 3858,
+      "sha256": "2cbc5138035a16b434cda0511277ad69dfa3f089e00dbf8d96fc6285a4e14451",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "api/public/terms-of-service.html",
+      "status": "M",
+      "bytes": 3482,
+      "sha256": "86b9686514c1a4f2e41810073be0238069b05a1d0b4e9e0d87a20a4268b009ca",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "api/routes/adReward.js",
+      "status": "M",
+      "bytes": 2576,
+      "sha256": "60840c977dc0acdd786269a00abb40cd877206b5eb47718bb8b5f1299734e7b6",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/admin.js",
+      "status": "M",
+      "bytes": 6673,
+      "sha256": "a41b5dd02a4a388d69c42a41b151bf7ad7a6d0a11ed974fe98580c5c83893a46",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/banner.js",
+      "status": "M",
+      "bytes": 2494,
+      "sha256": "9a07628ceb7adc6f553033af543d8dea0019c6a1044395293da90eee021ab56d",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/category.js",
+      "status": "M",
+      "bytes": 7150,
+      "sha256": "703d62d3e2bf910d1f3ecb7945b099e805b7ebc33ca31572242d2cf24759aef6",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/client/adRewardCoin.js",
+      "status": "M",
+      "bytes": 1178,
+      "sha256": "8193386fb05442631f7f9fc234eeedc4eba4933a9754d4970e549c4514f9978f",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/client/category.js",
+      "status": "M",
+      "bytes": 3640,
+      "sha256": "2c79b214a4c1481482014d166846bd066b18896134c22415d22ec7d1c1e1acfb",
+      "tasks": [
+        "L37",
+        "L68"
+      ]
+    },
+    {
+      "path": "api/routes/client/coinplan.js",
+      "status": "M",
+      "bytes": 8329,
+      "sha256": "ee27ab44ef94f91f9b42f33379bc9f7ad41298f03c8cb0fe2ce4a7a9d7d2412f",
+      "tasks": [
+        "L70"
+      ]
+    },
+    {
+      "path": "api/routes/client/contentpage.js",
+      "status": "M",
+      "bytes": 2533,
+      "sha256": "2bad0da1f86cf5e429b57302cf3bf5bc21f509a779a299b40c235e4f0cfcb937",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "api/routes/client/dailyCoinReward.js",
+      "status": "M",
+      "bytes": 3334,
+      "sha256": "825525bbbfb21ea7de82ec0b703199489f288963ad42edaeedc5a8a36a270231",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/client/history.js",
+      "status": "M",
+      "bytes": 5661,
+      "sha256": "3101b34e5e3122931f1aac7107b7315aa6f5d70394b48cd19df6f41a3498f1d6",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/client/index.js",
+      "status": "M",
+      "bytes": 1125,
+      "sha256": "5f39d29da473325a84205153a390e021e6d8ca32850accc9173feac612ee8772",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/client/media.js",
+      "status": "??",
+      "bytes": 4512,
+      "sha256": "6c1dfe136f0c369d932002fe6725de9a69b05b63a852502e6ee1370645ee0c65",
+      "tasks": [
+        "L68"
+      ]
+    },
+    {
+      "path": "api/routes/client/movieSeries.js",
+      "status": "M",
+      "bytes": 22545,
+      "sha256": "b0b0f307d68745594d522ff8fc5a2f48eda0f4aa193e929ee1d1e077bfc70b7f",
+      "tasks": [
+        "L37",
+        "L40",
+        "L67",
+        "L68",
+        "L73"
+      ]
+    },
+    {
+      "path": "api/routes/client/notification.js",
+      "status": "M",
+      "bytes": 2396,
+      "sha256": "eda9b6f89d02a3093eb9ccd8fcd21029ebaf6ae347268cc583da25acef113490",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/client/report.js",
+      "status": "M",
+      "bytes": 2808,
+      "sha256": "888361740b244e9acd46c699d2914adad0e7037b83832156798405d71dce99c1",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/client/searchHistory.js",
+      "status": "M",
+      "bytes": 1033,
+      "sha256": "39e1d232ad296bfd70df42bf8ea263a4560a70b6e1b47e4b8ffa2f8ca4973fd5",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/client/setting.js",
+      "status": "M",
+      "bytes": 1635,
+      "sha256": "6128d071a16b9ec1f28fea9289b205d561bde9d2c750d4dd0dcecca9fbed2b41",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/client/shortVideo.js",
+      "status": "M",
+      "bytes": 23563,
+      "sha256": "c884bd6e6191a539683017c944ca5a6415499b6630f2c2c0cc3ddd9eecbd7699",
+      "tasks": [
+        "L38",
+        "L40",
+        "L67",
+        "L68",
+        "L73"
+      ]
+    },
+    {
+      "path": "api/routes/client/user.js",
+      "status": "M",
+      "bytes": 16278,
+      "sha256": "059ffe948a1efbde926a2d66d12ffe38eec09b77301c9ff6355797773bb22276",
+      "tasks": [
+        "L44"
+      ]
+    },
+    {
+      "path": "api/routes/client/userVideoList.js",
+      "status": "M",
+      "bytes": 2611,
+      "sha256": "2400dc0c146dfd05e8acce8e481747703aa2901819c6966260aaa8d50b6bab42",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/client/vipPlan.js",
+      "status": "M",
+      "bytes": 6417,
+      "sha256": "0c24003514a673f66f222a32f519e7cc0ad4b99bfe64598a41180f7e4e1a8e67",
+      "tasks": [
+        "L70"
+      ]
+    },
+    {
+      "path": "api/routes/client/watchHistory.js",
+      "status": "M",
+      "bytes": 3872,
+      "sha256": "0b55cb6b9526eedd237057eea313bdcfcf0666ecb84efad70b403ce74f842b3d",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/coinPlan.js",
+      "status": "M",
+      "bytes": 5618,
+      "sha256": "c866beeb29b5ecd9168165e300e15cb16da6e4db93f93c923a73fd869dc3c114",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/currency.js",
+      "status": "M",
+      "bytes": 3423,
+      "sha256": "4900044ae73c3d1d7e9f767d2ce3e97a02c413ecc50a01a8b1da1c8b85abb3a8",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/dailyReward.js",
+      "status": "M",
+      "bytes": 2559,
+      "sha256": "b66240e37a99355f597645cad1e35505fed40ec286c0ea1379edada809f2170c",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/dashboard.js",
+      "status": "M",
+      "bytes": 4090,
+      "sha256": "008a2a3e2a410a1e3c288315e68e96e7a49bb8dbc2b6b730dea40b2b10b9dc85",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/file.js",
+      "status": "M",
+      "bytes": 9523,
+      "sha256": "d73a2a1f96951fd307e3b39fe0bfd73039ff38f8ed3c4a8a7e60a5347fd103e8",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/finance.js",
+      "status": "??",
+      "bytes": 9541,
+      "sha256": "7c8bd0374f5c4fc66141ebba09e9705f06d4529899a382f96abd44c7f57746e4",
+      "tasks": [
+        "L70"
+      ]
+    },
+    {
+      "path": "api/routes/history.js",
+      "status": "M",
+      "bytes": 2390,
+      "sha256": "931b1370e59d4bdda1051f74662fe113060567310ee3eae32b7397fbb951868e",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/login.js",
+      "status": "M",
+      "bytes": 914,
+      "sha256": "675f653fb474ee398b678e75f42dd1af86684e7b4e5c51be79cdbd40e6da0920",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/market.js",
+      "status": "??",
+      "bytes": 12119,
+      "sha256": "27dc2d22e1c6ee5ee27b5b166cc75e693872447c8f2641161954af2847889ec0",
+      "tasks": [
+        "L69"
+      ]
+    },
+    {
+      "path": "api/routes/movieSeries.js",
+      "status": "M",
+      "bytes": 12411,
+      "sha256": "d570bf4fddd4fc63985a68ce751ba7a44bd81b4645da4c3804883c12e7314674",
+      "tasks": [
+        "L37"
+      ]
+    },
+    {
+      "path": "api/routes/notification.js",
+      "status": "M",
+      "bytes": 490,
+      "sha256": "f26e901e844d0db141d50bf0cf3cf7c8d7de59952ebba7f685451a8951718448",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/ops.js",
+      "status": "??",
+      "bytes": 5597,
+      "sha256": "cc0d98c7d29cee025d8ca30ccb77b2446548b270712b30b00f549d7a6c87af03",
+      "tasks": [
+        "L50"
+      ]
+    },
+    {
+      "path": "api/routes/paymentWebhook.js",
+      "status": "??",
+      "bytes": 1383,
+      "sha256": "a69b647f9e8098c1b550704a07ad5346cd71dabae18a9195f4a89ee402054871",
+      "tasks": [
+        "L26"
+      ]
+    },
+    {
+      "path": "api/routes/reportReason.js",
+      "status": "M",
+      "bytes": 2551,
+      "sha256": "9423ed50b0e8753a027cf7f42c557ebca6fe2c6982d15afb46a57c6b1a1f0286",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/setting.js",
+      "status": "M",
+      "bytes": 5476,
+      "sha256": "f8e4c264a2ca038be9c99364395614b78fa7a7f145b37f7f186f2bdb96c6d112",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/shortVideo.js",
+      "status": "M",
+      "bytes": 13507,
+      "sha256": "f52d9818fe29e169a8c426e5f05eecef03e58a36cd9f5cc9de15942886737b5f",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "api/routes/user.js",
+      "status": "M",
+      "bytes": 6820,
+      "sha256": "9ebadbad7b1f3c3645f5f0a6768d90bdba6ff6a260ae186a3240ec3327eb5d40",
+      "tasks": []
+    },
+    {
+      "path": "api/routes/vipPlan.js",
+      "status": "M",
+      "bytes": 5296,
+      "sha256": "c97b90f0f771abb271e0cd8ddb58e062fa0c4b3cd39be111d069289d3b358eac",
+      "tasks": []
+    },
+    {
+      "path": "api/scripts/bootstrap-admin.js",
+      "status": "??",
+      "bytes": 3319,
+      "sha256": "1b49f56b47a66bfa36e74ab451a3159d127260333e76360618fc5cf800061b70",
+      "tasks": []
+    },
+    {
+      "path": "api/scripts/build-catalog-index.js",
+      "status": "??",
+      "bytes": 3513,
+      "sha256": "55164c1cdadf09e3660ded02f667d314dac3c408df5b5250154c778891f3e01f",
+      "tasks": [
+        "L37"
+      ]
+    },
+    {
+      "path": "api/scripts/check-assets.js",
+      "status": "M",
+      "bytes": 1783,
+      "sha256": "b0a16d4085c1562df315c4db8a3cfe62181ee580952d5083da91e24f8a547da5",
+      "tasks": []
+    },
+    {
+      "path": "api/scripts/db-guard.js",
+      "status": "??",
+      "bytes": 4502,
+      "sha256": "f34e5a50a0a200c81530f431c1542514b2237cee68e243eb9126b03bfc1b63b2",
+      "tasks": []
+    },
+    {
+      "path": "api/scripts/import-assets.js",
+      "status": "??",
+      "bytes": 12511,
+      "sha256": "428ddda4938e3f844fb4db363c42ccb9bcbb61a5c8219be25914e1bb04fd3a22",
+      "tasks": [
+        "L05"
+      ]
+    },
+    {
+      "path": "api/scripts/init-db.js",
+      "status": "??",
+      "bytes": 7104,
+      "sha256": "10688e58d420e5ddf4dc5a6c892f349829746aa6e054e078e03d19e0a22ea794",
+      "tasks": [
+        "L04",
+        "L41"
+      ]
+    },
+    {
+      "path": "api/scripts/localize-catalog.js",
+      "status": "??",
+      "bytes": 8110,
+      "sha256": "28c90c7a8dbb763955b0440f2f77216f02b617fc55b453282b08f0032370b805",
+      "tasks": [
+        "L36"
+      ]
+    },
+    {
+      "path": "api/scripts/map-assets.js",
+      "status": "M",
+      "bytes": 3681,
+      "sha256": "1057258119534f83a5d4272d82d1135a5c576845a11f99df6bf895ac0b4e222d",
+      "tasks": []
+    },
+    {
+      "path": "api/scripts/migrate.js",
+      "status": "??",
+      "bytes": 14843,
+      "sha256": "a5a1cb3b2935f92c3c54998d53a0db233ce4e3741595bfbb6a654d030ef5fb3f",
+      "tasks": [
+        "L04"
+      ]
+    },
+    {
+      "path": "api/scripts/ops-probe.js",
+      "status": "??",
+      "bytes": 5429,
+      "sha256": "e482496696b60cae97bbe485f72b16cb6647f4602e287cb47ea0dbda80d867ea",
+      "tasks": [
+        "L50"
+      ]
+    },
+    {
+      "path": "api/scripts/restore-drill.js",
+      "status": "??",
+      "bytes": 25180,
+      "sha256": "3312843c16ac579c28171ccfece1508dc31adb87e7de5395edc616f64fbfeec9",
+      "tasks": [
+        "L51"
+      ]
+    },
+    {
+      "path": "api/scripts/seed.js",
+      "status": "M",
+      "bytes": 19714,
+      "sha256": "ecfee601cef9d448aa1ded76817f052508611ea282e2c79d13970c464329357a",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "api/scripts/selfboot-tests.cjs",
+      "status": "??",
+      "bytes": 5309,
+      "sha256": "4a07ab1ea5d2c259d1de8b7e789a9f2c88a257650e33e2535936a2019ebf9fc1",
+      "tasks": [
+        "L74"
+      ]
+    },
+    {
+      "path": "api/server.js",
+      "status": "M",
+      "bytes": 1171,
+      "sha256": "87a57c8a4b05af15d574151d22a12b50c168d1ede38ff7c4c183a084ac7e3503",
+      "tasks": []
+    },
+    {
+      "path": "api/services/cms-sanitizer.js",
+      "status": "??",
+      "bytes": 4956,
+      "sha256": "6958d0b5a0c49bbb89864fc5519a9a0d4bfa4e2056655f1fc65c762953202340",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "api/services/data-requests.js",
+      "status": "??",
+      "bytes": 11608,
+      "sha256": "524678d9d8d4e9e2f604456f1c21d9bbcb3c974823d3fe62d35ef0c91b6b757d",
+      "tasks": [
+        "L44"
+      ]
+    },
+    {
+      "path": "api/services/ledger.js",
+      "status": "??",
+      "bytes": 17327,
+      "sha256": "8f46cd7582e9511d4a2c461e3c4bc0bbed730d3ebc42d8d9eb5ca3b1b7476f9c",
+      "tasks": [
+        "L17"
+      ]
+    },
+    {
+      "path": "api/services/market-region.js",
+      "status": "??",
+      "bytes": 3878,
+      "sha256": "942f92569a522a738d1e9ce82aa95abfc2afa1f0abb517b5848aecabbc572656",
+      "tasks": [
+        "L68"
+      ]
+    },
+    {
+      "path": "api/services/media-storage.js",
+      "status": "??",
+      "bytes": 7819,
+      "sha256": "68be80f24ec6d0e9e1e0b67c07c3c969a1c4490877f2a5b30c4ca35a4d2b93d0",
+      "tasks": [
+        "L22",
+        "L68"
+      ]
+    },
+    {
+      "path": "api/services/order-service.js",
+      "status": "??",
+      "bytes": 3389,
+      "sha256": "23608165a14871f31c0d832b781bbc3bf5f17468f719f182db8527da0d8f0f75",
+      "tasks": []
+    },
+    {
+      "path": "api/services/payments/fulfill.js",
+      "status": "??",
+      "bytes": 9386,
+      "sha256": "f6536909f60604b098ceff0ba24eb632f6aa0f572102276133422dadff0bf389",
+      "tasks": [
+        "L26",
+        "L70"
+      ]
+    },
+    {
+      "path": "api/services/payments/reconcile.js",
+      "status": "??",
+      "bytes": 33323,
+      "sha256": "2fa993f53fa85ed9102ad95183e234065397479dbbdd39b389c297188442a26e",
+      "tasks": [
+        "L27",
+        "L70"
+      ]
+    },
+    {
+      "path": "api/services/payments/refund-gateway.js",
+      "status": "??",
+      "bytes": 5258,
+      "sha256": "e86f86bffbe3274b7950e3105c58c74d1abca83dbbe97ff5f4dcd0aa4d256a7d",
+      "tasks": [
+        "L70"
+      ]
+    },
+    {
+      "path": "api/services/payments/stripe.js",
+      "status": "??",
+      "bytes": 5155,
+      "sha256": "5274e03d091dbe95b75c370282333e0402343642049bd21bf7a7d98c2b10e67d",
+      "tasks": [
+        "L25",
+        "L70"
+      ]
+    },
+    {
+      "path": "api/services/playback-policy.js",
+      "status": "??",
+      "bytes": 8590,
+      "sha256": "e3b8f8e949358badc4f8b5b1fbfaec076ec229885237740caf080b2afa6a271f",
+      "tasks": [
+        "L20"
+      ]
+    },
+    {
+      "path": "api/services/region-policy.js",
+      "status": "??",
+      "bytes": 2768,
+      "sha256": "39851d2f69fde76689e14f5ed096495d4426c6ac500304e6c78b76df7902b47b",
+      "tasks": [
+        "L36"
+      ]
+    },
+    {
+      "path": "api/services/vip-policy.js",
+      "status": "??",
+      "bytes": 8294,
+      "sha256": "d8f67d19e06aeec66858d1c1e7e3265184e449c23caf0d1e4d0104d4f617418b",
+      "tasks": []
+    },
+    {
+      "path": "api/start.js",
+      "status": "??",
+      "bytes": 2588,
+      "sha256": "eae26e0d4e7eb82ee5f5ebda3377af36a42a58fc3a50e48ca6df493a6a5aac68",
+      "tasks": []
+    },
+    {
+      "path": "api/test/account-read-policy.test.js",
+      "status": "??",
+      "bytes": 15180,
+      "sha256": "9d2bc2bbe3a6f6bef57e88e56c5e05314f06fc5574739c4acb1a022038ea0645",
+      "tasks": [
+        "L14"
+      ]
+    },
+    {
+      "path": "api/test/account-write-policy.test.js",
+      "status": "??",
+      "bytes": 32666,
+      "sha256": "753e3c29452489cdef485e89cd13e2c616fe402b66bef91aab710bdf40f09cd6",
+      "tasks": [
+        "L15"
+      ]
+    },
+    {
+      "path": "api/test/ad-policy.test.js",
+      "status": "??",
+      "bytes": 9151,
+      "sha256": "cb1b00fceb89da2bd9df491c413c62b43886fe2a9a242e8c85b56c0db734fc02",
+      "tasks": []
+    },
+    {
+      "path": "api/test/admin-bootstrap.test.js",
+      "status": "??",
+      "bytes": 9735,
+      "sha256": "e7c886963d86c2d9d401ff55c782c9ceb5dcdf332fa78640bfd318661366d394",
+      "tasks": []
+    },
+    {
+      "path": "api/test/catalog-localization.test.js",
+      "status": "??",
+      "bytes": 17840,
+      "sha256": "d9cd3bdb81899284c163475dbdd300d34326da1e66173259a84a1194e672dfb5",
+      "tasks": [
+        "L36"
+      ]
+    },
+    {
+      "path": "api/test/catalog-search.test.js",
+      "status": "??",
+      "bytes": 22426,
+      "sha256": "914da070e8b4da4ee4b7863ba434930a2e996befa3ce7513a85a1c1972f9d62d",
+      "tasks": [
+        "L37",
+        "L68"
+      ]
+    },
+    {
+      "path": "api/test/checkout-gating.test.js",
+      "status": "??",
+      "bytes": 18381,
+      "sha256": "add19d917a60736875f1a1206cbf8732ae6fdb4e3e4bd20c8bb2c128b5d817c8",
+      "tasks": [
+        "L16"
+      ]
+    },
+    {
+      "path": "api/test/client-error-codes.test.js",
+      "status": "??",
+      "bytes": 8997,
+      "sha256": "ef8bb94ada6759c4e6f62c4ff3aa240b61338979f767376c21687de6a7f3f390",
+      "tasks": [
+        "L35"
+      ]
+    },
+    {
+      "path": "api/test/contentpage-sanitize.test.js",
+      "status": "??",
+      "bytes": 5577,
+      "sha256": "81f31f16e79f644dcbf46263903df6ae20b972cf3616f4efd04e0189055ca8f1",
+      "tasks": [
+        "L41",
+        "L53"
+      ]
+    },
+    {
+      "path": "api/test/data-requests.test.js",
+      "status": "??",
+      "bytes": 11423,
+      "sha256": "26a5f5e3fcbecef1084dd6177ef1468e2813d3d96bc040c52c46a8be5e50e316",
+      "tasks": [
+        "L44"
+      ]
+    },
+    {
+      "path": "api/test/db-guard.test.js",
+      "status": "??",
+      "bytes": 6427,
+      "sha256": "425f78592536efa3ddbbd63388faf661fcc5ce2eb8489a619a3284dee200cb3f",
+      "tasks": []
+    },
+    {
+      "path": "api/test/deployment-topology.test.js",
+      "status": "??",
+      "bytes": 9409,
+      "sha256": "11da4e68328c9841733ee4e4e330bb52f17a4713faa894d1b709bd41b2b20442",
+      "tasks": [
+        "L71"
+      ]
+    },
+    {
+      "path": "api/test/deps-upgrade.test.js",
+      "status": "??",
+      "bytes": 7807,
+      "sha256": "8bef1f9786218d863639ae3d4b92349c774e47daf5e2b51c8636aaa54939c32d",
+      "tasks": []
+    },
+    {
+      "path": "api/test/env.test.js",
+      "status": "??",
+      "bytes": 3066,
+      "sha256": "946b50866fdc2d3ce3c647d88ebafc13fd82766995878adf75dbb8961459affd",
+      "tasks": []
+    },
+    {
+      "path": "api/test/fixtures/media-sample.json",
+      "status": "??",
+      "bytes": 574,
+      "sha256": "65ee055f6344c05d5444f0bc3bbc05cb5b08d1b9f8d5f2e9c2c3b3b879152075",
+      "tasks": []
+    },
+    {
+      "path": "api/test/fixtures/synthetic-account.json",
+      "status": "??",
+      "bytes": 218,
+      "sha256": "1949a0e4d567db5d4e071f9446976489cea40e212fb887c1790100087437d453",
+      "tasks": []
+    },
+    {
+      "path": "api/test/gateway-refunds.test.js",
+      "status": "??",
+      "bytes": 22071,
+      "sha256": "937114060b0c607a48ae374af6b4ea65beff8a81996af24906821174d2667f96",
+      "tasks": [
+        "L70",
+        "L74"
+      ]
+    },
+    {
+      "path": "api/test/helpers/test-db.js",
+      "status": "??",
+      "bytes": 5503,
+      "sha256": "379b854401c1ca3d5cf7f3c1a8e0b14775a3efdfa3c8e7417abb7e61b8e13095",
+      "tasks": [
+        "L74",
+        "L75"
+      ]
+    },
+    {
+      "path": "api/test/import-assets.test.js",
+      "status": "??",
+      "bytes": 12072,
+      "sha256": "e8f8753f0cc36d6f792a20f1f233247f5bd1df3987b4e25a98ba4813956ed0b0",
+      "tasks": []
+    },
+    {
+      "path": "api/test/ledger.test.js",
+      "status": "??",
+      "bytes": 23457,
+      "sha256": "c2a03061b4a0f0fac49b521866a73163fade0e2ce3e9b2c4843e37a8dbcb883a",
+      "tasks": [
+        "L17"
+      ]
+    },
+    {
+      "path": "api/test/lifecycle.test.js",
+      "status": "??",
+      "bytes": 4548,
+      "sha256": "bc73e85d53b53186f0a3f1b4757cf0f41b7d1796bd18814d1d2d8d5238183fdb",
+      "tasks": []
+    },
+    {
+      "path": "api/test/localized.test.js",
+      "status": "??",
+      "bytes": 6897,
+      "sha256": "1c6b49758ca96c467a24d1e562040a3bfd21bf6c9d501ac19b63dc10387adbb1",
+      "tasks": [
+        "L36"
+      ]
+    },
+    {
+      "path": "api/test/logger.test.js",
+      "status": "??",
+      "bytes": 2863,
+      "sha256": "2974beccb8a0de809b378190ebbdc94ce71b6580898f14ed589072ef631cd586",
+      "tasks": [
+        "L50"
+      ]
+    },
+    {
+      "path": "api/test/market-admin.test.js",
+      "status": "??",
+      "bytes": 12107,
+      "sha256": "365ff8c8628f367b1815bb82682e6ff1b88e52aa58f4aa44ee66a6721f439829",
+      "tasks": [
+        "L69"
+      ]
+    },
+    {
+      "path": "api/test/market-checkout.test.js",
+      "status": "??",
+      "bytes": 20601,
+      "sha256": "69b8c1b1485712f40ff1895873e90dc4eed79e3425271544bab63192ea8d17f7",
+      "tasks": [
+        "L69"
+      ]
+    },
+    {
+      "path": "api/test/market-display.test.js",
+      "status": "??",
+      "bytes": 6949,
+      "sha256": "f7013785547931c01e77ee969a378e717796ed2c5e183df4515f05efb88975d4",
+      "tasks": []
+    },
+    {
+      "path": "api/test/market-pricing.test.js",
+      "status": "??",
+      "bytes": 4465,
+      "sha256": "acc7143b18aa07cb55636f353224d28c356c375b225e4e4c1379332c04e80e3b",
+      "tasks": []
+    },
+    {
+      "path": "api/test/market-region.test.js",
+      "status": "??",
+      "bytes": 13401,
+      "sha256": "68334e81c41f99436875764367c8a926dee954a1f8e19ab157f8036c5e16c249",
+      "tasks": [
+        "L68"
+      ]
+    },
+    {
+      "path": "api/test/media-stream.test.js",
+      "status": "??",
+      "bytes": 11403,
+      "sha256": "f5e2537abee37fd5351678b2a886c7eb18bedcbc709519510d7db8085540ca23",
+      "tasks": []
+    },
+    {
+      "path": "api/test/media-upload.test.js",
+      "status": "??",
+      "bytes": 13336,
+      "sha256": "d74f6972621e7a6f8bab447dfff57e4ae4a7ac327297b4fc01c3799d9918a692",
+      "tasks": [
+        "L21"
+      ]
+    },
+    {
+      "path": "api/test/migrate.test.js",
+      "status": "??",
+      "bytes": 15016,
+      "sha256": "899495a20d5394ded30dd5f9411067908aff95b59f22853134af257c09ea4164",
+      "tasks": []
+    },
+    {
+      "path": "api/test/money-format.test.js",
+      "status": "??",
+      "bytes": 2036,
+      "sha256": "a15d6692397d542f1f7a27c27534015ea34d5811a494580e1b9a7e871ed03790",
+      "tasks": []
+    },
+    {
+      "path": "api/test/net-boundary.test.js",
+      "status": "??",
+      "bytes": 10684,
+      "sha256": "2e3bff90bcff6e6790f28b96abbf39bcfd0523fe16798e8f74a3bb973d00f6e3",
+      "tasks": []
+    },
+    {
+      "path": "api/test/ops-status.test.js",
+      "status": "??",
+      "bytes": 5002,
+      "sha256": "1852984261e3d7de703ffd2f0b669442390c501377f161d28c5dd7d627162d54",
+      "tasks": [
+        "L50"
+      ]
+    },
+    {
+      "path": "api/test/payment-fulfillment.test.js",
+      "status": "??",
+      "bytes": 13928,
+      "sha256": "7af607ae50f1830b4d941ed0c48120e05868e7d4e2f8a792faafa8330ca4efe6",
+      "tasks": [
+        "L26"
+      ]
+    },
+    {
+      "path": "api/test/payment-intent.test.js",
+      "status": "??",
+      "bytes": 16484,
+      "sha256": "bd450c1cc702f3ab019d73b2780feed0e5397d54212251787778c5d2bb0ebaa4",
+      "tasks": [
+        "L25"
+      ]
+    },
+    {
+      "path": "api/test/payment-providers.test.js",
+      "status": "??",
+      "bytes": 7807,
+      "sha256": "08740689af11b4a0f9e5631124ee92ca4bfd7f4f5520b4bad10cdb438b04769c",
+      "tasks": []
+    },
+    {
+      "path": "api/test/payment-reconcile.test.js",
+      "status": "??",
+      "bytes": 23692,
+      "sha256": "d32fa125c17feaf13c8a788b9e3a29e0aabcffce2aa6f73f87b94eca05bb017a",
+      "tasks": [
+        "L27",
+        "L70"
+      ]
+    },
+    {
+      "path": "api/test/playback-policy.test.js",
+      "status": "??",
+      "bytes": 19334,
+      "sha256": "fb6244f0a0289dc1f1df8bbb5ce014eb85f99916342d8c5063ad92e2ffe355ec",
+      "tasks": [
+        "L20"
+      ]
+    },
+    {
+      "path": "api/test/public-catalog.test.js",
+      "status": "??",
+      "bytes": 8303,
+      "sha256": "f0bcb8d6651b5a0077974cc002d88ee67c8845875a19986323fc67a4e8939afd",
+      "tasks": [
+        "L40",
+        "L73"
+      ]
+    },
+    {
+      "path": "api/test/public-settings.test.js",
+      "status": "??",
+      "bytes": 7949,
+      "sha256": "af386164ce283bebdb579e58adc6b6ea4465031e4e54c1550ff262c229bd2c7f",
+      "tasks": [
+        "L10"
+      ]
+    },
+    {
+      "path": "api/test/restore-drill.test.js",
+      "status": "??",
+      "bytes": 6299,
+      "sha256": "00138cd6738d45f6d3630b2771a61e09c22c2f9d5fe879023c39ba1e9ed9c0e4",
+      "tasks": [
+        "L51"
+      ]
+    },
+    {
+      "path": "api/test/reward-policy.test.js",
+      "status": "??",
+      "bytes": 14409,
+      "sha256": "e3400668df00eac992aef26613381fd9c64de663c056ee09b0d88757742a4517",
+      "tasks": []
+    },
+    {
+      "path": "api/test/selfboot-matrix.test.js",
+      "status": "??",
+      "bytes": 2240,
+      "sha256": "aba89ac8b8115ab767f34be84a1608bc18a6b8c3e15007db52b78e52ce21e691",
+      "tasks": [
+        "L74"
+      ]
+    },
+    {
+      "path": "api/test/series-user-projection.test.js",
+      "status": "??",
+      "bytes": 12748,
+      "sha256": "c11222a55f3fc4ab5c995f7b14f7ac1a0b6e1ae50b60fef21c4cd1586c7237f9",
+      "tasks": [
+        "L67"
+      ]
+    },
+    {
+      "path": "api/test/session-policy.test.js",
+      "status": "??",
+      "bytes": 14166,
+      "sha256": "9828a953dc324226cbcd28464c6914833ce1ec5867a5a70af5a9965cf2bd96bc",
+      "tasks": [
+        "L13"
+      ]
+    },
+    {
+      "path": "api/test/smoke.test.js",
+      "status": "??",
+      "bytes": 6165,
+      "sha256": "a577d643dd3c86c74ac9a1986d00ab774efb0dbf473c98bc300545986f469799",
+      "tasks": [
+        "L01"
+      ]
+    },
+    {
+      "path": "api/test/subtitles.test.js",
+      "status": "??",
+      "bytes": 14869,
+      "sha256": "da13c7e807854498919b9f730d1512ff740852112111547437d446d0fd9ec7d2",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "api/test/test-db-guard.test.js",
+      "status": "??",
+      "bytes": 6798,
+      "sha256": "8de544b7f01e82d5e5e48cd96f20489b0715d1f7f181d618d65fe10d8c6fa0f0",
+      "tasks": [
+        "L74",
+        "L75"
+      ]
+    },
+    {
+      "path": "api/test/vip-term.test.js",
+      "status": "??",
+      "bytes": 19018,
+      "sha256": "e230310be87318943c382b15949253be56ee11418e65a131d7974bb49cd7d5ae",
+      "tasks": [
+        "L67",
+        "L70",
+        "L74"
+      ]
+    },
+    {
+      "path": "api/utils/coin.js",
+      "status": "M",
+      "bytes": 1811,
+      "sha256": "00b35dd537c409a9c1f7b9fd522c50b0daf65cbeef8495d51236bf6bd05929e8",
+      "tasks": []
+    },
+    {
+      "path": "deploy/README.md",
+      "status": "??",
+      "bytes": 4706,
+      "sha256": "7155f749869681703add506ebf703ef6a9fecfa91f68d7d0275b4ce4163f4d52",
+      "tasks": [
+        "L71"
+      ]
+    },
+    {
+      "path": "deploy/compose.staging.yaml",
+      "status": "??",
+      "bytes": 1028,
+      "sha256": "7437f20ebc7378cac8594252fd5f4397ae0a2cbd97ddfbe975edb4881394337a",
+      "tasks": [
+        "L50"
+      ]
+    },
+    {
+      "path": "deploy/compose.yaml",
+      "status": "??",
+      "bytes": 5062,
+      "sha256": "27004e86681ec40dff6549b9c16be869ff960cdf772a45f3c85b7e0c793bb366",
+      "tasks": [
+        "L06",
+        "L71",
+        "L72"
+      ]
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/.gitignore",
+      "status": "??",
+      "bytes": 18,
+      "sha256": "f219b37c7a0717d37ec70761b6eb41ab87f4a4800d7a6b335b2f4d472d74f494",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-10.md",
+      "status": "??",
+      "bytes": 4480,
+      "sha256": "59a7b85bfbc5353700ad07f0aad3116de658ba19addc97f83e1337edd949b34b",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/CONTINUE.md",
+      "status": "??",
+      "bytes": 7675,
+      "sha256": "a4e9b83c78136716f194ba09f2bb2687deefec3fd61d837cbec723c05f0c92ad",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/PLAN.md",
+      "status": "??",
+      "bytes": 16780,
+      "sha256": "1b04c6dc67115ee2242310b743d1b77aed86d0d67bc0d25749b5fff9bb9f6086",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/PROMPT.md",
+      "status": "??",
+      "bytes": 2970,
+      "sha256": "0043b3b12c96e4e69aaf7a6e4d8b87a40810c7a57c63176ace45dec530c35f6c",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/README.md",
+      "status": "??",
+      "bytes": 3381,
+      "sha256": "b1e85afaaa0f567527b2a0a8b377afb7a769e4485a0872ffa0b55dfd20265b2d",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V01-web.json",
+      "status": "??",
+      "bytes": 11398,
+      "sha256": "dba2d02cd767eb67a201cf36f9d9d8b66be357b200e573e22db8a1dc586d5829",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V01.md",
+      "status": "??",
+      "bytes": 3547,
+      "sha256": "d0377d967a496ca8bc55a779400aa5522be1c13d677a5c90ec62a1ec907ea6df",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V02-web.json",
+      "status": "??",
+      "bytes": 11396,
+      "sha256": "c3726caadf9074a12b925c501bd647bbd2c5d123037575289e994ba7d30ecb65",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V02.md",
+      "status": "??",
+      "bytes": 3403,
+      "sha256": "de9445a27ba876c99e9d9fc1b8566b8187e822ed48880f59546bbc0f19c48d6f",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V03-web.json",
+      "status": "??",
+      "bytes": 11399,
+      "sha256": "46788e6a142521b2efaa04c9979ae0d6561fa1ed7115528b74616e6993d86bb6",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V03.md",
+      "status": "??",
+      "bytes": 2134,
+      "sha256": "3e4ee740511ce725b9df931c5ee12c85147837348831fb6d064202fdc90b5bab",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V04-web.json",
+      "status": "??",
+      "bytes": 11395,
+      "sha256": "34ce0d653d7e5228b6e0d2e2ad795aa6eb3c8da5de373b85d165b99d75fdc672",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V04.md",
+      "status": "??",
+      "bytes": 5007,
+      "sha256": "e418579ca3adb08289d21378e0a6ec98fcfdc9498e8092dcf2d8aa03545faa59",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V05.md",
+      "status": "??",
+      "bytes": 3662,
+      "sha256": "a2bb3b155413da39104f8fbcd5ac8a493c043e4d8881e1e57c2138eccb63c333",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V06-web.json",
+      "status": "??",
+      "bytes": 11398,
+      "sha256": "f0de6c724ad565f6d6cb991829328b681c252e7aa461614c3db62276faac48e9",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V06.md",
+      "status": "??",
+      "bytes": 4065,
+      "sha256": "af5f71a3a98705d41220ab276a765f47cb68850e8dd4f7fb07df3de0cb7220cf",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V07-web.json",
+      "status": "??",
+      "bytes": 11366,
+      "sha256": "77b3c4e03761cb93b9cbc956e4e9ef098a2bf0b4c4a1dd9f06c450ca7ed4d3e2",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V07.md",
+      "status": "??",
+      "bytes": 4178,
+      "sha256": "0490632e7cd0a3ea4a42eaf863b7c78283184faec72f16d17fbc89a61dbe8774",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V08-web.json",
+      "status": "??",
+      "bytes": 11365,
+      "sha256": "3e03479d0e8633db415f8b0c2e19fbf80cb769e0a76333fd02f967e882da6b79",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V08.md",
+      "status": "??",
+      "bytes": 4265,
+      "sha256": "678b32ad62a12521d97c79cee47c965705a4e9362a1870c3391cead4962c39ba",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V09-web.json",
+      "status": "??",
+      "bytes": 11363,
+      "sha256": "37b37e59e692d9b8ba2ba079a92462a4349ebb27ac603a8d14563d7fcb5d7f8c",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V09.md",
+      "status": "??",
+      "bytes": 5219,
+      "sha256": "425766562d10e05041e5e33137f21656c9293e859ee52fbe43036e386b65c315",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V10-web.json",
+      "status": "??",
+      "bytes": 11361,
+      "sha256": "672a27474c5abf046c263e96571bf20b919519e84143526ea2b208ba3fad8a28",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V10.md",
+      "status": "??",
+      "bytes": 3094,
+      "sha256": "d4a19351d1648fd2d9724552acc8c45a98d400fdc113bab367a9c51ac74d4667",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V12-web.json",
+      "status": "??",
+      "bytes": 11362,
+      "sha256": "56865f042cfaeb7782e1b838a400a82c8290bccaa74f7b19e1385a0d7569cc5a",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V12.md",
+      "status": "??",
+      "bytes": 3585,
+      "sha256": "48edc8c45782c8ae462c6f8c6e4c953abe5331b706b69f6c55e31a175d132c63",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V13-web.json",
+      "status": "??",
+      "bytes": 11363,
+      "sha256": "7be823b8ad9b43b32f102541ce6012ca7b4a3b2f832bbb0f5ea0291dd4456d57",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V13.md",
+      "status": "??",
+      "bytes": 4700,
+      "sha256": "94e1f8c61a9bd2a6788075d77c8551c74e00085cd17870a635bb91f22d4e0fed",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V14-web.json",
+      "status": "??",
+      "bytes": 11364,
+      "sha256": "e9f5675f3b868049a92fa2ba9ce46da2f0cb3d7f8521506cd9fbfcf13c6effd8",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V14.md",
+      "status": "??",
+      "bytes": 3874,
+      "sha256": "a5ed25c9a32bfcd7f5ab69bf43d5e06ca70d10655ea8a0e2e3b64b4aee8ed75c",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V15-web.json",
+      "status": "??",
+      "bytes": 11362,
+      "sha256": "d41d7313cb40c29a219abd972a335734597a54d55b820da65db7191c07d58492",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V15.md",
+      "status": "??",
+      "bytes": 5241,
+      "sha256": "7e098cf8a436b850dea6edd75ce69585b183ba72f65da85e8630b4bff7409d93",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V16-web.json",
+      "status": "??",
+      "bytes": 11365,
+      "sha256": "554b795e9a02b0cce492d5c8f7a0066f3e0fdb1fe9e455ae0a137d4de875ae04",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V16.md",
+      "status": "??",
+      "bytes": 6818,
+      "sha256": "384aa43f5b79bfe4445be8dc52e9184b006184a57448f2101e37e5c7a8db662c",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V17-web.json",
+      "status": "??",
+      "bytes": 11358,
+      "sha256": "6848975ab2faa7a81577f84eb09592146793cb0f61e8e39488c5975a2e88ba59",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V17.md",
+      "status": "??",
+      "bytes": 5598,
+      "sha256": "8085751bc994c82b040601e37d00a79745263f0c7122cee99ab6d50b29822c81",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V18-web.json",
+      "status": "??",
+      "bytes": 11364,
+      "sha256": "111f4ddeaa9ddeb97ff578c9fdd26f578bbb909271431589d188ea943aefdd7c",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V18.md",
+      "status": "??",
+      "bytes": 5982,
+      "sha256": "5d2ee87eccc9aef4d4e631ad5ee03ead96027159704079aa7b356a83d4d07470",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V19-web.json",
+      "status": "??",
+      "bytes": 11365,
+      "sha256": "b68ad9be00ece8d9ea49d68e39d5b6c4fde5a3e4bad19dd5b0072a6dfbaa290c",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V19.md",
+      "status": "??",
+      "bytes": 7869,
+      "sha256": "5bbac12b72c67ecbc82baa1257575a1ab57b91ef543cb7bfeb4c65281a8c3490",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V20-web.json",
+      "status": "??",
+      "bytes": 11362,
+      "sha256": "41c1b77ca528644a2799813bffd0c4374f82e871f538897965a6c45cc7ae7c38",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V20.md",
+      "status": "??",
+      "bytes": 6497,
+      "sha256": "8364a6476274c42e2bef8d133905aa5e5c02935e5029f5c9237185cf1f4674dd",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V21-web.json",
+      "status": "??",
+      "bytes": 11361,
+      "sha256": "559467d3cb94cae7e98b0d26e0a91c9e398c585f17da4a66836ea497d3bd2528",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V21.md",
+      "status": "??",
+      "bytes": 3258,
+      "sha256": "bee4a46353bc58ba1960fdcffe80371c1ca6a263d63fcdbf215fde9a5fbba1e0",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V22-web.json",
+      "status": "??",
+      "bytes": 11365,
+      "sha256": "0e233c69f5936d588975446e47e73b22c0129869fe21ff6a5e17044c3bc517d9",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V22.md",
+      "status": "??",
+      "bytes": 3493,
+      "sha256": "572851e0076b7f759ee55ee33a12685c1ccbf29c3e97ce3a44fe6981438b2d54",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V23-web.json",
+      "status": "??",
+      "bytes": 11366,
+      "sha256": "192d6facbae01080fb4bb8fc72ab54030ee9421cb311a3cda53908ce006a8a48",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V23.md",
+      "status": "??",
+      "bytes": 2567,
+      "sha256": "c27ffe79cd4eb9c142c04b30bdc25f8c4e9834aab66ca699e22a7071e17bcbb8",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V24-web.json",
+      "status": "??",
+      "bytes": 11364,
+      "sha256": "a4b2d0845d51b84b189405a39ab1d347e8e4a5b1935b920532f8a9101a8ee7a9",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V24.md",
+      "status": "??",
+      "bytes": 4763,
+      "sha256": "aa51c18f667de43cc9528ce674b06c6bab90bd0b889dd3a795b21ed11c29a0a7",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V25-web.json",
+      "status": "??",
+      "bytes": 11362,
+      "sha256": "d9f8738b2a6c257d9401f745ce2ca0727d5e09ed1d9511b022942e28fa31ad11",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V25.md",
+      "status": "??",
+      "bytes": 5009,
+      "sha256": "f99e67682304d9f02ddf255578ee627bb63643ae5bdf465fa1471ecd1a783709",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V26-web.json",
+      "status": "??",
+      "bytes": 11363,
+      "sha256": "6563ef0e78e87f6dba1c44fd248bf0f41e5fb0726bcf59d66e08958ba9578cd2",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V26.md",
+      "status": "??",
+      "bytes": 4687,
+      "sha256": "4b8cb2da32e2112e798494536b8c914e443feebfa8bddfa3c9d54eb745598f43",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V27-web.json",
+      "status": "??",
+      "bytes": 11364,
+      "sha256": "b583e07a3c8456f2b74453234fa5cd937268e308e552a059f737c63ac070c349",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V27.md",
+      "status": "??",
+      "bytes": 5012,
+      "sha256": "197223fba92b850de302e6a5327935ba73e74911f533e45ad193a930db5419bc",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V28-web.json",
+      "status": "??",
+      "bytes": 11365,
+      "sha256": "ad91b6b3e4b1149e3e40369caf5ba6c9f3752d251d83316da7bffc5bc9ac5a11",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V28.md",
+      "status": "??",
+      "bytes": 5029,
+      "sha256": "035cf9c7839a75863192d7700ff7c020057b3e6dfa90fa5fad7c33113f93001e",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V30-ui-admin-setting.png",
+      "status": "??",
+      "bytes": 10417,
+      "sha256": "9c9324c28d544aa13b43dfcae990041dba643985e3cd50b65cf7da08a274e434",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V30-ui-shopping.png",
+      "status": "??",
+      "bytes": 97413,
+      "sha256": "ef2cbf30b78f32f6e32de20cbbc9a61c4508166595aa37f18b5e53e2ac2f7979",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V30-ui-vip.png",
+      "status": "??",
+      "bytes": 199093,
+      "sha256": "e0120463f9c4af34fca8a70c82c7c3f62e430062ba15007850420b42cc0dc1d7",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V30-web.json",
+      "status": "??",
+      "bytes": 11366,
+      "sha256": "59289dd33a5aa4740bd4cf5776b680a079b79e883ce2a1d379b5a859578ee63c",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V30.md",
+      "status": "??",
+      "bytes": 6141,
+      "sha256": "9873b59fb69ce8a1e70c02a4aaa8972efb5a39c55eed6d592847d18e15865bae",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V33-ui-ar-rtl.png",
+      "status": "??",
+      "bytes": 11469,
+      "sha256": "393a45bd203402f8e9f23b022b704ba4092bbaadda2dd35f7871557bf3ba9be9",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V33-ui-zh-hant-search.png",
+      "status": "??",
+      "bytes": 19722,
+      "sha256": "b35a651433ca34f4368303014a85bdbd6fcf3c7cfd70306244ad36f27b0bdc42",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V33-web-final.json",
+      "status": "??",
+      "bytes": 11365,
+      "sha256": "bef2be4f011d3ef36657cddf76b04dcc693ce3304f99cf40febc37a2a111f6a0",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V33-web.json",
+      "status": "??",
+      "bytes": 11364,
+      "sha256": "421f389560db07b310b9d1afab8608dd9707b0d7e590d8a12c2045efd543c2e0",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V33.md",
+      "status": "??",
+      "bytes": 9226,
+      "sha256": "af88dd37d2ba6028cd30c15fad874a0bed11d63950e39e57dbd2c7d082e751a2",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V34-audit.json",
+      "status": "??",
+      "bytes": 112268,
+      "sha256": "defc2296b1d55762fc6024b400e4c9e736dbf5564050002e2a07236c93dc06b4",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V34-plan.json",
+      "status": "??",
+      "bytes": 109518,
+      "sha256": "3c082957a37272bb2ae3cd9490d61f216e9d15c8f77a8609bbf593764bd71b1b",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V34-publish-vi-example.json",
+      "status": "??",
+      "bytes": 160,
+      "sha256": "faac7abb5363f3f14ec528659982302eaf7abb643186f12f2f091108c74af4d3",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V34-publish.json",
+      "status": "??",
+      "bytes": 150,
+      "sha256": "88708589971092ccd165ff70d0125b9c0f9e0c8ea3c0f60825ed51da1ac29da8",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V34-web.json",
+      "status": "??",
+      "bytes": 11363,
+      "sha256": "6210717bc3512a81462a60c6a56c43e38703242c2add276a33bf4f31dd758795",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V34.md",
+      "status": "??",
+      "bytes": 4666,
+      "sha256": "7e22a1bb7fbcc8ad0792a2848363a17513e252c9e629b4fd589ae5ca45ae7850",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V35-viewport/desktop-1280x720-ar-shopping-rtl.png",
+      "status": "??",
+      "bytes": 9665,
+      "sha256": "261b3555c0d091db584e84a411427c7c64e41a0ffb266091ca2a38cbc459fe0c",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V35-viewport/mobile-390x844-en-shopping.png",
+      "status": "??",
+      "bytes": 15194,
+      "sha256": "8814d5fb12254c70080b2774354b78fdbcc5b6f81ab743175f23f5054de1c552",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V35-viewport/mobile-390x844-en-vip.png",
+      "status": "??",
+      "bytes": 67224,
+      "sha256": "43df0e162c284bfac6a981be4984bb68d49ed653718d8227dac0188046f34d73",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V35-viewport/results.json",
+      "status": "??",
+      "bytes": 2852,
+      "sha256": "f6de65a8fbe59de72573b6b6d8eb1976ff783cc8bf86185656d4a9451a7c7e74",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V35.md",
+      "status": "??",
+      "bytes": 7140,
+      "sha256": "5a874ba75687ed3cea420811763afaa84dd985245d76b86222411b11b68fcd42",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V36-live-category-preview.png",
+      "status": "??",
+      "bytes": 11824,
+      "sha256": "3c9a77995d618f18b5fe68850fa41d7b764a40982acef2f4ee1e20ea855627c4",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V36-smoke-final.json",
+      "status": "??",
+      "bytes": 11362,
+      "sha256": "4b5b72e714ffb63d18e161e98dc95e5d8dc596078b47f1f9275404670ee37599",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V36-smoke.json",
+      "status": "??",
+      "bytes": 11365,
+      "sha256": "9c3fa4e6652e3a782a1b6e6ea80ccb20b3d9fa3808568e6c882e526a37dd582f",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V36.md",
+      "status": "??",
+      "bytes": 8755,
+      "sha256": "f41f8ae84324e293bbbea0ded426ef70e16ac2469266b36009bc12250662aac5",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V37.md",
+      "status": "??",
+      "bytes": 9259,
+      "sha256": "1cb500bcafb74aacfc722c6bb28d0a1e103bf97d5d875d1db9d4afef9d277363",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V38-live-admin-list.png",
+      "status": "??",
+      "bytes": 10347,
+      "sha256": "998b167f35b86443980e12a17415920d76c637ebad049f3329bc1b64f2ef9119",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V38-live-admin-subtitles.png",
+      "status": "??",
+      "bytes": 9930,
+      "sha256": "15f32d85ce1d93c1e7b3fbc3ab751b5f3c1af02f2df20cecb881d96bc0305c73",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V38-live-foryou-desktop.png",
+      "status": "??",
+      "bytes": 290224,
+      "sha256": "07c4bfb9bc164fd333718f3b65ad3109da4a6aaf6904ee2520b832a3f9ebf206",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V38-live-foryou-iphone-14.png",
+      "status": "??",
+      "bytes": 1239703,
+      "sha256": "07d39753583c2719948f4cd6beaba6c811c6c11bb862d91b7e00ed792b9120ae",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V38-live-foryou-loggedin.png",
+      "status": "??",
+      "bytes": 290224,
+      "sha256": "07c4bfb9bc164fd333718f3b65ad3109da4a6aaf6904ee2520b832a3f9ebf206",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V38-live-mobile-iphone-14-ep1.png",
+      "status": "??",
+      "bytes": 1170062,
+      "sha256": "187dad4d3d62dbcec7ba6ab986433d1d4063ffa651ccd216f6a4b244acc4e02a",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V38-live-mobile-pixel-7-ep1.png",
+      "status": "??",
+      "bytes": 1411805,
+      "sha256": "68538ab5fdfe2b81527a9852c7301fca635deccf7f7ecf7265e715bfa1d22b3c",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V38-live-player-fallback.png",
+      "status": "??",
+      "bytes": 133537,
+      "sha256": "e36ca19a26f78a90437f0d0fb7a150fb3eb568d20b38bb184dd6c5a3a68018a4",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V38-smoke-rerun.json",
+      "status": "??",
+      "bytes": 11366,
+      "sha256": "66b1e514bfe444b1020b0feeebc025fabf62c5f944f5606e19f3e71a0bf7cc7e",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V38-web.json",
+      "status": "??",
+      "bytes": 11361,
+      "sha256": "38440c1286c6eca244de4f024c3e0c11f46784678885352ba412fd314043ff91",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V38.md",
+      "status": "??",
+      "bytes": 9972,
+      "sha256": "2504373a7e0829399d152d8c275a74ddad189a0fd4edd9bfb8d3390df4d4e9c8",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V40-api-full.exit.txt",
+      "status": "??",
+      "bytes": 16,
+      "sha256": "1ec0ba5ba3ac8edee0717c50a1a1d67d65966ca96be8db4a030c728f56261cf9",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V40-live-episode-es.html",
+      "status": "??",
+      "bytes": 18450,
+      "sha256": "fcdef086dd748212836838b8dfe48df7de75a9f4c90a215ae31d2fbaa5d45198",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V40-live-home.html",
+      "status": "??",
+      "bytes": 21050,
+      "sha256": "b45a16c9d66e99d09c78980abbf3edabd78470a830dc12b166d5c93e6112d3f6",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V40-live-robots.html",
+      "status": "??",
+      "bytes": 26,
+      "sha256": "331ea9090db0c9f6f597bd9840fd5b171830f6e0b3ba1cb24dfa91f0c95aedc1",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V40-live-series-es.html",
+      "status": "??",
+      "bytes": 12427,
+      "sha256": "b3d6f70aec0523001c2847f4aed29307317578d85e67eb8738d6218ec99d279b",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V40-live-series-zh.html",
+      "status": "??",
+      "bytes": 12427,
+      "sha256": "02f35a4f337b2125dd161f9653487ae55ad9fc0e4060a6be17a3dbd640d9e5df",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V40-live-sitemap.html",
+      "status": "??",
+      "bytes": 5935,
+      "sha256": "83d3b81422bc2f4b6b7959a061d5f9d2786335b6cc5e207e4e8f9a7c7da6d4e3",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V40.md",
+      "status": "??",
+      "bytes": 8981,
+      "sha256": "803ef81f5c4104c5a848feba12d40cc8e0252de71dc3ca785b6b82845afa093c",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V41-live-cms-contact-noconfig.png",
+      "status": "??",
+      "bytes": 29330,
+      "sha256": "109b5dbd7dbbadd242d5464f624fd9c96e1d9b28811839753cbfb121cda8cf27",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V41-live-cms-contact.png",
+      "status": "??",
+      "bytes": 33353,
+      "sha256": "f3af9c56af949bf6f9b63a73de80670ff69455a6f7f675b4023936e5506db511",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V41-live-cms-disclaimer-en.png",
+      "status": "??",
+      "bytes": 31667,
+      "sha256": "93564e79646fb0f2cce4e930b2c0ddce63f01b26d31876ff49bad76904ee8768",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V41-live-mobile.png",
+      "status": "??",
+      "bytes": 647049,
+      "sha256": "5f07e66f08d6603f3cbaf8cd5054854905a98076f79bb316cf7aeb485d6b72eb",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V41-live-probe.json",
+      "status": "??",
+      "bytes": 1555,
+      "sha256": "725b188d1c48d2975b8e3d31f14e5c6d1d559d4f4401d863c4a9c34c33b99d8b",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V41-live-terms-noconfig.png",
+      "status": "??",
+      "bytes": 57775,
+      "sha256": "17a96f08a17e70a5e5634575699240949939fd655b34e60ace120cb16fc3dc07",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V41-live-terms.png",
+      "status": "??",
+      "bytes": 56551,
+      "sha256": "f138e5ca1ddba1b4ac5ff3ba19b56d739c91be5760295cc84cb08172072a33eb",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V41-web.json",
+      "status": "??",
+      "bytes": 11363,
+      "sha256": "292fce29205d4517a02fa1659c714815a00332208f55bce68a8895a54b498655",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V41.md",
+      "status": "??",
+      "bytes": 9047,
+      "sha256": "0a0f8d8f894ff1f750931dfc0dc761f2936241bf5f050d5495cfc1f943be4ba2",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V44.md",
+      "status": "??",
+      "bytes": 7456,
+      "sha256": "adc89df78b6b3de302e939dc806772c105e0386bb0cd72496ea30e1e237debcc",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V45-consent-default.png",
+      "status": "??",
+      "bytes": 55282,
+      "sha256": "9a29eb63e825b286a0f880ef898a557755e9e04e4222b025eddad35d9a77c8b9",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V45-consent-saved.png",
+      "status": "??",
+      "bytes": 36964,
+      "sha256": "42e8c3cf5f02168c573cbb96e907d634e804762ee7167b8a1cea774fbefc481f",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V45-consent-withdrawn.png",
+      "status": "??",
+      "bytes": 36909,
+      "sha256": "a0f99b16085bae361180f05d596de9c35804b60b7f0c83e31f1a4323f6376343",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V45-mobile-anonymous.png",
+      "status": "??",
+      "bytes": 40825,
+      "sha256": "9f74cfe09c7bfb7c842d3dfbd72fdd2d6a69371bef2482a5da738f5b46798a41",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V45-probe.json",
+      "status": "??",
+      "bytes": 672,
+      "sha256": "20ffc50bbaf9c853fd9d5d1f845786c71cecc8298f12bd702cc838c382208789",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V45-web.json",
+      "status": "??",
+      "bytes": 11362,
+      "sha256": "9a1bf8d254a722ed8c64d91e009069759fb3e6e9476f95e2d1f99af3bbc54ae2",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V45.md",
+      "status": "??",
+      "bytes": 8440,
+      "sha256": "89278fcbc63582204c143b955bde3b95ccd8259b85e44c83df3ae781629884a7",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V50-backup-sample.json",
+      "status": "??",
+      "bytes": 552,
+      "sha256": "e05c4b101426530396efec4805d36e1e4d470a71c15bf755464b3db2e4822aa6",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V50-drill.json",
+      "status": "??",
+      "bytes": 1121,
+      "sha256": "642eca9ef96ad999b013ec3611517f316d72102bedc336fcb6b29b44ff89786e",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V50-web.json",
+      "status": "??",
+      "bytes": 11359,
+      "sha256": "266e0e16fa193a5966c1922f611d50474db6f098fa6eca253a8b57bc2af21b4b",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V50.md",
+      "status": "??",
+      "bytes": 9230,
+      "sha256": "6b3b9fb2cdae4685e3adc3f0e1d769dd8e6537f1b522c03204a91a91e92d9763",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V51-drill.json",
+      "status": "??",
+      "bytes": 4362,
+      "sha256": "07e6d1334bc587aed1b160efadfc021dabb51dba6ddae4b184448138d6c14d13",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V51.md",
+      "status": "??",
+      "bytes": 7298,
+      "sha256": "ff3089008c640d2a5c1eb1fc1b7ff1394101922728bf87aff8c3a90ee307589f",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V53.md",
+      "status": "??",
+      "bytes": 8090,
+      "sha256": "c15ee81b3896ffcad23e62e324780ffb5e596e06d06a0eb1d544b0c3fb680ec0",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V67-live-episode.html",
+      "status": "??",
+      "bytes": 22398,
+      "sha256": "4225a6bbe66a44e05ff63d5ac9d732c92ed9a076e2df2e7732515fa5de671e6c",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V67-live-home.html",
+      "status": "??",
+      "bytes": 21044,
+      "sha256": "1cba87104d0bc76d94550301bb43b83c0235d9e2f36f34ed7a4128660a4891ef",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V67-live-series.html",
+      "status": "??",
+      "bytes": 15164,
+      "sha256": "5124289310dc0139dabb7897e98715b8e1d961ee4bf75349b5daf459b071599f",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V67.md",
+      "status": "??",
+      "bytes": 10100,
+      "sha256": "3a4b372c2a063dbd829ef32503b0bbb85c8ce619fc83ffe459c40aef2ee90be7",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V68.md",
+      "status": "??",
+      "bytes": 12349,
+      "sha256": "4e21c6319a5537de5c5c48cc1bc59339d582ec9a54442490d8046669ba39f6d8",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V69-live.md",
+      "status": "??",
+      "bytes": 2679,
+      "sha256": "674a057c34083347b5d71528ae2f84c5967491f04a7ae0793ee19eec9418dd71",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V69.md",
+      "status": "??",
+      "bytes": 7046,
+      "sha256": "2489553d94cf2d5fe392aeef300fc4bc4dc4b7e329fccde51a7827921f9c1bb3",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V70.md",
+      "status": "??",
+      "bytes": 7817,
+      "sha256": "0bbe9dcd2c4ce68731f661fdff5fc673829746066b762532bfa37f8e7ce26c1b",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V71.md",
+      "status": "??",
+      "bytes": 5787,
+      "sha256": "940c864619fcca0e659ea92d78b1a61f5e93bfd47fbb71877f8c2951668315cd",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V72.md",
+      "status": "??",
+      "bytes": 5038,
+      "sha256": "63f27dd787d5a0335f446028f0bf279e4a97b6002307ea466a316f6ed8da6cee",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V73.md",
+      "status": "??",
+      "bytes": 7072,
+      "sha256": "cad1d49757e4167306fe926d46167e4881ad1611b4423e6cc8eb518414488909",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V74-e2e-exit.txt",
+      "status": "??",
+      "bytes": 7,
+      "sha256": "5e1ad2a542c5a018c9eacc2a4ab9214e0e48e1a487b0eab237192dfa8d70f791",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V74-selfboot.json",
+      "status": "??",
+      "bytes": 3128,
+      "sha256": "67e047acc583ff6e8f01e49e9ca9af5c71ffa7cff959167e6d43af79b79d69ba",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V74.md",
+      "status": "??",
+      "bytes": 5257,
+      "sha256": "26a903a3689e63e11e4afdf2bc326d53653703514440094704e4ccd0687c8ae9",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/evidence/V75.md",
+      "status": "??",
+      "bytes": 7573,
+      "sha256": "19e4d8616d2b026ea28d3445ae3778413d1d203deeec943b61ff47173f89631d",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/inputs.example.json",
+      "status": "??",
+      "bytes": 1228,
+      "sha256": "a58bc1b0a200f71cfa385b4cb7a84e7fbfb4a85ecf534154403e009f4728138b",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/progress.json",
+      "status": "??",
+      "bytes": 157300,
+      "sha256": "4fb7b8ca0bb2ee74ae8edc896a96d03182edc190f8f9099b0df8472ff38e1510",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/tasks.json",
+      "status": "??",
+      "bytes": 87815,
+      "sha256": "79035421d60db97564894ff6a64e2c7aa54172950f067ce6ba3ccd87da50f2b9",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/2026-12-09-short-drama-loop/validate.cjs",
+      "status": "??",
+      "bytes": 10725,
+      "sha256": "c3d618ba0ad2b35fe5a3f2dc5a4cf43041e15a635184dcf4ea5393e6c555027b",
+      "tasks": []
+    },
+    {
+      "path": "docs/plans/adr-localized-catalog.md",
+      "status": "??",
+      "bytes": 6247,
+      "sha256": "0c4e60c3d69760ecc178d69ca079db79008608ee0c4281f64dfa549f642b1cd0",
+      "tasks": [
+        "L36"
+      ]
+    },
+    {
+      "path": "docs/plans/adr-market-pricing.md",
+      "status": "??",
+      "bytes": 2970,
+      "sha256": "553405c41c39938b826d9ec1ba60182151e79549255485eaebbe4d7d768143d2",
+      "tasks": [
+        "L23"
+      ]
+    },
+    {
+      "path": "docs/runbooks/backup-restore.md",
+      "status": "??",
+      "bytes": 7781,
+      "sha256": "993714bafbf4738b974f0ac461a12725387d281eed6bf7ea39fa309dd77b132a",
+      "tasks": [
+        "L51"
+      ]
+    },
+    {
+      "path": "docs/runbooks/change-evidence.md",
+      "status": "??",
+      "bytes": 3911,
+      "sha256": "297862f97d2f2f25632ff12ab0aa22c33ac5519bdb1669b1298437aab2dc348f",
+      "tasks": [
+        "L77"
+      ]
+    },
+    {
+      "path": "docs/runbooks/ci-regression.md",
+      "status": "??",
+      "bytes": 5026,
+      "sha256": "f4786c7bc20fe403e49c690cc490097992049e02be47a4532dfe2d8d242556a5",
+      "tasks": [
+        "L74"
+      ]
+    },
+    {
+      "path": "docs/runbooks/content-import.md",
+      "status": "??",
+      "bytes": 4914,
+      "sha256": "540c37ce05a52fd65828c67fba8d50101a98466436ea9fbaaf5b4fb52c2b2d5f",
+      "tasks": [
+        "L05"
+      ]
+    },
+    {
+      "path": "docs/runbooks/deploy-rollback.md",
+      "status": "??",
+      "bytes": 7342,
+      "sha256": "967ccf2ee49332cc45c521483ce15189d436f898900aab0195ae854a65180ca8",
+      "tasks": [
+        "L50",
+        "L71"
+      ]
+    },
+    {
+      "path": "docs/runbooks/environment.md",
+      "status": "??",
+      "bytes": 5645,
+      "sha256": "5baed82aa49b7980942d26046087e4d2eb7f38ce85fcb7c348976e0ac38e17b8",
+      "tasks": [
+        "L09"
+      ]
+    },
+    {
+      "path": "docs/runbooks/market-pricing.md",
+      "status": "??",
+      "bytes": 5769,
+      "sha256": "54337668c4b55f66c1976e5feda6d4a1be7cb92e055e88b779b191bf232edf4d",
+      "tasks": [
+        "L69"
+      ]
+    },
+    {
+      "path": "docs/runbooks/monitoring.md",
+      "status": "??",
+      "bytes": 4910,
+      "sha256": "a85a755befd26d5a05142559d7ba0a0661cb7b9eaf5b0380fba3dd13f7aa04d2",
+      "tasks": [
+        "L50"
+      ]
+    },
+    {
+      "path": "docs/runbooks/payment-providers.md",
+      "status": "??",
+      "bytes": 5473,
+      "sha256": "520dbb094aaa4a484d6b0299558ac66c0c94b0b7136bb9df46c20e727434d5ec",
+      "tasks": [
+        "L30"
+      ]
+    },
+    {
+      "path": "docs/runbooks/privacy-requests.md",
+      "status": "??",
+      "bytes": 5711,
+      "sha256": "b1e1079b05df9f3c5256c8b1ab69be2abe814ff65498669053295fddb673abf5",
+      "tasks": [
+        "L44"
+      ]
+    },
+    {
+      "path": "docs/runbooks/private-media.md",
+      "status": "??",
+      "bytes": 3518,
+      "sha256": "d9ed397eb4a4a81a1c5a99f56d60dbd6bd33adb986d07cdad80c7fdbf78751c6",
+      "tasks": [
+        "L22"
+      ]
+    },
+    {
+      "path": "docs/runbooks/seo-visibility.md",
+      "status": "??",
+      "bytes": 3472,
+      "sha256": "de2cdab56819802bdf9fe505694dd9a2c9e4fdea4745069510ab46afe6cdb99b",
+      "tasks": [
+        "L72"
+      ]
+    },
+    {
+      "path": "docs/runbooks/test-evidence.md",
+      "status": "??",
+      "bytes": 3275,
+      "sha256": "52cb43df82e4ffd1bd40f02962f13204432da91915d720522e774b0ed0a2be98",
+      "tasks": [
+        "L75"
+      ]
+    },
+    {
+      "path": "frontend/.env.example",
+      "status": "??",
+      "bytes": 686,
+      "sha256": "0e90f6eb5cd5cb4fa9915d6930c282b9f51c36ce30fa8503207013f8f016b20e",
+      "tasks": [
+        "L02",
+        "L72"
+      ]
+    },
+    {
+      "path": "frontend/.eslintrc.json",
+      "status": "??",
+      "bytes": 40,
+      "sha256": "1589a15e55fbebc6519c95d91d8f0a090618f20dc78e479858b9c27552484961",
+      "tasks": []
+    },
+    {
+      "path": "frontend/Dockerfile",
+      "status": "??",
+      "bytes": 1673,
+      "sha256": "004b36190dd3b6f6ee3cd125ba76c3e82a8f970755671b23fc7de7308f552c88",
+      "tasks": [
+        "L06",
+        "L72"
+      ]
+    },
+    {
+      "path": "frontend/components/AccountLayout.js",
+      "status": "M",
+      "bytes": 5216,
+      "sha256": "657e446f287304b8d2d2cbd1862eb25d36ddf558275a50ef05b5772d0a9bf67d",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/AccountShell.js",
+      "status": "M",
+      "bytes": 1788,
+      "sha256": "cc2427d6e7bd3dd7ac9db48ba0ec31aa699984742b2364c6806d660001d48597",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/AccountSidebar.js",
+      "status": "M",
+      "bytes": 2727,
+      "sha256": "88c463239fbf76400142f873f54511539a5b4e23f539f4fe458b7fa9505184da",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/AuthModal.js",
+      "status": "M",
+      "bytes": 6967,
+      "sha256": "5d61886eb21a69b297cd39bc6cebf515e092da53bb316201be3d592a8e90dae7",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/BottomNav.js",
+      "status": "M",
+      "bytes": 3508,
+      "sha256": "703dae3a782977b40bd8b5159eff073e0488ce16d23a907bd78164352f20ca34",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/CmsPage.js",
+      "status": "M",
+      "bytes": 5866,
+      "sha256": "7b8780668e846a99d63fd53a5ab29091b5efe1c474e1a271fa2998241a4499a2",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "frontend/components/ConsentSettings.js",
+      "status": "??",
+      "bytes": 5274,
+      "sha256": "be0872838ce11253c40ece509d40bd6fe43500528ce97ff665000756cce978cd",
+      "tasks": [
+        "L45"
+      ]
+    },
+    {
+      "path": "frontend/components/EmptyState.js",
+      "status": "M",
+      "bytes": 438,
+      "sha256": "025d9884a414e9a2c11605f6ba9a1fa1cca1adfa88160c10cce44ed575885c69",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/FandomArticle.js",
+      "status": "M",
+      "bytes": 2333,
+      "sha256": "c4a91203410a89c9d814dd9d072a5699679929a04bfba0e4c6b44cf2751aa3c8",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/Footer.js",
+      "status": "M",
+      "bytes": 12640,
+      "sha256": "2a9ed61d91870203eeeddc7293c5cd5ac73f471968c79d09a4c6d918235e56bb",
+      "tasks": [
+        "L45"
+      ]
+    },
+    {
+      "path": "frontend/components/GenreBrowser.js",
+      "status": "M",
+      "bytes": 11767,
+      "sha256": "02f180ac414a300d269363d9dc9b0d8aa9adb1b83d195d46ba8831459c700dc4",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/Header.js",
+      "status": "M",
+      "bytes": 42720,
+      "sha256": "522beaa4a9569d67dc99146fc9dd4d05e4bd034bcdba99b9d57d0c153f01c516",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/Icons.js",
+      "status": "M",
+      "bytes": 7176,
+      "sha256": "9a80faf2d4313d6806d6353942bf0c91c5a4207c4ed22386f3fd5e294943cdf4",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/Layout.js",
+      "status": "M",
+      "bytes": 3610,
+      "sha256": "c53ff2b7bd8255f0eb1ee4b41c6fcc4e6184f803c2eea4af7bf98af72b96948f",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/LoginModal.js",
+      "status": "M",
+      "bytes": 7014,
+      "sha256": "d4dec57b18294c4f46e23f6387ea0917f8549270ce41c0f7437250da94ce0b83",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/LogoutDialog.js",
+      "status": "M",
+      "bytes": 1588,
+      "sha256": "24775a0bcb753f6ae2c7c6a9d91b8fa936910967d29a807038d5be7cee2da1d5",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/MemberBadge.js",
+      "status": "M",
+      "bytes": 1346,
+      "sha256": "a2984800ea38e08c333dbddab0660d38cc3866374e77b891161086d33e80b2a6",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/MovieCard.js",
+      "status": "M",
+      "bytes": 15230,
+      "sha256": "6fde253c8cb10f9f77cea7ec4f81cbea0b61d915ed036632bf61284dab45534c",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/MovieGrid.js",
+      "status": "M",
+      "bytes": 2950,
+      "sha256": "e4f27f9c218227067a2c411f85c61c1e2314fc17daa85896f761f448e0176b4d",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/MovieSlider.js",
+      "status": "M",
+      "bytes": 2286,
+      "sha256": "ade96053e609415c587b7664b9ba8b0d927b459578d01f2fbb56df8f4bd2006f",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/Pagination.js",
+      "status": "M",
+      "bytes": 1887,
+      "sha256": "6d8342c85be9b58a2e1dd9201e51c6848e8ef449e42ef5f52711fe9efc4989f1",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/PaymentChannels.js",
+      "status": "??",
+      "bytes": 1330,
+      "sha256": "94fb90ddfcc342686e467933b4cae1c3d9241d77ec267b42c60d39c5410865c7",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/SeoHead.js",
+      "status": "??",
+      "bytes": 1792,
+      "sha256": "31d51c9c4cf8c2340f06da07ca65021be6a644b1f20df0417101ddf9fba18ad7",
+      "tasks": [
+        "L40"
+      ]
+    },
+    {
+      "path": "frontend/components/SeriesPage.js",
+      "status": "M",
+      "bytes": 7501,
+      "sha256": "1ea922ea562c0d8676c9246eaa6025e8dd17258033f709f0f58cea581afd607d",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/StatCard.js",
+      "status": "M",
+      "bytes": 584,
+      "sha256": "aba88b651f86b5134f3d434e6afd864b2d2a61f99e863563c55c3f345e2eb5cf",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/StripeCard.js",
+      "status": "M",
+      "bytes": 1732,
+      "sha256": "70d16f8e513fc5186cadff55b7a49470ef99023f61327844d8e7e0a59493f51c",
+      "tasks": []
+    },
+    {
+      "path": "frontend/components/UserBar.js",
+      "status": "M",
+      "bytes": 1344,
+      "sha256": "2dfcb3647c4817c35e21fd6e48adbbd57c2e4f1f1a889a1f057a0662a8d56e7e",
+      "tasks": []
+    },
+    {
+      "path": "frontend/jsconfig.json",
+      "status": "M",
+      "bytes": 93,
+      "sha256": "427893e2f9fb008191f613ab969db7d5aac3a08b2f442bb3d0441ad3b9e40f9f",
+      "tasks": []
+    },
+    {
+      "path": "frontend/lib/ad.js",
+      "status": "M",
+      "bytes": 4368,
+      "sha256": "ea5da505b6da53c86b7db9513374a3874c37176f3f8b282528deb5199c9b25dc",
+      "tasks": [
+        "L45"
+      ]
+    },
+    {
+      "path": "frontend/lib/api.js",
+      "status": "M",
+      "bytes": 22487,
+      "sha256": "ffe708ee0853dcaab9d5c89791f0e00bf0d0e8200d6d83d80f20a6e3b2ca2126",
+      "tasks": [
+        "L37",
+        "L38",
+        "L41",
+        "L44"
+      ]
+    },
+    {
+      "path": "frontend/lib/brand.js",
+      "status": "M",
+      "bytes": 1481,
+      "sha256": "a7cff69546cae221c6fb957b2c456241fe1d06ddaa0e166b2eb1d9c72e8db8ba",
+      "tasks": []
+    },
+    {
+      "path": "frontend/lib/cms.js",
+      "status": "M",
+      "bytes": 639,
+      "sha256": "8573b2184f0c515f8c6ccf12d9973c57d24d811cc9cab04b4b9088aadfb3c6b9",
+      "tasks": []
+    },
+    {
+      "path": "frontend/lib/cmsSanitize.js",
+      "status": "??",
+      "bytes": 1458,
+      "sha256": "3fd78ec17e14d14ef5f5886de1b3bf62988f485748dcc0aec84727ab0a11a2d2",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "frontend/lib/consent.js",
+      "status": "??",
+      "bytes": 7439,
+      "sha256": "b0d34fa25cfed3b7567d96ad6a68c328c7df73747167037cef35f49c59b943d6",
+      "tasks": [
+        "L45"
+      ]
+    },
+    {
+      "path": "frontend/lib/datetime.js",
+      "status": "??",
+      "bytes": 1225,
+      "sha256": "7c39ac3d3a889c0a989c57418be656a001938597cbea6164f55ac31faea824e2",
+      "tasks": [
+        "L35"
+      ]
+    },
+    {
+      "path": "frontend/lib/errorCopy.js",
+      "status": "??",
+      "bytes": 2457,
+      "sha256": "52c2613acd6155dfd0cd5f569d0dc089659f64c5b194de7af36315840e883abf",
+      "tasks": [
+        "L35"
+      ]
+    },
+    {
+      "path": "frontend/lib/fandomData.js",
+      "status": "M",
+      "bytes": 34404,
+      "sha256": "8ab8fe965819afeff0413c75fa879d493ccf14f183e9effd815d6053f3a12fed",
+      "tasks": []
+    },
+    {
+      "path": "frontend/lib/forYouFeed.js",
+      "status": "??",
+      "bytes": 2258,
+      "sha256": "5b57d9090bfa92ff54e488daac99c6aeb4c81108595e650b94ee42ec05f05b03",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "frontend/lib/i18n.js",
+      "status": "M",
+      "bytes": 2125,
+      "sha256": "cff9294da845c5c5f6f30c395eb8a365f38bfa197726a9eb7a979e6c4e8119fd",
+      "tasks": []
+    },
+    {
+      "path": "frontend/lib/i18nData.json",
+      "status": "M",
+      "bytes": 445271,
+      "sha256": "7ba8bc1ca9e96f1b4e0c11a19e5547fdcd3f1da439560107587757895a5683aa",
+      "tasks": [
+        "L34",
+        "L35",
+        "L45"
+      ]
+    },
+    {
+      "path": "frontend/lib/locale.js",
+      "status": "??",
+      "bytes": 7819,
+      "sha256": "ae3d99713c564c7c498c8595ee872cd795199e53bbc95d4f5c7eec34c459176d",
+      "tasks": [
+        "L33",
+        "L38"
+      ]
+    },
+    {
+      "path": "frontend/lib/money.js",
+      "status": "??",
+      "bytes": 3811,
+      "sha256": "2b64c41c3e6451663f1d28620f859de459e9134af2f2ba7364bc44b35e821770",
+      "tasks": [
+        "L24"
+      ]
+    },
+    {
+      "path": "frontend/lib/server-fetch.js",
+      "status": "??",
+      "bytes": 2456,
+      "sha256": "ec12dfcaee3162d8fea8dbe240ad150b224862741cb23e8351c1c16b708158cc",
+      "tasks": [
+        "L40",
+        "L73"
+      ]
+    },
+    {
+      "path": "frontend/lib/site-meta.js",
+      "status": "??",
+      "bytes": 8384,
+      "sha256": "4da4af39e14db7c18a5a0379f9fc5750d438cd7eb6cec3f7cc32ebebb88c6eb7",
+      "tasks": [
+        "L40",
+        "L72",
+        "L73"
+      ]
+    },
+    {
+      "path": "frontend/lib/store.jsx",
+      "status": "M",
+      "bytes": 6647,
+      "sha256": "641b7198424b741d11009881bb7bd55c1aa709728f7209ce138d63e2dd65706c",
+      "tasks": []
+    },
+    {
+      "path": "frontend/lib/subtitle.js",
+      "status": "M",
+      "bytes": 317,
+      "sha256": "5e5b6740d482eebb7286b28aed6f86f42ab2d1aea3e519586993bedb93dad87e",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "frontend/lib/ui.jsx",
+      "status": "M",
+      "bytes": 1925,
+      "sha256": "7fd7d029691d708c27263472c2df647bc12acd860961c19e858dd9c86e0f88ee",
+      "tasks": []
+    },
+    {
+      "path": "frontend/lib/watchHistory.js",
+      "status": "M",
+      "bytes": 916,
+      "sha256": "5137de34b9c5094d68caa6af1dac22b8c59006b9e020bd65f482d46e0b7d61cf",
+      "tasks": []
+    },
+    {
+      "path": "frontend/next.config.js",
+      "status": "M",
+      "bytes": 1133,
+      "sha256": "fcb743f9d0e961a69fb16fc5862f6becdf8dd740d35daa95125103daecd74555",
+      "tasks": []
+    },
+    {
+      "path": "frontend/package-lock.json",
+      "status": "M",
+      "bytes": 220899,
+      "sha256": "d36b43421e870ed1478cc5e7336af66fde7f6026ef1c2d1f4415e31c9bd91041",
+      "tasks": []
+    },
+    {
+      "path": "frontend/package.json",
+      "status": "M",
+      "bytes": 728,
+      "sha256": "7b3169fe8c383a1f78cbe492aef329804546e25dcf421429c8cf633c8506856a",
+      "tasks": [
+        "L34"
+      ]
+    },
+    {
+      "path": "frontend/pages/404.js",
+      "status": "M",
+      "bytes": 664,
+      "sha256": "e790302b6cffa5852d9b68c2f30152880d3720ca628b875cfc951004fd72ea7e",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/_app.js",
+      "status": "M",
+      "bytes": 673,
+      "sha256": "49df83d562faf6cdaf1d7323b3f39c9da272f23812b09336b90855389088c3c2",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/_document.js",
+      "status": "M",
+      "bytes": 2038,
+      "sha256": "0525083d4a2825c2339b27bb7a41539002b152e50c02d43655100cb8ee8af064",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/account/delete.js",
+      "status": "M",
+      "bytes": 2800,
+      "sha256": "eb99999938860cd981dbfe0a9bf65a855ed9b0b51041be75d9232738c2c2c341",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/account/history.js",
+      "status": "M",
+      "bytes": 332,
+      "sha256": "49d28f67bb06779abc006dfbdc27106b7cc7b99899c45d729398cf9c0f5221c8",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/account/index.js",
+      "status": "M",
+      "bytes": 303,
+      "sha256": "188d972cdea95e16bf44ab33e5fcb9279cf933ab969ff07d66f60cd71a988101",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/account/profile.js",
+      "status": "M",
+      "bytes": 12581,
+      "sha256": "d5065bcc4862173576078ea7978519c4251218155d1ed32622d8d926e04b75aa",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/account/settings.js",
+      "status": "M",
+      "bytes": 2986,
+      "sha256": "df51f8ffb4ffce77544a4490f8c91cc18301c6c19ddff61a0050a2a5568fd773",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/account/vip.js",
+      "status": "M",
+      "bytes": 36590,
+      "sha256": "ed82d1c7347e3f6b1081146c85f1632c0d96c8f36326e5d9416a901819fdcd79",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/account/wallet.js",
+      "status": "M",
+      "bytes": 12658,
+      "sha256": "52d2ad0582c3aba334f62efbb453e8dbdd59be8256584dc4ffd290e81deb5ca0",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/cms.js",
+      "status": "M",
+      "bytes": 319,
+      "sha256": "fa544a5af969f3b418b9f2e1352a97751d8e2717cd5e9f28f8eb931e39639d89",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/content/[slug].js",
+      "status": "M",
+      "bytes": 270,
+      "sha256": "3632479baee4b5274f72f0c0cbd853f5de6acc5015d52ab0d02475a36e2e77f6",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/dashboard.js",
+      "status": "M",
+      "bytes": 3296,
+      "sha256": "f85d5af1559d5ec389d32d411632b54a70202779460a6de90286dba8674c7211",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/episodes/[slug].js",
+      "status": "M",
+      "bytes": 55117,
+      "sha256": "7034bec394c5ee00258dc06069ec9bb6dbc6271c282df35d7cff012891c082f5",
+      "tasks": [
+        "L38",
+        "L40",
+        "L67",
+        "L68",
+        "L72",
+        "L73"
+      ]
+    },
+    {
+      "path": "frontend/pages/fandom-article.js",
+      "status": "M",
+      "bytes": 473,
+      "sha256": "0d0c4ecc74eb394903df1630970b38159c7eb72312fec57a412b897d693a98b8",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/fandom.js",
+      "status": "M",
+      "bytes": 458,
+      "sha256": "06db69e6c35ec026beca090601c9f5234079c0f25402392ffcd013a87a198d89",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/fandom/[slug].js",
+      "status": "M",
+      "bytes": 465,
+      "sha256": "8f92cba8539d7badc101c9d3580ba6c7f4d292695918afa8291afd11dff0c72d",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/filter.js",
+      "status": "M",
+      "bytes": 3512,
+      "sha256": "a2a642f1703a3607813163310928e0032af71ed3791afc0cade652b14b79fe16",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/for-you.js",
+      "status": "M",
+      "bytes": 28742,
+      "sha256": "47617f43989f1ac2731bec035c9f4ab51c4ce5fd5976a11bd14be784ad826f8e",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "frontend/pages/genres.js",
+      "status": "M",
+      "bytes": 331,
+      "sha256": "f3aa36c8bfad64dde0186473d16ea94451ca78327d910e3cd7a24bd92c619cb7",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/index.js",
+      "status": "M",
+      "bytes": 25078,
+      "sha256": "315b5c65ad33ea7368c6ebfd31367e9bc0487c76e50072cf468d4adb2df4af75",
+      "tasks": [
+        "L40",
+        "L67",
+        "L72"
+      ]
+    },
+    {
+      "path": "frontend/pages/login.js",
+      "status": "M",
+      "bytes": 533,
+      "sha256": "f74775d3d9d1bf1e8c100234576a5b630630b37dc958cc2f46d433828b2dc32a",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/messages.js",
+      "status": "M",
+      "bytes": 8626,
+      "sha256": "666196139b65f51bfe683203ab14e3de097175b3c4271d444a65b475a83c38df",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/mobile.js",
+      "status": "M",
+      "bytes": 5284,
+      "sha256": "4f752e9921ccfacf84b4ad5f411b5b431edf1d681e6787d246cb4e698e1bdf04",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "frontend/pages/movie-genres/[slug].js",
+      "status": "M",
+      "bytes": 366,
+      "sha256": "574ff29d8b735e5bb57e7457202a558485850a15ffb1a06718e19ba68e20d409",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/my-list.js",
+      "status": "M",
+      "bytes": 9220,
+      "sha256": "7a29413c811720ce4cb504abb25ec5d9651c9b03a94a42acfe3d48ab5c1bb418",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/new.js",
+      "status": "M",
+      "bytes": 9595,
+      "sha256": "62b314267d8d31aead350f91e177a8882af8437620a22da962358562dec5a235",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/ranking.js",
+      "status": "M",
+      "bytes": 1858,
+      "sha256": "7e73ed46bab7394eb06403ba1dd928b80a1a02d0da3483538c7b747a568544de",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/rewards.js",
+      "status": "M",
+      "bytes": 12603,
+      "sha256": "90c5586cdc8a4b5b52a6befc1225fb7c5bf0dfde983e2e51fa3455aac56510c7",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/robots.txt.js",
+      "status": "??",
+      "bytes": 604,
+      "sha256": "362e9acbf63b1becbba097b8b568c8e2d4d6c1cbbb6f914475d676f9562fc71f",
+      "tasks": [
+        "L40",
+        "L72"
+      ]
+    },
+    {
+      "path": "frontend/pages/search.js",
+      "status": "M",
+      "bytes": 8013,
+      "sha256": "0582863690600f9283607e792950da4fa87159c69dabf26aae95db4acc9563f0",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/series/[id].js",
+      "status": "M",
+      "bytes": 21295,
+      "sha256": "dc1788b5dc46d7f7a7cd144d333c273773eec4a34ca5c09818c26bd3aa278874",
+      "tasks": [
+        "L40",
+        "L67",
+        "L68",
+        "L72",
+        "L73"
+      ]
+    },
+    {
+      "path": "frontend/pages/share.js",
+      "status": "M",
+      "bytes": 6136,
+      "sha256": "e495c86814998ead7c60d6bf6e867fe0592c86fedb24d788d77e37e6d99b93d1",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/shopping.js",
+      "status": "M",
+      "bytes": 26881,
+      "sha256": "76a4c5254e764fa51fe69fdbda002180400b2ac74674693406c692ee52c1b9dc",
+      "tasks": []
+    },
+    {
+      "path": "frontend/pages/sitemap.xml.js",
+      "status": "??",
+      "bytes": 1661,
+      "sha256": "04e49930bf78cc45fcf9fa3c8ca403d9e5026ca77aa201bd4533f5e28af17893",
+      "tasks": [
+        "L40",
+        "L73"
+      ]
+    },
+    {
+      "path": "frontend/pages/terms-of-service.js",
+      "status": "M",
+      "bytes": 9495,
+      "sha256": "329713d8c27cdb12c6ec01b9436a5271c51d5c3163bc2eab979d286db08af361",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "frontend/pages/watch.js",
+      "status": "M",
+      "bytes": 172,
+      "sha256": "812acab3d9f3d15647c843dbea1f0cdd120c93b08814f5f95826e26473a78d03",
+      "tasks": []
+    },
+    {
+      "path": "frontend/postcss.config.js",
+      "status": "M",
+      "bytes": 83,
+      "sha256": "fa650b380adfabb151a0b352f7135e107e6352345f899060f1c5c231228f94bf",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/brand/telegram.svg",
+      "status": "M",
+      "bytes": 742,
+      "sha256": "147fd8f8923e7e5f463fe98c0eb9913bead6b2ae59935728cda141002ec8a7c9",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/appStore.svg",
+      "status": "M",
+      "bytes": 1230,
+      "sha256": "04c857e6c72e834e522aaca9717585a66fca78e0109d30f6c39ce1f7b3d8f808",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/coin.png",
+      "status": "M",
+      "bytes": 1132,
+      "sha256": "048f7abadc34582afba11ccdac0dbfa511795c3aecbc657faddf9af556889af0",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/coin.svg",
+      "status": "M",
+      "bytes": 4362,
+      "sha256": "3e9e2d0dae05bad1cd5d3d7873e6147427c7ef1249077b486cdcb2b00ca30f41",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/coinFrame.svg",
+      "status": "M",
+      "bytes": 5298,
+      "sha256": "f6dc3b8b367771831cbd71b0bc619ab4afcf5011dd65708b49d7e3cde74ba187",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/download-bg-top.png",
+      "status": "M",
+      "bytes": 1425677,
+      "sha256": "35c075391136ac8c8651b734be2f931d5c9159df703f89cf619e328e761b18d9",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/epiFill.png",
+      "status": "M",
+      "bytes": 602,
+      "sha256": "c40e6ea2e0d01c885475605c6ad8e8daba846eafa6b84086eadbb8bcd417b37a",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/epiList.png",
+      "status": "M",
+      "bytes": 568,
+      "sha256": "401661994f3f95a64104f988094b0e32feffb0cb2143e1fde6bb1ef2f66e90f3",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/fandom/cover-1.jpg",
+      "status": "M",
+      "bytes": 74917,
+      "sha256": "ba75d674861fe44412c4152abccf1fc467cee554513748dfcd7f6eaf8d1735f8",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/fandom/cover-10.jpg",
+      "status": "M",
+      "bytes": 129221,
+      "sha256": "52a1731f583c38397702bc10b177397621107c9b9e55ed2e504b3d8c832b42cb",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/fandom/cover-2.jpg",
+      "status": "M",
+      "bytes": 576844,
+      "sha256": "604050d8ea2e3ee863fb0bf993a3c77c1731b6cc1a532f3bfe06aedfe9d01eaf",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/fandom/cover-3.jpg",
+      "status": "M",
+      "bytes": 79386,
+      "sha256": "ae955decf8a342f480e3f64c4ef5bf2bf241dfbd68518641593c620296464cba",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/fandom/cover-4.jpg",
+      "status": "M",
+      "bytes": 86449,
+      "sha256": "7bd795a3ea7a2116d75ae538e5c7a9609dfe5c1c43036fa218e2bd08042e50c3",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/fandom/cover-5.jpg",
+      "status": "M",
+      "bytes": 81864,
+      "sha256": "88f1df2ae39440967a050d92ef9aacf0397d3b7f3c816a31d9807d262ecaa8a6",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/fandom/cover-6.jpg",
+      "status": "M",
+      "bytes": 36923,
+      "sha256": "8e6f0e3a788a2f4c76bd8cde17f94a424514605b1bf8a484ad626440d11d3067",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/fandom/cover-7.jpg",
+      "status": "M",
+      "bytes": 114942,
+      "sha256": "407f0d85802790cd0715a2ac7dc656ce5c3d7add620f2b05c7bb205a4759fe3f",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/fandom/cover-8.jpg",
+      "status": "M",
+      "bytes": 212472,
+      "sha256": "4fb726507dd18c356b3af3177dd74d10fa2ce55a327cf326bcbcfbf3d2bb76e4",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/fandom/cover-9.jpg",
+      "status": "M",
+      "bytes": 110876,
+      "sha256": "9744f528e236f7ce19e0c67ea49f2e7b44eaf4df122e40039403049188e193de",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/fav.png",
+      "status": "M",
+      "bytes": 761,
+      "sha256": "dca428be85864d911f3fd092475a5d4a8626e52b9763c581bb4a6db9e841df6d",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/filter.svg",
+      "status": "M",
+      "bytes": 2921,
+      "sha256": "f0def72674e56cb6cba8ac210ca8d10c9f36fb77f53ca8c4108b0f69936b9e5a",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/home.png",
+      "status": "M",
+      "bytes": 614,
+      "sha256": "dc3b954a35296e53478551ed763752835505fd1e8294b03e0cdc392567bdcbe7",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/homeFill.png",
+      "status": "M",
+      "bytes": 1306,
+      "sha256": "7eb3a1e9c7ddbf6cbe2f4b700defae97459d6bf45e7fab4a302254a6ffc8958e",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/language.svg",
+      "status": "M",
+      "bytes": 5335,
+      "sha256": "741c795654b89f20efdc7602e24a9a2aff751ee5b88564711f6e4b47054ad3cb",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/like.png",
+      "status": "M",
+      "bytes": 519,
+      "sha256": "20a6c93625d6faad537ad279242855df0d2e7648b88df509b7afb76243cb1434",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/likeFill.png",
+      "status": "M",
+      "bytes": 550,
+      "sha256": "665179083b0df49db7fff3666240f6ef82b2497a53eb7f2f5813ef9036db3f47",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/list.png",
+      "status": "M",
+      "bytes": 392,
+      "sha256": "e164348e09f6238b7af6ea2b06f7985115e5e3ebb0528d1dd7d945d74fe04d60",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/listFilled.png",
+      "status": "M",
+      "bytes": 961,
+      "sha256": "e7542f7d55cdc1021a6c37edfe6b229b3a6f8feb56eed264ea935a009d0cd419",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/login.png",
+      "status": "M",
+      "bytes": 306483,
+      "sha256": "b13e5b282e6cd258ba052f44439a3303b427206b790a311d4f5125cf28eace1e",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/mainLogo.png",
+      "status": "M",
+      "bytes": 17891,
+      "sha256": "7fd75b1fc6c6e648696d631d5ec0ea48c27baac9fb75ea8635743e969ded0fff",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/message.svg",
+      "status": "M",
+      "bytes": 872,
+      "sha256": "08f4e34e136b85aebcb4e877ae8dbf78d00fa046281b1bfd7a47845d0adbe512",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/nothing.webp",
+      "status": "M",
+      "bytes": 8874,
+      "sha256": "4625c65240f7b071aaabaf9294981c5e2d3e5784583e7969974858e7fc1467a4",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/phoneMockup.png",
+      "status": "M",
+      "bytes": 234505,
+      "sha256": "07595c573480217dd33fe56283d666e6241d5c9ffa821e1b86ebf65114528b4a",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/playCircle.svg",
+      "status": "M",
+      "bytes": 760,
+      "sha256": "f49bcbb6a864c77571f5ba833fbc1d19ab7a1f80e3a1fc00d107b92843e924cf",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/playStoree.svg",
+      "status": "M",
+      "bytes": 1014,
+      "sha256": "f79d43534633489bb4d7a8cc03310db43f188d3961c9dc2388360614b117b295",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/profile.png",
+      "status": "M",
+      "bytes": 498,
+      "sha256": "3a2255805264b00c3c808cc5ba0407b3e2cf2246848baf9b4b8cd79a7160a654",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/profileFill.png",
+      "status": "M",
+      "bytes": 1132,
+      "sha256": "3aa400475c5eab4acbf17d3d738e1edab392d54e94c06c6b09d1c050a0a5643c",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/profileImage.png",
+      "status": "M",
+      "bytes": 40156,
+      "sha256": "d9493ddc0f5d4f4b474250dc03a60ead60a313ac80efb5bcf6a194290cf414b0",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/reel.png",
+      "status": "M",
+      "bytes": 528,
+      "sha256": "f964a2d20371b759ab2f409f20875c2604f5caae62175429c3c4e1f4c8504626",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/reelFilled.png",
+      "status": "M",
+      "bytes": 1119,
+      "sha256": "654c7bb19cf08e815878bf5d0b5ed827c11f04652b759aa2a8256c59bdc3287b",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/reward.svg",
+      "status": "M",
+      "bytes": 11034,
+      "sha256": "0c22bdcf0262dc9313e21a1a4b738cbfb418bf83158547ad6980942100ea425a",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/rewardBg.png",
+      "status": "M",
+      "bytes": 678674,
+      "sha256": "2f53c93f1cdeaef31fe4875a4de97258492edf170d79a13c64b7269e0ebe92bf",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/saveMovie.png",
+      "status": "M",
+      "bytes": 275,
+      "sha256": "2fb24b2b1218b87a255a32b4f6afa4a39292ab206f5d806f9ca88052f00903f3",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/search.svg",
+      "status": "M",
+      "bytes": 2228,
+      "sha256": "8f819ac851a107ce396443d94d7d33f570d0dc6f4b893076bee784af8ec3e4a1",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/share.png",
+      "status": "M",
+      "bytes": 529,
+      "sha256": "080fa416ba55095eaf2e86e101d325cb4f499fb81710adcf3f11e69ea402b7be",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/unfav.png",
+      "status": "M",
+      "bytes": 657,
+      "sha256": "7cfa37a82e8a2c746ae149a1f174a81f84f2593d5469011aee208d62c350116f",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/assets/images/unlockBg.png",
+      "status": "M",
+      "bytes": 70204,
+      "sha256": "c99996b8659b359d1cb112bb7d0fb4d45dea8a8aaf1d8078d673ab14bc39dbca",
+      "tasks": []
+    },
+    {
+      "path": "frontend/public/fonts/bodoni-moda-latin-standard-normal.woff2",
+      "status": "M",
+      "bytes": 46260,
+      "sha256": "c032219ef636f7b4932f7d1dc91bdab602c970f090770b546bea4effaab3463c",
+      "tasks": []
+    },
+    {
+      "path": "frontend/scripts/check-locales.cjs",
+      "status": "??",
+      "bytes": 9865,
+      "sha256": "87db389af6259811ef9f2122450e68d9bcc7804e8b5881bc32319a5765a60381",
+      "tasks": [
+        "L34"
+      ]
+    },
+    {
+      "path": "frontend/scripts/locale-policy.example.json",
+      "status": "??",
+      "bytes": 472,
+      "sha256": "5e21e7c13efc1144f42a0a2aca7c0aa820d52b063e411b7d942ee1cdb6f26f6d",
+      "tasks": [
+        "L34"
+      ]
+    },
+    {
+      "path": "frontend/styles/globals.css",
+      "status": "M",
+      "bytes": 77745,
+      "sha256": "2ba7d15fa80449f638eb2584efbc9602538b6b0f07368190368ba0996140b357",
+      "tasks": []
+    },
+    {
+      "path": "frontend/tailwind.config.js",
+      "status": "M",
+      "bytes": 569,
+      "sha256": "feb09f8bcfdccc90b16f3258aad6f9904b7dea5eeb11afcec68d2e6d1b486506",
+      "tasks": []
+    },
+    {
+      "path": "frontend/test/catalog-api.test.cjs",
+      "status": "??",
+      "bytes": 1419,
+      "sha256": "5eade140fa89755dc659e019c7673266ebd49d76c26642ddefb9bceac3b204d8",
+      "tasks": [
+        "L37"
+      ]
+    },
+    {
+      "path": "frontend/test/critical-copy.test.cjs",
+      "status": "??",
+      "bytes": 11461,
+      "sha256": "11308db32173d76a172bf8c2725a08d30c031c22b2f0c42113f37d6b50c92689",
+      "tasks": [
+        "L35"
+      ]
+    },
+    {
+      "path": "frontend/test/locale.test.cjs",
+      "status": "??",
+      "bytes": 8992,
+      "sha256": "45ed26181a059a3d8dc0dca59a9c2114e695b6bce46cb32d9235b139b6ad4fb7",
+      "tasks": [
+        "L33"
+      ]
+    },
+    {
+      "path": "frontend/test/seo-routing.test.cjs",
+      "status": "??",
+      "bytes": 6325,
+      "sha256": "7cd6ac2dd2f71c59726d8b001cb285d080a9158e9f362451dd06c3895482aea5",
+      "tasks": [
+        "L73"
+      ]
+    },
+    {
+      "path": "frontend/test/seo-ssr.test.cjs",
+      "status": "??",
+      "bytes": 2322,
+      "sha256": "592ff505f710636fda8cb1bbfe524706abeac2e240ca570daf74e0e8afcb1d0c",
+      "tasks": [
+        "L40"
+      ]
+    },
+    {
+      "path": "frontend/test/ssr-public-projection.test.cjs",
+      "status": "??",
+      "bytes": 2163,
+      "sha256": "a60fb4069dc8d80ce338e6587caeedc9f276740ca88cc72b78398febbfd28629",
+      "tasks": [
+        "L67",
+        "L73"
+      ]
+    },
+    {
+      "path": "scripts/public-env.cjs",
+      "status": "??",
+      "bytes": 4041,
+      "sha256": "11e0370d65a84bfbb0625515706c9a96717a465cc51ebcf9956aff2e6f9175fb",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "scripts/release-snapshot.cjs",
+      "status": "??",
+      "bytes": 9879,
+      "sha256": "f966bdf87519a6757367536f354255100c6a9286ff3c51736cee8071bcf5ac14",
+      "tasks": [
+        "L77"
+      ]
+    },
+    {
+      "path": "tests/config/backup-restore-contract.test.cjs",
+      "status": "??",
+      "bytes": 2174,
+      "sha256": "c24b4682d4e4ebcbd385dae1ada2dfbd987259df2259818903f5e520f5072ea4",
+      "tasks": [
+        "L51"
+      ]
+    },
+    {
+      "path": "tests/config/cms-sanitize-client.test.cjs",
+      "status": "??",
+      "bytes": 1766,
+      "sha256": "d05874dfd926fa49615b2db15bc90fa1444b61a83e8c2bd103a8bb5b7eb39893",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "tests/config/cms-sanitizer.test.cjs",
+      "status": "??",
+      "bytes": 5460,
+      "sha256": "524f3262ea6d3bb61a0eef36ee6e9996e4a2a4ec36fc0ddb13987999fc5c8a59",
+      "tasks": [
+        "L41"
+      ]
+    },
+    {
+      "path": "tests/config/consent.test.cjs",
+      "status": "??",
+      "bytes": 6592,
+      "sha256": "7b66dc64797058adec8fc6601a62794be561d01dfa8d217fe2b11d85f3c689c7",
+      "tasks": [
+        "L45"
+      ]
+    },
+    {
+      "path": "tests/config/deploy-contract.test.cjs",
+      "status": "??",
+      "bytes": 3913,
+      "sha256": "6f472b07fdfc0119230b16cadc53f9059778203fef08c627ed9edbc90532a61f",
+      "tasks": []
+    },
+    {
+      "path": "tests/config/deployment-topology.test.cjs",
+      "status": "??",
+      "bytes": 6026,
+      "sha256": "421024c2f6f6ff4e486282808d2f89e3a5bbe231c290921d4482e2545b62edbe",
+      "tasks": [
+        "L71"
+      ]
+    },
+    {
+      "path": "tests/config/env-contract.test.cjs",
+      "status": "??",
+      "bytes": 6094,
+      "sha256": "30794ba4f913f6697ab1cfa6e4b602e126cf04fea1030cf9a897057ef60f8bd7",
+      "tasks": []
+    },
+    {
+      "path": "tests/config/for-you-feed-subtitles.test.cjs",
+      "status": "??",
+      "bytes": 2482,
+      "sha256": "07ab4a8c61af4c9e54e54c587dae503eb72785ebfedf3aae789b3f0305522659",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "tests/config/locales-check.test.cjs",
+      "status": "??",
+      "bytes": 3941,
+      "sha256": "17ef340950c8d95f26a0b70766b81bb75bd0e8a9e56783e0f27582de7187a649",
+      "tasks": [
+        "L34"
+      ]
+    },
+    {
+      "path": "tests/config/localized-catalog.test.cjs",
+      "status": "??",
+      "bytes": 1953,
+      "sha256": "40cbc0278290db197456653ee2dea3703ea940f50012c19781761fce265bfd96",
+      "tasks": [
+        "L36"
+      ]
+    },
+    {
+      "path": "tests/config/monitoring-contract.test.cjs",
+      "status": "??",
+      "bytes": 3034,
+      "sha256": "e6fd6babdcc193374b7f1f58ce2a55f2bc0ffc3221da4b25c9d48a69927d3024",
+      "tasks": [
+        "L50"
+      ]
+    },
+    {
+      "path": "tests/config/seo-contract.test.cjs",
+      "status": "??",
+      "bytes": 8943,
+      "sha256": "7be4566b16cc8f57218b135b61f773d87f2abe23430ddd176f92abb374e9fef6",
+      "tasks": [
+        "L40",
+        "L72"
+      ]
+    },
+    {
+      "path": "tests/config/subtitle-languages.test.cjs",
+      "status": "??",
+      "bytes": 1983,
+      "sha256": "4ee8185a11e18a0c77192dbb5793f5852086de700086953da0ef4f7251290a3a",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "tests/config/subtitle-srt-vtt.test.cjs",
+      "status": "??",
+      "bytes": 1765,
+      "sha256": "357094d2d52d952252af60a0fcc353dcb4c70b075f6b574ae8b32ccb1099182c",
+      "tasks": [
+        "L38"
+      ]
+    },
+    {
+      "path": "tests/e2e/harness.cjs",
+      "status": "??",
+      "bytes": 10203,
+      "sha256": "47b3b6775181890522aa353682b64c8daaea05db41d0e89e144cd23ce66e5151",
+      "tasks": [
+        "L53",
+        "L75"
+      ]
+    },
+    {
+      "path": "tests/e2e/market.spec.cjs",
+      "status": "??",
+      "bytes": 12244,
+      "sha256": "68c00ed37649278d7749240bad4511ec1acd4261301d290433c18839f6689cb1",
+      "tasks": [
+        "L53"
+      ]
+    },
+    {
+      "path": "tests/e2e/operations.spec.cjs",
+      "status": "??",
+      "bytes": 18708,
+      "sha256": "d76b9bcf9fedc2e2b21944380af7f6d493c54047a0e897d5f8068f80e18e7487",
+      "tasks": [
+        "L53"
+      ]
+    },
+    {
+      "path": "tests/smoke/web.spec.cjs",
+      "status": "??",
+      "bytes": 9167,
+      "sha256": "28d7b006a53731db7f99f8da42a0dab3d742b6aa487d90676242abf47961e2aa",
+      "tasks": [
+        "L01",
+        "L75"
+      ]
+    }
+  ],
+  "package": {
+    "path": "docs/plans/2026-12-09-short-drama-loop/evidence/handoff-lumedrama-2026-12-10-L77.tar.gz",
+    "bytes": 17114381,
+    "sha256": "3a6d5c56fc97b5aaee37f2079fb6d69beec91e44a7b34df6adfce7040c5796ae",
+    "files": 584,
+    "manifestCopy": null
+  }
+}

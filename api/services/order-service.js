@@ -1,0 +1,127 @@
+'use strict';
+
+/**
+ * L25 订单服务：在支付意图创建前写入待支付订单，并把意图与订单关联。
+ *
+ * - createPendingOrder：按结算准入给出的报价（最小单位）落库，状态 pending；
+ *   绝不先发货。legacy 保留套餐原始数值便于对账回溯。
+ * - attachPaymentIntent / markOrderTerminal：把 PaymentIntent 结果写回订单。
+ * - describeOrderPayment：供客户端独立查询的支付状态快照。
+ */
+
+const crypto = require('crypto');
+const Order = require('../models/Order');
+const { formatDate } = require('../utils/coin');
+const { isKnownCurrency } = require('../lib/market-pricing');
+
+function newOrderId() {
+  return `ord_${Date.now()}_${crypto.randomBytes(6).toString('hex')}`;
+}
+
+async function createPendingOrder({
+  userId,
+  productType,
+  productId,
+  currencyCode,
+  amountMinor,
+  offerAmountMinor,
+  price = 0,
+  offerPrice = 0,
+  gateway = 'stripe',
+  marketId = null,
+  offerPriceId = null,
+  priceVersion = 1,
+  benefits = null,
+}) {
+  const code = String(currencyCode || 'UNKNOWN').toUpperCase();
+  const order = await Order.create({
+    user: userId,
+    market: marketId || null,
+    productType,
+    productId: String(productId || ''),
+    currencyCode: code,
+    amountMinor: Math.max(0, Math.round(Number(amountMinor) || 0)),
+    offerAmountMinor: Math.max(0, Math.round(Number(offerAmountMinor) || 0)),
+    priceVersion: Math.max(1, Math.round(Number(priceVersion) || 1)),
+    offerPriceId: offerPriceId || null,
+    benefits: benefits || null,
+    paymentGateway: gateway,
+    status: 'pending',
+    uniqueId: newOrderId(),
+    date: formatDate(),
+    currencyProven: isKnownCurrency(code),
+    provenance: {
+      currencyProven: isKnownCurrency(code),
+      source: 'checkout',
+      migratedAt: null,
+    },
+    legacy: {
+      price: Number(price) || 0,
+      offerPrice: Number(offerPrice) || 0,
+      currencyCode: code,
+      raw: null,
+    },
+  });
+  return order;
+}
+
+async function attachPaymentIntent(order, { paymentIntentId }) {
+  if (!order || !paymentIntentId) return order;
+  await Order.updateOne({ _id: order._id }, { $set: { paymentIntentId: String(paymentIntentId) } });
+  order.paymentIntentId = String(paymentIntentId);
+  return order;
+}
+
+async function markOrderTerminal(order, status) {
+  if (!order) return null;
+  const set = { status };
+  // L98：首次成交时间一次性写入，作为归因业务时间；重复调用/退款不覆盖。
+  if (status === 'success' && !order.succeededAt) {
+    set.succeededAt = new Date();
+  }
+  await Order.updateOne({ _id: order._id }, { $set: set });
+  order.status = status;
+  if (set.succeededAt) order.succeededAt = set.succeededAt;
+  return order;
+}
+
+const INTENT_TO_ORDER_STATUS = {
+  succeeded: 'success',
+  failed: 'failed',
+  canceled: 'canceled',
+  processing: 'processing',
+};
+
+function resolveOrderStatus(intentState) {
+  return INTENT_TO_ORDER_STATUS[intentState] || 'pending';
+}
+
+const ORDER_TO_PAYMENT_STATE = {
+  success: 'succeeded',
+  failed: 'failed',
+  canceled: 'canceled',
+  processing: 'processing',
+  refunded: 'refunded',
+};
+
+function describeOrderPayment(order) {
+  if (!order) return null;
+  return {
+    orderId: String(order._id),
+    paymentIntentId: String(order.paymentIntentId || ''),
+    productType: order.productType,
+    status: order.status,
+    state: ORDER_TO_PAYMENT_STATE[order.status] || 'pending',
+    currencyCode: order.currencyCode,
+    amountMinor: order.amountMinor,
+    offerAmountMinor: order.offerAmountMinor,
+  };
+}
+
+module.exports = {
+  createPendingOrder,
+  attachPaymentIntent,
+  markOrderTerminal,
+  resolveOrderStatus,
+  describeOrderPayment,
+};

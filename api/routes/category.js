@@ -1,6 +1,13 @@
 const express = require('express');
 const Category = require('../models/Category');
 const { adminAuth } = require('../middlewares/auth');
+// L36：分类名本地化
+const {
+  applyLocalizedInput,
+  buildLocalizedPreview,
+  normalizeLocale,
+  resolveRequestLocale,
+} = require('../lib/localized');
 
 const router = express.Router();
 router.use(adminAuth);
@@ -35,10 +42,11 @@ router.get('/fetchCategory', async (req, res) => {
 // 原版合约：createCategory {name}
 router.post('/createCategory', async (req, res) => {
   try {
-    const { name } = req.body || {};
+    const body = applyLocalizedInput(req.body || {});
+    const { name } = body;
     if (!name) return res.json({ status: false, message: 'Please enter name' });
     const uniqueId = '#CAT' + Math.floor(100000 + Math.random() * 900000);
-    const data = await Category.create({ name, uniqueId });
+    const data = await Category.create({ ...body, name, uniqueId });
     res.json({ status: true, message: 'Category created successfully.', data });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
@@ -50,8 +58,25 @@ router.put('/updateCategory', async (req, res) => {
   try {
     const { categoryId, name } = req.query;
     if (!categoryId || !name) return res.json({ status: false, message: 'Oops ! Invalid details!' });
-    const data = await Category.findByIdAndUpdate(categoryId, { name }, { new: true });
+    // L36：query 形式保持原合约；同时允许 body 携带 nameLocalized（默认语言同步写 name）
+    const patch = applyLocalizedInput({ ...(req.body || {}), name });
+    const data = await Category.findByIdAndUpdate(categoryId, patch, { new: true });
     res.json({ status: true, message: 'Category updated successfully.', data });
+  } catch (err) {
+    res.status(500).json({ status: false, message: err.message });
+  }
+});
+
+// L36 后台分类名本地化预览
+router.get('/previewLocalized', async (req, res) => {
+  try {
+    const id = req.query.categoryId || req.query._id;
+    if (!id) return res.json({ status: false, message: 'Oops ! Invalid details!' });
+    const category = await Category.findById(id);
+    if (!category) return res.status(404).json({ status: false, message: 'Category not found' });
+    const locale = normalizeLocale(req.query.locale) || resolveRequestLocale(req);
+    const preview = buildLocalizedPreview(category, locale, ['name']);
+    res.json({ status: true, message: 'Localized preview', data: preview });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }

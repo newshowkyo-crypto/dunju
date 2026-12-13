@@ -10,6 +10,8 @@ import Input from '../components/Input';
 import Button from '../components/Button';
 import { api, API_BASE_URL } from '../lib/api';
 import { i18n } from '../lib/i18n';
+import SubtitleTrackEditor from '../components/SubtitleTrackEditor';
+import { rowToSubtitleTracks, subtitleSummary } from '../lib/subtitleTracks';
 import useLang from '../lib/useLang';
 import { toast } from '../components/Toast';
 
@@ -69,6 +71,7 @@ const EMPTY_FORM = {
   thumbnailPreview: '',
   videoFile: null,
   videoUrl: '',
+  subtitles: [],
 };
 
 // 原版 ViewShortVideo：user-table-top（标题 + 剧集总数/加载状态）+ DragDropContext 表格（9 列）
@@ -158,6 +161,7 @@ export default function ViewShortVideo() {
       thumbnailPreview: '',
       videoFile: null,
       videoUrl: row.video || row.videoUrl || '',
+      subtitles: rowToSubtitleTracks(row),
     });
     setErrors({});
     setOpen(true);
@@ -208,6 +212,15 @@ export default function ViewShortVideo() {
         }
         video = url;
       }
+      const subtitles = (form.subtitles || [])
+        .filter((track) => track.language && track.url)
+        .map((track, index) => ({
+          language: track.language,
+          url: track.url,
+          label: track.label || '',
+          status: track.status,
+          sortOrder: index,
+        }));
       const body = {
         movieSeriesId: form.movieSeriesId,
         episodeNumber: Number(form.episodeNumber),
@@ -216,6 +229,7 @@ export default function ViewShortVideo() {
         isLocked: form.isLocked,
         videoImage: thumbnail,
         videoUrl: video,
+        subtitles, // L38：后端归一化后双写 subtitleUrls 与 subtitleStatus
       };
       const res = editing
         ? await api.put('/api/admin/shortVideo/updateShortVideo', {
@@ -354,6 +368,18 @@ export default function ViewShortVideo() {
           </span>
         </div>
       ),
+    },
+    {
+      Header: t.film.subtitleTracks,
+      body: 'subtitles',
+      Cell: ({ row }) => {
+        const summary = subtitleSummary(row);
+        return (
+          <div className="userTableImage text-nowrap">
+            <span>{summary || '-'}</span>
+          </div>
+        );
+      },
     },
     {
       Header: t.film.coins,
@@ -665,6 +691,13 @@ export default function ViewShortVideo() {
                 ) : null}
               </div>
             </div>
+
+            <SubtitleTrackEditor
+              value={form.subtitles}
+              onChange={(next) => set('subtitles', next)}
+              t={t}
+              uploadFile={(file) => uploadFile(file, 'LumeDrama/admin/subtitles')}
+            />
           </div>
         </form>
       </Modal>

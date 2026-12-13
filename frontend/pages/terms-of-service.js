@@ -1,5 +1,6 @@
 import React from 'react';
 import Head from 'next/head';
+import { useApp } from '../lib/store';
 
 // 复刻原版 /terms-of-service
 // 线上实测（2026-11-14，1.14.170.227:83/terms-of-service）：
@@ -43,7 +44,12 @@ const PAGE_STYLE = `
 const SITE_ORIGIN = process.env.NEXT_PUBLIC_SITE_URL || 'http://127.0.0.1:83';
 const API_ORIGIN = (process.env.NEXT_PUBLIC_API_BASE || 'http://127.0.0.1:81').replace(/\/+$/, '');
 
+// L41：联系方式与政策版本均来自正式配置（Setting.contactEmail / Setting.termsUpdatedAt）；
+// 缺配置时不渲染假邮箱、不展示无法追溯的硬编码日期（fail-closed）。
 export default function TermsOfService() {
+  const { settings } = useApp();
+  const contactEmail = String(settings?.contactEmail || '').trim();
+  const updatedAt = String(settings?.termsUpdatedAt || '').trim();
   return (
     <>
       <Head>
@@ -54,7 +60,7 @@ export default function TermsOfService() {
       <div className="header">
         <div className="wrap">
           <h1>服务条款</h1>
-          <p className="meta">最后更新：2026 年 8 月 17 日</p>
+          {updatedAt ? <p className="meta">最后更新：{updatedAt}</p> : null}
         </div>
       </div>
       <div className="wrap">
@@ -117,7 +123,14 @@ export default function TermsOfService() {
           <p>我们可能不时更新本条款。变更发布时，我们将更新“最后更新”日期。 变更生效后继续使用本服务，即构成您对修订后条款的接受。</p>
 
           <h2>14. 联系方式</h2>
-          <p>关于本条款的疑问，请联系： <a href="mailto:support@djff.asia">support@djff.asia</a>。</p>
+          {contactEmail ? (
+            <p>
+              关于本条款的疑问，请联系：{' '}
+              <a href={`mailto:${contactEmail}`}>{contactEmail}</a>。
+            </p>
+          ) : (
+            <p>关于本条款的疑问，请通过站内客服入口联系我们。</p>
+          )}
           <p>相关文档：<a href={API_ORIGIN + '/privacy-policy'}>隐私政策</a>。</p>
         </article>
       </div>

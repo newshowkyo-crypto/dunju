@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { useRouter } from 'next/router';
 
 // 原版 AuthCheck：未登录（sessionStorage.isAuth !== 'true'）则跳回 /
-const PUBLIC_PATHS = ['/', '/login', '/forgotPassword', '/changePassword', '/Registration'];
+const PUBLIC_PATHS = ['/', '/login', '/forgotPassword', '/reset-password', '/changePassword', '/Registration'];
 
 export default function AuthCheck({ children }) {
   const router = useRouter();

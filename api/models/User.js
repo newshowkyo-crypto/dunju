@@ -23,6 +23,12 @@ const userSchema = new mongoose.Schema(
     isVip: { type: Boolean, default: false },
     vipPlanEndDate: { type: Date, default: null },
     isBlocked: { type: Boolean, default: false },
+    // L42：邮箱验证状态。默认 true 兼容存量账号（迁移前无此字段），新注册显式置 false。
+    emailVerified: { type: Boolean, default: true },
+    // 会话版本：登出/改密时自增，旧 token 立即失效（L13）
+    sessionVersion: { type: Number, default: 0 },
+    // L92：邮件凭证版本。每次签发/改邮箱/改密自增；旧邮件令牌因版本不符直接失效。
+    credentialVersion: { type: Number, default: 0 },
     uniqueId: { type: String, default: '' },
     referralCode: { type: String, default: '' },
     referredBy: { type: mongoose.Schema.Types.ObjectId, ref: 'User', default: null },
@@ -44,18 +50,24 @@ const userSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-userSchema.pre('save', async function (next) {
+userSchema.pre('save', async function () {
   // 展示用总金币与内部 coins 保持同步
   this.coin = this.coins;
-  // VIP 展示状态与内部 plan/planExpiry 保持同步
+  // L28：VIP 展示状态以 planExpiry 是否晚于当前时刻为准（与播放授权同口径），
+  // 过期的旧记录不得把 isVip 一直挂真。
   if (this.planExpiry) {
-    this.isVip = true;
-    this.vipPlanEndDate = this.planExpiry;
+    const expiry = this.planExpiry instanceof Date ? this.planExpiry : new Date(this.planExpiry);
+    if (!Number.isNaN(expiry.getTime()) && expiry.getTime() > Date.now()) {
+      this.isVip = true;
+      this.vipPlanEndDate = this.planExpiry;
+    } else {
+      this.isVip = false;
+      this.vipPlanEndDate = null;
+    }
   }
-  if (!this.isModified('password')) return next();
+  if (!this.isModified('password')) return;
   const salt = await bcrypt.genSalt(10);
   this.password = await bcrypt.hash(this.password, salt);
-  next();
 });
 
 userSchema.methods.comparePassword = function (candidate) {

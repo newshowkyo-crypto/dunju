@@ -1,0 +1,6 @@
+{
+  "description": "L01 冒烟专用合成账号；仅用于隔离测试库，非真实用户。",
+  "name": "Smoke Synthetic User",
+  "email": "smoke.synthetic.l01@example.test",
+  "password": "Smoke-L01-Passw0rd!"
+}

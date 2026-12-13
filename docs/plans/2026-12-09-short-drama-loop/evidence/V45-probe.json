@@ -1,0 +1,32 @@
+{
+  "total": 5,
+  "passed": 5,
+  "failed": 0,
+  "results": [
+    {
+      "name": "默认用途：必要开且锁定、分析开（CN 默认）、广告关",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "保存后记录版本、用途快照与最小事件",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "刷新后广告偏好保持开启",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "撤回后非必要用途全关并记录 withdrawn",
+      "ok": true,
+      "value": null
+    },
+    {
+      "name": "移动端匿名访客改写广告偏好且无需登录态",
+      "ok": true,
+      "value": null
+    }
+  ]
+}

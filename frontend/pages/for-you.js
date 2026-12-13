@@ -3,51 +3,17 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useApp } from '../lib/store';
 import { useUI } from '../lib/ui';
-import { assetUrl, episodeHref, fetchForYouFeed, fetchLatestContentPage, fetchReportReasons, fetchVideosForSeries, createReport, likeVideo, addToList } from '../lib/api';
+import { assetUrl, episodeHref, fetchForYouFeed, fetchLatestContentPage, fetchReportReasons, fetchVideosForSeries, createReport, likeVideo, addToList, fetchRenditions, pickRendition } from '../lib/api';
+// L38：与播放页共用同一份 SRT→WebVTT 转换，避免两处副本漂移
+import { srtToVtt } from '../lib/subtitle';
+// L103：竖屏信息流同样走有界回退（选中档→其它档→原始媒体→直链）
+import { PLAYBACK_STATUS, usePlaybackSource } from '../lib/playback-source';
 
 // 复刻原版模块 4505（For You 信息流 / Reels）
 
 // ===== 数据归一化（原版 r / d） =====
-function normalizeReel(e) {
-  const seriesDetails = e.movieSeriesDetails || {};
-  const seriesId = e._id || seriesDetails._id;
-  const movie = {
-    _id: seriesId,
-    name: e.movieSeriesName || seriesDetails.name || e.name,
-    thumbnail: e.movieSeriesThumbnail || e.thumbnail,
-    description: e.movieSeriesDescription || e.description,
-  };
-  const first = Array.isArray(e.videos) ? e.videos[0] : e.videos || e;
-  const episodeNumber = first?.episodeNumber || e.currentEpisode || 1;
-  return {
-    _id: seriesId || first?._id || e._id,
-    movieSeriesId: seriesId,
-    movieSeriesName: movie.name,
-    movieSeriesDescription: movie.description,
-    totalVideos: e.totalVideos || e.totalEpisode || first?.totalVideos || 0,
-    isAddedList: e.isAddedList ?? first?.isAddedList,
-    videos: first
-      ? {
-          _id: first._id,
-          videoUrl: first.videoUrl,
-          videoImage: first.videoImage || movie.thumbnail || e.thumbnail,
-          isLike: !!first.isLike,
-          episodeNumber,
-        }
-      : null,
-    movie,
-    name: movie.name,
-    thumbnail: first?.videoImage || movie.thumbnail || e.thumbnail,
-    videoUrl: first?.videoUrl,
-    episodeNumber,
-    description: movie.description || first?.description,
-    episodePath: seriesId ? episodeHref({ ...movie, currentEpisode: episodeNumber }, episodeNumber) : '/',
-  };
-}
-
-function normalizeList(list = []) {
-  return list.map(normalizeReel).filter((r) => r._id);
-}
+// L38：归一化抽到 lib/forYouFeed.js（含字幕字段透传，见 tests/config/for-you-feed-subtitles.test.cjs）
+import { normalizeList } from '../lib/forYouFeed';
 
 // ===== 图标（原版内联 SVG） =====
 function CloseIcon() {
@@ -301,10 +267,39 @@ function ReelSlide({
   const [playing, setPlaying] = useState(false);
   const [progress, setProgress] = useState(0);
   const video = reel.videos;
-  const src = video?.videoUrl ? assetUrl(video.videoUrl) : '';
+  // L86：竖屏信息流按默认最高档播放（不额外增加控件）；拉档失败回退原地址
+  const [renditions, setRenditions] = useState([]);
+  // L103：档位/凭证/媒体流失败时有界回退；候选用尽后显示最终反馈
+  const {
+    src,
+    status: playbackStatus,
+    handleMediaError,
+  } = usePlaybackSource({
+    videoId: String(video?._id || ''),
+    videoUrl: String(video?.videoUrl || ''),
+    locked: !!video?.isLocked,
+    renditions,
+    preferredUrl: pickRendition(renditions)?.url || '',
+  });
   const poster = assetUrl(video?.videoImage || reel.thumbnail);
-  const subtitles = video?.subtitleUrls || reel.subtitleUrls || {};
-  const subtitleLangs = Object.keys(subtitles).filter((k) => subtitles[k]);
+  // L38：优先消费后端新结构 subtitles（已按授权过滤），旧 subtitleUrls 仅兼容回退。
+  const subtitleOptions = [];
+  const seenSubLangs = new Set();
+  for (const raw of Array.isArray(video?.subtitles) ? video.subtitles : []) {
+    const code = String(raw?.language || '').trim();
+    const value = String(raw?.url || '').trim();
+    if (!code || !value || seenSubLangs.has(code)) continue;
+    seenSubLangs.add(code);
+    subtitleOptions.push({ language: code, url: value });
+  }
+  const legacySubtitles = video?.subtitleUrls || reel.subtitleUrls || {};
+  for (const [code, value] of Object.entries(legacySubtitles)) {
+    const url = String(value || '').trim();
+    if (!url || seenSubLangs.has(code)) continue;
+    seenSubLangs.add(code);
+    subtitleOptions.push({ language: code, url });
+  }
+  const subtitleLangs = subtitleOptions.map((o) => o.language);
   const activeSubLang = subtitleLangs.includes(lang)
     ? lang
     : subtitleLangs.includes('zh')
@@ -312,8 +307,42 @@ function ReelSlide({
       : subtitleLangs.includes('en')
         ? 'en'
         : subtitleLangs[0] || null;
-  const subtitleUrl = activeSubLang ? subtitles[activeSubLang] : null;
+  const subtitleUrl = activeSubLang
+    ? subtitleOptions.find((o) => o.language === activeSubLang)?.url || null
+    : null;
   const [subBlob, setSubBlob] = useState(null);
+
+  // L86：拉取该集已发布的真实档位；未授权/未完成/失败保持空列表，由回退链使用原始地址
+  useEffect(() => {
+    let alive = true;
+    setRenditions([]);
+    if (!video?._id || video?.isLocked) return () => { alive = false; };
+    (async () => {
+      try {
+        const list = await fetchRenditions(video._id);
+        if (!alive || !list.length) return;
+        setRenditions(list);
+      } catch (e) {
+        // 拉档失败不阻塞播放
+      }
+    })();
+    return () => { alive = false; };
+  }, [video?._id, video?.isLocked]);
+
+  // L103：同一 reel 内换源（回退）不清零进度；仅切换 reel 时从头开始
+  const lastReelRef = useRef(null);
+  const resumeRef = useRef(0);
+  useEffect(() => {
+    const el = videoRef.current;
+    if (!el) return undefined;
+    const onTime = () => {
+      if (Number.isFinite(el.currentTime) && el.currentTime > 0) {
+        resumeRef.current = el.currentTime;
+      }
+    };
+    el.addEventListener('timeupdate', onTime);
+    return () => el.removeEventListener('timeupdate', onTime);
+  }, []);
 
   useEffect(() => {
     if (!isActive || !subtitleUrl) {
@@ -326,11 +355,7 @@ function ReelSlide({
       .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`subtitle fetch ${r.status}`))))
       .then((text) => {
         if (!alive) return;
-        const vtt = String(text || '')
-          .replace(/\r\n/g, '\n')
-          .replace(/^\uFEFF/, '')
-          .replace(/(\d{2}:\d{2}:\d{2}),(\d{3})/g, '$1.$2');
-        blob = URL.createObjectURL(new Blob([`WEBVTT\n\n${vtt.trim()}\n`], { type: 'text/vtt' }));
+        blob = URL.createObjectURL(new Blob([srtToVtt(text)], { type: 'text/vtt' }));
         setSubBlob(blob);
       })
       .catch(() => {
@@ -344,9 +369,34 @@ function ReelSlide({
 
   useEffect(() => {
     const el = videoRef.current;
-    if (!el || !src) return;
+    if (!el || !src) return undefined;
+    const restore = () => {
+      if (resumeRef.current > 0 && Number.isFinite(resumeRef.current)) {
+        try {
+          el.currentTime = resumeRef.current;
+        } catch {
+          /* 元数据未就绪时忽略，等待下次 loadedmetadata */
+        }
+      }
+    };
+    el.addEventListener('loadedmetadata', restore, { once: true });
+    // L103：持续记录播放点，回退换源后恢复到最近位置（仅同一 reel 内）
+    const onTime = () => {
+      if (el.src && Number.isFinite(el.currentTime) && el.currentTime > 0) {
+        resumeRef.current = el.currentTime;
+      }
+    };
+    el.addEventListener('timeupdate', onTime);
     if (isActive) {
-      el.currentTime = 0;
+      if (lastReelRef.current !== reel._id) {
+        lastReelRef.current = reel._id;
+        resumeRef.current = 0;
+        try {
+          el.currentTime = 0;
+        } catch {
+          /* ignore */
+        }
+      }
       el.play()
         .then(() => setPlaying(true))
         .catch(() => setPlaying(false));
@@ -355,6 +405,10 @@ function ReelSlide({
       setPlaying(false);
       setProgress(0);
     }
+    return () => {
+      el.removeEventListener('loadedmetadata', restore);
+      el.removeEventListener('timeupdate', onTime);
+    };
   }, [isActive, src, reel._id]);
 
   useEffect(() => {
@@ -407,6 +461,7 @@ function ReelSlide({
             loop
             playsInline
             muted={muted}
+            onError={handleMediaError}
             onClick={() => {
               const el = videoRef.current;
               if (!el) return;
@@ -431,6 +486,16 @@ function ReelSlide({
           <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img src="/assets/images/playCircle.svg" alt="" className="w-16 h-16" />
+          </div>
+        )}
+
+        {/* L103：候选全部不可用时的最终反馈 */}
+        {playbackStatus === PLAYBACK_STATUS.exhausted && (
+          <div
+            data-playback-status="exhausted"
+            className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 rounded bg-black/70 px-4 py-2 text-sm text-white"
+          >
+            {t('playback.unavailable')}
           </div>
         )}
 

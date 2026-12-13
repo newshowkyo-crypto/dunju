@@ -10,6 +10,7 @@ router.use('/setting', require('./setting'));
 router.use('/user', require('./user'));
 router.use('/movieSeries', require('./movieSeries'));
 router.use('/shortVideo', require('./shortVideo'));
+router.use('/media', require('./media'));
 router.use('/coinplan', require('./coinplan'));
 router.use('/vipPlan', require('./vipPlan'));
 router.use('/dailyCoinReward', require('./dailyCoinReward'));
@@ -22,5 +23,7 @@ router.use('/watchHistory', require('./watchHistory'));
 router.use('/contentpage', require('./contentpage'));
 router.use('/report', require('./report'));
 router.use('/notification', require('./notification'));
+// L46：归因事件上报（eventId 幂等，服务端转化类型不接受客户端上报）
+router.use('/attribution', require('./attribution'));
 
 module.exports = router;

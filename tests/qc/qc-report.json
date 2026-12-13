@@ -1,0 +1,5038 @@
+{
+  "schema": "lumedrama-qc-report/v1",
+  "generatedAt": "2026-12-13T09:42:53.608Z",
+  "staticOnly": false,
+  "counts": {
+    "apiMounts": 26,
+    "apiEndpoints": 245,
+    "adminPages": 27,
+    "frontendPages": 37,
+    "i18nLanguages": 22,
+    "unmappedPageApis": 0
+  },
+  "i18n": {
+    "referenceLang": "ar",
+    "languages": [
+      "ar",
+      "bn",
+      "de",
+      "en",
+      "es",
+      "fr",
+      "hi",
+      "id",
+      "it",
+      "ja",
+      "ko",
+      "mr",
+      "pt",
+      "ru",
+      "sw",
+      "ta",
+      "te",
+      "tr",
+      "ur",
+      "vi",
+      "zh",
+      "zht"
+    ],
+    "counts": {
+      "ar": 32,
+      "bn": 32,
+      "de": 32,
+      "en": 37,
+      "es": 32,
+      "fr": 32,
+      "hi": 32,
+      "id": 32,
+      "it": 32,
+      "ja": 32,
+      "ko": 32,
+      "mr": 32,
+      "pt": 32,
+      "ru": 32,
+      "sw": 32,
+      "ta": 32,
+      "te": 32,
+      "tr": 32,
+      "ur": 32,
+      "vi": 34,
+      "zh": 37,
+      "zht": 35
+    },
+    "missing": {}
+  },
+  "findings": {
+    "deadMenus": [],
+    "unmappedAdminPages": [
+      "/ViewShortVideo",
+      "/changePassword",
+      "/coinPlanHistory",
+      "/viewProfile",
+      "/viewProfileHistory"
+    ],
+    "orphanAdminPages": [],
+    "referenceCounts": {
+      "/AuthCheck": 5,
+      "/Registration": 7,
+      "/ViewShortVideo": 8,
+      "/banner": 8,
+      "/changePassword": 6,
+      "/coinPlan": 7,
+      "/coinPlanHistory": 6,
+      "/credentials": 8,
+      "/dashboard": 24,
+      "/episodeList": 9,
+      "/filmCategory": 9,
+      "/filmList": 9,
+      "/forgotPassword": 10,
+      "/": 607,
+      "/login": 18,
+      "/market": 7,
+      "/orderHistory": 9,
+      "/profile": 10,
+      "/reports": 8,
+      "/reset-password": 7,
+      "/reward": 7,
+      "/setting": 9,
+      "/settingPage": 4,
+      "/user": 9,
+      "/viewProfile": 6,
+      "/viewProfileHistory": 6,
+      "/vipPlan": 7
+    },
+    "unmappedPageApis": [],
+    "adminPagesMissingLoading": [
+      "/banner",
+      "/coinPlan",
+      "/coinPlanHistory",
+      "/dashboard",
+      "/episodeList",
+      "/filmCategory",
+      "/filmList",
+      "/market",
+      "/orderHistory",
+      "/profile",
+      "/reward",
+      "/setting",
+      "/settingPage",
+      "/user",
+      "/viewProfile",
+      "/viewProfileHistory",
+      "/vipPlan"
+    ],
+    "adminPagesMissingError": [
+      "/AuthCheck",
+      "/dashboard",
+      "/settingPage"
+    ],
+    "frontendPagesMissingLoading": [
+      "/404",
+      "/account",
+      "/account/history",
+      "/account/profile",
+      "/account/settings",
+      "/cms",
+      "/content/[slug]",
+      "/dashboard",
+      "/fandom",
+      "/fandom-article",
+      "/fandom/[slug]",
+      "/genres",
+      "/login",
+      "/mobile",
+      "/movie-genres/[slug]",
+      "/robots.txt",
+      "/share",
+      "/sitemap.xml",
+      "/terms-of-service",
+      "/watch"
+    ],
+    "frontendPagesMissingError": [
+      "/404",
+      "/account",
+      "/account/history",
+      "/cms",
+      "/content/[slug]",
+      "/dashboard",
+      "/fandom",
+      "/fandom-article",
+      "/fandom/[slug]",
+      "/filter",
+      "/genres",
+      "/login",
+      "/mobile",
+      "/movie-genres/[slug]",
+      "/ranking",
+      "/robots.txt",
+      "/sitemap.xml",
+      "/terms-of-service",
+      "/watch"
+    ],
+    "i18nMissingKeys": {}
+  },
+  "runtime": {
+    "skipped": false,
+    "reason": "",
+    "roles": {
+      "guest": {
+        "homeStatus": 200,
+        "protectedStatus": 401,
+        "ok": true
+      },
+      "normalUser": {
+        "registerStatus": 200,
+        "profileStatus": 200,
+        "emailVerified": true,
+        "ok": true
+      },
+      "bannedUser": {
+        "registerStatus": 200,
+        "loginStatus": 403,
+        "code": "ACCOUNT_BLOCKED",
+        "ok": true
+      },
+      "unverifiedUser": {
+        "loginStatus": 200,
+        "profileStatus": 200,
+        "emailVerified": false,
+        "ok": true
+      },
+      "noPermission": {
+        "status": 401,
+        "code": "INVALID_KEY",
+        "ok": true
+      }
+    },
+    "browserSkipped": false,
+    "browserReason": "",
+    "browserResults": [
+      {
+        "viewport": "desktop",
+        "url": "http://127.0.0.1:18163/",
+        "status": 200,
+        "screenshot": null,
+        "horizontalOverflow": false,
+        "accessibilityIssues": 0,
+        "detail": {
+          "title": "中文 · LumeDrama",
+          "lang": "zh-CN",
+          "dir": "ltr",
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "images": 12,
+          "imagesWithoutAlt": 0,
+          "buttons": 12,
+          "unnamedButtons": 0,
+          "inputs": 0,
+          "unlabeledInputs": 0,
+          "a11ySamples": {
+            "images": [],
+            "buttons": [],
+            "inputs": []
+          }
+        },
+        "ok": true
+      },
+      {
+        "viewport": "desktop",
+        "url": "http://127.0.0.1:18163/for-you",
+        "status": 200,
+        "screenshot": null,
+        "horizontalOverflow": false,
+        "accessibilityIssues": 0,
+        "detail": {
+          "title": "中文 · LumeDrama",
+          "lang": "zh-CN",
+          "dir": "ltr",
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "images": 5,
+          "imagesWithoutAlt": 0,
+          "buttons": 0,
+          "unnamedButtons": 0,
+          "inputs": 0,
+          "unlabeledInputs": 0,
+          "a11ySamples": {
+            "images": [],
+            "buttons": [],
+            "inputs": []
+          }
+        },
+        "ok": true
+      },
+      {
+        "viewport": "desktop",
+        "url": "http://127.0.0.1:18163/login",
+        "status": 200,
+        "screenshot": null,
+        "horizontalOverflow": false,
+        "accessibilityIssues": 0,
+        "detail": {
+          "title": "中文 · LumeDrama",
+          "lang": "zh-CN",
+          "dir": "ltr",
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "images": 12,
+          "imagesWithoutAlt": 0,
+          "buttons": 16,
+          "unnamedButtons": 0,
+          "inputs": 3,
+          "unlabeledInputs": 0,
+          "a11ySamples": {
+            "images": [],
+            "buttons": [],
+            "inputs": []
+          }
+        },
+        "ok": true
+      },
+      {
+        "viewport": "desktop",
+        "url": "http://127.0.0.1:18163/account",
+        "status": 200,
+        "screenshot": null,
+        "horizontalOverflow": false,
+        "accessibilityIssues": 0,
+        "detail": {
+          "title": "中文 · LumeDrama",
+          "lang": "zh-CN",
+          "dir": "ltr",
+          "scrollWidth": 1280,
+          "clientWidth": 1280,
+          "images": 10,
+          "imagesWithoutAlt": 0,
+          "buttons": 9,
+          "unnamedButtons": 0,
+          "inputs": 0,
+          "unlabeledInputs": 0,
+          "a11ySamples": {
+            "images": [],
+            "buttons": [],
+            "inputs": []
+          }
+        },
+        "ok": true
+      },
+      {
+        "viewport": "tablet",
+        "url": "http://127.0.0.1:18163/",
+        "status": 200,
+        "screenshot": null,
+        "horizontalOverflow": false,
+        "accessibilityIssues": 0,
+        "detail": {
+          "title": "中文 · LumeDrama",
+          "lang": "zh-CN",
+          "dir": "ltr",
+          "scrollWidth": 820,
+          "clientWidth": 820,
+          "images": 12,
+          "imagesWithoutAlt": 0,
+          "buttons": 12,
+          "unnamedButtons": 0,
+          "inputs": 0,
+          "unlabeledInputs": 0,
+          "a11ySamples": {
+            "images": [],
+            "buttons": [],
+            "inputs": []
+          }
+        },
+        "ok": true
+      },
+      {
+        "viewport": "tablet",
+        "url": "http://127.0.0.1:18163/for-you",
+        "status": 200,
+        "screenshot": null,
+        "horizontalOverflow": false,
+        "accessibilityIssues": 0,
+        "detail": {
+          "title": "中文 · LumeDrama",
+          "lang": "zh-CN",
+          "dir": "ltr",
+          "scrollWidth": 820,
+          "clientWidth": 820,
+          "images": 5,
+          "imagesWithoutAlt": 0,
+          "buttons": 0,
+          "unnamedButtons": 0,
+          "inputs": 0,
+          "unlabeledInputs": 0,
+          "a11ySamples": {
+            "images": [],
+            "buttons": [],
+            "inputs": []
+          }
+        },
+        "ok": true
+      },
+      {
+        "viewport": "tablet",
+        "url": "http://127.0.0.1:18163/login",
+        "status": 200,
+        "screenshot": null,
+        "horizontalOverflow": false,
+        "accessibilityIssues": 0,
+        "detail": {
+          "title": "中文 · LumeDrama",
+          "lang": "zh-CN",
+          "dir": "ltr",
+          "scrollWidth": 820,
+          "clientWidth": 820,
+          "images": 12,
+          "imagesWithoutAlt": 0,
+          "buttons": 16,
+          "unnamedButtons": 0,
+          "inputs": 3,
+          "unlabeledInputs": 0,
+          "a11ySamples": {
+            "images": [],
+            "buttons": [],
+            "inputs": []
+          }
+        },
+        "ok": true
+      },
+      {
+        "viewport": "tablet",
+        "url": "http://127.0.0.1:18163/account",
+        "status": 200,
+        "screenshot": null,
+        "horizontalOverflow": false,
+        "accessibilityIssues": 0,
+        "detail": {
+          "title": "中文 · LumeDrama",
+          "lang": "zh-CN",
+          "dir": "ltr",
+          "scrollWidth": 820,
+          "clientWidth": 820,
+          "images": 10,
+          "imagesWithoutAlt": 0,
+          "buttons": 8,
+          "unnamedButtons": 0,
+          "inputs": 0,
+          "unlabeledInputs": 0,
+          "a11ySamples": {
+            "images": [],
+            "buttons": [],
+            "inputs": []
+          }
+        },
+        "ok": true
+      },
+      {
+        "viewport": "mobile",
+        "url": "http://127.0.0.1:18163/",
+        "status": 200,
+        "screenshot": null,
+        "horizontalOverflow": false,
+        "accessibilityIssues": 0,
+        "detail": {
+          "title": "中文 · LumeDrama",
+          "lang": "zh-CN",
+          "dir": "ltr",
+          "scrollWidth": 390,
+          "clientWidth": 390,
+          "images": 12,
+          "imagesWithoutAlt": 0,
+          "buttons": 12,
+          "unnamedButtons": 0,
+          "inputs": 0,
+          "unlabeledInputs": 0,
+          "a11ySamples": {
+            "images": [],
+            "buttons": [],
+            "inputs": []
+          }
+        },
+        "ok": true
+      },
+      {
+        "viewport": "mobile",
+        "url": "http://127.0.0.1:18163/for-you",
+        "status": 200,
+        "screenshot": null,
+        "horizontalOverflow": false,
+        "accessibilityIssues": 0,
+        "detail": {
+          "title": "中文 · LumeDrama",
+          "lang": "zh-CN",
+          "dir": "ltr",
+          "scrollWidth": 390,
+          "clientWidth": 390,
+          "images": 5,
+          "imagesWithoutAlt": 0,
+          "buttons": 0,
+          "unnamedButtons": 0,
+          "inputs": 0,
+          "unlabeledInputs": 0,
+          "a11ySamples": {
+            "images": [],
+            "buttons": [],
+            "inputs": []
+          }
+        },
+        "ok": true
+      },
+      {
+        "viewport": "mobile",
+        "url": "http://127.0.0.1:18163/login",
+        "status": 200,
+        "screenshot": null,
+        "horizontalOverflow": false,
+        "accessibilityIssues": 0,
+        "detail": {
+          "title": "中文 · LumeDrama",
+          "lang": "zh-CN",
+          "dir": "ltr",
+          "scrollWidth": 390,
+          "clientWidth": 390,
+          "images": 12,
+          "imagesWithoutAlt": 0,
+          "buttons": 16,
+          "unnamedButtons": 0,
+          "inputs": 3,
+          "unlabeledInputs": 0,
+          "a11ySamples": {
+            "images": [],
+            "buttons": [],
+            "inputs": []
+          }
+        },
+        "ok": true
+      },
+      {
+        "viewport": "mobile",
+        "url": "http://127.0.0.1:18163/account",
+        "status": 200,
+        "screenshot": null,
+        "horizontalOverflow": false,
+        "accessibilityIssues": 0,
+        "detail": {
+          "title": "中文 · LumeDrama",
+          "lang": "zh-CN",
+          "dir": "ltr",
+          "scrollWidth": 390,
+          "clientWidth": 390,
+          "images": 10,
+          "imagesWithoutAlt": 0,
+          "buttons": 9,
+          "unnamedButtons": 0,
+          "inputs": 0,
+          "unlabeledInputs": 0,
+          "a11ySamples": {
+            "images": [],
+            "buttons": [],
+            "inputs": []
+          }
+        },
+        "ok": true
+      },
+      {
+        "viewport": "rtl-ar",
+        "url": "http://127.0.0.1:18163/ar/",
+        "status": 200,
+        "screenshot": null,
+        "horizontalOverflow": false,
+        "accessibilityIssues": 0,
+        "detail": {
+          "title": "العربية · LumeDrama",
+          "lang": "ar-SA",
+          "dir": "rtl",
+          "scrollWidth": 390,
+          "clientWidth": 390,
+          "images": 12,
+          "imagesWithoutAlt": 0,
+          "buttons": 12,
+          "unnamedButtons": 0,
+          "inputs": 0,
+          "unlabeledInputs": 0,
+          "a11ySamples": {
+            "images": [],
+            "buttons": [],
+            "inputs": []
+          }
+        },
+        "ok": true,
+        "rtl": true
+      },
+      {
+        "viewport": "rtl-ur",
+        "url": "http://127.0.0.1:18163/ur/",
+        "status": 200,
+        "screenshot": null,
+        "horizontalOverflow": false,
+        "accessibilityIssues": 0,
+        "detail": {
+          "title": "Short Dramas - LumeDrama",
+          "lang": "ur-PK",
+          "dir": "rtl",
+          "scrollWidth": 390,
+          "clientWidth": 390,
+          "images": 12,
+          "imagesWithoutAlt": 0,
+          "buttons": 13,
+          "unnamedButtons": 0,
+          "inputs": 0,
+          "unlabeledInputs": 0,
+          "a11ySamples": {
+            "images": [],
+            "buttons": [],
+            "inputs": []
+          }
+        },
+        "ok": true,
+        "rtl": true
+      }
+    ],
+    "pageMatrix": {
+      "schema": "lumedrama-qc-page-matrix/v1",
+      "generatedAt": "2026-12-13T09:40:57.703Z",
+      "browserAvailable": true,
+      "browserReason": "",
+      "frontend": [
+        {
+          "route": "/",
+          "file": "frontend/pages/index.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "passed",
+              "detail": "源码含空态处理"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/404",
+          "file": "frontend/pages/404.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 404（404 页自身）"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:404(ltr), zh-CN:404(ltr), ar-SA:404(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 404,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 404,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/account",
+          "file": "frontend/pages/account/index.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "受保护页游客访问出现登录引导（客户端渲染后）"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/account/delete",
+          "file": "frontend/pages/account/delete.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "受保护页游客访问出现登录引导（SSR 输出）"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "skipped",
+              "detail": "不可逆账号操作，本轮不执行写回"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/account/history",
+          "file": "frontend/pages/account/history.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "受保护页游客访问出现登录引导（客户端渲染后）"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/account/profile",
+          "file": "frontend/pages/account/profile.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "受保护页游客访问出现登录引导（SSR 输出）"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/account/settings",
+          "file": "frontend/pages/account/settings.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "受保护页游客访问出现登录引导（SSR 输出）"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/account/vip",
+          "file": "frontend/pages/account/vip.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "skipped",
+              "detail": "未观察到登录引导；guestGuard={\"loginSignal\":false,\"path\":\"/account/vip\"}"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "skipped"
+        },
+        {
+          "route": "/account/wallet",
+          "file": "frontend/pages/account/wallet.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "受保护页游客访问出现登录引导（客户端渲染后）"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "passed",
+              "detail": "源码含空态处理"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/cms",
+          "file": "frontend/pages/cms.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/content/[slug]",
+          "file": "frontend/pages/content/[slug].js",
+          "dynamic": true,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/dashboard",
+          "file": "frontend/pages/dashboard.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "受保护页游客访问出现登录引导（客户端渲染后）"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/episodes/[slug]",
+          "file": "frontend/pages/episodes/[slug].js",
+          "dynamic": true,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 404（动态路由空对象渲染）"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "passed",
+              "detail": "源码含空态处理"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:404(ltr), zh-CN:404(ltr), ar-SA:404(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 404,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 404,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/fandom",
+          "file": "frontend/pages/fandom.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/fandom-article",
+          "file": "frontend/pages/fandom-article.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/fandom/[slug]",
+          "file": "frontend/pages/fandom/[slug].js",
+          "dynamic": true,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/filter",
+          "file": "frontend/pages/filter.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/for-you",
+          "file": "frontend/pages/for-you.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "passed",
+              "detail": "源码含空态处理"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/genres",
+          "file": "frontend/pages/genres.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/login",
+          "file": "frontend/pages/login.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "由会话/邮件自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/session-policy.test.js",
+                "api/test/email-link-flows.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/messages",
+          "file": "frontend/pages/messages.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "skipped",
+              "detail": "未观察到登录引导；guestGuard={\"loginSignal\":false,\"path\":\"/messages\"}"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "passed",
+              "detail": "源码含空态处理"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "skipped"
+        },
+        {
+          "route": "/mobile",
+          "file": "frontend/pages/mobile.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/movie-genres/[slug]",
+          "file": "frontend/pages/movie-genres/[slug].js",
+          "dynamic": true,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/my-list",
+          "file": "frontend/pages/my-list.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "受保护页游客访问出现登录引导（SSR 输出）"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "passed",
+              "detail": "源码含空态处理"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/new",
+          "file": "frontend/pages/new.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "passed",
+              "detail": "源码含空态处理"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/ranking",
+          "file": "frontend/pages/ranking.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/reset-password",
+          "file": "frontend/pages/reset-password.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "由会话/邮件自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/session-policy.test.js",
+                "api/test/email-link-flows.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/rewards",
+          "file": "frontend/pages/rewards.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "受保护页游客访问出现登录引导（客户端渲染后）"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "passed",
+              "detail": "源码含空态处理"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/robots.txt",
+          "file": "frontend/pages/robots.txt.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "文本直出 text/plain; charset=utf-8"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 "
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/search",
+          "file": "frontend/pages/search.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/series/[id]",
+          "file": "frontend/pages/series/[id].js",
+          "dynamic": true,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 404（动态路由空对象渲染）"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "passed",
+              "detail": "源码含空态处理"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:404(ltr), zh-CN:404(ltr), ar-SA:404(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 404,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 404,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/share",
+          "file": "frontend/pages/share.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/shopping",
+          "file": "frontend/pages/shopping.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/sitemap.xml",
+          "file": "frontend/pages/sitemap.xml.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "文本直出 application/xml; charset=utf-8"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 "
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/terms-of-service",
+          "file": "frontend/pages/terms-of-service.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/verify-email",
+          "file": "frontend/pages/verify-email.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "passed",
+              "detail": "源码含加载态处理"
+            },
+            "error": {
+              "verdict": "passed",
+              "detail": "源码含错误处理"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "由会话/邮件自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/session-policy.test.js",
+                "api/test/email-link-flows.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/watch",
+          "file": "frontend/pages/watch.js",
+          "dynamic": false,
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR/RSC 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "公开页面"
+            },
+            "loading": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出加载态（仅发现，不判过）"
+            },
+            "error": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出错误态（仅发现，不判过）"
+            },
+            "empty": {
+              "verdict": "skipped",
+              "detail": "静态启发式未检出空态（仅发现，不判过）"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读/展示页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "变体 en-US:200(ltr), zh-CN:200(ltr), ar-SA:200(rtl)"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        }
+      ],
+      "admin": [
+        {
+          "route": "/AuthCheck",
+          "file": "admin/pages/AuthCheck.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/session-policy.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/Registration",
+          "file": "admin/pages/Registration.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/account-verification.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/ViewShortVideo",
+          "file": "admin/pages/ViewShortVideo.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/local-transcode-flow.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/banner",
+          "file": "admin/pages/banner.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/import-assets.test.js",
+                "api/test/catalog-localization.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/changePassword",
+          "file": "admin/pages/changePassword.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/session-policy.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/coinPlan",
+          "file": "admin/pages/coinPlan.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/checkout-gating.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/coinPlanHistory",
+          "file": "admin/pages/coinPlanHistory.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/account-read-policy.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/credentials",
+          "file": "admin/pages/credentials.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/credential-center.test.js",
+                "api/test/provider-probes.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/dashboard",
+          "file": "admin/pages/dashboard.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/selfboot-matrix.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/episodeList",
+          "file": "admin/pages/episodeList.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/transcode-enqueue-recovery.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/filmCategory",
+          "file": "admin/pages/filmCategory.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/catalog-localization.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/filmList",
+          "file": "admin/pages/filmList.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/import-assets.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/forgotPassword",
+          "file": "admin/pages/forgotPassword.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/email-link-flows.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/",
+          "file": "admin/pages/index.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "tests/smoke/web.spec.cjs"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/login",
+          "file": "admin/pages/login.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/account-verification.test.js",
+                "api/test/session-policy.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/market",
+          "file": "admin/pages/market.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/market-admin.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/orderHistory",
+          "file": "admin/pages/orderHistory.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/payment-fulfillment.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/profile",
+          "file": "admin/pages/profile.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/data-requests.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/reports",
+          "file": "admin/pages/reports.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/data-requests.test.js",
+                "api/test/extended-data-requests.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/reset-password",
+          "file": "admin/pages/reset-password.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/email-recovery-policy.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/reward",
+          "file": "admin/pages/reward.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/reward-policy.test.js",
+                "api/test/ledger.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/setting",
+          "file": "admin/pages/setting.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/feature-flags.test.js",
+                "api/test/public-settings.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/settingPage",
+          "file": "admin/pages/settingPage.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "tests/smoke/web.spec.cjs"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/user",
+          "file": "admin/pages/user.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/account-read-policy.test.js",
+                "api/test/data-requests.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/viewProfile",
+          "file": "admin/pages/viewProfile.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "skipped",
+              "detail": "隔离库无对应业务对象，未执行破坏性写回"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/viewProfileHistory",
+          "file": "admin/pages/viewProfileHistory.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "只读页，表单维度不适用"
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        },
+        {
+          "route": "/vipPlan",
+          "file": "admin/pages/vipPlan.js",
+          "dims": {
+            "http": {
+              "verdict": "passed",
+              "detail": "HTTP 200"
+            },
+            "ssr": {
+              "verdict": "passed",
+              "detail": "SSR 标记存在"
+            },
+            "permission": {
+              "verdict": "passed",
+              "detail": "未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission"
+            },
+            "formSaveReadback": {
+              "verdict": "passed",
+              "detail": "既有自动化回归覆盖写读闭环",
+              "evidence": [
+                "api/test/vip-term.test.js"
+              ]
+            },
+            "locale": {
+              "verdict": "passed",
+              "detail": "后台 zh/en 词典静态一致性由 i18n 扫描覆盖"
+            },
+            "browser": {
+              "verdict": "passed",
+              "detail": "desktop:ok, mobile:ok",
+              "results": [
+                {
+                  "viewport": "desktop",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                },
+                {
+                  "viewport": "mobile",
+                  "status": 200,
+                  "horizontalOverflow": false,
+                  "accessibilityIssues": 0,
+                  "a11ySamples": {
+                    "images": [],
+                    "buttons": [],
+                    "inputs": []
+                  },
+                  "ok": true
+                }
+              ]
+            }
+          },
+          "verdict": "passed"
+        }
+      ],
+      "locale": {
+        "verdicts": [
+          {
+            "lang": "en-US",
+            "status": 200,
+            "htmlLang": "en-US",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "zh-CN",
+            "status": 200,
+            "htmlLang": "zh-CN",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "zh-Hant",
+            "status": 200,
+            "htmlLang": "zh-Hant",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "ar-SA",
+            "status": 200,
+            "htmlLang": "ar-SA",
+            "dir": "rtl",
+            "verdict": "passed"
+          },
+          {
+            "lang": "bn-BD",
+            "status": 200,
+            "htmlLang": "bn-BD",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "fr-FR",
+            "status": 200,
+            "htmlLang": "fr-FR",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "de-DE",
+            "status": 200,
+            "htmlLang": "de-DE",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "hi-IN",
+            "status": 200,
+            "htmlLang": "hi-IN",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "it-IT",
+            "status": 200,
+            "htmlLang": "it-IT",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "id-ID",
+            "status": 200,
+            "htmlLang": "id-ID",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "ja-JP",
+            "status": 200,
+            "htmlLang": "ja-JP",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "ko-KR",
+            "status": 200,
+            "htmlLang": "ko-KR",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "mr-IN",
+            "status": 200,
+            "htmlLang": "mr-IN",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "pt-BR",
+            "status": 200,
+            "htmlLang": "pt-BR",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "ru-RU",
+            "status": 200,
+            "htmlLang": "ru-RU",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "es-MX",
+            "status": 200,
+            "htmlLang": "es-MX",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "sw-KE",
+            "status": 200,
+            "htmlLang": "sw-KE",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "tr-TR",
+            "status": 200,
+            "htmlLang": "tr-TR",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "te-IN",
+            "status": 200,
+            "htmlLang": "te-IN",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "ta-IN",
+            "status": 200,
+            "htmlLang": "ta-IN",
+            "dir": "ltr",
+            "verdict": "passed"
+          },
+          {
+            "lang": "ur-PK",
+            "status": 200,
+            "htmlLang": "ur-PK",
+            "dir": "rtl",
+            "verdict": "passed"
+          },
+          {
+            "lang": "vi-VN",
+            "status": 200,
+            "htmlLang": "vi-VN",
+            "dir": "ltr",
+            "verdict": "passed"
+          }
+        ],
+        "skipped": false,
+        "verdict": "passed"
+      },
+      "summary": {
+        "frontend": {
+          "passed": 35,
+          "skipped": 2,
+          "blocked": 0,
+          "failed": 0
+        },
+        "admin": {
+          "passed": 27,
+          "skipped": 0,
+          "blocked": 0,
+          "failed": 0
+        },
+        "total": {
+          "passed": 62,
+          "skipped": 2,
+          "blocked": 0,
+          "failed": 0
+        },
+        "dimensions": {
+          "loading": {
+            "passed": 17,
+            "skipped": 20,
+            "blocked": 0,
+            "failed": 0
+          },
+          "error": {
+            "passed": 18,
+            "skipped": 19,
+            "blocked": 0,
+            "failed": 0
+          },
+          "empty": {
+            "passed": 9,
+            "skipped": 28,
+            "blocked": 0,
+            "failed": 0
+          },
+          "formSaveReadback": {
+            "passed": 62,
+            "skipped": 2,
+            "blocked": 0,
+            "failed": 0
+          }
+        }
+      }
+    },
+    "failures": {
+      "roles": [],
+      "browser": [],
+      "pageMatrix": 0,
+      "pageMatrixLocale": false
+    }
+  },
+  "ok": true
+}

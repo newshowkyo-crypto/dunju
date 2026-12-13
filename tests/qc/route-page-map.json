@@ -1,0 +1,1906 @@
+{
+  "schema": "lumedrama-qc-route-page-map/v1",
+  "generatedAt": "2026-12-13T09:40:54.416Z",
+  "apiMounts": [
+    {
+      "mount": "/api/webhook/stripe",
+      "routeFile": "api/routes/paymentWebhook.js"
+    },
+    {
+      "mount": "/api/admin/admin",
+      "routeFile": "api/routes/admin.js"
+    },
+    {
+      "mount": "/api/admin/login",
+      "routeFile": "api/routes/login.js"
+    },
+    {
+      "mount": "/api/admin/category",
+      "routeFile": "api/routes/category.js"
+    },
+    {
+      "mount": "/api/admin/movieSeries",
+      "routeFile": "api/routes/movieSeries.js"
+    },
+    {
+      "mount": "/api/admin/shortVideo",
+      "routeFile": "api/routes/shortVideo.js"
+    },
+    {
+      "mount": "/api/admin/coinPlan",
+      "routeFile": "api/routes/coinPlan.js"
+    },
+    {
+      "mount": "/api/admin/vipPlan",
+      "routeFile": "api/routes/vipPlan.js"
+    },
+    {
+      "mount": "/api/admin/user",
+      "routeFile": "api/routes/user.js"
+    },
+    {
+      "mount": "/api/admin/adReward",
+      "routeFile": "api/routes/adReward.js"
+    },
+    {
+      "mount": "/api/admin/dailyReward",
+      "routeFile": "api/routes/dailyReward.js"
+    },
+    {
+      "mount": "/api/admin/reportReason",
+      "routeFile": "api/routes/reportReason.js"
+    },
+    {
+      "mount": "/api/admin/currency",
+      "routeFile": "api/routes/currency.js"
+    },
+    {
+      "mount": "/api/admin/market",
+      "routeFile": "api/routes/market.js"
+    },
+    {
+      "mount": "/api/admin/credentials",
+      "routeFile": "api/routes/credentials.js"
+    },
+    {
+      "mount": "/api/admin/setting",
+      "routeFile": "api/routes/setting.js"
+    },
+    {
+      "mount": "/api/admin/dashboard",
+      "routeFile": "api/routes/dashboard.js"
+    },
+    {
+      "mount": "/api/admin/history",
+      "routeFile": "api/routes/history.js"
+    },
+    {
+      "mount": "/api/admin/file",
+      "routeFile": "api/routes/file.js"
+    },
+    {
+      "mount": "/api/admin/notification",
+      "routeFile": "api/routes/notification.js"
+    },
+    {
+      "mount": "/api/admin/finance",
+      "routeFile": "api/routes/finance.js"
+    },
+    {
+      "mount": "/api/admin/banner",
+      "routeFile": "api/routes/banner.js"
+    },
+    {
+      "mount": "/banner",
+      "routeFile": "api/routes/banner.js"
+    },
+    {
+      "mount": "/admin/banner",
+      "routeFile": "api/routes/banner.js"
+    },
+    {
+      "mount": "/api/client",
+      "routeFile": "api/routes/client/index.js"
+    },
+    {
+      "mount": "/api/ops",
+      "routeFile": "api/routes/ops.js"
+    }
+  ],
+  "apiEndpoints": [
+    {
+      "method": "DELETE",
+      "subPath": "/deleteBanner",
+      "path": "/admin/banner/deleteBanner"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/deleteAdReward",
+      "path": "/api/admin/adReward/deleteAdReward"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/deleteAdReward/:id",
+      "path": "/api/admin/adReward/deleteAdReward/:id"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/deleteBanner",
+      "path": "/api/admin/banner/deleteBanner"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/delete/:id",
+      "path": "/api/admin/category/delete/:id"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/deleteCategory",
+      "path": "/api/admin/category/deleteCategory"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/delete/:id",
+      "path": "/api/admin/coinPlan/delete/:id"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/delete",
+      "path": "/api/admin/currency/delete"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/delete/:id",
+      "path": "/api/admin/currency/delete/:id"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/deleteDailyReward",
+      "path": "/api/admin/dailyReward/deleteDailyReward"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/deleteDailyReward/:id",
+      "path": "/api/admin/dailyReward/deleteDailyReward/:id"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/delete/:id",
+      "path": "/api/admin/market/delete/:id"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/offer/delete/:id",
+      "path": "/api/admin/market/offer/delete/:id"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/delete/:id",
+      "path": "/api/admin/movieSeries/delete/:id"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/removeMovieSeries",
+      "path": "/api/admin/movieSeries/removeMovieSeries"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/delete",
+      "path": "/api/admin/reportReason/delete"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/delete/:id",
+      "path": "/api/admin/reportReason/delete/:id"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/delete/:id",
+      "path": "/api/admin/shortVideo/delete/:id"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/removeShortMedia",
+      "path": "/api/admin/shortVideo/removeShortMedia"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/removeShortMedia/:id",
+      "path": "/api/admin/shortVideo/removeShortMedia/:id"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/delete/:id",
+      "path": "/api/admin/user/delete/:id"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/delete/:id",
+      "path": "/api/admin/vipPlan/delete/:id"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/deleteUserAccount",
+      "path": "/api/client/user/deleteUserAccount"
+    },
+    {
+      "method": "DELETE",
+      "subPath": "/deleteBanner",
+      "path": "/banner/deleteBanner"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getBanner",
+      "path": "/admin/banner/getBanner"
+    },
+    {
+      "method": "GET",
+      "subPath": "/api/__test/slow",
+      "path": "/api/__test/slow",
+      "direct": true
+    },
+    {
+      "method": "GET",
+      "subPath": "/getProfile",
+      "path": "/api/admin/admin/getProfile"
+    },
+    {
+      "method": "GET",
+      "subPath": "/reports",
+      "path": "/api/admin/admin/reports"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getAdReward",
+      "path": "/api/admin/adReward/getAdReward"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getBanner",
+      "path": "/api/admin/banner/getBanner"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchCategory",
+      "path": "/api/admin/category/fetchCategory"
+    },
+    {
+      "method": "GET",
+      "subPath": "/get",
+      "path": "/api/admin/category/get"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getAll",
+      "path": "/api/admin/category/getAll"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getById/:id",
+      "path": "/api/admin/category/getById/:id"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getFilmCategoryOptions",
+      "path": "/api/admin/category/getFilmCategoryOptions"
+    },
+    {
+      "method": "GET",
+      "subPath": "/previewLocalized",
+      "path": "/api/admin/category/previewLocalized"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchCoinplanHistory",
+      "path": "/api/admin/coinPlan/fetchCoinplanHistory"
+    },
+    {
+      "method": "GET",
+      "subPath": "/get",
+      "path": "/api/admin/coinPlan/get"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getById/:id",
+      "path": "/api/admin/coinPlan/getById/:id"
+    },
+    {
+      "method": "GET",
+      "subPath": "/",
+      "path": "/api/admin/credentials"
+    },
+    {
+      "method": "GET",
+      "subPath": "/audit",
+      "path": "/api/admin/credentials/audit"
+    },
+    {
+      "method": "GET",
+      "subPath": "/history",
+      "path": "/api/admin/credentials/history"
+    },
+    {
+      "method": "GET",
+      "subPath": "/meta",
+      "path": "/api/admin/credentials/meta"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchCurrency",
+      "path": "/api/admin/currency/fetchCurrency"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getDailyReward",
+      "path": "/api/admin/dailyReward/getDailyReward"
+    },
+    {
+      "method": "GET",
+      "subPath": "/attributionSummary",
+      "path": "/api/admin/dashboard/attributionSummary"
+    },
+    {
+      "method": "GET",
+      "subPath": "/chartAnalytic",
+      "path": "/api/admin/dashboard/chartAnalytic"
+    },
+    {
+      "method": "GET",
+      "subPath": "/dashboardCount",
+      "path": "/api/admin/dashboard/dashboardCount"
+    },
+    {
+      "method": "GET",
+      "subPath": "/attribution/report",
+      "path": "/api/admin/finance/attribution/report"
+    },
+    {
+      "method": "GET",
+      "subPath": "/reviews",
+      "path": "/api/admin/finance/reviews"
+    },
+    {
+      "method": "GET",
+      "subPath": "/summary",
+      "path": "/api/admin/finance/summary"
+    },
+    {
+      "method": "GET",
+      "subPath": "/retrieveUserCoinTransactions",
+      "path": "/api/admin/history/retrieveUserCoinTransactions"
+    },
+    {
+      "method": "GET",
+      "subPath": "/retrieveUserReferralRecords",
+      "path": "/api/admin/history/retrieveUserReferralRecords"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchLoginOrNot",
+      "path": "/api/admin/login/fetchLoginOrNot"
+    },
+    {
+      "method": "GET",
+      "subPath": "/get",
+      "path": "/api/admin/market/get"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getById/:id",
+      "path": "/api/admin/market/getById/:id"
+    },
+    {
+      "method": "GET",
+      "subPath": "/offer/get",
+      "path": "/api/admin/market/offer/get"
+    },
+    {
+      "method": "GET",
+      "subPath": "/offer/getById/:id",
+      "path": "/api/admin/market/offer/getById/:id"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchAllMediaContent",
+      "path": "/api/admin/movieSeries/fetchAllMediaContent"
+    },
+    {
+      "method": "GET",
+      "subPath": "/get",
+      "path": "/api/admin/movieSeries/get"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getAll",
+      "path": "/api/admin/movieSeries/getAll"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getById/:id",
+      "path": "/api/admin/movieSeries/getById/:id"
+    },
+    {
+      "method": "GET",
+      "subPath": "/previewLocalized",
+      "path": "/api/admin/movieSeries/previewLocalized"
+    },
+    {
+      "method": "GET",
+      "subPath": "/get",
+      "path": "/api/admin/notification/get"
+    },
+    {
+      "method": "GET",
+      "subPath": "/get",
+      "path": "/api/admin/reportReason/get"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchSettingByAdmin",
+      "path": "/api/admin/setting/fetchSettingByAdmin"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchShortVideos",
+      "path": "/api/admin/shortVideo/fetchShortVideos"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchShortVideos/:movieSeriesId",
+      "path": "/api/admin/shortVideo/fetchShortVideos/:movieSeriesId"
+    },
+    {
+      "method": "GET",
+      "subPath": "/get",
+      "path": "/api/admin/shortVideo/get"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getAll",
+      "path": "/api/admin/shortVideo/getAll"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getById/:id",
+      "path": "/api/admin/shortVideo/getById/:id"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getShortVideoInfo",
+      "path": "/api/admin/shortVideo/getShortVideoInfo"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getShortVideoInfo/:id",
+      "path": "/api/admin/shortVideo/getShortVideoInfo/:id"
+    },
+    {
+      "method": "GET",
+      "subPath": "/retrieveMovieSeriesVideoData",
+      "path": "/api/admin/shortVideo/retrieveMovieSeriesVideoData"
+    },
+    {
+      "method": "GET",
+      "subPath": "/retrieveMovieSeriesVideoData/:id",
+      "path": "/api/admin/shortVideo/retrieveMovieSeriesVideoData/:id"
+    },
+    {
+      "method": "GET",
+      "subPath": "/validateEpisodeLock",
+      "path": "/api/admin/shortVideo/validateEpisodeLock"
+    },
+    {
+      "method": "GET",
+      "subPath": "/validateEpisodeLock/:id",
+      "path": "/api/admin/shortVideo/validateEpisodeLock/:id"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getUsersByAdmin",
+      "path": "/api/admin/user/getUsersByAdmin"
+    },
+    {
+      "method": "GET",
+      "subPath": "/retriveUserProfile",
+      "path": "/api/admin/user/retriveUserProfile"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchVipPlanHistory",
+      "path": "/api/admin/vipPlan/fetchVipPlanHistory"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getById/:id",
+      "path": "/api/admin/vipPlan/getById/:id"
+    },
+    {
+      "method": "GET",
+      "subPath": "/retriveVipPlan",
+      "path": "/api/admin/vipPlan/retriveVipPlan"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getAdRewardByUser",
+      "path": "/api/client/adRewardCoin/getAdRewardByUser"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchGenreBasedMediaContent",
+      "path": "/api/client/category/fetchGenreBasedMediaContent"
+    },
+    {
+      "method": "GET",
+      "subPath": "/listCategory",
+      "path": "/api/client/category/listCategory"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchCoinplanByUser",
+      "path": "/api/client/coinplan/fetchCoinplanByUser"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchPaymentStatus",
+      "path": "/api/client/coinplan/fetchPaymentStatus"
+    },
+    {
+      "method": "GET",
+      "subPath": "/historyOfUser",
+      "path": "/api/client/coinplan/historyOfUser"
+    },
+    {
+      "method": "GET",
+      "subPath": "/retrieveContentPages",
+      "path": "/api/client/contentpage/retrieveContentPages"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getDailyRewardCoinByUser",
+      "path": "/api/client/dailyCoinReward/getDailyRewardCoinByUser"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchCoinHistoryByUser",
+      "path": "/api/client/history/fetchCoinHistoryByUser"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchCoinplanHistoryOfUser",
+      "path": "/api/client/history/fetchCoinplanHistoryOfUser"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getEpisodeUnlockHistory",
+      "path": "/api/client/history/getEpisodeUnlockHistory"
+    },
+    {
+      "method": "GET",
+      "subPath": "/renditions",
+      "path": "/api/client/media/renditions"
+    },
+    {
+      "method": "GET",
+      "subPath": "/stream",
+      "path": "/api/client/media/stream"
+    },
+    {
+      "method": "GET",
+      "subPath": "/token",
+      "path": "/api/client/media/token"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchLatestContentForUser",
+      "path": "/api/client/movieSeries/fetchLatestContentForUser"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchMediaCollection",
+      "path": "/api/client/movieSeries/fetchMediaCollection"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchMoviesGroupedByGenre",
+      "path": "/api/client/movieSeries/fetchMoviesGroupedByGenre"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchMoviesSeries",
+      "path": "/api/client/movieSeries/fetchMoviesSeries"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchNewReleasesForUser",
+      "path": "/api/client/movieSeries/fetchNewReleasesForUser"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchTrendingMoviesSeries",
+      "path": "/api/client/movieSeries/fetchTrendingMoviesSeries"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getContentBySearch",
+      "path": "/api/client/movieSeries/getContentBySearch"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getFilterContent",
+      "path": "/api/client/movieSeries/getFilterContent"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getTrendingMoviesSeries",
+      "path": "/api/client/movieSeries/getTrendingMoviesSeries"
+    },
+    {
+      "method": "GET",
+      "subPath": "/publicCatalog",
+      "path": "/api/client/movieSeries/publicCatalog"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getInboxMessages",
+      "path": "/api/client/notification/getInboxMessages"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getInboxUnreadCount",
+      "path": "/api/client/notification/getInboxUnreadCount"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getReportReason",
+      "path": "/api/client/report/getReportReason"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getMostSearched",
+      "path": "/api/client/searchHistory/getMostSearched"
+    },
+    {
+      "method": "GET",
+      "subPath": "/retrieveSettingsForUser",
+      "path": "/api/client/setting/retrieveSettingsForUser"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getVideosGroupedByMovieSeries",
+      "path": "/api/client/shortVideo/getVideosGroupedByMovieSeries"
+    },
+    {
+      "method": "GET",
+      "subPath": "/loadMovieSeriesVideosForUser",
+      "path": "/api/client/shortVideo/loadMovieSeriesVideosForUser"
+    },
+    {
+      "method": "GET",
+      "subPath": "/dataRequestStatus",
+      "path": "/api/client/user/dataRequestStatus"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchProfile",
+      "path": "/api/client/user/fetchProfile"
+    },
+    {
+      "method": "GET",
+      "subPath": "/verifyEmail",
+      "path": "/api/client/user/verifyEmail"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getAllVideosAddedToMyListByUser",
+      "path": "/api/client/userVideoList/getAllVideosAddedToMyListByUser"
+    },
+    {
+      "method": "GET",
+      "subPath": "/fetchVipPlanByUser",
+      "path": "/api/client/vipPlan/fetchVipPlanByUser"
+    },
+    {
+      "method": "GET",
+      "subPath": "/getWatchHistory",
+      "path": "/api/client/watchHistory/getWatchHistory"
+    },
+    {
+      "method": "GET",
+      "subPath": "/api/health",
+      "path": "/api/health",
+      "direct": true
+    },
+    {
+      "method": "GET",
+      "subPath": "/status",
+      "path": "/api/ops/status"
+    },
+    {
+      "method": "GET",
+      "subPath": "/transcode",
+      "path": "/api/ops/transcode"
+    },
+    {
+      "method": "GET",
+      "subPath": "/transcode/jobs",
+      "path": "/api/ops/transcode/jobs"
+    },
+    {
+      "method": "GET",
+      "subPath": "/api/ready",
+      "path": "/api/ready",
+      "direct": true
+    },
+    {
+      "method": "GET",
+      "subPath": "/getBanner",
+      "path": "/banner/getBanner"
+    },
+    {
+      "method": "GET",
+      "subPath": "/privacy-policy",
+      "path": "/privacy-policy",
+      "direct": true
+    },
+    {
+      "method": "GET",
+      "subPath": "/terms-of-service",
+      "path": "/terms-of-service",
+      "direct": true
+    },
+    {
+      "method": "PATCH",
+      "subPath": "/isActive",
+      "path": "/admin/banner/isActive"
+    },
+    {
+      "method": "PATCH",
+      "subPath": "/updateBanner",
+      "path": "/admin/banner/updateBanner"
+    },
+    {
+      "method": "PATCH",
+      "subPath": "/isActive",
+      "path": "/api/admin/banner/isActive"
+    },
+    {
+      "method": "PATCH",
+      "subPath": "/updateBanner",
+      "path": "/api/admin/banner/updateBanner"
+    },
+    {
+      "method": "PATCH",
+      "subPath": "/editShortVideo",
+      "path": "/api/admin/shortVideo/editShortVideo"
+    },
+    {
+      "method": "PATCH",
+      "subPath": "/handleDailyCheckInReward",
+      "path": "/api/client/dailyCoinReward/handleDailyCheckInReward"
+    },
+    {
+      "method": "PATCH",
+      "subPath": "/unlockEpisodesAuto",
+      "path": "/api/client/shortVideo/unlockEpisodesAuto"
+    },
+    {
+      "method": "PATCH",
+      "subPath": "/handleAdWatchReward",
+      "path": "/api/client/user/handleAdWatchReward"
+    },
+    {
+      "method": "PATCH",
+      "subPath": "/validateAndApplyReferralCode",
+      "path": "/api/client/user/validateAndApplyReferralCode"
+    },
+    {
+      "method": "PATCH",
+      "subPath": "/isActive",
+      "path": "/banner/isActive"
+    },
+    {
+      "method": "PATCH",
+      "subPath": "/updateBanner",
+      "path": "/banner/updateBanner"
+    },
+    {
+      "method": "POST",
+      "subPath": "/createBanner",
+      "path": "/admin/banner/createBanner"
+    },
+    {
+      "method": "POST",
+      "subPath": "/create",
+      "path": "/api/admin/admin/create"
+    },
+    {
+      "method": "POST",
+      "subPath": "/forgotPassword",
+      "path": "/api/admin/admin/forgotPassword"
+    },
+    {
+      "method": "POST",
+      "subPath": "/login",
+      "path": "/api/admin/admin/login"
+    },
+    {
+      "method": "POST",
+      "subPath": "/reports/:id/assign",
+      "path": "/api/admin/admin/reports/:id/assign"
+    },
+    {
+      "method": "POST",
+      "subPath": "/reports/:id/close",
+      "path": "/api/admin/admin/reports/:id/close"
+    },
+    {
+      "method": "POST",
+      "subPath": "/resetPassword",
+      "path": "/api/admin/admin/resetPassword"
+    },
+    {
+      "method": "POST",
+      "subPath": "/storeAdReward",
+      "path": "/api/admin/adReward/storeAdReward"
+    },
+    {
+      "method": "POST",
+      "subPath": "/createBanner",
+      "path": "/api/admin/banner/createBanner"
+    },
+    {
+      "method": "POST",
+      "subPath": "/createCategory",
+      "path": "/api/admin/category/createCategory"
+    },
+    {
+      "method": "POST",
+      "subPath": "/store",
+      "path": "/api/admin/category/store"
+    },
+    {
+      "method": "POST",
+      "subPath": "/store",
+      "path": "/api/admin/coinPlan/store"
+    },
+    {
+      "method": "POST",
+      "subPath": "/disable",
+      "path": "/api/admin/credentials/disable"
+    },
+    {
+      "method": "POST",
+      "subPath": "/enable",
+      "path": "/api/admin/credentials/enable"
+    },
+    {
+      "method": "POST",
+      "subPath": "/rollback",
+      "path": "/api/admin/credentials/rollback"
+    },
+    {
+      "method": "POST",
+      "subPath": "/rotate",
+      "path": "/api/admin/credentials/rotate"
+    },
+    {
+      "method": "POST",
+      "subPath": "/test",
+      "path": "/api/admin/credentials/test"
+    },
+    {
+      "method": "POST",
+      "subPath": "/create",
+      "path": "/api/admin/currency/create"
+    },
+    {
+      "method": "POST",
+      "subPath": "/storeDailyReward",
+      "path": "/api/admin/dailyReward/storeDailyReward"
+    },
+    {
+      "method": "POST",
+      "subPath": "/upload_multiple_files",
+      "path": "/api/admin/file/upload_multiple_files"
+    },
+    {
+      "method": "POST",
+      "subPath": "/upload-file",
+      "path": "/api/admin/file/upload-file"
+    },
+    {
+      "method": "POST",
+      "subPath": "/attribution/compensate",
+      "path": "/api/admin/finance/attribution/compensate"
+    },
+    {
+      "method": "POST",
+      "subPath": "/attribution/migrate-dedup",
+      "path": "/api/admin/finance/attribution/migrate-dedup"
+    },
+    {
+      "method": "POST",
+      "subPath": "/disputes",
+      "path": "/api/admin/finance/disputes"
+    },
+    {
+      "method": "POST",
+      "subPath": "/disputes/:id/resolve",
+      "path": "/api/admin/finance/disputes/:id/resolve"
+    },
+    {
+      "method": "POST",
+      "subPath": "/events/recover",
+      "path": "/api/admin/finance/events/recover"
+    },
+    {
+      "method": "POST",
+      "subPath": "/reconciliation/daily",
+      "path": "/api/admin/finance/reconciliation/daily"
+    },
+    {
+      "method": "POST",
+      "subPath": "/refunds",
+      "path": "/api/admin/finance/refunds"
+    },
+    {
+      "method": "POST",
+      "subPath": "/refunds/:id/refresh",
+      "path": "/api/admin/finance/refunds/:id/refresh"
+    },
+    {
+      "method": "POST",
+      "subPath": "/refunds/:id/retry",
+      "path": "/api/admin/finance/refunds/:id/retry"
+    },
+    {
+      "method": "POST",
+      "subPath": "/reviews",
+      "path": "/api/admin/finance/reviews"
+    },
+    {
+      "method": "POST",
+      "subPath": "/reviews/:id/resolve",
+      "path": "/api/admin/finance/reviews/:id/resolve"
+    },
+    {
+      "method": "POST",
+      "subPath": "/offer/store",
+      "path": "/api/admin/market/offer/store"
+    },
+    {
+      "method": "POST",
+      "subPath": "/store",
+      "path": "/api/admin/market/store"
+    },
+    {
+      "method": "POST",
+      "subPath": "/createContent",
+      "path": "/api/admin/movieSeries/createContent"
+    },
+    {
+      "method": "POST",
+      "subPath": "/store",
+      "path": "/api/admin/movieSeries/store"
+    },
+    {
+      "method": "POST",
+      "subPath": "/store",
+      "path": "/api/admin/notification/store"
+    },
+    {
+      "method": "POST",
+      "subPath": "/store",
+      "path": "/api/admin/reportReason/store"
+    },
+    {
+      "method": "POST",
+      "subPath": "/createShortVideo",
+      "path": "/api/admin/shortVideo/createShortVideo"
+    },
+    {
+      "method": "POST",
+      "subPath": "/store",
+      "path": "/api/admin/shortVideo/store"
+    },
+    {
+      "method": "POST",
+      "subPath": "/storeVipPlan",
+      "path": "/api/admin/vipPlan/storeVipPlan"
+    },
+    {
+      "method": "POST",
+      "subPath": "/event",
+      "path": "/api/client/attribution/event"
+    },
+    {
+      "method": "POST",
+      "subPath": "/processStripePayment",
+      "path": "/api/client/coinplan/processStripePayment"
+    },
+    {
+      "method": "POST",
+      "subPath": "/handleDailyCheckInReward",
+      "path": "/api/client/dailyCoinReward/handleDailyCheckInReward"
+    },
+    {
+      "method": "POST",
+      "subPath": "/reportByUser",
+      "path": "/api/client/report/reportByUser"
+    },
+    {
+      "method": "POST",
+      "subPath": "/deductCoinForVideoView",
+      "path": "/api/client/shortVideo/deductCoinForVideoView"
+    },
+    {
+      "method": "POST",
+      "subPath": "/likeOrDislikeOfVideo",
+      "path": "/api/client/shortVideo/likeOrDislikeOfVideo"
+    },
+    {
+      "method": "POST",
+      "subPath": "/unlockEpisodesAutomatically",
+      "path": "/api/client/shortVideo/unlockEpisodesAutomatically"
+    },
+    {
+      "method": "POST",
+      "subPath": "/viewAdToUnlockVideo",
+      "path": "/api/client/shortVideo/viewAdToUnlockVideo"
+    },
+    {
+      "method": "POST",
+      "subPath": "/authenticateOrRegister",
+      "path": "/api/client/user/authenticateOrRegister"
+    },
+    {
+      "method": "POST",
+      "subPath": "/forgotPassword",
+      "path": "/api/client/user/forgotPassword"
+    },
+    {
+      "method": "POST",
+      "subPath": "/handleAdWatchReward",
+      "path": "/api/client/user/handleAdWatchReward"
+    },
+    {
+      "method": "POST",
+      "subPath": "/loginOrSignUp",
+      "path": "/api/client/user/loginOrSignUp"
+    },
+    {
+      "method": "POST",
+      "subPath": "/logout",
+      "path": "/api/client/user/logout"
+    },
+    {
+      "method": "POST",
+      "subPath": "/requestDataExport",
+      "path": "/api/client/user/requestDataExport"
+    },
+    {
+      "method": "POST",
+      "subPath": "/resendVerificationEmail",
+      "path": "/api/client/user/resendVerificationEmail"
+    },
+    {
+      "method": "POST",
+      "subPath": "/resetPassword",
+      "path": "/api/client/user/resetPassword"
+    },
+    {
+      "method": "POST",
+      "subPath": "/verifyEmail",
+      "path": "/api/client/user/verifyEmail"
+    },
+    {
+      "method": "POST",
+      "subPath": "/videoAddedToMyListByUser",
+      "path": "/api/client/userVideoList/videoAddedToMyListByUser"
+    },
+    {
+      "method": "POST",
+      "subPath": "/processStripeVipPayment",
+      "path": "/api/client/vipPlan/processStripeVipPayment"
+    },
+    {
+      "method": "POST",
+      "subPath": "/handleWatchHistoryCreation",
+      "path": "/api/client/watchHistory/handleWatchHistoryCreation"
+    },
+    {
+      "method": "POST",
+      "subPath": "/transcode/enqueue",
+      "path": "/api/ops/transcode/enqueue"
+    },
+    {
+      "method": "POST",
+      "subPath": "/",
+      "path": "/api/webhook/stripe"
+    },
+    {
+      "method": "POST",
+      "subPath": "/createBanner",
+      "path": "/banner/createBanner"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/updatePassword",
+      "path": "/api/admin/admin/updatePassword"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/updateProfile",
+      "path": "/api/admin/admin/updateProfile"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/updateAdReward",
+      "path": "/api/admin/adReward/updateAdReward"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/updateAdReward/:id",
+      "path": "/api/admin/adReward/updateAdReward/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/modifyActiveState",
+      "path": "/api/admin/category/modifyActiveState"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/modifyActiveState/:id",
+      "path": "/api/admin/category/modifyActiveState/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/update/:id",
+      "path": "/api/admin/category/update/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/updateCategory",
+      "path": "/api/admin/category/updateCategory"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/handleSwitch",
+      "path": "/api/admin/coinPlan/handleSwitch"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/handleSwitch/:id",
+      "path": "/api/admin/coinPlan/handleSwitch/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/update/:id",
+      "path": "/api/admin/coinPlan/update/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/save",
+      "path": "/api/admin/credentials/save"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/setdefault",
+      "path": "/api/admin/currency/setdefault"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/setdefault/:id",
+      "path": "/api/admin/currency/setdefault/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/update",
+      "path": "/api/admin/currency/update"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/update/:id",
+      "path": "/api/admin/currency/update/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/updateDailyReward",
+      "path": "/api/admin/dailyReward/updateDailyReward"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/updateDailyReward/:id",
+      "path": "/api/admin/dailyReward/updateDailyReward/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/handleSwitch",
+      "path": "/api/admin/market/handleSwitch"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/handleSwitch/:id",
+      "path": "/api/admin/market/handleSwitch/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/offer/update/:id",
+      "path": "/api/admin/market/offer/update/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/update/:id",
+      "path": "/api/admin/market/update/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/toggleActiveStatus",
+      "path": "/api/admin/movieSeries/toggleActiveStatus"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/toggleActiveStatus/:id",
+      "path": "/api/admin/movieSeries/toggleActiveStatus/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/toggleAutoAnimateBanner",
+      "path": "/api/admin/movieSeries/toggleAutoAnimateBanner"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/toggleAutoAnimateBanner/:id",
+      "path": "/api/admin/movieSeries/toggleAutoAnimateBanner/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/toggleTrendingStatus",
+      "path": "/api/admin/movieSeries/toggleTrendingStatus"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/toggleTrendingStatus/:id",
+      "path": "/api/admin/movieSeries/toggleTrendingStatus/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/update/:id",
+      "path": "/api/admin/movieSeries/update/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/updateContent",
+      "path": "/api/admin/movieSeries/updateContent"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/update",
+      "path": "/api/admin/reportReason/update"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/update/:id",
+      "path": "/api/admin/reportReason/update/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/handleStorageSwitch",
+      "path": "/api/admin/setting/handleStorageSwitch"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/handleSwitch",
+      "path": "/api/admin/setting/handleSwitch"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/updateSetting",
+      "path": "/api/admin/setting/updateSetting"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/update/:id",
+      "path": "/api/admin/shortVideo/update/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/updateShortVideo",
+      "path": "/api/admin/shortVideo/updateShortVideo"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/isBlock",
+      "path": "/api/admin/user/isBlock"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/isBlock/:id",
+      "path": "/api/admin/user/isBlock/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/modifyUserInfo",
+      "path": "/api/admin/user/modifyUserInfo"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/isActiveOrNot",
+      "path": "/api/admin/vipPlan/isActiveOrNot"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/isActiveOrNot/:id",
+      "path": "/api/admin/vipPlan/isActiveOrNot/:id"
+    },
+    {
+      "method": "PUT",
+      "subPath": "/updateVipPlan/:id",
+      "path": "/api/admin/vipPlan/updateVipPlan/:id"
+    }
+  ],
+  "admin": [
+    {
+      "route": "/AuthCheck",
+      "file": "admin/pages/AuthCheck.js",
+      "menuMapped": false,
+      "referenceCount": 5,
+      "apis": []
+    },
+    {
+      "route": "/Registration",
+      "file": "admin/pages/Registration.js",
+      "menuMapped": false,
+      "referenceCount": 7,
+      "apis": [
+        "/api/admin/admin/create"
+      ]
+    },
+    {
+      "route": "/ViewShortVideo",
+      "file": "admin/pages/ViewShortVideo.js",
+      "menuMapped": false,
+      "referenceCount": 8,
+      "apis": [
+        "/api/admin/shortVideo/retrieveMovieSeriesVideoData",
+        "/api/admin/movieSeries/getAll",
+        "/api/admin/file/upload-file",
+        "/api/admin/shortVideo/updateShortVideo",
+        "/api/admin/shortVideo/createShortVideo",
+        "/api/admin/shortVideo/removeShortMedia",
+        "/api/admin/shortVideo/editShortVideo"
+      ]
+    },
+    {
+      "route": "/banner",
+      "file": "admin/pages/banner.js",
+      "menuMapped": true,
+      "referenceCount": 8,
+      "apis": [
+        "/api/admin/banner/getBanner",
+        "/api/admin/banner/isActive",
+        "/api/admin/banner/deleteBanner",
+        "/api/admin/banner/updateBanner",
+        "/api/admin/banner/createBanner",
+        "/api/admin/file/upload-file"
+      ]
+    },
+    {
+      "route": "/changePassword",
+      "file": "admin/pages/changePassword.js",
+      "menuMapped": false,
+      "referenceCount": 6,
+      "apis": [
+        "/api/admin/admin/updatePassword"
+      ]
+    },
+    {
+      "route": "/coinPlan",
+      "file": "admin/pages/coinPlan.js",
+      "menuMapped": true,
+      "referenceCount": 7,
+      "apis": [
+        "/api/admin/currency/fetchCurrency",
+        "/api/admin/coinPlan/get",
+        "/api/admin/coinPlan/handleSwitch",
+        "/api/admin/coinPlan/delete/${row._id}",
+        "/api/admin/coinPlan/update/${editing._id}",
+        "/api/admin/coinPlan/store"
+      ]
+    },
+    {
+      "route": "/coinPlanHistory",
+      "file": "admin/pages/coinPlanHistory.js",
+      "menuMapped": false,
+      "referenceCount": 6,
+      "apis": [
+        "/api/admin/coinPlan/fetchCoinplanHistory"
+      ]
+    },
+    {
+      "route": "/credentials",
+      "file": "admin/pages/credentials.js",
+      "menuMapped": true,
+      "referenceCount": 8,
+      "apis": [
+        "/api/admin/credentials/save",
+        "/api/admin/credentials/${action}",
+        "/api/admin/credentials/meta",
+        "/api/admin/credentials",
+        "/api/admin/credentials/history",
+        "/api/admin/credentials/rollback"
+      ]
+    },
+    {
+      "route": "/dashboard",
+      "file": "admin/pages/dashboard.js",
+      "menuMapped": true,
+      "referenceCount": 24,
+      "apis": [
+        "/api/admin/dashboard/dashboardCount",
+        "/api/admin/dashboard/chartAnalytic"
+      ]
+    },
+    {
+      "route": "/episodeList",
+      "file": "admin/pages/episodeList.js",
+      "menuMapped": true,
+      "referenceCount": 9,
+      "apis": [
+        "/api/admin/shortVideo/fetchShortVideos",
+        "/api/admin/movieSeries/getAll",
+        "/api/admin/file/upload-file",
+        "/api/admin/shortVideo/updateShortVideo",
+        "/api/admin/shortVideo/createShortVideo",
+        "/api/admin/shortVideo/removeShortMedia"
+      ]
+    },
+    {
+      "route": "/filmCategory",
+      "file": "admin/pages/filmCategory.js",
+      "menuMapped": true,
+      "referenceCount": 9,
+      "apis": [
+        "/api/admin/category/fetchCategory",
+        "/api/admin/category/previewLocalized",
+        "/api/admin/category/updateCategory",
+        "/api/admin/category/createCategory",
+        "/api/admin/category/modifyActiveState",
+        "/api/admin/category/deleteCategory"
+      ]
+    },
+    {
+      "route": "/filmList",
+      "file": "admin/pages/filmList.js",
+      "menuMapped": true,
+      "referenceCount": 9,
+      "apis": [
+        "/api/admin/movieSeries/fetchAllMediaContent",
+        "/api/admin/category/getFilmCategoryOptions",
+        "/api/admin/file/upload-file",
+        "/api/admin/movieSeries/previewLocalized",
+        "/api/admin/movieSeries/updateContent",
+        "/api/admin/movieSeries/createContent",
+        "/api/admin/movieSeries/toggleAutoAnimateBanner",
+        "/api/admin/movieSeries/toggleTrendingStatus",
+        "/api/admin/movieSeries/toggleActiveStatus",
+        "/api/admin/movieSeries/removeMovieSeries"
+      ]
+    },
+    {
+      "route": "/forgotPassword",
+      "file": "admin/pages/forgotPassword.js",
+      "menuMapped": false,
+      "referenceCount": 10,
+      "apis": [
+        "/api/admin/admin/forgotPassword"
+      ]
+    },
+    {
+      "route": "/",
+      "file": "admin/pages/index.js",
+      "menuMapped": false,
+      "referenceCount": 607,
+      "apis": [
+        "/api/admin/login/fetchLoginOrNot"
+      ]
+    },
+    {
+      "route": "/login",
+      "file": "admin/pages/login.js",
+      "menuMapped": false,
+      "referenceCount": 18,
+      "apis": [
+        "/api/admin/admin/login"
+      ]
+    },
+    {
+      "route": "/market",
+      "file": "admin/pages/market.js",
+      "menuMapped": true,
+      "referenceCount": 7,
+      "apis": [
+        "/api/admin/market/get",
+        "/api/admin/market/offer/get",
+        "/api/admin/coinPlan/get",
+        "/api/admin/vipPlan/retriveVipPlan",
+        "/api/admin/market/update/${editing._id}",
+        "/api/admin/market/store",
+        "/api/admin/market/offer/update/${editing._id}",
+        "/api/admin/market/offer/store",
+        "/api/admin/market/handleSwitch",
+        "/api/admin/market/delete/${row._id}",
+        "/api/admin/market/offer/delete/${row._id}"
+      ]
+    },
+    {
+      "route": "/orderHistory",
+      "file": "admin/pages/orderHistory.js",
+      "menuMapped": true,
+      "referenceCount": 9,
+      "apis": [
+        "/api/admin/coinPlan/fetchCoinplanHistory",
+        "/api/admin/vipPlan/fetchVipPlanHistory"
+      ]
+    },
+    {
+      "route": "/profile",
+      "file": "admin/pages/profile.js",
+      "menuMapped": true,
+      "referenceCount": 10,
+      "apis": [
+        "/api/admin/admin/getProfile",
+        "/api/admin/file/upload-file",
+        "/api/admin/admin/updateProfile",
+        "/api/admin/admin/updatePassword"
+      ]
+    },
+    {
+      "route": "/reports",
+      "file": "admin/pages/reports.js",
+      "menuMapped": true,
+      "referenceCount": 8,
+      "apis": [
+        "/api/admin/admin/reports${qs}",
+        "/api/admin/admin/reports/${action.report._id}/${action.mode}"
+      ]
+    },
+    {
+      "route": "/reset-password",
+      "file": "admin/pages/reset-password.js",
+      "menuMapped": false,
+      "referenceCount": 7,
+      "apis": [
+        "/api/admin/admin/resetPassword"
+      ]
+    },
+    {
+      "route": "/reward",
+      "file": "admin/pages/reward.js",
+      "menuMapped": true,
+      "referenceCount": 7,
+      "apis": [
+        "/api/admin/setting/fetchSettingByAdmin",
+        "/api/admin/adReward/getAdReward",
+        "/api/admin/dailyReward/getDailyReward",
+        "/api/admin/setting/updateSetting",
+        "/api/admin/adReward/updateAdReward",
+        "/api/admin/adReward/storeAdReward",
+        "/api/admin/adReward/deleteAdReward",
+        "/api/admin/dailyReward/updateDailyReward",
+        "/api/admin/dailyReward/storeDailyReward",
+        "/api/admin/dailyReward/deleteDailyReward"
+      ]
+    },
+    {
+      "route": "/setting",
+      "file": "admin/pages/setting.js",
+      "menuMapped": true,
+      "referenceCount": 9,
+      "apis": [
+        "/api/admin/setting/updateSetting",
+        "/api/admin/setting/handleStorageSwitch",
+        "/api/admin/setting/handleSwitch",
+        "/api/admin/reportReason/update",
+        "/api/admin/reportReason/store",
+        "/api/admin/reportReason/delete",
+        "/api/admin/currency/update",
+        "/api/admin/currency/create",
+        "/api/admin/currency/delete",
+        "/api/admin/currency/setdefault",
+        "/api/admin/setting/fetchSettingByAdmin",
+        "/api/admin/reportReason/get",
+        "/api/admin/currency/fetchCurrency"
+      ]
+    },
+    {
+      "route": "/settingPage",
+      "file": "admin/pages/settingPage.js",
+      "menuMapped": false,
+      "referenceCount": 4,
+      "apis": []
+    },
+    {
+      "route": "/user",
+      "file": "admin/pages/user.js",
+      "menuMapped": true,
+      "referenceCount": 9,
+      "apis": [
+        "/api/admin/user/getUsersByAdmin",
+        "/api/admin/user/isBlock",
+        "/api/admin/user/modifyUserInfo"
+      ]
+    },
+    {
+      "route": "/viewProfile",
+      "file": "admin/pages/viewProfile.js",
+      "menuMapped": false,
+      "referenceCount": 6,
+      "apis": [
+        "/api/admin/user/retriveUserProfile"
+      ]
+    },
+    {
+      "route": "/viewProfileHistory",
+      "file": "admin/pages/viewProfileHistory.js",
+      "menuMapped": false,
+      "referenceCount": 6,
+      "apis": [
+        "/api/admin/history/retrieveUserCoinTransactions",
+        "/api/admin/coinPlan/fetchCoinplanHistory",
+        "/api/admin/vipPlan/fetchVipPlanHistory"
+      ]
+    },
+    {
+      "route": "/vipPlan",
+      "file": "admin/pages/vipPlan.js",
+      "menuMapped": true,
+      "referenceCount": 7,
+      "apis": [
+        "/api/admin/currency/fetchCurrency",
+        "/api/admin/vipPlan/retriveVipPlan",
+        "/api/admin/vipPlan/isActiveOrNot",
+        "/api/admin/vipPlan/delete/${row._id}",
+        "/api/admin/vipPlan/updateVipPlan/${editing._id}",
+        "/api/admin/vipPlan/storeVipPlan"
+      ]
+    }
+  ],
+  "frontend": [
+    {
+      "route": "/",
+      "file": "frontend/pages/index.js",
+      "ssr": true,
+      "apis": [
+        "/api/client/movieSeries/fetchMoviesSeries",
+        "/api/client/movieSeries/getTrendingMoviesSeries",
+        "/api/client/movieSeries/fetchLatestContentForUser",
+        "/api/client/movieSeries/fetchMoviesGroupedByGenre"
+      ]
+    },
+    {
+      "route": "/404",
+      "file": "frontend/pages/404.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/account",
+      "file": "frontend/pages/account/index.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/account/delete",
+      "file": "frontend/pages/account/delete.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/account/history",
+      "file": "frontend/pages/account/history.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/account/profile",
+      "file": "frontend/pages/account/profile.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/account/settings",
+      "file": "frontend/pages/account/settings.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/account/vip",
+      "file": "frontend/pages/account/vip.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/account/wallet",
+      "file": "frontend/pages/account/wallet.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/cms",
+      "file": "frontend/pages/cms.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/content/[slug]",
+      "file": "frontend/pages/content/[slug].js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/dashboard",
+      "file": "frontend/pages/dashboard.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/episodes/[slug]",
+      "file": "frontend/pages/episodes/[slug].js",
+      "ssr": true,
+      "apis": [
+        "/api/client/shortVideo/loadMovieSeriesVideosForUser"
+      ]
+    },
+    {
+      "route": "/fandom",
+      "file": "frontend/pages/fandom.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/fandom-article",
+      "file": "frontend/pages/fandom-article.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/fandom/[slug]",
+      "file": "frontend/pages/fandom/[slug].js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/filter",
+      "file": "frontend/pages/filter.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/for-you",
+      "file": "frontend/pages/for-you.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/genres",
+      "file": "frontend/pages/genres.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/login",
+      "file": "frontend/pages/login.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/messages",
+      "file": "frontend/pages/messages.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/mobile",
+      "file": "frontend/pages/mobile.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/movie-genres/[slug]",
+      "file": "frontend/pages/movie-genres/[slug].js",
+      "ssr": true,
+      "apis": []
+    },
+    {
+      "route": "/my-list",
+      "file": "frontend/pages/my-list.js",
+      "ssr": false,
+      "apis": [
+        "/api/client/movieSeries/fetchMediaCollection"
+      ]
+    },
+    {
+      "route": "/new",
+      "file": "frontend/pages/new.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/ranking",
+      "file": "frontend/pages/ranking.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/reset-password",
+      "file": "frontend/pages/reset-password.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/rewards",
+      "file": "frontend/pages/rewards.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/robots.txt",
+      "file": "frontend/pages/robots.txt.js",
+      "ssr": true,
+      "apis": []
+    },
+    {
+      "route": "/search",
+      "file": "frontend/pages/search.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/series/[id]",
+      "file": "frontend/pages/series/[id].js",
+      "ssr": true,
+      "apis": [
+        "/api/client/shortVideo/loadMovieSeriesVideosForUser"
+      ]
+    },
+    {
+      "route": "/share",
+      "file": "frontend/pages/share.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/shopping",
+      "file": "frontend/pages/shopping.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/sitemap.xml",
+      "file": "frontend/pages/sitemap.xml.js",
+      "ssr": true,
+      "apis": [
+        "/api/client/movieSeries/publicCatalog"
+      ]
+    },
+    {
+      "route": "/terms-of-service",
+      "file": "frontend/pages/terms-of-service.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/verify-email",
+      "file": "frontend/pages/verify-email.js",
+      "ssr": false,
+      "apis": []
+    },
+    {
+      "route": "/watch",
+      "file": "frontend/pages/watch.js",
+      "ssr": false,
+      "apis": []
+    }
+  ]
+}

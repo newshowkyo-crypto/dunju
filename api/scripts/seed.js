@@ -1,11 +1,27 @@
 /**
- * 数据导入脚本 - 将素材采集目录中的数据导入 MongoDB
- * 运行: npm run seed
+ * 数据导入脚本（演示重建）- 将素材采集目录中的数据导入 MongoDB。
+ * 仅允许在显式许可的独立演示库上执行：生产目标恒拒绝。
+ * 运行: SEED_ALLOW_REBUILD=true npm run seed
  */
 const fs = require('fs');
 const path = require('path');
 const mongoose = require('mongoose');
-require('dotenv').config();
+require('../config/env').loadEnv();
+const { guardSeed } = require('./db-guard');
+// L41：CMS 富文本落库前统一净化（与读取端同口径）
+const { sanitizeCmsHtml } = require('../services/cms-sanitizer');
+
+// 清空+重建属于破坏性操作，先按数据库分类与显式开关做门禁。
+// SEED_TARGET_CLASSIFICATION：本次目标库的分类结果（production/preproduction/demo/development/unknown）。
+// DEMO_DATABASE_PATTERN：仅名称命中演示模式（demo/smoke/test/sample/…）才允许重建。
+const seedDecision = guardSeed({ nodeEnv: process.env.NODE_ENV, mongoUri: process.env.MONGO_URI });
+if (!seedDecision.allowed) {
+  console.error(`[Seed] 已拒绝：目标=${process.env.MONGO_URI}，分类=${seedDecision.classification}`);
+  for (const reason of seedDecision.reasons) console.error(`[Seed] 原因: ${reason}`);
+  console.error('[Seed] 如需在独立演示库重建，请设置 SEED_ALLOW_REBUILD=true；生产目标任何情况下都不放行。');
+  process.exit(1);
+}
+console.log(`[Seed] 守卫放行：${seedDecision.reasons.join('；')}`);
 
 const ASSET_DIR = path.join(__dirname, '..', '..', '素材采集');
 const UPLOAD_DIR = path.join(__dirname, '..', 'uploads', 'LumeDrama', 'admin');
@@ -332,8 +348,10 @@ const seed = async () => {
           name: 'Contact',
           title: '联系我们',
           icon: '',
+          // L41：联系方式不再写死演示邮箱/电话；统一占位符由读取端用 Setting.contactEmail
+          // 注入，缺正式配置时整块移除（fail-closed）。
           description:
-            '想合作出品、投稿剧本、商务投放，或遇到播放问题？我们通常在3个工作日内回复。\n\n商务合作： bd@yourcompany.com\n\n剧本投稿： script@yourcompany.com\n\n客服支持： support@yourcompany.com\n\n电话： 400-000-0000\n\n工作时间： 周一至周五 9:00–18:00',
+            '想合作出品、投稿剧本、商务投放，或遇到播放问题？我们通常在3个工作日内回复。\n\n{{contactLines}}',
           sortOrder: 0,
           isActive: true,
           createdAt: new Date('2026-11-13T17:13:21.571Z'),
@@ -351,7 +369,11 @@ const seed = async () => {
           updatedAt: new Date('2026-11-13T17:10:49.169Z'),
         },
       ];
-      await db.collection('contentpages').insertMany(contentPages);
+      const safeContentPages = contentPages.map((p) => ({
+        ...p,
+        description: sanitizeCmsHtml(p.description),
+      }));
+      await db.collection('contentpages').insertMany(safeContentPages);
       console.log(`[Seed] 内容页 ${contentPages.length} 条`);
     }
 

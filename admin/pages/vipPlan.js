@@ -43,6 +43,17 @@ export default function VipPlan() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
+  // L24：后台价格与站点报价币种同口径（默认币种）
+  const [siteCurrency, setSiteCurrency] = useState('');
+
+  const loadCurrency = () =>
+    api
+      .get('/api/admin/currency/fetchCurrency')
+      .then((res) => {
+        const def = (res.data || []).find((c) => c.isDefault);
+        setSiteCurrency(def?.currencyCode || '');
+      })
+      .catch(() => setSiteCurrency(''));
 
   const load = () => {
     api
@@ -58,6 +69,7 @@ export default function VipPlan() {
 
   useEffect(() => {
     load();
+    loadCurrency();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, size]);
 
@@ -177,12 +189,12 @@ export default function VipPlan() {
       Cell: ({ row }) => <span className="  text-nowrap">{row.tags}</span>,
     },
     {
-      Header: t.plan.price,
+      Header: siteCurrency ? `${t.plan.price} (${siteCurrency})` : t.plan.price,
       body: 'price',
       Cell: ({ row }) => <span className="  text-nowrap">{row.price}</span>,
     },
     {
-      Header: t.plan.offerPrice,
+      Header: siteCurrency ? `${t.plan.offerPrice} (${siteCurrency})` : t.plan.offerPrice,
       body: 'offerPrice',
       Cell: ({ row }) => <span className="  text-nowrap">{row.offerPrice}</span>,
     },

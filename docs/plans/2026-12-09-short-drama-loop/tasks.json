@@ -1,0 +1,4018 @@
+{
+  "schemaVersion": 1,
+  "baseline": "11d016a",
+  "sourceAudit": "../../11-构建上线与海外运营审计报告.md",
+  "features": [
+    "subscriptions",
+    "additionalProviders",
+    "dubbing",
+    "socialLogin",
+    "rewardedAds",
+    "nativeApps",
+    "additionalMarkets"
+  ],
+  "coverage": {
+    "A01 依赖安装生产构建与可重跑测试": [
+      "L01",
+      "L06",
+      "L07",
+      "L08",
+      "L53"
+    ],
+    "A02 环境模板初始化迁移素材映射和恢复": [
+      "L02",
+      "L04",
+      "L05",
+      "L51"
+    ],
+    "A03 站点私密字段浏览器配置和密钥轮换": [
+      "L02",
+      "L10",
+      "L11",
+      "L13"
+    ],
+    "A04 管理员引导会话 MFA CORS 限流及错误": [
+      "L03",
+      "L09",
+      "L12",
+      "L13",
+      "L15"
+    ],
+    "A05 用户读取写入与数据生命周期": [
+      "L14",
+      "L15",
+      "L44"
+    ],
+    "A06 签到广告邀请金币与权益一致性": [
+      "L17",
+      "L18",
+      "L19",
+      "L47"
+    ],
+    "A07 上传付费视频地区授权拖动转码与存储": [
+      "L20",
+      "L21",
+      "L22",
+      "L49",
+      "L52"
+    ],
+    "A08 支付配置订单履约退款争议对账和 VIP": [
+      "L16",
+      "L25",
+      "L26",
+      "L27",
+      "L28",
+      "L29",
+      "L58"
+    ],
+    "A09 市场币种展示历史订单渠道商户与税务": [
+      "L23",
+      "L24",
+      "L27",
+      "L30",
+      "L31",
+      "L32",
+      "L54"
+    ],
+    "A10 UI 语言地区路由 RTL 与母语审核": [
+      "L33",
+      "L34",
+      "L35",
+      "L56",
+      "L65"
+    ],
+    "A11 多语言剧库筛选搜索字幕配音": [
+      "L36",
+      "L37",
+      "L38",
+      "L39",
+      "L55",
+      "L56"
+    ],
+    "A12 权利主体政策客服举报登录找回消息": [
+      "L41",
+      "L42",
+      "L43",
+      "L44",
+      "L48",
+      "L54",
+      "L55",
+      "L56"
+    ],
+    "A13 SEO 投放隐私同意归因费用和灰度": [
+      "L40",
+      "L45",
+      "L46",
+      "L52",
+      "L59",
+      "L66"
+    ],
+    "A14 HTTPS 预发布监控备份回滚和开关": [
+      "L03",
+      "L06",
+      "L09",
+      "L50",
+      "L51",
+      "L52",
+      "L53",
+      "L57",
+      "L58",
+      "L59",
+      "L60"
+    ],
+    "A15 Flutter 双端构建计费推送与自有发布": [
+      "L48",
+      "L61",
+      "L62",
+      "L63",
+      "L64"
+    ],
+    "A16 L40 公开目录与地域复核": [
+      "L40",
+      "L67",
+      "L68",
+      "L72",
+      "L73"
+    ],
+    "A17 商业化口径与退款闭环复核": [
+      "L24",
+      "L27",
+      "L69",
+      "L70"
+    ],
+    "A18 回归隔离、预发布实地和可追溯证据": [
+      "L50",
+      "L53",
+      "L71",
+      "L74",
+      "L75",
+      "L76",
+      "L77",
+      "L79"
+    ],
+    "A19 首发市场隐私与资料治理": [
+      "L44",
+      "L45",
+      "L54",
+      "L78"
+    ],
+    "A20 邮件验证重置安全边界与真实投递": [
+      "L42",
+      "L80",
+      "L81",
+      "L82",
+      "L88"
+    ],
+    "A21 归因载荷同意、真实实收、回传与补偿": [
+      "L46",
+      "L78",
+      "L83",
+      "L84",
+      "L88",
+      "L90"
+    ],
+    "A22 转码队列恢复、本地闭环和云分发": [
+      "L49",
+      "L52",
+      "L76",
+      "L85",
+      "L86"
+    ],
+    "A23 新业务数据治理、CI 实地门禁和依赖": [
+      "L74",
+      "L75",
+      "L76",
+      "L79",
+      "L87",
+      "L88",
+      "L89",
+      "L91"
+    ],
+    "A24 邮件签发节流、配置隔离及真实入口复查": [
+      "L80",
+      "L81",
+      "L82",
+      "L87",
+      "L88",
+      "L92",
+      "L93"
+    ],
+    "A25 邮件完整链接、部署站点源及凭证页面边界": [
+      "L81",
+      "L82",
+      "L83",
+      "L88",
+      "L94",
+      "L95"
+    ],
+    "A26 归因补发在途、真实身份和地区同意生命周期": [
+      "L78",
+      "L83",
+      "L84",
+      "L88",
+      "L90",
+      "L95",
+      "L96",
+      "L97"
+    ],
+    "A27 真实实收实退归因补偿及并发退款核对": [
+      "L27",
+      "L58",
+      "L70",
+      "L84",
+      "L90",
+      "L98",
+      "L99"
+    ],
+    "A28 转码租约失效存量恢复与媒体入队可靠性": [
+      "L49",
+      "L85",
+      "L86",
+      "L100",
+      "L101"
+    ],
+    "A29 实际 H5 播放分档版本与凭证查找": [
+      "L49",
+      "L86",
+      "L88",
+      "L89",
+      "L100",
+      "L101",
+      "L102"
+    ],
+    "A30 播放失败回退与隔离回放可复跑性": [
+      "L22",
+      "L86",
+      "L88",
+      "L102",
+      "L103"
+    ],
+    "A31 容器镜像可启动性与 staging 冒烟可信度": [
+      "L06",
+      "L50",
+      "L71",
+      "L89",
+      "L104",
+      "L105"
+    ],
+    "A32 邮件凭证提交一致性与索引迁移": [
+      "L80",
+      "L82",
+      "L92",
+      "L93",
+      "L106",
+      "L107"
+    ]
+  },
+  "tasks": [
+    {
+      "id": "L01",
+      "phase": "预发布基础",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "建立三应用可重跑验收",
+      "dependsOn": [],
+      "references": [
+        "api/package.json",
+        "admin/package.json",
+        "frontend/package.json",
+        "docs/09-交付说明.md"
+      ],
+      "plannedFiles": [
+        "api/test/smoke.test.js",
+        "tests/smoke/web.spec.cjs"
+      ],
+      "steps": [
+        "锁定 CI 与本地支持的 Node/npm",
+        "从空目录装依赖并保留 API 正常链路和两站生产页面冒烟",
+        "准备合成账号及视频样本"
+      ],
+      "acceptance": "三套 npm ci、两个 production build 和 API 冒烟通过；记录运行时版本、页面合约和构建退出码",
+      "evidenceId": "V01"
+    },
+    {
+      "id": "L02",
+      "phase": "预发布基础",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "补齐环境配置与密钥边界",
+      "dependsOn": [],
+      "references": [
+        ".gitignore",
+        "api/server.js",
+        "admin/lib/api.js",
+        "frontend/lib/api.js"
+      ],
+      "plannedFiles": [
+        "api/.env.example",
+        "admin/.env.example",
+        "frontend/.env.example",
+        "api/config/env.js"
+      ],
+      "steps": [
+        "分环境验证必填项",
+        "部署前校验公开域名、HTTPS、允许来源与密钥引用",
+        "只用公开占位值交付模板"
+      ],
+      "acceptance": "缺必需配置直接失败；生产拒绝本机地址、示例密码及混用模式；构建包只有经过确认的公开变量",
+      "evidenceId": "V02"
+    },
+    {
+      "id": "L03",
+      "phase": "预发布基础",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "拆分服务存活就绪与优雅关闭",
+      "dependsOn": [
+        "L02"
+      ],
+      "references": [
+        "api/server.js",
+        "api/config/db.js"
+      ],
+      "plannedFiles": [],
+      "steps": [
+        "导出可供测试的应用入口",
+        "数据库连接完成再放行业务",
+        "实现区分存活和就绪的探针",
+        "收 SIGTERM 时停止接收并关闭连接"
+      ],
+      "acceptance": "数据库不可用时就绪探针失败；连接恢复时成功；退出时处理在途请求并关闭连接",
+      "evidenceId": "V03"
+    },
+    {
+      "id": "L04",
+      "phase": "预发布基础",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "隔离初始化演示种子与数据库迁移",
+      "dependsOn": [
+        "L02"
+      ],
+      "references": [
+        "api/scripts/seed.js",
+        "api/package.json"
+      ],
+      "plannedFiles": [
+        "api/scripts/init-db.js",
+        "api/scripts/migrate.js"
+      ],
+      "steps": [
+        "把清空导入限定为显式允许的独立演示库",
+        "生产初始化采用幂等脚本",
+        "建立版本化迁移、预览和备份恢复入口"
+      ],
+      "acceptance": "生产目标拒绝运行演示重建；迁移重复执行后用户余额、订单和流水保持一致；记录回退或前滚恢复方式",
+      "evidenceId": "V04"
+    },
+    {
+      "id": "L05",
+      "phase": "预发布基础",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "交付可校验的媒体导入包",
+      "dependsOn": [
+        "L04"
+      ],
+      "references": [
+        "api/scripts/seed.js",
+        "api/scripts/map-assets.js",
+        "api/scripts/check-assets.js",
+        "docs/09-交付说明.md"
+      ],
+      "plannedFiles": [
+        "api/scripts/import-assets.js",
+        "docs/runbooks/content-import.md"
+      ],
+      "steps": [
+        "定义清单格式和校验值",
+        "先校验必需 JSON 和文件再导入",
+        "自动串接映射与可访问性校验",
+        "将用户数据与媒体包分离"
+      ],
+      "acceptance": "缺文件、坏哈希或异常地址均退出非零；测试包导入后全部引用可访问；复跑可安全恢复且无重复",
+      "evidenceId": "V05"
+    },
+    {
+      "id": "L06",
+      "phase": "预发布基础",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "建立可复现生产构建和 CI",
+      "dependsOn": [
+        "L01",
+        "L02",
+        "L03",
+        "L04",
+        "L05"
+      ],
+      "references": [
+        "admin/next.config.js",
+        "frontend/next.config.js",
+        "admin/styles/orig-admin.css"
+      ],
+      "plannedFiles": [
+        ".github/workflows/verify.yml",
+        "deploy/compose.yaml",
+        "api/Dockerfile",
+        "admin/Dockerfile",
+        "frontend/Dockerfile"
+      ],
+      "steps": [
+        "提供 CI 或适配托管平台的等效入口",
+        "固定镜像运行时与无特权进程",
+        "恢复 lint 检查并修复已知 Autoprefixer 警告",
+        "产物前后一致"
+      ],
+      "acceptance": "新环境从代码和合成素材完成 build、test、启动；配置与持久化数据卷分离；失败禁止进入发布",
+      "evidenceId": "V06"
+    },
+    {
+      "id": "L07",
+      "phase": "预发布基础",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "升级两个 Next.js 应用与依赖",
+      "dependsOn": [
+        "L01"
+      ],
+      "references": [
+        "admin/package.json",
+        "admin/package-lock.json",
+        "frontend/package.json",
+        "frontend/package-lock.json",
+        "admin/next.config.js",
+        "frontend/next.config.js"
+      ],
+      "plannedFiles": [],
+      "steps": [
+        "确认维护版本与 Pages Router 兼容性",
+        "按官方公告判定可达性",
+        "更新锁文件和运行时约束",
+        "做 production 启动、路由、登录及播放器回归"
+      ],
+      "acceptance": "两站构建与页面冒烟通过；高风险依赖已修复或有可验证的处置决定与记录",
+      "evidenceId": "V07"
+    },
+    {
+      "id": "L08",
+      "phase": "预发布基础",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "升级 API 运行依赖",
+      "dependsOn": [
+        "L01"
+      ],
+      "references": [
+        "api/package.json",
+        "api/package-lock.json",
+        "api/config/db.js",
+        "api/routes/file.js"
+      ],
+      "plannedFiles": [],
+      "steps": [
+        "核对 Mongoose、MongoDB 驱动、Multer、Express 版本和公告",
+        "升级锁文件",
+        "单独回归查询、事务、文件处理及错误响应"
+      ],
+      "acceptance": "生产依赖审计及剩余项适用性文档完整；数据库、上传和启动测试通过",
+      "evidenceId": "V08"
+    },
+    {
+      "id": "L09",
+      "phase": "预发布基础",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "建立安全的环境网络和请求边界",
+      "dependsOn": [
+        "L02",
+        "L03",
+        "L06"
+      ],
+      "references": [
+        "api/server.js",
+        "api/config/db.js",
+        "deploy/compose.yaml"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/environment.md"
+      ],
+      "steps": [
+        "集中管理 CORS、代理信任、超时、请求体上限、速率限制和错误输出",
+        "隔离 MongoDB 与后台",
+        "HTTPS 和代理配置按部署平台接线"
+      ],
+      "acceptance": "开发与预发布访问白名单正确；公共健康信息不含配置；后台仅从已配置访问路径进入",
+      "evidenceId": "V09"
+    },
+    {
+      "id": "L10",
+      "phase": "安全与权益",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "为公开设置建立显式响应模型",
+      "dependsOn": [
+        "L02"
+      ],
+      "references": [
+        "api/routes/client/setting.js",
+        "api/models/Setting.js",
+        "api/routes/setting.js",
+        "frontend/lib/brand.js",
+        "admin/lib/api.js"
+      ],
+      "plannedFiles": [
+        "api/test/public-settings.test.js"
+      ],
+      "steps": [
+        "盘点 H5 读取字段",
+        "投影和序列化均按允许列表",
+        "支付、邮件、存储密钥搬到服务端",
+        "保留设置后台的公共与私有字段职责"
+      ],
+      "acceptance": "以假的配置字段验证公共响应无私密字段；前台品牌与公告正常读取；提交记录与日志不载入真实密钥",
+      "evidenceId": "V10"
+    },
+    {
+      "id": "L11",
+      "phase": "安全与权益",
+      "priority": "P0",
+      "owner": "负责人",
+      "title": "盘点既有配置并验证密钥轮换",
+      "dependsOn": [
+        "L10"
+      ],
+      "references": [
+        "docs/11-构建上线与海外运营审计报告.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/secret-rotation.md"
+      ],
+      "steps": [
+        "列出可能需要轮换的环境与负责人",
+        "核实暴露时间窗",
+        "按负责人审批在隔离预发布验证通道",
+        "记录生产轮换回执",
+        "先按 V75 口径盘点测试证据和历史交付中的凭据痕迹，不读取或复制到普通日志。结论同时覆盖本地样本与外部环境"
+      ],
+      "acceptance": "提供脱敏的泄露风险及处置结论。需要轮换时记录验证日期和旧配置撤销证据；确实没有部署或填入实际密钥时保留负责人核实记录",
+      "evidenceId": "V11"
+    },
+    {
+      "id": "L12",
+      "phase": "安全与权益",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "受控引导首个管理员",
+      "dependsOn": [
+        "L04",
+        "L09",
+        "L10"
+      ],
+      "references": [
+        "api/routes/admin.js",
+        "api/routes/login.js",
+        "api/models/Admin.js",
+        "admin/pages/Registration.js",
+        "api/scripts/seed.js"
+      ],
+      "plannedFiles": [],
+      "steps": [
+        "生产通过授权的带外初始化创建管理员",
+        "强制唯一账号和安全密码",
+        "关闭空库公开初始化",
+        "演示账号仅存在于专用演示库"
+      ],
+      "acceptance": "空库部署的集成检查证明首个管理员仅能通过受控流程创建；重复执行可安全退出",
+      "evidenceId": "V12"
+    },
+    {
+      "id": "L13",
+      "phase": "安全与权益",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "分离管理与用户会话及授权",
+      "dependsOn": [
+        "L12"
+      ],
+      "references": [
+        "api/middlewares/auth.js",
+        "api/routes/admin.js",
+        "admin/lib/api.js",
+        "frontend/lib/api.js",
+        "api/models/User.js",
+        "api/models/Admin.js"
+      ],
+      "plannedFiles": [
+        "api/test/session-policy.test.js"
+      ],
+      "steps": [
+        "区分会话受众或签名域",
+        "实例化撤销与封禁检查",
+        "设置安全 Cookie 和请求防伪策略",
+        "接线后台 MFA 或访问网关与后台操作日志"
+      ],
+      "acceptance": "权限矩阵覆盖角色、停用和会话失效；正常登陆、退出、续会话及管理员改密后撤销通过",
+      "evidenceId": "V13"
+    },
+    {
+      "id": "L14",
+      "phase": "安全与权益",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "限制个人资料和历史读取范围",
+      "dependsOn": [
+        "L13"
+      ],
+      "references": [
+        "api/routes/client/user.js",
+        "api/routes/client/history.js",
+        "api/routes/client/watchHistory.js",
+        "api/routes/client/userVideoList.js",
+        "api/routes/client/adRewardCoin.js",
+        "frontend/lib/api.js"
+      ],
+      "plannedFiles": [
+        "api/test/account-read-policy.test.js"
+      ],
+      "steps": [
+        "分类公开数据与私有数据",
+        "本人查询始终以认证主体为准",
+        "限页长和日期范围",
+        "兼容旧前端链接"
+      ],
+      "acceptance": "测试三类身份的只读授权，检查本人资料、余额、片单、支付和解锁历史正常",
+      "evidenceId": "V14"
+    },
+    {
+      "id": "L15",
+      "phase": "安全与权益",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "绑定用户写入和严格校验请求",
+      "dependsOn": [
+        "L13",
+        "L14"
+      ],
+      "references": [
+        "api/routes/client/userVideoList.js",
+        "api/routes/client/dailyCoinReward.js",
+        "api/routes/client/shortVideo.js",
+        "api/routes/client/report.js",
+        "api/routes/user.js",
+        "api/routes/setting.js"
+      ],
+      "plannedFiles": [
+        "api/test/account-write-policy.test.js"
+      ],
+      "steps": [
+        "统一主体、ID、枚举、分页和字段白名单",
+        "检查片单、喜欢、签到、举报、奖励及后台数据修改",
+        "审查封禁覆盖范围"
+      ],
+      "acceptance": "仅允许的身份和字段可提交；非法输入产生稳定的 4xx 及错误码；原有正常功能通过",
+      "evidenceId": "V15"
+    },
+    {
+      "id": "L16",
+      "phase": "安全与权益",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "关闭未配置收款与模拟发货",
+      "dependsOn": [
+        "L02",
+        "L10"
+      ],
+      "references": [
+        "api/routes/client/coinplan.js",
+        "api/routes/client/vipPlan.js",
+        "frontend/pages/shopping.js",
+        "frontend/pages/account/vip.js",
+        "api/models/Setting.js"
+      ],
+      "plannedFiles": [
+        "api/test/checkout-gating.test.js"
+      ],
+      "steps": [
+        "统一生产支付开关",
+        "配置错误、停用套餐或地区不可售时拒绝创建订单",
+        "移除生产模拟发金币和 VIP 路径",
+        "页面显示真实可售状态"
+      ],
+      "acceptance": "隔离配置矩阵中关闭交易时订单、钱包、权益保持一致；演示模拟只从隔离测试适配器注入",
+      "evidenceId": "V16"
+    },
+    {
+      "id": "L17",
+      "phase": "安全与权益",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "建立钱包流水与解锁事务",
+      "dependsOn": [
+        "L04",
+        "L08",
+        "L15"
+      ],
+      "references": [
+        "api/utils/coin.js",
+        "api/models/CoinHistory.js",
+        "api/models/UnlockHistory.js",
+        "api/models/User.js",
+        "api/routes/client/shortVideo.js"
+      ],
+      "plannedFiles": [
+        "api/services/ledger.js",
+        "api/test/ledger.test.js"
+      ],
+      "steps": [
+        "使用 MongoDB 副本集事务与条件余额更新",
+        "定义唯一业务键",
+        "单集批量解锁、签到和后续履约经同一账本",
+        "处理旧重复记录并保留审计轨迹"
+      ],
+      "acceptance": "重试仅扣一次；低余额、重复解锁、并发和中途异常均保持余额、解锁权、流水一致",
+      "evidenceId": "V17"
+    },
+    {
+      "id": "L18",
+      "phase": "安全与权益",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "让签到注册和邀请奖励由服务端决定",
+      "dependsOn": [
+        "L15",
+        "L17"
+      ],
+      "references": [
+        "api/routes/client/dailyCoinReward.js",
+        "api/routes/client/user.js",
+        "api/routes/client/adRewardCoin.js",
+        "api/models/User.js",
+        "frontend/pages/rewards.js"
+      ],
+      "plannedFiles": [],
+      "steps": [
+        "服务端按规则计算金额和每日边界",
+        "凭证和次数以数据库为准",
+        "上线前做注册或邀请奖励的可关闭、反滥用与时区回归"
+      ],
+      "acceptance": "合法奖励正确发放；重复、过期和多时区边界结果一致；外部请求无权决定金额",
+      "evidenceId": "V18"
+    },
+    {
+      "id": "L19",
+      "phase": "安全与权益",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "关闭生产模拟广告奖励和解锁",
+      "dependsOn": [
+        "L15",
+        "L17"
+      ],
+      "references": [
+        "frontend/lib/ad.js",
+        "frontend/pages/rewards.js",
+        "frontend/pages/episodes/[slug].js",
+        "api/routes/client/user.js",
+        "api/routes/client/shortVideo.js"
+      ],
+      "plannedFiles": [],
+      "steps": [
+        "关闭无可信证明的发奖",
+        "同步看广告解锁与领奖开关、限额和前台状态",
+        "保留免费及付费解锁选项",
+        "移除演示广告单元与默认预加载。开关关闭或缺所需同意时，连浏览器第三方请求也停用"
+      ],
+      "acceptance": "广告关闭时无第三方请求、发奖、解锁或模拟成功；无填充时不给奖励；金币与 VIP 线路正常",
+      "evidenceId": "V19"
+    },
+    {
+      "id": "L20",
+      "phase": "安全与权益",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "建立剧集和视频服务端权限判断",
+      "dependsOn": [
+        "L13",
+        "L14",
+        "L15",
+        "L17"
+      ],
+      "references": [
+        "api/routes/client/shortVideo.js",
+        "api/routes/client/watchHistory.js",
+        "api/routes/client/movieSeries.js",
+        "api/models/ShortVideo.js",
+        "api/models/MovieSeries.js",
+        "frontend/pages/episodes/[slug].js"
+      ],
+      "plannedFiles": [
+        "api/services/playback-policy.js",
+        "api/test/playback-policy.test.js"
+      ],
+      "steps": [
+        "统一发布状态、地区期限、试看、付费解锁和 VIP 到期判断",
+        "为历史列表、推荐和剧详情复用授权投影",
+        "定义媒体凭证签发接口"
+      ],
+      "acceptance": "免费与已授权观众可观看，失效和无权请求得到统一状态；所有列表的媒体字段符合 API 合同",
+      "evidenceId": "V20"
+    },
+    {
+      "id": "L21",
+      "phase": "安全与权益",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "收紧媒体上传与存储边界",
+      "dependsOn": [
+        "L08",
+        "L09",
+        "L12"
+      ],
+      "references": [
+        "api/routes/file.js",
+        "api/server.js",
+        "admin/pages/episodeList.js",
+        "admin/pages/ViewShortVideo.js"
+      ],
+      "plannedFiles": [
+        "api/test/media-upload.test.js"
+      ],
+      "steps": [
+        "校验上传身份、文件实际内容及上限",
+        "生成唯一名避免意外覆盖",
+        "统一路径边界、文件配额和流错误处理",
+        "区分公共海报与私人视频"
+      ],
+      "acceptance": "支持有效图片、视频和字幕上传；隔离测试下上传参数无法选择越权目录、超限文件或错误内容",
+      "evidenceId": "V21"
+    },
+    {
+      "id": "L22",
+      "phase": "安全与权益",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "接通私有视频与拖动续播",
+      "dependsOn": [
+        "L05",
+        "L20",
+        "L21"
+      ],
+      "references": [
+        "api/server.js",
+        "api/routes/client/shortVideo.js",
+        "frontend/pages/episodes/[slug].js",
+        "frontend/pages/for-you.js"
+      ],
+      "plannedFiles": [
+        "api/services/media-storage.js",
+        "docs/runbooks/private-media.md"
+      ],
+      "steps": [
+        "私有对象默认关闭公开访问",
+        "自有 CDN 或源站支持短时凭证和范围读取",
+        "迁移旧地址并限制兼容域名",
+        "保留免费样片",
+        "切换私有对象后归档或撤下遗留公开副本，关闭 CDN 或源站旧地址继续公开提供付费视频的路径"
+      ],
+      "acceptance": "新旧地址均执行权限要求。已授权媒体返回正确的 206/416 或可用自适应分段；首帧和续播通过",
+      "evidenceId": "V22"
+    },
+    {
+      "id": "L23",
+      "phase": "商业化",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "定义市场价格与历史订单数据",
+      "dependsOn": [
+        "L04",
+        "L16"
+      ],
+      "references": [
+        "api/models/Currency.js",
+        "api/models/CoinPlan.js",
+        "api/models/VipPlan.js",
+        "api/models/PaymentHistory.js",
+        "api/routes/currency.js"
+      ],
+      "plannedFiles": [
+        "api/models/Market.js",
+        "api/models/OfferPrice.js",
+        "api/models/Order.js",
+        "docs/plans/adr-market-pricing.md"
+      ],
+      "steps": [
+        "区分国家、语言、报价币种、扣款币种及结算币种",
+        "用整数最小单位、价格版本和 ISO 币种",
+        "历史回填以可证明的币种为准"
+      ],
+      "acceptance": "USD 历史价保留；未知币种可追溯且不被归为 USD；两个小数位与零小数位的示例通过单元测试",
+      "evidenceId": "V23"
+    },
+    {
+      "id": "L24",
+      "phase": "商业化",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "联通后台地区定价和客户端显示",
+      "dependsOn": [
+        "L23"
+      ],
+      "references": [
+        "admin/pages/setting.js",
+        "admin/pages/coinPlan.js",
+        "admin/pages/vipPlan.js",
+        "frontend/pages/shopping.js",
+        "frontend/pages/account/vip.js",
+        "frontend/pages/account/wallet.js"
+      ],
+      "plannedFiles": [
+        "frontend/lib/money.js"
+      ],
+      "steps": [
+        "后台维护分地区启用的报价",
+        "展示使用服务端报价、显式币种与本地格式",
+        "结算使用同一报价快照",
+        "钱包按历史成交币种展示"
+      ],
+      "acceptance": "USD、零小数币和未知旧记录显示正确；网关、报价确认页、钱包与后台中的币种一致",
+      "evidenceId": "V24"
+    },
+    {
+      "id": "L25",
+      "phase": "商业化",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "写入订单再接测试支付网关",
+      "dependsOn": [
+        "L16",
+        "L17",
+        "L23"
+      ],
+      "references": [
+        "api/routes/client/coinplan.js",
+        "api/routes/client/vipPlan.js",
+        "frontend/components/StripeCard.js",
+        "frontend/pages/shopping.js",
+        "frontend/pages/account/vip.js"
+      ],
+      "plannedFiles": [
+        "api/services/payments/stripe.js",
+        "api/test/payment-intent.test.js"
+      ],
+      "steps": [
+        "创建待支付订单并校验套餐可售",
+        "适配 Stripe 测试环境和可重试的请求",
+        "支持失败、取消、3DS 与处理中状态"
+      ],
+      "acceptance": "意图关联订单及客户端支付状态；支付成功页面可独立查询状态；服务端按订单报价创建意图",
+      "evidenceId": "V25"
+    },
+    {
+      "id": "L26",
+      "phase": "商业化",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "只对有效支付结果幂等履约",
+      "dependsOn": [
+        "L17",
+        "L25"
+      ],
+      "references": [
+        "api/server.js",
+        "api/models/PaymentHistory.js",
+        "api/utils/coin.js"
+      ],
+      "plannedFiles": [
+        "api/routes/paymentWebhook.js",
+        "api/models/PaymentEvent.js",
+        "api/services/payments/fulfill.js",
+        "api/test/payment-fulfillment.test.js"
+      ],
+      "steps": [
+        "按网关官方请求形式验签",
+        "生成可重放的事件处理记录与唯一键",
+        "校验账户、订单金额和币种",
+        "同事务发金币或开会员"
+      ],
+      "acceptance": "覆盖签名校验、延迟、重试及乱序事件；重复事件只产生一份流水和权益；异常可追踪恢复",
+      "evidenceId": "V26"
+    },
+    {
+      "id": "L27",
+      "phase": "商业化",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "补齐退款拒付和财务对账",
+      "dependsOn": [
+        "L24",
+        "L26"
+      ],
+      "references": [
+        "api/routes/history.js",
+        "api/routes/dashboard.js",
+        "admin/pages/orderHistory.js",
+        "admin/pages/dashboard.js",
+        "frontend/pages/account/wallet.js"
+      ],
+      "plannedFiles": [
+        "api/services/payments/reconcile.js",
+        "api/test/payment-reconcile.test.js"
+      ],
+      "steps": [
+        "定义已退金额、权益调整、拒付和人工复核记录",
+        "后台按实收、退款和币种汇总",
+        "导出日终核对及差异报告"
+      ],
+      "acceptance": "完整和部分退款、拒付及重报账不重复记账；订单、后台、钱包与模拟网关账单对齐",
+      "evidenceId": "V27"
+    },
+    {
+      "id": "L28",
+      "phase": "商业化",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "明确 VIP 期限和一次性购买权益",
+      "dependsOn": [
+        "L24",
+        "L26"
+      ],
+      "references": [
+        "api/routes/client/vipPlan.js",
+        "api/models/VipPlan.js",
+        "api/models/User.js",
+        "api/routes/client/shortVideo.js",
+        "frontend/pages/account/vip.js"
+      ],
+      "plannedFiles": [],
+      "steps": [
+        "校验开通、续购、到期的时区和叠加规则",
+        "开放固定期限购买须清楚展示",
+        "保留退款撤权及历史回滚规则"
+      ],
+      "acceptance": "测月末到期、叠加及退款撤权；消费者可确认期限和价格，权益与播放策略一致",
+      "evidenceId": "V28"
+    },
+    {
+      "id": "L29",
+      "phase": "商业化",
+      "priority": "P1",
+      "owner": "工程",
+      "feature": "subscriptions",
+      "title": "接通自动续订退订和宽限期",
+      "dependsOn": [
+        "L26",
+        "L27",
+        "L28",
+        "L69",
+        "L70"
+      ],
+      "references": [
+        "api/models/VipPlan.js",
+        "frontend/pages/account/vip.js",
+        "api/models/User.js"
+      ],
+      "plannedFiles": [
+        "api/services/payments/subscriptions.js",
+        "api/test/subscription-lifecycle.test.js"
+      ],
+      "steps": [
+        "仅对批准的订阅计划接 Billing",
+        "跟踪订阅、账单、取消、宽限期、到期及退款",
+        "提供管理与撤权入口"
+      ],
+      "acceptance": "测试环境续订、失败重试、取消与到期均按明确规则同步；一旦选择不启用，相关入口与文案均关闭",
+      "evidenceId": "V29"
+    },
+    {
+      "id": "L30",
+      "phase": "商业化",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "统一支付渠道显示及配置状态",
+      "dependsOn": [
+        "L16",
+        "L24"
+      ],
+      "references": [
+        "admin/pages/setting.js",
+        "api/models/Setting.js",
+        "frontend/pages/shopping.js",
+        "frontend/pages/account/vip.js"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/payment-providers.md"
+      ],
+      "steps": [
+        "将渠道按可用、待联调或关闭显示",
+        "隐藏没有闸门或订单闭环的按钮",
+        "登记 PayPal、Razorpay、Cashfree、Paystack、Flutterwave 与 Google Play 的独立接入条件"
+      ],
+      "acceptance": "每个可见渠道都有匹配的后端模式、运营市场及测试证据；未接通渠道无购买按钮",
+      "evidenceId": "V30"
+    },
+    {
+      "id": "L31",
+      "phase": "商业化",
+      "priority": "P0",
+      "owner": "负责人",
+      "title": "确认首发商户渠道税务和结算条件",
+      "dependsOn": [
+        "L23",
+        "L30",
+        "L54"
+      ],
+      "references": [
+        "docs/11-构建上线与海外运营审计报告.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/merchant-readiness.md"
+      ],
+      "steps": [
+        "确认经营主体及商户地区、目标渠道银行卡或本地支付、币种与结算账户",
+        "按市场核对税费、账单、退款和消费者披露"
+      ],
+      "acceptance": "责任人审核渠道支持、商户验证及账单退款规则；以证据引用交付，凭据进入密钥系统",
+      "evidenceId": "V31"
+    },
+    {
+      "id": "L32",
+      "phase": "商业化",
+      "priority": "P1",
+      "owner": "工程",
+      "feature": "additionalProviders",
+      "title": "按市场扩展经批准的支付渠道",
+      "dependsOn": [
+        "L25",
+        "L26",
+        "L27",
+        "L30",
+        "L31",
+        "L69",
+        "L70"
+      ],
+      "references": [
+        "api/models/Setting.js",
+        "admin/pages/setting.js"
+      ],
+      "plannedFiles": [
+        "api/services/payments/providers.js"
+      ],
+      "steps": [
+        "按商务批准逐渠道增加适配",
+        "复用已验证订单、验签及履约",
+        "验证 Stripe 本地支付方式及合同选定的其他渠道"
+      ],
+      "acceptance": "每个启用渠道通过成功、失败、退款、重复通知和对账测试；关闭的渠道有配置及验收证据",
+      "evidenceId": "V32"
+    },
+    {
+      "id": "L33",
+      "phase": "海外内容",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "标准化语言地区路由和 SSR",
+      "dependsOn": [
+        "L02"
+      ],
+      "references": [
+        "frontend/lib/i18n.js",
+        "frontend/lib/store.jsx",
+        "frontend/pages/_document.js",
+        "frontend/next.config.js"
+      ],
+      "plannedFiles": [
+        "frontend/lib/locale.js",
+        "frontend/test/locale.test.cjs"
+      ],
+      "steps": [
+        "支持标准区域语言标签",
+        "迁移原繁体内部代码和旧链接",
+        "路由及手选优先，浏览器偏好作为回退",
+        "同步 SSR 语言与 RTL 方向"
+      ],
+      "acceptance": "直接访问地区 URL 的 HTML 与客户端一致；语言可分享、持久化并兼容历史链接",
+      "evidenceId": "V33"
+    },
+    {
+      "id": "L34",
+      "phase": "海外内容",
+      "priority": "P1",
+      "owner": "工程",
+      "title": "建立 22 个语言包键和变量校验",
+      "dependsOn": [
+        "L33"
+      ],
+      "references": [
+        "frontend/lib/i18n.js",
+        "frontend/lib/i18nData.json",
+        "frontend/package.json"
+      ],
+      "plannedFiles": [
+        "frontend/scripts/check-locales.cjs",
+        "frontend/scripts/locale-policy.example.json",
+        "tests/config/locales-check.test.cjs",
+        "frontend/lib/i18nData.json",
+        "frontend/package.json",
+        ".github/workflows/verify.yml"
+      ],
+      "steps": [
+        "收集实际使用的键、变量及回退路径",
+        "建立逐语言补译清单和缺键基线，首发包先补齐；按批准市场接入缺失语言，例如泰语",
+        "按批准市场增加缺失语言，例如泰语",
+        "首发语言键位加入 CI"
+      ],
+      "acceptance": "首发所选语言缺键和变量差异为 0；其余已有语言有补译计划与审核状态，未审核语言按发布清单启停",
+      "evidenceId": "V34"
+    },
+    {
+      "id": "L35",
+      "phase": "海外内容",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "本地化结算账户钱包及错误提示",
+      "dependsOn": [
+        "L24",
+        "L33",
+        "L34"
+      ],
+      "references": [
+        "frontend/components/LoginModal.js",
+        "frontend/components/AuthModal.js",
+        "frontend/pages/shopping.js",
+        "frontend/pages/account/vip.js",
+        "frontend/pages/account/wallet.js",
+        "frontend/pages/rewards.js",
+        "frontend/components/Footer.js",
+        "api/routes/client/user.js"
+      ],
+      "plannedFiles": [
+        "frontend/test/critical-copy.test.cjs",
+        "frontend/lib/datetime.js",
+        "frontend/lib/errorCopy.js",
+        "frontend/lib/i18nData.json",
+        "api/lib/client-errors.js",
+        "api/test/client-error-codes.test.js",
+        "admin/components/Layout.js"
+      ],
+      "steps": [
+        "API 返回稳定错误码",
+        "狭长文案、日期、金额、时区、复数与 RTL 按关键路径覆盖",
+        "管理员管理界面按实际运营语言启用"
+      ],
+      "acceptance": "首发界面无夹杂中文演示词、未知键及硬编码金额；移动端和 RTL 视口抽检通过",
+      "evidenceId": "V35"
+    },
+    {
+      "id": "L36",
+      "phase": "海外内容",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "支持剧集分类 CMS 和地区发布数据",
+      "dependsOn": [
+        "L04",
+        "L33"
+      ],
+      "references": [
+        "api/models/MovieSeries.js",
+        "api/models/Category.js",
+        "api/models/ContentPage.js",
+        "api/routes/movieSeries.js",
+        "admin/pages/filmList.js",
+        "admin/pages/filmCategory.js",
+        "api/scripts/seed.js"
+      ],
+      "plannedFiles": [
+        "docs/plans/adr-localized-catalog.md",
+        "api/lib/localized.js",
+        "api/services/region-policy.js",
+        "api/scripts/localize-catalog.js",
+        "admin/lib/locales.js",
+        "api/test/localized.test.js",
+        "api/test/catalog-localization.test.js",
+        "tests/config/localized-catalog.test.cjs"
+      ],
+      "steps": [
+        "为标题、简介、别名、分类、封面和 CMS 增加可回退语言版本",
+        "保存发布时间、许可地区和撤下状态",
+        "迁移中文数据"
+      ],
+      "acceptance": "旧片单可读取；同一剧能分语言录入，后台可预览；地区状态与播放权限共用规则",
+      "evidenceId": "V36"
+    },
+    {
+      "id": "L37",
+      "phase": "海外内容",
+      "priority": "P1",
+      "owner": "工程",
+      "title": "修复语言筛选并支持本地化搜索",
+      "dependsOn": [
+        "L20",
+        "L36"
+      ],
+      "references": [
+        "api/routes/client/movieSeries.js",
+        "api/routes/client/category.js",
+        "frontend/pages/search.js",
+        "frontend/pages/filter.js",
+        "frontend/components/Header.js"
+      ],
+      "plannedFiles": [
+        "api/lib/catalog-search.js",
+        "api/models/MovieSeries.js",
+        "api/routes/client/movieSeries.js",
+        "api/routes/client/category.js",
+        "api/routes/movieSeries.js",
+        "api/scripts/build-catalog-index.js",
+        "frontend/lib/api.js",
+        "api/test/catalog-search.test.js",
+        "frontend/test/catalog-api.test.cjs"
+      ],
+      "steps": [
+        "查询正式语言字段与已发布地区",
+        "建立本地化标题和别名索引",
+        "回归简繁、重音字符、大小写及长结果集"
+      ],
+      "acceptance": "首发市场的组合筛选、标题、别名搜索返回正确数据；地区不匹配的结果按发布规则处理",
+      "evidenceId": "V37"
+    },
+    {
+      "id": "L38",
+      "phase": "海外内容",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "修通字幕录入分发和播放器选择",
+      "dependsOn": [
+        "L20",
+        "L21",
+        "L22",
+        "L33",
+        "L36"
+      ],
+      "references": [
+        "api/models/ShortVideo.js",
+        "api/routes/shortVideo.js",
+        "api/routes/client/shortVideo.js",
+        "admin/pages/episodeList.js",
+        "admin/pages/ViewShortVideo.js",
+        "frontend/lib/subtitle.js",
+        "frontend/pages/episodes/[slug].js",
+        "frontend/pages/for-you.js"
+      ],
+      "plannedFiles": [
+        "api/lib/subtitle-languages.js",
+        "api/lib/subtitles.js",
+        "api/models/ShortVideo.js",
+        "api/routes/shortVideo.js",
+        "api/routes/client/shortVideo.js",
+        "admin/components/SubtitleTrackEditor.js",
+        "admin/lib/subtitleLocales.js",
+        "admin/lib/subtitleTracks.js",
+        "admin/pages/ViewShortVideo.js",
+        "admin/pages/episodeList.js",
+        "frontend/lib/subtitle.js",
+        "frontend/lib/forYouFeed.js",
+        "frontend/lib/api.js",
+        "frontend/lib/locale.js",
+        "frontend/pages/episodes/[slug].js",
+        "frontend/pages/for-you.js",
+        "api/test/subtitles.test.js",
+        "tests/config/subtitle-languages.test.cjs",
+        "tests/config/subtitle-srt-vtt.test.cjs",
+        "tests/config/for-you-feed-subtitles.test.cjs"
+      ],
+      "steps": [
+        "录入语言、文件、状态和排序",
+        "受控返回字幕轨道",
+        "保留 SRT 到 VTT 转换",
+        "正常剧集支持选择关闭、显式语言、失败回退"
+      ],
+      "acceptance": "真实播放页和推荐页可展示存量及新字幕，覆盖 iOS/Android 目标浏览器、授权状态和无字幕情况",
+      "evidenceId": "V38"
+    },
+    {
+      "id": "L39",
+      "phase": "海外内容",
+      "priority": "P1",
+      "owner": "联合",
+      "feature": "dubbing",
+      "title": "交付配音或多音轨语言版本",
+      "dependsOn": [
+        "L22",
+        "L36",
+        "L38",
+        "L55",
+        "L68"
+      ],
+      "references": [
+        "api/models/ShortVideo.js",
+        "admin/pages/ViewShortVideo.js",
+        "frontend/pages/episodes/[slug].js"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/audio-versions.md"
+      ],
+      "steps": [
+        "以运营批准的配音资产和版权为输入",
+        "按选定交付方式支持多音轨或独立本地化视频",
+        "核对音画同步与替换策略"
+      ],
+      "acceptance": "选中音轨跨画质切换正常；母语与授权验收有证据；未启用时入口与宣传文案有明确状态",
+      "evidenceId": "V39"
+    },
+    {
+      "id": "L40",
+      "phase": "海外内容",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "实现地区落地页和可抓取分享",
+      "dependsOn": [
+        "L33",
+        "L36",
+        "L37"
+      ],
+      "references": [
+        "frontend/pages/index.js",
+        "frontend/pages/series/[id].js",
+        "frontend/pages/episodes/[slug].js",
+        "frontend/pages/_document.js",
+        "frontend/pages/share.js"
+      ],
+      "plannedFiles": [
+        "frontend/lib/site-meta.js",
+        "frontend/lib/server-fetch.js",
+        "frontend/components/SeoHead.js",
+        "frontend/pages/sitemap.xml.js",
+        "frontend/pages/robots.txt.js",
+        "frontend/pages/index.js",
+        "frontend/pages/series/[id].js",
+        "frontend/pages/episodes/[slug].js",
+        "api/routes/client/movieSeries.js",
+        "api/routes/client/shortVideo.js",
+        "api/test/public-catalog.test.js",
+        "frontend/test/seo-ssr.test.cjs",
+        "tests/config/seo-contract.test.cjs"
+      ],
+      "steps": [
+        "为首发剧集输出 SSR 标题简介、OG 图、canonical 与互链 hreflang",
+        "生成站点地图",
+        "正式域名启用且隔离预发布索引"
+      ],
+      "acceptance": "直接取不执行 JS 的 HTML 包含地区内容和元数据；分享预览正确，站点地图仅含允许公开的剧集",
+      "evidenceId": "V40"
+    },
+    {
+      "id": "L41",
+      "phase": "运营与推广",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "净化 CMS 和地区政策入口",
+      "dependsOn": [
+        "L15",
+        "L33",
+        "L36"
+      ],
+      "references": [
+        "frontend/components/CmsPage.js",
+        "frontend/pages/terms-of-service.js",
+        "api/routes/client/contentpage.js",
+        "api/public/privacy-policy.html",
+        "api/public/terms-of-service.html",
+        "frontend/pages/mobile.js",
+        "frontend/components/Footer.js"
+      ],
+      "plannedFiles": [
+        "api/services/cms-sanitizer.js",
+        "api/models/ContentPage.js",
+        "api/routes/client/contentpage.js",
+        "api/scripts/seed.js",
+        "api/scripts/init-db.js",
+        "api/models/Setting.js",
+        "api/lib/public-settings.js",
+        "api/app.js",
+        "api/public/terms-of-service.html",
+        "api/public/privacy-policy.html",
+        "frontend/lib/cmsSanitize.js",
+        "frontend/lib/api.js",
+        "frontend/components/CmsPage.js",
+        "frontend/pages/terms-of-service.js",
+        "frontend/pages/mobile.js",
+        "scripts/public-env.cjs",
+        "tests/config/cms-sanitizer.test.cjs",
+        "tests/config/cms-sanitize-client.test.cjs",
+        "api/test/contentpage-sanitize.test.js",
+        "api/package.json",
+        "api/package-lock.json"
+      ],
+      "steps": [
+        "在内容写入及既有读取时使用允许列表净化",
+        "政策内容版本化",
+        "用配置接入真实主体与客服地址",
+        "禁用第三方演示下载链接"
+      ],
+      "acceptance": "富文本安全且格式保留，地区政策和客服可达；缺正式配置的预发布不出现假外链",
+      "evidenceId": "V41"
+    },
+    {
+      "id": "L42",
+      "phase": "运营与推广",
+      "priority": "P1",
+      "owner": "工程",
+      "title": "接通账号验证找回举报与客服处理",
+      "dependsOn": [
+        "L13",
+        "L15",
+        "L41"
+      ],
+      "references": [
+        "api/routes/admin.js",
+        "api/routes/client/user.js",
+        "api/routes/client/report.js",
+        "frontend/components/LoginModal.js",
+        "admin/pages/forgotPassword.js",
+        "frontend/components/AuthModal.js"
+      ],
+      "plannedFiles": [
+        "api/models/Report.js",
+        "api/models/EmailToken.js",
+        "api/models/EmailOutbox.js",
+        "api/services/email-tokens.js",
+        "api/lib/mailer.js",
+        "api/test/account-verification.test.js",
+        "api/models/User.js",
+        "api/routes/client/user.js",
+        "api/routes/client/report.js",
+        "api/routes/admin.js",
+        "api/lib/client-errors.js",
+        "admin/pages/reports.js",
+        "admin/components/Layout.js",
+        "admin/pages/forgotPassword.js",
+        "frontend/lib/api.js",
+        "frontend/lib/i18nData.json",
+        "frontend/lib/errorCopy.js",
+        "frontend/components/LoginModal.js",
+        "frontend/components/AuthModal.js",
+        "frontend/components/SupportContact.js",
+        "frontend/pages/account/profile.js",
+        "frontend/pages/account/settings.js",
+        "frontend/pages/shopping.js",
+        "frontend/pages/account/vip.js"
+      ],
+      "steps": [
+        "关闭模拟的 Google/Apple 入口和旧占位入口，保留普通登录及游客",
+        "用测试邮件适配器实现账号验证和找回。后台改为中性回应，令牌带用途和有效期，使用后撤销",
+        "把内容举报与付款客服记录落库，包含最小必要字段和状态，后台可分派、结案并审计",
+        "把结算、退订及退款入口连接到已定义的客服流程。没有正式邮件通道时保留隔离测试结果及待验收责任人"
+      ],
+      "acceptance": "合成账户能完成验证和一次性找回。过期凭证不更新账户，未配置真实通道时前台无虚假成功提示。举报从提交到结案可查，入口用实际可用能力",
+      "evidenceId": "V42"
+    },
+    {
+      "id": "L43",
+      "phase": "运营与推广",
+      "priority": "P1",
+      "owner": "工程",
+      "feature": "socialLogin",
+      "title": "按批准范围接通真实社交登录",
+      "dependsOn": [
+        "L13",
+        "L42"
+      ],
+      "references": [
+        "frontend/components/LoginModal.js",
+        "api/routes/client/user.js",
+        "api/models/User.js"
+      ],
+      "plannedFiles": [
+        "api/services/social-identity.js"
+      ],
+      "steps": [
+        "按提供方接 OAuth/OIDC、身份校验、账户绑定冲突与注销",
+        "只在实际配置成功且在该市场启用时开放提供方按钮",
+        "无凭据的社交按钮隐藏"
+      ],
+      "acceptance": "已启用的渠道可绑定、恢复和退出；账号关联冲突有安全处理；未启用时页面无虚假入口",
+      "evidenceId": "V43"
+    },
+    {
+      "id": "L44",
+      "phase": "运营与推广",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "实现账号删除导出与留存处理",
+      "dependsOn": [
+        "L04",
+        "L13",
+        "L14",
+        "L15",
+        "L41"
+      ],
+      "references": [
+        "api/routes/client/user.js",
+        "api/models/User.js",
+        "api/models/WatchHistory.js",
+        "api/models/PaymentHistory.js",
+        "frontend/pages/account/delete.js"
+      ],
+      "plannedFiles": [
+        "api/services/data-requests.js",
+        "docs/runbooks/privacy-requests.md",
+        "api/models/DataRequest.js",
+        "api/routes/client/user.js",
+        "api/test/data-requests.test.js",
+        "frontend/lib/api.js"
+      ],
+      "steps": [
+        "建立数据清单和保留规则，绑定本人核验",
+        "处理会话、观看历史、用户文件、日志与财务法定留存",
+        "支持查询删除和导出状态"
+      ],
+      "acceptance": "演示账号完成请求到处理闭环；该删除数据按规则删除，保留记录可说明目的期限和访问范围",
+      "evidenceId": "V44"
+    },
+    {
+      "id": "L45",
+      "phase": "运营与推广",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "实现推广隐私同意与撤回",
+      "dependsOn": [
+        "L33",
+        "L41",
+        "L44"
+      ],
+      "references": [
+        "frontend/pages/_app.js",
+        "frontend/components/Footer.js",
+        "api/routes/client/setting.js",
+        "frontend/lib/ad.js"
+      ],
+      "plannedFiles": [
+        "frontend/lib/consent.js",
+        "frontend/components/ConsentSettings.js",
+        "tests/config/consent.test.cjs",
+        "frontend/lib/ad.js",
+        "frontend/components/Footer.js",
+        "frontend/lib/i18nData.json"
+      ],
+      "steps": [
+        "按责任人确认的地区规则划分必要、分析及广告用途",
+        "记录版本、撤回及最小事件字段",
+        "没有所需同意时停用相应 SDK"
+      ],
+      "acceptance": "同意前后及撤回后事件和广告载入均符合配置；已有广告适配器纳入同一开关；匿名访客可修改偏好",
+      "evidenceId": "V45"
+    },
+    {
+      "id": "L46",
+      "phase": "运营与推广",
+      "priority": "P1",
+      "owner": "工程",
+      "title": "打通广告归因转化和收入核对",
+      "dependsOn": [
+        "L26",
+        "L27",
+        "L40",
+        "L45",
+        "L70"
+      ],
+      "references": [
+        "frontend/pages/index.js",
+        "frontend/pages/episodes/[slug].js",
+        "frontend/pages/shopping.js",
+        "api/routes/dashboard.js",
+        "api/routes/paymentWebhook.js"
+      ],
+      "plannedFiles": [
+        "api/services/attribution.js",
+        "api/models/AttributionEvent.js",
+        "api/routes/client/attribution.js",
+        "api/routes/client/index.js",
+        "api/routes/dashboard.js",
+        "api/services/payments/fulfill.js",
+        "api/services/payments/reconcile.js",
+        "api/test/attribution.test.js",
+        "frontend/lib/analytics.js",
+        "frontend/pages/_app.js",
+        "frontend/pages/episodes/[slug].js",
+        "frontend/pages/shopping.js",
+        "frontend/pages/account/vip.js",
+        "frontend/test/attribution-contract.test.cjs"
+      ],
+      "steps": [
+        "定义落地、播放、付费墙、下单、服务端成功、退款与留存事件",
+        "归因保存最小渠道字段",
+        "使用事件 ID 对浏览器和服务器转化去重"
+      ],
+      "acceptance": "测试渠道从落地到退款可核对；重复投递只记录一次；归因与订单实收可一致回查",
+      "evidenceId": "V46"
+    },
+    {
+      "id": "L47",
+      "phase": "运营与推广",
+      "priority": "P1",
+      "owner": "联合",
+      "feature": "rewardedAds",
+      "title": "有条件启用可校验的广告奖励",
+      "dependsOn": [
+        "L19",
+        "L22",
+        "L45",
+        "L54"
+      ],
+      "references": [
+        "frontend/lib/ad.js",
+        "frontend/pages/rewards.js",
+        "api/routes/client/adRewardCoin.js",
+        "api/routes/client/shortVideo.js"
+      ],
+      "plannedFiles": [
+        "api/services/ad-verification.js"
+      ],
+      "steps": [
+        "核验指定渠道对 H5 奖励的实际支持与可信结果",
+        "使用服务端校验和唯一凭证",
+        "无填充时给出可用替代路径"
+      ],
+      "acceptance": "从广告请求到可信结果、额度和发放闭环通过；取消、无填充、重复凭证均有验证；条件未满足保持生产关闭",
+      "evidenceId": "V47"
+    },
+    {
+      "id": "L48",
+      "phase": "运营与推广",
+      "priority": "P1",
+      "owner": "联合",
+      "title": "确认站内消息推送和通知运营",
+      "dependsOn": [
+        "L42",
+        "L54"
+      ],
+      "references": [
+        "api/routes/notification.js",
+        "api/routes/client/notification.js",
+        "api/models/Notification.js",
+        "frontend/pages/messages.js"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/notifications.md"
+      ],
+      "steps": [
+        "站内通知增加发送范围、审计与已读",
+        "有批准推送渠道时接设备和订阅偏好",
+        "回归撤回、去重与退订"
+      ],
+      "acceptance": "至少站内消息链路通过；外部推送按批准渠道有测试设备证据或明确关闭记录",
+      "evidenceId": "V48"
+    },
+    {
+      "id": "L49",
+      "phase": "生产交付",
+      "priority": "P1",
+      "owner": "工程",
+      "title": "接通对象存储转码队列和 CDN",
+      "dependsOn": [
+        "L05",
+        "L21",
+        "L22",
+        "L54",
+        "L68",
+        "L71",
+        "L85",
+        "L86",
+        "L100",
+        "L101",
+        "L102"
+      ],
+      "references": [
+        "api/routes/file.js",
+        "api/models/ShortVideo.js",
+        "api/routes/setting.js"
+      ],
+      "plannedFiles": [
+        "api/workers/transcode.js",
+        "api/models/TranscodeJob.js",
+        "api/services/object-storage.js",
+        "api/routes/ops.js",
+        "api/test/transcode-jobs.test.js",
+        "docs/runbooks/video-operations.md"
+      ],
+      "steps": [
+        "接入批准的对象存储、独立转码队列、多码率分发及状态监控",
+        "记录失败重试、文件清理和 CDN 缓存策略",
+        "L85 与 L86 从当前阻塞任务拆出本地部分。获得 L54 批准的驱动和预发布权限后接实际对象存储、常驻 worker、CDN 鉴权和回收"
+      ],
+      "acceptance": "样片从上传到发布可追踪；低带宽切换清晰度，失败可重试和回滚；私有资源缓存不跨授权边界",
+      "evidenceId": "V49"
+    },
+    {
+      "id": "L50",
+      "phase": "生产交付",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "建立预发布部署日志监控和告警",
+      "dependsOn": [
+        "L03",
+        "L06",
+        "L09"
+      ],
+      "references": [
+        "deploy/compose.yaml",
+        "api/server.js",
+        "admin/pages/dashboard.js"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/deploy-rollback.md",
+        "docs/runbooks/monitoring.md",
+        "api/lib/logger.js",
+        "api/routes/ops.js",
+        "api/scripts/ops-probe.js",
+        "deploy/compose.staging.yaml",
+        "deploy/.env.staging.example",
+        "tests/config/monitoring-contract.test.cjs",
+        "api/test/logger.test.js",
+        "api/test/ops-status.test.js"
+      ],
+      "steps": [
+        "建立预发布与生产的隔离部署、HTTPS 和配置来源",
+        "配置业务探针、脱敏日志、媒体与支付告警和回滚",
+        "保留无平台凭据时可验证的本地部署"
+      ],
+      "acceptance": "关键服务重启和故障演习有可观测信号；预发布部署可回滚；回滚包与迁移兼容性明确",
+      "evidenceId": "V50"
+    },
+    {
+      "id": "L51",
+      "phase": "生产交付",
+      "priority": "P0",
+      "owner": "联合",
+      "title": "完成备份恢复与素材交接演练",
+      "dependsOn": [
+        "L04",
+        "L05",
+        "L50"
+      ],
+      "references": [
+        "api/scripts/migrate.js",
+        "docs/runbooks/content-import.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/backup-restore.md",
+        "api/scripts/restore-drill.js",
+        "api/test/restore-drill.test.js",
+        "tests/config/backup-restore-contract.test.cjs",
+        "api/package.json"
+      ],
+      "steps": [
+        "从备份在隔离环境恢复 MongoDB 与媒体和配置",
+        "核对订单、余额、剧集和素材",
+        "记录恢复时间及窗口"
+      ],
+      "acceptance": "恢复演练可复跑，核对数据和样片通过；明确运营负责人与已验证的恢复指标",
+      "evidenceId": "V51"
+    },
+    {
+      "id": "L52",
+      "phase": "生产交付",
+      "priority": "P0",
+      "owner": "联合",
+      "title": "验证海外移动网和峰值容量",
+      "dependsOn": [
+        "L22",
+        "L49",
+        "L50",
+        "L54",
+        "L76"
+      ],
+      "references": [
+        "docs/runbooks/video-operations.md",
+        "docs/runbooks/monitoring.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/performance-acceptance.md"
+      ],
+      "steps": [
+        "在授权预发布测目标地区、设备和弱网",
+        "采集首帧、卡顿、错误、续播、API 延迟与媒体成本",
+        "压测数据来自合成账号",
+        "使用真实分档与 CDN 验证首发市场，含移动 Safari 和 Android、带宽波动、回源重试及清晰度回退"
+      ],
+      "acceptance": "记录地区、移动端浏览器、尾延迟和验收门槛；压测未打生产且失败有回滚或限流方案",
+      "evidenceId": "V52"
+    },
+    {
+      "id": "L53",
+      "phase": "生产交付",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "建立持续端到端回归矩阵",
+      "dependsOn": [
+        "L06",
+        "L07",
+        "L08",
+        "L13",
+        "L22",
+        "L24",
+        "L26",
+        "L35",
+        "L38"
+      ],
+      "references": [
+        "tests/smoke/web.spec.cjs",
+        "api/package.json",
+        ".github/workflows/verify.yml"
+      ],
+      "plannedFiles": [
+        "tests/e2e/harness.cjs",
+        "tests/e2e/operations.spec.cjs",
+        "tests/e2e/market.spec.cjs",
+        ".github/workflows/verify.yml",
+        "api/lib/market-display.js",
+        "api/test/contentpage-sanitize.test.js"
+      ],
+      "steps": [
+        "覆盖三应用、账户、权限、支付测试、媒体、字幕、语言、货币及后台内容操作",
+        "输出脱敏日志和失败截图"
+      ],
+      "acceptance": "从干净 CI 跑完冒烟与隔离端到端；幂等、多地区、移动端与已存在数据均有测试条目和结果",
+      "evidenceId": "V53"
+    },
+    {
+      "id": "L54",
+      "phase": "业主输入与上线关卡",
+      "priority": "P0",
+      "owner": "负责人",
+      "title": "确定首发市场范围与正式资源",
+      "dependsOn": [],
+      "references": [
+        "docs/11-构建上线与海外运营审计报告.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/launch-scope.md"
+      ],
+      "steps": [
+        "明确国家地区、正式域名、语言、币种、托管位置、目标设备、客服负责人和首发产品线",
+        "明确是否启用广告、订阅、配音、推送、App 及二期渠道",
+        "在共享进度中登记目标关卡与功能开关，实际账号和资质证据路径记在各环境批准的文档系统",
+        "指定已批准的首发市场、内容样片、测试邮件与商户账号、预发布主机名、可信地区来源、事务级数据库方案以及客服负责人后通知可解锁事项"
+      ],
+      "acceptance": "首发范围、预算指标、目标关卡和适用功能有书面确认；其余工程基础仍可并行推进",
+      "evidenceId": "V54"
+    },
+    {
+      "id": "L55",
+      "phase": "业主输入与上线关卡",
+      "priority": "P0",
+      "owner": "负责人",
+      "title": "出具授权片单和地区发行证明",
+      "dependsOn": [
+        "L54"
+      ],
+      "references": [
+        "docs/11-构建上线与海外运营审计报告.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/content-rights.md"
+      ],
+      "steps": [
+        "核验每部剧、海报、配乐、配音、字幕和营销片段的主体、媒介、期限、地区和推广使用权",
+        "建立撤下责任链"
+      ],
+      "acceptance": "所有首发素材均有许可证据引用并由负责人核准；无权或到期剧目不进入公开发布清单",
+      "evidenceId": "V55"
+    },
+    {
+      "id": "L56",
+      "phase": "业主输入与上线关卡",
+      "priority": "P0",
+      "owner": "联合",
+      "title": "验收母语内容条款与客服政策",
+      "dependsOn": [
+        "L35",
+        "L36",
+        "L38",
+        "L41",
+        "L54",
+        "L55",
+        "L73",
+        "L81",
+        "L82"
+      ],
+      "references": [
+        "api/public/privacy-policy.html",
+        "api/public/terms-of-service.html",
+        "docs/runbooks/content-rights.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/market-content-acceptance.md"
+      ],
+      "steps": [
+        "母语审校首发关键页面与每集字幕",
+        "确认年龄门槛、海报剧名、地域、政策与实际数据用途",
+        "用正式主体、客服及退款渠道替换演示"
+      ],
+      "acceptance": "首发片单字幕逐集可播放且经抽检；政策数据用途、退款与年龄规则由责任人确认；地址和客服实际可达",
+      "evidenceId": "V56",
+      "dependsOnIf": {
+        "dubbing": [
+          "L39"
+        ]
+      }
+    },
+    {
+      "id": "L57",
+      "phase": "业主输入与上线关卡",
+      "priority": "P0",
+      "owner": "联合",
+      "title": "验收公网免费 H5",
+      "dependsOn": [
+        "L07",
+        "L09",
+        "L10",
+        "L11",
+        "L12",
+        "L13",
+        "L14",
+        "L15",
+        "L16",
+        "L17",
+        "L18",
+        "L19",
+        "L20",
+        "L21",
+        "L22",
+        "L40",
+        "L41",
+        "L42",
+        "L44",
+        "L45",
+        "L50",
+        "L51",
+        "L52",
+        "L55",
+        "L56",
+        "L67",
+        "L68",
+        "L71",
+        "L72",
+        "L73",
+        "L74",
+        "L75",
+        "L76",
+        "L77",
+        "L78",
+        "L80",
+        "L81",
+        "L82",
+        "L87",
+        "L88",
+        "L89",
+        "L92",
+        "L93",
+        "L94",
+        "L95"
+      ],
+      "references": [
+        "docs/runbooks/deploy-rollback.md",
+        "docs/runbooks/market-content-acceptance.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/gate-public-h5.md"
+      ],
+      "steps": [
+        "在预发布执行业务、权限、内容、媒体和运维演练",
+        "核对未通过闸门的付费和广告入口关闭，未启用的 SDK 不产生外部请求；记录开放范围和授权签字",
+        "记录开放范围和授权签字"
+      ],
+      "acceptance": "免费访问、播放和撤下、监控回滚与客服通过；实测构建与 L76 中记录的发布候选摘要一致，变更后重验；负责人决定发布，工程仅提交可发布证据",
+      "evidenceId": "V57",
+      "gate": "publicH5",
+      "dependsOnIf": {
+        "socialLogin": [
+          "L43"
+        ],
+        "rewardedAds": [
+          "L47"
+        ]
+      }
+    },
+    {
+      "id": "L58",
+      "phase": "业主输入与上线关卡",
+      "priority": "P0",
+      "owner": "联合",
+      "title": "验收 H5 付费发布",
+      "dependsOn": [
+        "L23",
+        "L24",
+        "L25",
+        "L26",
+        "L27",
+        "L28",
+        "L30",
+        "L31",
+        "L53",
+        "L57",
+        "L69",
+        "L70",
+        "L99"
+      ],
+      "references": [
+        "docs/runbooks/merchant-readiness.md",
+        "docs/runbooks/gate-public-h5.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/gate-paid-h5.md"
+      ],
+      "steps": [
+        "执行网关测试覆盖 3DS、失败、延时、重复、退款和对账",
+        "审查真实环境配置差异",
+        "真实小额付款和退款单由商户负责人操作或授权",
+        "按批准的市场价格和币种用当天有效的测试渠道验收结算及退款。真实商户动作须有相应权限与确认"
+      ],
+      "acceptance": "真实渠道、发货、权限、账单、退款、告警和账本证据可对账；负责人签署放行；未验证真实商户时关卡待外部",
+      "evidenceId": "V58",
+      "gate": "paidH5",
+      "dependsOnIf": {
+        "subscriptions": [
+          "L29"
+        ],
+        "additionalProviders": [
+          "L32"
+        ]
+      }
+    },
+    {
+      "id": "L59",
+      "phase": "业主输入与上线关卡",
+      "priority": "P0",
+      "owner": "联合",
+      "title": "验收海外投流与灰度扩量",
+      "dependsOn": [
+        "L40",
+        "L45",
+        "L46",
+        "L52",
+        "L56",
+        "L58",
+        "L78",
+        "L83",
+        "L84",
+        "L90"
+      ],
+      "references": [
+        "docs/runbooks/gate-paid-h5.md",
+        "docs/runbooks/performance-acceptance.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/gate-growth.md"
+      ],
+      "steps": [
+        "用批准的测试广告归因到播放、转化和退款",
+        "核对广告同意、去重、素材权利、地区与预算",
+        "预演灰度与回滚"
+      ],
+      "acceptance": "测试转化完整且与账目一致；目标市场阈值、客服容量、停投条件和批准证据可查",
+      "evidenceId": "V59",
+      "gate": "overseasCampaign",
+      "dependsOnIf": {
+        "rewardedAds": [
+          "L47"
+        ]
+      }
+    },
+    {
+      "id": "L60",
+      "phase": "业主输入与上线关卡",
+      "priority": "P1",
+      "owner": "联合",
+      "title": "整理交付版本和遗留排期",
+      "dependsOn": [
+        "L54",
+        "L57",
+        "L77"
+      ],
+      "references": [
+        "docs/09-交付说明.md",
+        "docs/11-构建上线与海外运营审计报告.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/release-handoff.md"
+      ],
+      "steps": [
+        "列出运行版本、安装部署、切流回滚、未开分支和外部依赖",
+        "同步运营负责人及后续市场优先级",
+        "V77 快照形成于本轮业务交付前。由获授权人员使用已有 release-snapshot 脚本刷新候选版本与证据索引并核对差异"
+      ],
+      "acceptance": "新接手者从记录可恢复系统并区分本地、预发布和正式环境证据；剩余任务均有明确状态",
+      "evidenceId": "V60"
+    },
+    {
+      "id": "L61",
+      "phase": "原生独立交付",
+      "priority": "P1",
+      "owner": "负责人",
+      "feature": "nativeApps",
+      "title": "盘点自有 Flutter 代码和商店权属",
+      "dependsOn": [
+        "L54"
+      ],
+      "references": [
+        "frontend/pages/mobile.js",
+        "docs/09-交付说明.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/native-inventory.md"
+      ],
+      "steps": [
+        "确认合法 Flutter 源码、签名证书、自有商店账号、包 ID、推送项目与目标国家政策",
+        "记录取得源码或重新立项的决定"
+      ],
+      "acceptance": "能证明代码和账号权属；若缺关键输入，H5 独立推进，原生后续标记外部阻塞",
+      "evidenceId": "V61"
+    },
+    {
+      "id": "L62",
+      "phase": "原生独立交付",
+      "priority": "P1",
+      "owner": "联合",
+      "feature": "nativeApps",
+      "title": "接入双端原生构建及核心播放",
+      "dependsOn": [
+        "L20",
+        "L22",
+        "L33",
+        "L38",
+        "L61",
+        "L68"
+      ],
+      "references": [
+        "frontend/pages/mobile.js",
+        "docs/runbooks/native-inventory.md"
+      ],
+      "plannedFiles": [
+        "mobile/pubspec.yaml",
+        "docs/runbooks/native-build.md"
+      ],
+      "steps": [
+        "基于已核验的 Flutter 工程接稳定 API 合约、语言、字幕和播放权益",
+        "用 CI 生成测试分发包",
+        "签名凭据由属主管理"
+      ],
+      "acceptance": "Android 和 iOS 真机的游客或账户、播放、字幕及隐私入口通过，签名与包标识可追溯",
+      "evidenceId": "V62"
+    },
+    {
+      "id": "L63",
+      "phase": "原生独立交付",
+      "priority": "P1",
+      "owner": "联合",
+      "feature": "nativeApps",
+      "title": "接入商店计费验证和原生推送",
+      "dependsOn": [
+        "L26",
+        "L28",
+        "L31",
+        "L48",
+        "L62"
+      ],
+      "references": [
+        "docs/runbooks/native-inventory.md",
+        "docs/runbooks/native-build.md"
+      ],
+      "plannedFiles": [
+        "api/services/payments/store-billing.js",
+        "docs/runbooks/native-billing.md"
+      ],
+      "steps": [
+        "按商店与地区批准的模式实现数字商品",
+        "服务端验证收据、恢复购买、退款、撤权及推送偏好",
+        "明确商店内外入口边界"
+      ],
+      "acceptance": "Apple 和 Google 沙盒的成功、取消、恢复、退款和过期通过；推送选用则有设备验收证据",
+      "evidenceId": "V63"
+    },
+    {
+      "id": "L64",
+      "phase": "原生独立交付",
+      "priority": "P1",
+      "owner": "联合",
+      "feature": "nativeApps",
+      "title": "完成双端商店测试与自有下载入口",
+      "dependsOn": [
+        "L44",
+        "L55",
+        "L56",
+        "L62",
+        "L63"
+      ],
+      "references": [
+        "frontend/pages/mobile.js",
+        "docs/runbooks/native-build.md",
+        "docs/runbooks/native-billing.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/gate-native.md"
+      ],
+      "steps": [
+        "审核商店名、详情素材、年龄分级、隐私、数据披露与客服",
+        "验收发布候选，获批准后使用自有下载链接"
+      ],
+      "acceptance": "两端测试分发结果、商店账号及包证据完整；只有批准后才能提交审核或更新正式下载入口",
+      "evidenceId": "V64",
+      "gate": "nativeStores"
+    },
+    {
+      "id": "L65",
+      "phase": "后续市场",
+      "priority": "P1",
+      "owner": "联合",
+      "title": "逐个补齐和验收其余已有语言包",
+      "dependsOn": [
+        "L33",
+        "L34",
+        "L35",
+        "L54"
+      ],
+      "references": [
+        "frontend/lib/i18nData.json",
+        "frontend/scripts/check-locales.cjs"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/locale-release-matrix.md"
+      ],
+      "steps": [
+        "对未首发的已有语言逐个开轮，按缺键、变量、复数和硬编码文本清单补齐",
+        "逐包由母语人员审核，验证关键路径、营销文案与 RTL 语言对应布局",
+        "批准后再加入公开选择项，保留每个语言的归属市场和回归报告"
+      ],
+      "acceptance": "22 个已有语言逐个留有母语审校和测试通过记录，并记录公开状态。尚缺人工验收时保留关闭或降级状态，整项标记受阻并写明待办语言和负责人",
+      "evidenceId": "V65"
+    },
+    {
+      "id": "L66",
+      "phase": "后续市场",
+      "priority": "P1",
+      "owner": "联合",
+      "feature": "additionalMarkets",
+      "title": "逐市场复用海外上线关卡",
+      "dependsOn": [
+        "L31",
+        "L55",
+        "L56",
+        "L59"
+      ],
+      "references": [
+        "docs/runbooks/gate-growth.md",
+        "docs/runbooks/launch-scope.md",
+        "docs/runbooks/market-content-acceptance.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/market-expansion.md"
+      ],
+      "steps": [
+        "逐国家签署地区、内容、语言和币种范围",
+        "复用版权、支付、政策、字幕、设备、归因和性能清单",
+        "使用市场级开关和配置灰度，单独记录每地区实际结算和回滚"
+      ],
+      "acceptance": "每个启用市场都有可核查的权利、语言、币种、政策、商户测试和投流验证记录，并能独立关闭",
+      "evidenceId": "V66"
+    },
+    {
+      "id": "L67",
+      "phase": "复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "收口剧集详情和推荐的私有状态",
+      "dependsOn": [
+        "L13",
+        "L14",
+        "L20",
+        "L40"
+      ],
+      "references": [
+        "api/routes/client/shortVideo.js",
+        "api/routes/client/movieSeries.js",
+        "frontend/lib/server-fetch.js",
+        "frontend/pages/series/[id].js",
+        "frontend/pages/episodes/[slug].js"
+      ],
+      "plannedFiles": [
+        "api/routes/client/shortVideo.js",
+        "api/routes/client/movieSeries.js",
+        "frontend/pages/index.js",
+        "frontend/pages/series/[id].js",
+        "frontend/pages/episodes/[slug].js",
+        "api/test/series-user-projection.test.js",
+        "frontend/test/ssr-public-projection.test.cjs",
+        "api/test/vip-term.test.js"
+      ],
+      "steps": [
+        "把 SSR 与目录改为公开投影",
+        "详情、推荐与媒体合集中的余额、VIP、广告额度、片单、观看历史和解锁状态统一绑定有效会话",
+        "核对缓存边界"
+      ],
+      "acceptance": "匿名仅见公开字段，本人既有体验通过，私有字段不进入公开 HTML、JSON 或缓存",
+      "evidenceId": "V67"
+    },
+    {
+      "id": "L68",
+      "phase": "复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "统一地区授权与语言偏好的来源",
+      "dependsOn": [
+        "L20",
+        "L22",
+        "L36",
+        "L67"
+      ],
+      "references": [
+        "api/app.js",
+        "api/lib/catalog-search.js",
+        "api/routes/client/category.js",
+        "api/routes/client/media.js",
+        "api/routes/client/movieSeries.js",
+        "api/routes/client/shortVideo.js",
+        "api/services/market-region.js",
+        "api/services/media-storage.js",
+        "api/.env.example",
+        "frontend/pages/episodes/[slug].js",
+        "frontend/pages/series/[id].js"
+      ],
+      "plannedFiles": [
+        "api/services/market-region.js",
+        "api/lib/catalog-search.js",
+        "api/routes/client/category.js",
+        "api/routes/client/media.js",
+        "api/routes/client/movieSeries.js",
+        "api/routes/client/shortVideo.js",
+        "api/app.js",
+        "api/services/media-storage.js",
+        "api/.env.example",
+        "api/test/market-region.test.js",
+        "api/test/catalog-search.test.js",
+        "frontend/pages/episodes/[slug].js",
+        "frontend/pages/series/[id].js"
+      ],
+      "steps": [
+        "明确语言、销售市场和版权地区",
+        "将地区策略绑定批准的部署信号",
+        "目录、详情、解锁、凭证和媒体使用同一口径",
+        "定义旧上传地址与外部源站的权限和有效期。将撤下、封禁、到期与短时凭证及缓存的失效要求交给 L49 一并验证"
+      ],
+      "acceptance": "授权地区可用，地区未知按权利策略处理，切换语言不改变媒体权限。旧上传地址、短时凭证与缓存覆盖撤下、到期或封禁情形",
+      "evidenceId": "V68"
+    },
+    {
+      "id": "L69",
+      "phase": "复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "接通实际地区报价和最小单位扣款",
+      "dependsOn": [
+        "L23",
+        "L24",
+        "L25",
+        "L68"
+      ],
+      "references": [
+        "api/models/Market.js",
+        "api/models/OfferPrice.js",
+        "api/config/payment-gateway.js",
+        "api/lib/market-pricing.js",
+        "api/lib/market-quote.js",
+        "api/lib/checkout-policy.js",
+        "api/services/order-service.js",
+        "api/services/vip-policy.js",
+        "api/services/payments/stripe.js",
+        "api/routes/client/coinplan.js",
+        "api/routes/client/vipPlan.js",
+        "api/app.js",
+        "api/test/market-display.test.js",
+        "api/test/payment-intent.test.js",
+        "api/test/payment-fulfillment.test.js",
+        "frontend/lib/api.js",
+        "frontend/lib/money.js",
+        "frontend/pages/shopping.js",
+        "frontend/pages/account/vip.js",
+        "api/.env.example",
+        "docs/runbooks/market-pricing.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-live.md"
+      ],
+      "plannedFiles": [
+        "api/models/Market.js",
+        "api/models/OfferPrice.js",
+        "api/config/payment-gateway.js",
+        "api/lib/market-quote.js",
+        "api/routes/market.js",
+        "api/test/market-admin.test.js",
+        "api/test/market-checkout.test.js",
+        "admin/pages/market.js",
+        "docs/runbooks/market-pricing.md"
+      ],
+      "steps": [
+        "提供后台市场和价格版本维护",
+        "校正 checkout-policy 真实 Stripe 适配器加载路径，核对启动时的测试及正式网关模式和密钥验证",
+        "套餐、展示、订单、网关和 VIP 共用整数报价快照，付款履约使用订单锁定的商品权益和有效期",
+        "未知历史币种显式保留"
+      ],
+      "acceptance": "真实适配器模块可加载且只对批准的网关模式启用。通过 HTTP 验证 USD 与 JPY/VND 的展示、测试渠道扣款、账单及授予，撤销或缺报价的市场拒绝新订单",
+      "evidenceId": "V69"
+    },
+    {
+      "id": "L70",
+      "phase": "复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "接通退款网关凭证与财务一致性",
+      "dependsOn": [
+        "L26",
+        "L27",
+        "L28",
+        "L69"
+      ],
+      "references": [
+        "api/routes/client/coinplan.js",
+        "api/routes/client/vipPlan.js",
+        "api/routes/finance.js",
+        "api/routes/paymentWebhook.js",
+        "api/services/payments/reconcile.js",
+        "api/services/payments/refund-gateway.js",
+        "api/services/payments/fulfill.js",
+        "api/models/RefundRecord.js",
+        "api/services/payments/stripe.js",
+        "docs/11-构建上线与海外运营审计报告.md",
+        "docs/plans/2026-12-09-short-drama-loop/PLAN.md"
+      ],
+      "plannedFiles": [
+        "api/services/payments/reconcile.js",
+        "api/services/payments/refund-gateway.js",
+        "api/services/payments/stripe.js",
+        "api/models/RefundRecord.js",
+        "api/models/Order.js",
+        "api/models/PaymentEvent.js",
+        "api/services/payments/fulfill.js",
+        "api/routes/finance.js",
+        "api/routes/client/coinplan.js",
+        "api/routes/client/vipPlan.js",
+        "api/test/gateway-refunds.test.js",
+        "api/test/payment-reconcile.test.js",
+        "api/test/vip-term.test.js"
+      ],
+      "steps": [
+        "区分申请、受理、成功和失败",
+        "通过可靠网关结果确认实退和权益，操作者取会话",
+        "使用订单币种最小单位，处理并行上限、重试和补偿",
+        "同步支付和异步事件使用同一幂等履约路径，权益写入并可核验后才标记完成",
+        "将付款履约中断恢复纳入事件状态机，验证处理进程重启后能认领陈旧事件并将权益正确发放一次"
+      ],
+      "acceptance": "USD 与零小数币种退款、失败重试、并发累计、通知重复及拒付交叉均可与账单核对。处理中断恢复后付款权益发放一次，使用下单时商品权益；本地台账不自行代表已实退",
+      "evidenceId": "V70"
+    },
+    {
+      "id": "L71",
+      "phase": "复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "接通预发布编排的事务拓扑和配置",
+      "dependsOn": [
+        "L03",
+        "L06",
+        "L09",
+        "L17",
+        "L50"
+      ],
+      "references": [
+        "deploy/compose.yaml",
+        "deploy/compose.staging.yaml",
+        "deploy/.env.staging.example",
+        "deploy/README.md",
+        "frontend/Dockerfile",
+        "admin/Dockerfile",
+        "api/config/env.js",
+        "api/config/payment-gateway.js",
+        "api/services/ledger.js",
+        "api/routes/ops.js",
+        "api/start.js",
+        ".github/workflows/verify.yml",
+        "docs/runbooks/deploy-rollback.md",
+        "docs/runbooks/monitoring.md",
+        "docs/11-构建上线与海外运营审计报告.md",
+        "docs/plans/2026-12-09-short-drama-loop/PLAN.md"
+      ],
+      "plannedFiles": [
+        "deploy/compose.yaml",
+        "deploy/.env.staging.example",
+        "deploy/README.md",
+        "docs/runbooks/deploy-rollback.md",
+        "tests/config/deployment-topology.test.cjs",
+        "api/test/deployment-topology.test.js"
+      ],
+      "steps": [
+        "选择有效副本集或托管方式",
+        "核对域名和 API、媒体、支付 Webhook 的构建期与运行期注入",
+        "用真实编排校验 staging 与基础配置并启动"
+      ],
+      "acceptance": "真实容器或批准的等效环境中三应用可用，数据库事务、就绪探针、持久卷和故障回滚都通过",
+      "evidenceId": "V71"
+    },
+    {
+      "id": "L72",
+      "phase": "复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "明确索引开关与代理域名配置",
+      "dependsOn": [
+        "L02",
+        "L40",
+        "L50"
+      ],
+      "references": [
+        "frontend/lib/site-meta.js",
+        "frontend/pages/robots.txt.js",
+        "frontend/pages/sitemap.xml.js",
+        "frontend/components/SeoHead.js",
+        "frontend/.env.example",
+        "frontend/Dockerfile",
+        "deploy/compose.yaml",
+        "deploy/compose.staging.yaml",
+        "deploy/.env.staging.example",
+        "tests/config/seo-contract.test.cjs",
+        "docs/11-构建上线与海外运营审计报告.md",
+        "docs/plans/2026-12-09-short-drama-loop/PLAN.md"
+      ],
+      "plannedFiles": [
+        "frontend/lib/site-meta.js",
+        "frontend/pages/index.js",
+        "frontend/pages/episodes/[slug].js",
+        "frontend/pages/series/[id].js",
+        "frontend/pages/robots.txt.js",
+        "frontend/Dockerfile",
+        "deploy/compose.yaml",
+        "deploy/.env.staging.example",
+        "frontend/.env.example",
+        "docs/runbooks/seo-visibility.md",
+        "tests/config/seo-contract.test.cjs"
+      ],
+      "steps": [
+        "用显式发布策略和经过批准的站点源决定索引",
+        "配置受信代理和预发布访问控制",
+        "站点模板与部署一起更新"
+      ],
+      "acceptance": "本机和公网预发布默认 noindex，批准正式域名使用正确 canonical 和 robots，域名或配置异常不会开启索引",
+      "evidenceId": "V72"
+    },
+    {
+      "id": "L73",
+      "phase": "复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "补齐公开目录语言、集号与错误状态",
+      "dependsOn": [
+        "L37",
+        "L40",
+        "L68",
+        "L72"
+      ],
+      "references": [
+        "api/routes/client/movieSeries.js",
+        "api/routes/client/shortVideo.js",
+        "frontend/lib/server-fetch.js",
+        "frontend/lib/site-meta.js",
+        "frontend/pages/series/[id].js",
+        "frontend/pages/episodes/[slug].js",
+        "frontend/pages/sitemap.xml.js"
+      ],
+      "plannedFiles": [
+        "frontend/test/seo-routing.test.cjs",
+        "api/test/public-catalog.test.js",
+        "frontend/test/ssr-public-projection.test.cjs",
+        "frontend/lib/site-meta.js",
+        "frontend/lib/server-fetch.js",
+        "frontend/pages/sitemap.xml.js",
+        "frontend/pages/series/[id].js",
+        "frontend/pages/episodes/[slug].js",
+        "api/lib/catalog-search.js",
+        "api/routes/client/movieSeries.js",
+        "api/routes/client/shortVideo.js"
+      ],
+      "steps": [
+        "只为实际可公开发布的语言建立 hreflang",
+        "校验真实集号和规范 URL",
+        "区分不存在与 API 暂时故障",
+        "为地图提供分页和真实抓取验收步骤"
+      ],
+      "acceptance": "已撤下或无权公开剧集按策略反馈，暂时故障不作为永久 404 或成功空地图，真实语言链接互通并涵盖全部可收录条目",
+      "evidenceId": "V73"
+    },
+    {
+      "id": "L74",
+      "phase": "复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "修复全量回归和关键跳过的误判",
+      "dependsOn": [
+        "L01",
+        "L53",
+        "L75"
+      ],
+      "references": [
+        "api/package.json",
+        "api/test/payment-fulfillment.test.js",
+        "api/test/payment-reconcile.test.js",
+        "tests/e2e/harness.cjs",
+        "tests/e2e/market.spec.cjs",
+        ".github/workflows/verify.yml",
+        "api/scripts/selfboot-tests.cjs",
+        "api/test/selfboot-matrix.test.js"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/ci-regression.md",
+        "api/scripts/selfboot-tests.cjs",
+        "api/test/selfboot-matrix.test.js",
+        "api/package.json",
+        ".github/workflows/verify.yml",
+        "api/test/helpers/test-db.js",
+        "api/test/test-db-guard.test.js",
+        "api/test/gateway-refunds.test.js",
+        "api/test/vip-term.test.js"
+      ],
+      "steps": [
+        "复跑默认及串行命令",
+        "统一独立 fixture 和数据库生命周期",
+        "在 CI 启用支付、退款、媒体、语言和浏览器视口的必要场景"
+      ],
+      "acceptance": "干净环境可复跑，关键用例实际执行，错误退出非零，允许跳过逐条列明原因与替代证据",
+      "evidenceId": "V74"
+    },
+    {
+      "id": "L75",
+      "phase": "复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "规范测试删库守卫与证据归档",
+      "dependsOn": [
+        "L04",
+        "L40"
+      ],
+      "references": [
+        "api/test/public-catalog.test.js",
+        "api/test/catalog-localization.test.js",
+        "api/test/data-requests.test.js",
+        "api/test/deps-upgrade.test.js",
+        "api/test/contentpage-sanitize.test.js",
+        "api/test/catalog-search.test.js",
+        "api/scripts/db-guard.js",
+        "tests/e2e/harness.cjs",
+        ".gitignore",
+        "docs/plans/2026-12-09-short-drama-loop/README.md"
+      ],
+      "plannedFiles": [
+        "api/test/test-db-guard.test.js",
+        "api/test/helpers/test-db.js",
+        "docs/runbooks/test-evidence.md",
+        ".gitignore",
+        "tests/e2e/harness.cjs",
+        "tests/smoke/web.spec.cjs"
+      ],
+      "steps": [
+        "盘点所有套件的数据库清理调用并统一测试数据库识别和清理范围",
+        "创建每次运行独有的测试库，连接前及清理前核对目标和实际连接身份，避免并行运行互删",
+        "清点隐藏会话产物及日志并脱敏",
+        "可能有效的凭据交负责人处理"
+      ],
+      "acceptance": "以无网络守卫测试证明非法目标被拒绝，隔离测试仅清理自己创建的数据，正式交接包无令牌或有识别性数据",
+      "evidenceId": "V75"
+    },
+    {
+      "id": "L76",
+      "phase": "复查新增",
+      "priority": "P0",
+      "owner": "联合",
+      "title": "实地验收预发布域名媒体告警与恢复",
+      "dependsOn": [
+        "L07",
+        "L08",
+        "L49",
+        "L50",
+        "L51",
+        "L53",
+        "L54",
+        "L71",
+        "L72",
+        "L74",
+        "L77",
+        "L89",
+        "L94",
+        "L95"
+      ],
+      "references": [
+        "docs/runbooks/deploy-rollback.md",
+        "docs/runbooks/monitoring.md",
+        "docs/runbooks/backup-restore.md",
+        "deploy/compose.staging.yaml"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/gate-staging.md"
+      ],
+      "steps": [
+        "在获授权的预发布环境复验 HTTPS、错误状态、账户、真实存储、回源与告警",
+        "以小规模合成数据演练回滚、备份及恢复",
+        "检查 L95 的隐私响应头在实际反代、缓存和日志配置中继续生效，留存脱敏结果"
+      ],
+      "acceptance": "实际部署、告警到达和恢复可独立复验。记录实际部署的提交、源码树哈希或构建物摘要及对应验证记录，源码换版需重新核对。目标 RTO/RPO 有负责人确认，外部输入缺失登记阻塞",
+      "evidenceId": "V76"
+    },
+    {
+      "id": "L77",
+      "phase": "复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "建立可追溯交接快照和发布证据索引",
+      "dependsOn": [
+        "L53",
+        "L75"
+      ],
+      "references": [
+        "docs/plans/2026-12-09-short-drama-loop/progress.json",
+        "docs/plans/2026-12-09-short-drama-loop/tasks.json",
+        "docs/runbooks/deploy-rollback.md",
+        "scripts/release-snapshot.cjs"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/change-evidence.md",
+        "scripts/release-snapshot.cjs",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V77-manifest.json",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V77-evidence-index.json",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/handoff-lumedrama-2026-12-10-L77.tar.gz",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/handoff-lumedrama-2026-12-10-L77.tar.gz.sha256",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V77.md"
+      ],
+      "steps": [
+        "盘点未提交代码和新增文件",
+        "整理可复跑证据索引与构建清单",
+        "按现有授权选择本地提交或非敏感交接包"
+      ],
+      "acceptance": "从受控快照能重建对应源代码状态，差异和哈希可核查，证据不含真实凭据，发布可追溯至明确版本",
+      "evidenceId": "V77"
+    },
+    {
+      "id": "L78",
+      "phase": "复查新增",
+      "priority": "P0",
+      "owner": "联合",
+      "title": "按首发市场验收隐私留存和同意规则",
+      "dependsOn": [
+        "L41",
+        "L44",
+        "L45",
+        "L54",
+        "L87",
+        "L97",
+        "L107"
+      ],
+      "references": [
+        "api/services/data-requests.js",
+        "frontend/lib/consent.js",
+        "frontend/components/ConsentSettings.js",
+        "docs/runbooks/privacy-requests.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/market-privacy-policy.md"
+      ],
+      "steps": [
+        "依据负责人确认的数据留存、删除、统计和广告规则替换固定地区假设",
+        "核验历史留存脱敏及删除后核验",
+        "把撤回传播到接入的服务"
+      ],
+      "acceptance": "目标市场的同意、拒绝、撤回、删除和财务留存均有政策依据及实测，未确认市场采用安全默认值",
+      "evidenceId": "V78"
+    },
+    {
+      "id": "L79",
+      "phase": "复查新增",
+      "priority": "P1",
+      "owner": "工程",
+      "title": "评估剩余上传和运行依赖维护版本",
+      "dependsOn": [
+        "L08",
+        "L21",
+        "L74"
+      ],
+      "references": [
+        "api/package.json",
+        "api/package-lock.json",
+        "api/routes/file.js",
+        "api/test/deps-upgrade.test.js"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/dependency-maintenance.md",
+        "api/package.json",
+        "api/package-lock.json",
+        "api/test/dependency-policy.test.js"
+      ],
+      "steps": [
+        "优先核对仍锁定的 Multer 1.x 及维护建议",
+        "验证升级后的上传与错误处理",
+        "根据实际支持期限评估 Express 和 bcryptjs"
+      ],
+      "acceptance": "官方 registry 审计、构建和上传测试通过，保留版本有技术依据和复核日期",
+      "evidenceId": "V79"
+    },
+    {
+      "id": "L80",
+      "phase": "12 月 11 日复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "修复邮箱令牌并发与找回隐私边界",
+      "dependsOn": [
+        "L13",
+        "L42"
+      ],
+      "references": [
+        "api/services/email-tokens.js",
+        "api/models/EmailToken.js",
+        "api/models/EmailOutbox.js",
+        "api/lib/mailer.js",
+        "api/routes/admin.js",
+        "api/routes/client/user.js",
+        "admin/pages/forgotPassword.js"
+      ],
+      "plannedFiles": [
+        "api/services/email-tokens.js",
+        "api/models/EmailToken.js",
+        "api/models/RateLimitEntry.js",
+        "api/lib/mailer.js",
+        "api/lib/throttle.js",
+        "api/routes/client/user.js",
+        "api/routes/admin.js",
+        "api/test/email-recovery-policy.test.js",
+        "api/test/account-verification.test.js"
+      ],
+      "steps": [
+        "使用原子消费和可恢复的账户状态写入，处理重复签发及重置后撤销",
+        "测试收件箱仅在显式隔离模式存放链接，线上无通道时不保存明文链接",
+        "找回请求不在 URL 传邮箱，对可信范围内请求统一反馈并做节流"
+      ],
+      "acceptance": "并发提交只有一次生效，过期、已使用、平台不匹配和账号状态变化均按策略处理；公开找回结果不泄露投递差别；生产数据和日志不保存明文敏感链接",
+      "evidenceId": "V80"
+    },
+    {
+      "id": "L81",
+      "phase": "12 月 11 日复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "补齐 H5 与后台的邮件落地和恢复流程",
+      "dependsOn": [
+        "L35",
+        "L42",
+        "L80"
+      ],
+      "references": [
+        "api/routes/client/user.js",
+        "api/routes/admin.js",
+        "frontend/lib/api.js",
+        "frontend/components/LoginModal.js",
+        "frontend/components/AuthModal.js",
+        "frontend/lib/ui.jsx",
+        "admin/pages/forgotPassword.js",
+        "admin/lib/api.js",
+        "admin/components/AuthCheck.js",
+        "admin/pages/changePassword.js",
+        "api/services/email-tokens.js"
+      ],
+      "plannedFiles": [
+        "api/routes/client/user.js",
+        "api/routes/admin.js",
+        "api/test/account-verification.test.js",
+        "api/test/email-link-flows.test.js",
+        "frontend/lib/api.js",
+        "frontend/lib/analytics.js",
+        "frontend/lib/i18nData.json",
+        "frontend/components/LoginModal.js",
+        "frontend/pages/verify-email.js",
+        "frontend/pages/reset-password.js",
+        "admin/lib/i18n.js",
+        "admin/components/AuthCheck.js",
+        "admin/pages/forgotPassword.js",
+        "admin/pages/reset-password.js",
+        "tests/e2e/harness.cjs",
+        "tests/e2e/email-links.spec.cjs"
+      ],
+      "steps": [
+        "先修正后台忘记密码的现有调用，将邮箱从查询串移入 JSON body，沿用已上线的 API 合约；实际点击验证请求和页面反馈",
+        "新增与邮件链接一致的页面",
+        "在实际挂载的 H5 登录弹窗接通邮箱注册、登录和找回入口，保留游客路径。用浏览器从真实入口发起找回后再打开测试邮件",
+        "打通管理员凭合法一次性邮件凭证完成重置并撤销旧会话",
+        "邮箱验证用显式 POST 确认，停止 GET 消费。页面配置 no-store 与 no-referrer，关闭追踪并避免将凭证留在日志中",
+        "使用部署注入的独立 HTTPS 站点源和本地化提示",
+        "将凭证校验后的后台重置页纳入未登录可访问范围，保持设置密码动作由专用受控接口处理。避免沿用已登录改密页的账号参数"
+      ],
+      "acceptance": "H5 可从公开入口注册、登录、找回并重置后登录，游客路径正常。从测试邮件打开 H5 验证和后台重置页面并完成流程；过期、复用与后台会话有真实页面证据；现有后台找回页面使用请求体，合成用户实际触发测试收件记录，新后台重置页未登录可进入且原页面守卫正常",
+      "evidenceId": "V81"
+    },
+    {
+      "id": "L82",
+      "phase": "12 月 11 日复查新增",
+      "priority": "P0",
+      "owner": "联合",
+      "title": "接入并验收批准的邮件通道",
+      "dependsOn": [
+        "L54",
+        "L80",
+        "L81",
+        "L92",
+        "L93",
+        "L94",
+        "L95",
+        "L106",
+        "L107"
+      ],
+      "references": [
+        "api/lib/mailer.js",
+        "api/config/env.js",
+        "api/.env.example",
+        "deploy/compose.yaml",
+        "admin/pages/forgotPassword.js"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/email-service.md"
+      ],
+      "steps": [
+        "按批准的邮件服务接真实适配器",
+        "配置发信身份、域名证明、超时和错误处理，严禁对外回显供应商错误及凭据",
+        "预发布用合成收件箱核对收件并走完点击",
+        "在预发布实际收件后直接点击 H5 验证、H5 与后台重置邮件中的完整地址，核对来源与返回结果，并与 L94/L95 的配置和保护合同对照"
+      ],
+      "acceptance": "从真实测试邮件箱收到 H5 与后台邮件并验收链接，未配置或投递失败时可告警及排查；发布记录包括投递服务、域名、运维手册和负责人",
+      "evidenceId": "V82"
+    },
+    {
+      "id": "L83",
+      "phase": "12 月 11 日复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "修通浏览器归因载荷与同意撤回",
+      "dependsOn": [
+        "L45",
+        "L46"
+      ],
+      "references": [
+        "frontend/lib/analytics.js",
+        "frontend/lib/consent.js",
+        "frontend/components/ConsentSettings.js",
+        "frontend/pages/_app.js",
+        "frontend/lib/api.js",
+        "api/routes/client/attribution.js",
+        "frontend/test/attribution-contract.test.cjs",
+        "frontend/lib/locale.js",
+        "frontend/pages/verify-email.js",
+        "frontend/pages/reset-password.js"
+      ],
+      "plannedFiles": [
+        "frontend/lib/analytics.js",
+        "frontend/lib/consent.js",
+        "frontend/test/attribution-consent.harness.mjs",
+        "frontend/test/_l83_loader.mjs",
+        "frontend/test/attribution-consent.test.cjs",
+        "frontend/test/attribution-contract.test.cjs",
+        "tests/e2e/harness.cjs",
+        "tests/e2e/attribution-browser.spec.cjs"
+      ],
+      "steps": [
+        "统一事件载荷和服务端时间来源",
+        "补发、初次采集、标记存储和状态变更遵守当前同意",
+        "撤回即时清除非必要状态，账号切换隔离待上报队列",
+        "按错误分类重试",
+        "把禁用采集和补发规则覆盖所有已启用地区语言下的凭证路径、直接访问和客户端导航，协同 L95 对响应和日志做验收"
+      ],
+      "acceptance": "正常 landing/play/paywall/order 请求被实际 HTTP 接收；同意前与撤回后零非必要请求，过期队列不复活；故障恢复时幂等补发且不跨账号归属；凭证页在默认语言和地区语言下都保持零归因请求",
+      "evidenceId": "V83"
+    },
+    {
+      "id": "L84",
+      "phase": "12 月 11 日复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "补齐归因收入缺失检查与补偿",
+      "dependsOn": [
+        "L46",
+        "L70",
+        "L83"
+      ],
+      "references": [
+        "api/services/attribution.js",
+        "api/models/AttributionEvent.js",
+        "api/models/Order.js",
+        "api/models/RefundRecord.js",
+        "api/routes/dashboard.js",
+        "api/services/payments/fulfill.js",
+        "api/services/payments/reconcile.js",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L84-L96-L97.md"
+      ],
+      "plannedFiles": [
+        "api/models/AttributionEvent.js",
+        "api/services/attribution.js",
+        "api/routes/finance.js",
+        "api/services/payments/fulfill.js",
+        "api/services/payments/reconcile.js",
+        "api/test/attribution-financial-integrity.test.js"
+      ],
+      "steps": [
+        "为已收款和已退款两个方向与归因做核对，使用已证明实收币种和金额",
+        "将财务事实与营销转化分开保存，服务端事件、补偿任务和外部回传都按与 L78 一致的同意或抑制规则处理",
+        "固化订单渠道归属、有效时间窗及可靠补发",
+        "为业务去重键建立并发唯一约束并迁移存量冲突",
+        "继续独立核对服务端实收、退款、归因差异及补偿；与 L96/L97 的浏览器用途中明确区分浏览器撤回与服务端营销事件抑制"
+      ],
+      "acceptance": "模拟归因服务暂不可用后，交易仍完成，缺失转化可见且补偿后只记一次；金额、币种、退款去重、未知历史记录和归因差异可核对",
+      "evidenceId": "V84"
+    },
+    {
+      "id": "L85",
+      "phase": "12 月 11 日复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "让转码队列可回收并接入媒体工作流",
+      "dependsOn": [
+        "L21",
+        "L22",
+        "L68",
+        "L71"
+      ],
+      "references": [
+        "api/models/TranscodeJob.js",
+        "api/workers/transcode.js",
+        "api/routes/file.js",
+        "api/routes/shortVideo.js",
+        "api/routes/ops.js",
+        "api/test/transcode-jobs.test.js",
+        "docs/runbooks/video-operations.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L85-REVIEW.md"
+      ],
+      "plannedFiles": [
+        "api/models/TranscodeJob.js",
+        "api/workers/transcode.js",
+        "api/routes/ops.js",
+        "api/routes/file.js",
+        "api/routes/shortVideo.js",
+        "docs/runbooks/video-operations.md",
+        "api/test/transcode-recovery.test.js"
+      ],
+      "steps": [
+        "定义上传完成或源文件变更后的可靠入队及来源版本",
+        "用原子认领和带有效期的租约恢复中断，限制旧 worker 写回",
+        "只有验证过的输出能发布，旧版本保留至切换完成"
+      ],
+      "acceptance": "正常上传和替换可从后台看到任务；双 worker 不重复发布，崩溃与过期后任务可恢复；空或旧输出不得标记成功",
+      "evidenceId": "V85"
+    },
+    {
+      "id": "L86",
+      "phase": "12 月 11 日复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "实现本地转码分档到真实播放器的闭环",
+      "dependsOn": [
+        "L22",
+        "L38",
+        "L68",
+        "L85"
+      ],
+      "references": [
+        "api/workers/transcode.js",
+        "api/services/object-storage.js",
+        "api/services/media-storage.js",
+        "api/services/market-region.js",
+        "api/routes/client/media.js",
+        "frontend/pages/episodes/[slug].js",
+        "frontend/pages/for-you.js",
+        "deploy/compose.yaml",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L85-REVIEW.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-REVIEW.md",
+        "tests/e2e/harness.cjs",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-FOLLOWUP.md"
+      ],
+      "plannedFiles": [
+        "api/services/local-transcode.js",
+        "api/scripts/transcode-worker.js",
+        "api/workers/transcode.js",
+        "api/services/media-storage.js",
+        "api/routes/client/media.js",
+        "api/test/local-transcode-flow.test.js",
+        "api/test/transcode-worker-entry.test.js",
+        "frontend/lib/api.js",
+        "frontend/pages/episodes/[slug].js",
+        "frontend/pages/for-you.js",
+        "frontend/test/l86-renditions.test.cjs",
+        "deploy/compose.yaml",
+        "docs/runbooks/local-media-pipeline.md",
+        "tests/e2e/rendition-playback.spec.cjs"
+      ],
+      "steps": [
+        "先用真实 H5 剧集路由渲染已解锁内容，固定当前 HTTP 500 和档位状态未传递的失败证据。补浏览器切换两档验证，静态字符串检查与独立 video 元素只作回归辅助",
+        "使用本地隔离存储实现 FFmpeg/FFprobe 的受控组装与产物检查",
+        "提供一次运行与常驻 worker 启停入口",
+        "播放器读取已授权的真实档位并切换，字幕与回退兼容",
+        "将云接线保留给 L49",
+        "区分可选销售市场与实际版权地区，核验可信地区来源和撤下、账号封禁、权益过期后的播放凭证与缓存处理",
+        "沿用 L85 的可复跑上传及短剧入口，在 L100、L101 合并后重新验证租约丢失、重试和媒体版本切换，L49 正式存储接入需两项同时通过",
+        "修复实际剧集页档位列表、已选档与切换回调的传递。覆盖 For You 和剧集页的列表失败、凭证失败、流读取失败及切档时进度与字幕；回归无档位和已锁定剧集",
+        "为本地播放器验证使用守卫测试库、唯一端口和素材路径，退出时只清理本次合成文件及库，从输出脱敏临时播放凭证。实际生成并用浏览器播放三档，验证 H5 到 API 的预期跨源配置"
+      ],
+      "acceptance": "使用合成视频生成至少两档且实际播放，支持异常重试、旧版本回退及私有分档鉴权。市场切换不会更改版权授权，撤下、封禁与到期按约定时限生效 实际已解锁剧集路由 SSR 返回 200，播放器能切换至少两档并持续播放，For You 默认档和失败时原地址回退有效。分档版本回滚与凭证查找由 L102 交付联合验收。",
+      "evidenceId": "V86"
+    },
+    {
+      "id": "L87",
+      "phase": "12 月 11 日复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "更新新增业务数据的导出删除和留存清单",
+      "dependsOn": [
+        "L42",
+        "L44",
+        "L46",
+        "L80",
+        "L83",
+        "L93"
+      ],
+      "references": [
+        "api/services/data-requests.js",
+        "api/models/EmailToken.js",
+        "api/models/EmailOutbox.js",
+        "api/models/Report.js",
+        "api/models/AttributionEvent.js",
+        "api/routes/client/report.js",
+        "frontend/lib/api.js",
+        "docs/runbooks/privacy-requests.md",
+        "api/models/RateLimitEntry.js",
+        "api/models/DataRequest.js",
+        "api/lib/privacy.js",
+        "api/routes/client/user.js",
+        "api/test/data-requests.test.js",
+        "docs/plans/2026-12-09-short-drama-loop/L93-L87-LOOP.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-12-L87-INDEPENDENT.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V87-independent.md",
+        "api/app.js",
+        "api/models/User.js",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-12-L87-RECHECK.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V87-recheck.md",
+        "api/scripts/sync-datarequest-claim.cjs",
+        "api/lib/mailer.js",
+        "api/models/Admin.js",
+        "api/routes/admin.js",
+        "api/middlewares/auth.js",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-12-L87-ROUND2-RECHECK.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V87-round2-recheck.md",
+        "api/test/extended-data-requests.test.js"
+      ],
+      "plannedFiles": [
+        "api/test/extended-data-requests.test.js"
+      ],
+      "steps": [
+        "先实现 V87-A 至 V87-D 的测试案例。登记邮件凭证、节流、outbox、举报、浏览器与服务端归因、财务的主体关联和字段级导出规则。",
+        "沿用 H5 提交和运营结案入口，举报正文以 JSON 提交，限制字段并移除 URL 和普通日志中的正文。",
+        "替换静默截断。用稳定排序和受控分页或完整交付覆盖 501 条及同时间戳记录，明确总量或续页信息；不导出令牌、凭证哈希、第三方字段和原始投递资料。",
+        "按主体执行删除或脱敏，分别核对财务及举报保留事实、有效期限和审计。记录历史 HMAC 密钥轮换后可关联与无法安全关联的策略。验证失败重试和删后核验。",
+        "更新运行手册和数据清单。将需业务或法务确认的区域规则交 L78，真实历史 outbox 清理脚本由 L107 核验。",
+        "按 V87-E 复跑账户读取异常和历史空联系方式。禁止在缺少主体范围时执行 outbox 清理；邮箱相同但账号用途不同的记录需明确区分，归属不明历史按 L107 处置。",
+        "按 V87-F 验证同主体并发仅一条请求，分别在财务去标识化完成和写台账之间、媒体清理以及账号删除后注入单次失败。恢复后请求状态、处置事实、计数一致。",
+        "按 V87-G/H 覆盖缺时间戳且超过单页的历史数据，并比对 HTTP 分页与文档；在完整应用请求解析链验证举报的正文类型与日志合同。",
+        "V87-I：在两个独立进程中暂停一方的处置步骤，另一方完成后恢复。用数据库级执行归属和受控重试让并发请求、迟到写入、故障结果和最终计数可核。",
+        "V87-J：沿真实 HTTP 删除及账户鉴权链注入终态写入失败，验证回执、删后状态和后台恢复。确保旧登录凭据仍失效，失败可收敛至完成。",
+        "V87-K：用两个账号体系的同邮箱夹具验证投递归属。普通用户导出和删除均按可核主体，历史缺归属的邮件交 L107 受控处置。",
+        "V87-L：补有日期到缺日期的跨页转换，覆盖分页末条恰在日期块尾部、显式 null 和重复日期；完整遍历与总数一致。",
+        "V87-M：认领键迁移默认只预览，验证目标并定向修改认领索引。用带自定义索引的历史隔离库验证保留已有索引、应用结果和幂等。",
+        "V87-N：把删除入口的 busy、superseded、alreadyCompleted 和普通完成映射为与台账状态一致的 HTTP status。处理中必须带 requestId 并返回 processing，只有完成台账返回 completed。",
+        "保留 V87-A 至 V87-M 的所有断言，增加真实 HTTP 迟到执行者响应，核对响应 status、requestId、busy/superseded 与数据库台账状态一致。"
+      ],
+      "acceptance": "两个合成账户从真实用户入口验证主体隔离；501 条以上导出范围完整可核；举报正文仅走 JSON 且普通日志无正文；导出严格白名单；失败能续做，删后证据与留存台账一致，财务和举报运营审计可解释。 资料读取异常与缺少主体时没有无范围邮件处置；同主体并发收敛为单一请求，断点续做计数正确；旧时间戳数据能遍历或经有证据的历史迁移完整交付；HTTP 分页和举报内容类型符合文档。 双进程一条执行链且最终计数正确；HTTP 删除后失败有可查回执且能恢复；前后台同邮箱的投递按角色和主体隔离；日期与空日期切换不漏行；迁移保留独立运维索引。 删除入口在 busy、superseded 和完成状态下的 HTTP status 与台账一致，迟到执行者不得返回 completed。",
+      "evidenceId": "V87"
+    },
+    {
+      "id": "L88",
+      "phase": "12 月 11 日复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "把账号举报和归因的真实浏览器验收接入 CI",
+      "dependsOn": [
+        "L53",
+        "L74",
+        "L81",
+        "L83",
+        "L92",
+        "L93",
+        "L94",
+        "L95",
+        "L96",
+        "L97",
+        "L86",
+        "L103",
+        "L87"
+      ],
+      "references": [
+        "tests/e2e/harness.cjs",
+        "tests/e2e/market.spec.cjs",
+        ".github/workflows/verify.yml",
+        "api/package.json",
+        "api/scripts/selfboot-tests.cjs",
+        "api/test/payment-reconcile.test.js",
+        "admin/pages/reports.js",
+        "frontend/components/SupportContact.js",
+        "frontend/pages/account/profile.js",
+        "frontend/pages/shopping.js",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/l86-h5-route-check.cjs",
+        "frontend/next.config.js",
+        "tests/e2e/support-browser.spec.cjs",
+        "tests/e2e/attribution-browser.spec.cjs",
+        "tests/e2e/attribution-lifecycle.spec.cjs",
+        "tests/e2e/email-links.spec.cjs",
+        "tests/e2e/rendition-playback.spec.cjs",
+        "tests/e2e/package.json",
+        "tests/e2e/package-lock.json",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-FOLLOWUP.md"
+      ],
+      "plannedFiles": [
+        "tests/e2e/support-browser.spec.cjs"
+      ],
+      "steps": [
+        "在本地浏览器或 CI 安装的隔离浏览器运行 H5 与后台",
+        "覆盖邮件落地、举报分派结案和实际提交归因",
+        "用可复跑夹具拓展移动端和 RTL",
+        "从商城或账户客服入口验证已受理的付费工单与本人订单关联。若使用批准的外部客服，记录同等可追踪的受理和处理证据",
+        "保留失败原因与诊断",
+        "剥离默认全量命令中已跳过用例的实际请求与错误诊断，发布 CI 明确运行独立自举矩阵",
+        "将邮件 profile 的完整测试链接、表单请求体及落地页响应头纳入 CI，声明稳定的 Playwright/Chromium 安装入口。发布矩阵要求浏览器用例实际运行，截图和日志禁止携带凭证",
+        "CI 实际执行 L83/L96/L97 的归因浏览器矩阵，区分真实有身份 A/B/游客与仅变更本地桶标记两种验证，并覆盖慢请求期间撤回",
+        "将真实 H5 音视频验收接进浏览器矩阵。复用测试库守卫、唯一文件和库名、经检查的临时 Next 输出目录、脱敏日志与 finally 清理。启动前验证目录配置实际生效；每次运行后核对本次合成素材、分档产物、隔离库、工作进程和既有构建"
+      ],
+      "acceptance": "关键点击流在发布 CI 实际执行，正常事件有 HTTP 和记录证据。所需页在移动端可用；发布阶段缺浏览器视为未验收。默认跳过不再继续访问服务，自举失败必须返回非零 H5 播放与故障回退脚本可在标准隔离环境直接执行，无凭证日志、无固定库重置、无生产构建污染。",
+      "evidenceId": "V88"
+    },
+    {
+      "id": "L89",
+      "phase": "12 月 11 日复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "用 CI 实际验证 staging 编排启动和事务",
+      "dependsOn": [
+        "L06",
+        "L50",
+        "L71",
+        "L74",
+        "L104",
+        "L105"
+      ],
+      "references": [
+        "deploy/compose.yaml",
+        "deploy/compose.staging.yaml",
+        "deploy/README.md",
+        ".github/workflows/verify.yml",
+        "api/scripts/ops-probe.js",
+        "tests/config/deployment-topology.test.cjs",
+        "api/Dockerfile",
+        "api/test/transcode-jobs.test.js",
+        "api/test/local-transcode-flow.test.js",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-REVIEW.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L89-REVIEW.md"
+      ],
+      "plannedFiles": [
+        "tests/deploy/compose-smoke.cjs",
+        "tests/config/deploy-ci-contract.test.cjs",
+        ".github/workflows/verify.yml"
+      ],
+      "steps": [
+        "用仅供 CI 的配置检查基础及合并编排",
+        "把镜像构建、启动、Mongo 初始化和 API readiness 串起来",
+        "验证 staging 独立卷、事务、回环端口和容器重启",
+        "收尾清理测试资源",
+        "分别验收有 FFmpeg 的本地矩阵和无转码能力的 ops 矩阵，固定各自环境避免互相污染。可选转码 profile 使用含二进制的镜像验证共享卷、真实转码和优雅停机，并检查缺组件时明确暴露阻塞",
+        "L104、L105 完成后，在独立 Docker runner 复核基础与 staging build/config/up、合成数据的三服务响应、多文档提交回滚、重启及清理。明确区分普通栈与转码 profile 的结论"
+      ],
+      "acceptance": "获真实 Docker runner 的 build/config/up 和三服务冒烟结果。无正式凭据，配置未启动或事务失败时 CI 退出非零",
+      "evidenceId": "V89"
+    },
+    {
+      "id": "L90",
+      "phase": "12 月 11 日复查新增",
+      "priority": "P0",
+      "owner": "联合",
+      "title": "用真实渠道测试环境闭合广告转化回传",
+      "dependsOn": [
+        "L46",
+        "L54",
+        "L56",
+        "L78",
+        "L83",
+        "L84",
+        "L88",
+        "L98"
+      ],
+      "references": [
+        "frontend/lib/analytics.js",
+        "api/services/attribution.js",
+        "api/routes/dashboard.js",
+        "docs/runbooks/market-privacy-policy.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/growth-attribution-acceptance.md"
+      ],
+      "steps": [
+        "根据运营确认的 UTM/渠道映射与测试账号装配平台适配",
+        "把站内转化、平台测试反馈、账单和退款对账合并核验",
+        "定义留存时间窗、去重、差异与补发流程",
+        "经 L78、L88 的复查后再验收正式测试渠道，不把本地模拟的地区或身份状态作为发布证据"
+      ],
+      "acceptance": "批准的测试渠道可追踪到实收、退款与平台回执；同意变更和重复传输合规；真实预算投放等 L59 单独审批",
+      "evidenceId": "V90"
+    },
+    {
+      "id": "L91",
+      "phase": "12 月 11 日复查新增",
+      "priority": "P1",
+      "owner": "工程",
+      "title": "评估 Express 5 迁移并交付回归记录",
+      "dependsOn": [
+        "L79"
+      ],
+      "references": [
+        "api/package.json",
+        "api/package-lock.json",
+        "api/app.js",
+        "api/routes/file.js",
+        "api/routes/paymentWebhook.js",
+        "api/test/dependency-policy.test.js",
+        "docs/runbooks/dependency-maintenance.md",
+        "docs/runbooks/express5-evaluation.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V91-express5-migration.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/express5-evaluation.md"
+      ],
+      "steps": [
+        "在隔离分支检查路由、错误处理中间件、上传与原始支付请求的兼容",
+        "复跑锁文件与生产测试",
+        "按照实际维护周期决定迁移或有期限地保留",
+        "统一依赖声明、锁定版本、政策断言和文档；迁移到 5 时同步调整锁定在 4.x 的政策测试"
+      ],
+      "acceptance": "留有版本及回归证据。通过时按审批发布，暂缓时写明阻碍、风险边界和复核日期",
+      "evidenceId": "V91"
+    },
+    {
+      "id": "L92",
+      "phase": "L80 复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "收口并发签发、节流和账号状态更新",
+      "dependsOn": [
+        "L80",
+        "L81"
+      ],
+      "references": [
+        "api/services/email-tokens.js",
+        "api/lib/throttle.js",
+        "api/models/RateLimitEntry.js",
+        "api/models/EmailToken.js",
+        "api/routes/client/user.js",
+        "api/routes/admin.js",
+        "admin/pages/changePassword.js",
+        "api/test/email-recovery-policy.test.js",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L92-INDEPENDENT.md"
+      ],
+      "plannedFiles": [
+        "api/test/email-concurrency-lifecycle.test.js"
+      ],
+      "steps": [
+        "让同账号、同用途的签发和旧令牌替换服从单一版本或事务语义，分别处理双请求和过期边界。保留旧记录审计",
+        "让验证和重置的账号条件检查与令牌消费拥有一致的失败和中断恢复策略。按同次操作的标识恢复，防止覆盖后续撤销",
+        "修正新桶和过期桶的原子创建及滚动窗口计数，给节流桶设置 MongoDB TTL 索引并交付现有库启用步骤",
+        "统一验证与重置的节流、会话撤销和 bcrypt 输入字节规则，保持旧账号登录兼容",
+        "凭证绑定签发时的邮箱与凭证版本，邮箱变更或正常改密后撤销旧凭证。后台资料更新以会话为主体，普通改密走口令校验，找回走一次性凭证"
+      ],
+      "acceptance": "隔离库中，同账号同用途并发签发只有最终认可的凭证有效；同窗的并发请求按实际次数计数，存在 TTL 索引和有界保留策略；封禁、删除、过期及写入失败无错误状态，后台资料只能按会话授权更新，改邮箱或改密后旧凭证失效",
+      "evidenceId": "V92"
+    },
+    {
+      "id": "L93",
+      "phase": "L80 复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "收紧邮件测试开关与公开找回数据边界",
+      "dependsOn": [
+        "L80"
+      ],
+      "references": [
+        "api/lib/mailer.js",
+        "api/models/EmailOutbox.js",
+        "api/lib/throttle.js",
+        "api/models/RateLimitEntry.js",
+        "api/config/env.js",
+        "api/.env.example",
+        "api/routes/client/user.js",
+        "api/routes/admin.js",
+        "deploy/compose.yaml",
+        "api/test/email-recovery-policy.test.js",
+        "api/lib/privacy.js",
+        "api/lib/logger.js",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L93-INDEPENDENT.md",
+        "docs/plans/2026-12-09-short-drama-loop/L93-L87-LOOP.md"
+      ],
+      "plannedFiles": [
+        "api/test/mail-isolation.test.js",
+        "api/test/email-recovery-policy.test.js"
+      ],
+      "steps": [
+        "先复跑 V93-A。给直接调用邮件模块的测试显式管理合成密钥及隔离环境并恢复清理，确保不依赖 API 子进程或本机配置。",
+        "核对生产、当前 staging、公开预发布错配和批准的隔离测试部署。统一运行时与启动校验的隔离规则，保证持续集成仍可读取合成邮件。",
+        "用隔离替身模拟投递与 outbox 写入故障，核对两端公开找回状态及响应体的一致性。运营日志仅使用安全的诊断字段，保留非隔离 HMAC 与链接脱敏验收。",
+        "补部署文档，在干净环境重复定向及 API 默认全量；L107 接续历史处置，L95/L76 接续真实代理、凭证页和归档日志。"
+      ],
+      "acceptance": "干净环境定向和 API 默认全量无失败；生产和公开预发布错配均拒绝明文测试收件箱；正常、未知、非法、节流、封禁和投递故障在两端返回同一公开合同；运营诊断脱敏，批准的隔离 harness 仍可取回合成邮件。",
+      "evidenceId": "V93"
+    },
+    {
+      "id": "L94",
+      "phase": "L81 复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "接通邮件链接的独立站点地址与部署配置",
+      "dependsOn": [
+        "L02",
+        "L71",
+        "L81"
+      ],
+      "references": [
+        "api/config/env.js",
+        "api/.env.example",
+        "api/routes/client/user.js",
+        "api/routes/admin.js",
+        "admin/pages/forgotPassword.js",
+        "deploy/compose.yaml",
+        "deploy/compose.staging.yaml",
+        "tests/e2e/harness.cjs",
+        "tests/e2e/email-links.spec.cjs"
+      ],
+      "plannedFiles": [
+        "api/test/email-origin-config.test.js"
+      ],
+      "steps": [
+        "盘点 H5 和后台邮件链接各自引用的站点源，集中校验可信配置。正式发信要求两个站点都有获批准的 HTTPS 地址，测试使用各自的隔离端口",
+        "把配置接到 API 环境模板、基础与 staging 编排、帮助文档和 email 测试 profile。缺配置时不生成指向 API 或本机的公网邮件链接",
+        "将浏览器测试改为直接打开测试收件箱中的完整 URL，核对 host 和路径后完成 H5 验证、H5 找回及后台找回。增加部署组合和重复运行的验收",
+        "校正后台找回表单的邮箱输入限制，使用普通长顶级域名的合成邮箱走真实请求体回归"
+      ],
+      "acceptance": "H5 与后台使用各自的配置生成可达链接。配置缺失或错误会阻止发布或投递。合法长顶级域名的后台邮箱可提交。浏览器直接从三种邮件中的完整地址进入并完成正确流程，过程不重拼地址也不在证据中记录凭证",
+      "evidenceId": "V94"
+    },
+    {
+      "id": "L95",
+      "phase": "L81 复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "在 HTTP 与日志层保护邮件凭证页",
+      "dependsOn": [
+        "L81",
+        "L83",
+        "L96",
+        "L97"
+      ],
+      "references": [
+        "frontend/next.config.js",
+        "admin/next.config.js",
+        "frontend/pages/verify-email.js",
+        "frontend/pages/reset-password.js",
+        "admin/pages/reset-password.js",
+        "frontend/lib/analytics.js",
+        "frontend/lib/locale.js",
+        "tests/e2e/email-links.spec.cjs",
+        "tests/e2e/harness.cjs"
+      ],
+      "plannedFiles": [
+        "tests/config/email-page-headers.test.cjs"
+      ],
+      "steps": [
+        "为 H5 验证与重置、后台重置输出实际 Cache-Control、Referrer-Policy 和 robots 响应头，覆盖默认语言、已启用地区语言及代理后的同一入口",
+        "与 L83 共用凭证页面识别，保证地区前缀和站内跳转时都停止归因采集与补发。在 L88 接入浏览器运行时证据",
+        "排查 harness、应用和部署日志中的查询字段留痕，统一脱敏规则。仅归档经过检查的测试证据，在 L76 验收反代和缓存的实际行为"
+      ],
+      "acceptance": "真实 HTTP 响应满足 no-store、no-referrer 及不收录要求，凭证不回显在 HTML、正常验收日志或自动归档。各语言凭证页无归因请求，正常页的已有归因行为仍通过 L83 回归",
+      "evidenceId": "V95"
+    },
+    {
+      "id": "L96",
+      "phase": "L83 复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "让撤回和账号切换中止归因补发",
+      "dependsOn": [
+        "L83"
+      ],
+      "references": [
+        "frontend/lib/analytics.js",
+        "frontend/lib/consent.js",
+        "frontend/lib/api.js",
+        "frontend/test/attribution-consent.harness.mjs",
+        "tests/e2e/attribution-browser.spec.cjs",
+        "api/routes/client/attribution.js",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L84-L96-L97.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L85-REVIEW.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-REVIEW.md"
+      ],
+      "plannedFiles": [
+        "tests/e2e/attribution-lifecycle.spec.cjs"
+      ],
+      "steps": [
+        "沿用复查受控浏览器场景写回归，同一批有两条待补数据，首条在途时点击拒绝，确认清理后释放为网络失败。分别断言撤回后仍未发出的请求、对应入库和迟到回写均为零",
+        "给补发绑定当前同意状态、账号和队列版本，每次发起请求及异步返回写队列前重新校验。撤回后停止尚未发出的请求，尽可能取消在途请求，迟到响应不得恢复已清队列",
+        "让跨标签页撤回同步中止正在处理的队列，避免并发补发或入队覆盖新数据。按 HTTP 状态处理无 JSON 的错误响应，保留现有事件去重、TTL 和尝试上限",
+        "用合成账号通过正常登录或退出驱动切换，在隔离库校验真实归属。让自动化浏览器在批次中途执行正常撤回并记录请求、队列及数据"
+      ],
+      "acceptance": "撤回后未发出的事件不再出网、入库或复活，异步返回与其他标签页不恢复清理结果；真实 A/B/游客切换后队列和入库 userId 与有效登录身份对应；原 L83 验收全部保持",
+      "evidenceId": "V96"
+    },
+    {
+      "id": "L97",
+      "phase": "L83 复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "同步归因启动与地区隐私选择",
+      "dependsOn": [
+        "L83",
+        "L96"
+      ],
+      "references": [
+        "frontend/pages/_app.js",
+        "frontend/components/ConsentSettings.js",
+        "frontend/lib/analytics.js",
+        "frontend/lib/consent.js",
+        "frontend/lib/locale.js",
+        "frontend/lib/api.js",
+        "api/services/market-region.js",
+        "tests/config/consent.test.cjs",
+        "tests/e2e/attribution-browser.spec.cjs",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L84-L96-L97.md"
+      ],
+      "plannedFiles": [
+        "docs/runbooks/attribution-consent-lifecycle.md"
+      ],
+      "steps": [
+        "沿用已确认失败的两组真实点击和导航用例，DE 未授权打开页面后在同页只开启分析并保存，检查本会话按规则启动；新会话打开无法识别的地区，未授权时请求和数据库均应为零",
+        "处理页面已挂载时授权、撤回及重新授权，按已批准口径发送当前会话事件，禁止恢复已清理的旧历史。保持地区凭证页和客户端导航的零归因规则",
+        "区分用户选择市场与分析用途适用地区。为缺失、无法确认或存储不可用状态提供安全默认，并由 L78 在首发市场确认实际政策",
+        "在浏览器实际点击隐私面板，验证冷启动默认、同页授权和撤回、存储故障及地区变化，记录当时发送事件和服务端落库结果"
+      ],
+      "acceptance": "同页首次授权按策略生效，无需刷新，撤回后零后续采集。重新授权只发送新事件；缺失或不可信地区以及不可保存偏好时按安全口径处理；地区语言凭证页始终禁用归因",
+      "evidenceId": "V97"
+    },
+    {
+      "id": "L98",
+      "phase": "L84 复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "让财务归因补偿可推进并按实收实退对账",
+      "dependsOn": [
+        "L84"
+      ],
+      "references": [
+        "api/services/attribution.js",
+        "api/models/AttributionEvent.js",
+        "api/models/Order.js",
+        "api/models/RefundRecord.js",
+        "api/models/PaymentEvent.js",
+        "api/services/payments/fulfill.js",
+        "api/services/payments/reconcile.js",
+        "api/routes/finance.js",
+        "api/routes/dashboard.js",
+        "api/test/attribution-financial-integrity.test.js",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L84-L96-L97.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L85-REVIEW.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-REVIEW.md"
+      ],
+      "plannedFiles": [
+        "api/test/attribution-compensation-batches.test.js"
+      ],
+      "steps": [
+        "先复现已补齐旧记录位于 limit=1 首位时，后续一笔实收和一笔实退连跑三次仍漏记。补并发竞争用例，用数据库条数与两次响应的新增计数交叉核对",
+        "分页按稳定业务顺序筛找真正缺失项或提供可走到末尾的扫描游标。状态区分本次新增、已存在、失败和未扫完，避免失败旧项阻住后续记录。保留业务键和唯一索引保护",
+        "以已证明的网关实收和成功退款为准，覆盖报价与实扣币种金额不同、缺币种、错币种、跨日迟到补偿、旧记录及多币种报告。核对看板、财务报告和补偿使用一致的事实来源与业务时间。按成交时点归属渠道，避免后续落地改写已成交订单",
+        "跑两笔部分退款、幂等重放、故障恢复和并发补偿的隔离数据库回归；核对历史归因迁移预览、无证据记录和上线前去重过程。真实平台按 L90 验证，营销用途按 L78 约定的抑制规则执行"
+      ],
+      "acceptance": "limit=1 与已覆盖、失败记录共存时仍能扫描到后续漏项；同一业务键并发只新增一条且汇总只计一次；报价 1000 USD、已证实扣 900 CAD 时出具 900 CAD，历史窗口按实际成交通道和业务时间正确配对，错币种退款和证据缺失可见；两笔实退与净额在数据库及 API 一致",
+      "evidenceId": "V98"
+    },
+    {
+      "id": "L99",
+      "phase": "L84 复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "修复同键并发退款预留与回归空跑",
+      "dependsOn": [
+        "L70"
+      ],
+      "references": [
+        "api/services/payments/reconcile.js",
+        "api/services/payments/refund-gateway.js",
+        "api/models/Order.js",
+        "api/models/RefundRecord.js",
+        "api/routes/finance.js",
+        "api/test/gateway-refunds.test.js",
+        "api/test/helpers/test-db.js",
+        "api/scripts/selfboot-tests.cjs",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L84-L96-L97.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L85-REVIEW.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-REVIEW.md"
+      ],
+      "plannedFiles": [
+        "api/test/refund-concurrency.test.js"
+      ],
+      "steps": [
+        "修复 L70 套件的七处提前返回，用真实合成账号及余额增量恢复被跳过的断言。覆盖 USD 部分退款、JPY/VND、VIP、失败重试、在途刷新和支付恢复，用自举矩阵证明测试实际进入断言",
+        "先用受控并发测试复现两个相同幂等键各预留 200、只写一笔退款却占用 400。以数据库校验预留、已成功退款、并发应答、网关调用、权益流水和归因行",
+        "让退款幂等键与订单、金额一致，同键重复提交返回相同结果或一致的处理中状态。确保创建竞争、写入失败或中断后只保留有效预留；以证据核对历史残留并给出隔离修复和复核办法",
+        "补并发不同键、同键失败重试、在途刷新竞争，以及实际沙箱退款后归因失败再补偿的回归；验证可退余额查询与实际可执行退款金额一致"
+      ],
+      "acceptance": "订单实收 1000，两个同键退款 200 仅一条成功退款、一次权益扣回和一条归因，剩余 800 可以实际退；不同键累计不超上限；失败重试和陈旧恢复不丢权益或重复到账；启用隔离自举时既有和新增用例确实运行且通过",
+      "evidenceId": "V99"
+    },
+    {
+      "id": "L100",
+      "phase": "L85 复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "拒绝失去租约的转码写回并恢复存量任务",
+      "dependsOn": [
+        "L85"
+      ],
+      "references": [
+        "api/workers/transcode.js",
+        "api/models/TranscodeJob.js",
+        "api/routes/ops.js",
+        "api/test/transcode-recovery.test.js",
+        "docs/runbooks/video-operations.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L85-REVIEW.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-REVIEW.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-FOLLOWUP.md"
+      ],
+      "plannedFiles": [
+        "api/test/transcode-worker-lease.test.js"
+      ],
+      "steps": [
+        "先通过真实 runOnce 测两种结果。A 认领后模拟慢处理，租约过期由 B 重领。A 随后成功或失败时分别核对数据库的状态、产物、来源版本和 B 的租约",
+        "使用认领快照的持有人及来源版本完成、失败与续租。将有效期和快照匹配条件一并纳入原子写入。明确租约丢失返回值及 worker 后续行为，避免空结果导致二次失败和清除新持有者",
+        "为超过正常时长的活跃任务续租，停止失去租约或已换源任务发布。对未迁移的无租约 processing 数据确定可核对的回收与过渡方案。恢复扫描、探针和告警采用同一口径",
+        "保留 L85 和 L49 定向回归，补长任务续租、已过期但尚未被回收、跨进程崩溃、两 worker 回收及换源中断的实测。L86 的真实产物接线合并时再跑对应的隔离矩阵",
+        "与 L102 联调，校验旧 worker 无法触碰正在播放的分档文件。用真实 FFmpeg 的输出位置和同一视频两次租约中断覆盖磁盘与数据库的一致性"
+      ],
+      "acceptance": "A 租约一旦失效或换源，旧成功和失败均不能发布产物、覆盖状态或清除 B 的有效租约；正常长任务靠续租可完成；历史处理中的无租约记录可识别并按明确规则恢复或交人工；状态、探针与回收数量自洽",
+      "evidenceId": "V100"
+    },
+    {
+      "id": "L101",
+      "phase": "L85 复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "补齐媒体可靠入队和缺失任务恢复",
+      "dependsOn": [
+        "L85"
+      ],
+      "references": [
+        "api/routes/file.js",
+        "api/routes/shortVideo.js",
+        "api/workers/transcode.js",
+        "api/models/TranscodeJob.js",
+        "api/services/media-storage.js",
+        "api/routes/ops.js",
+        "admin/pages/episodeList.js",
+        "api/test/transcode-recovery.test.js",
+        "docs/runbooks/video-operations.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L85-REVIEW.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-REVIEW.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-FOLLOWUP.md"
+      ],
+      "plannedFiles": [
+        "api/test/transcode-enqueue-recovery.test.js"
+      ],
+      "steps": [
+        "在真实后台接口先验证允许的 M4V 及上传、剧集保存发生入队故障的结果。保留断言检查文件、短剧文档、任务状态、可重试反馈和恢复后的入队次数",
+        "统一接收与转码的媒体格式判定，明确允许的源格式和清单格式各自进入哪条工作流。统一 videoUrl 和兼容地址，确定上传与短剧关联时的任务归属及同地址换文件的版本信息",
+        "让同一视频同一来源的首次并发入队返回同一个任务。对并发换源关联内容版本，避免晚到请求覆盖新源或丢弃应保留的旧产物",
+        "为上传已落盘和短剧已保存但队列不可用提供可见、可恢复的状态和重试入口，控制重试产生的重复文件。校验批量上传中部分成功、旧来源和已下架内容的处理，并在 L86 合并后联动验证播放入口",
+        "用合成 MP4 在队列故障和恢复前后比较实际文件路径和条数，恢复已保存短剧与原始文件时保留同一个媒体版本，避免重复上传掩盖漏项"
+      ],
+      "acceptance": "受支持的 M4V 和其他可转码输入入队并可查询；同版本并发只生成一条且两路得到明确结果；上传或落库后入队故障可见、可恢复，一次恢复只生成一个任务，不因重试累积孤立文件；后续换源按最新已保存版本发布",
+      "evidenceId": "V101"
+    },
+    {
+      "id": "L102",
+      "phase": "L86 复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "让分档按版本发布并修复播放凭证查找",
+      "dependsOn": [
+        "L85",
+        "L100"
+      ],
+      "references": [
+        "api/models/TranscodeJob.js",
+        "api/workers/transcode.js",
+        "api/services/local-transcode.js",
+        "api/services/media-storage.js",
+        "api/routes/client/media.js",
+        "api/test/local-transcode-flow.test.js",
+        "docs/runbooks/local-media-pipeline.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-REVIEW.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-FOLLOWUP.md"
+      ],
+      "plannedFiles": [
+        "api/test/transcode-publication.test.js"
+      ],
+      "steps": [
+        "先用真实 FFmpeg 测版本 A 已发布、版本 B 进入 pending/processing/失败。比较档位列表、A 的 Range 流与两版文件标识。加 501 条成功任务的正常列表与凭证查询验收",
+        "把当前发布版本与排队版本分别记录。用来源版本和租约对应的临时产物目录写入，FFprobe 全部通过后原子切换发布指针，旧版本按有效期留存并在停用后回收。旧 worker、失败或重试不得删除当前发布的档位",
+        "对分档做精确且可索引的归属查询，列表、签发及流读取使用同一发布版本和授权口径。覆盖地区及权益变化、短剧撤下和读取中的凭证回归，明确历史凭证有效期与缓存边界",
+        "与 L86 的真实 H5 和 L101 的媒体入队一起复测。多档、重试、换源、失败、过期和常驻 worker 切换均记录实际 HTTP 和 ffprobe 证据"
+      ],
+      "acceptance": "目录含 501 条或更多成功任务时，目标剧集的有效档位正常签发并返回 206。获授权的旧发布档在待处理或失败期间仍可播。只有新产物全部验证并持有效租约才更新发布指针，旧 worker 不能覆盖现有产物。版本切换、回退、历史凭证及播放政策结果与文档一致",
+      "evidenceId": "V102"
+    },
+    {
+      "id": "L103",
+      "phase": "L86 播放复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "在档位凭证或媒体流失败时回退原始播放",
+      "dependsOn": [
+        "L22",
+        "L86"
+      ],
+      "references": [
+        "frontend/pages/episodes/[slug].js",
+        "frontend/pages/for-you.js",
+        "frontend/lib/api.js",
+        "api/routes/client/media.js",
+        "frontend/test/l86-renditions.test.cjs",
+        "tests/e2e/harness.cjs",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-FOLLOWUP.md",
+        "frontend/lib/playback-source.js"
+      ],
+      "plannedFiles": [
+        "tests/e2e/rendition-playback.spec.cjs"
+      ],
+      "steps": [
+        "在实际 H5 剧集页和 For You 把档位列表保持正常，分别让选中档位的凭证请求和已签发流发生受控网络失败。以浏览器请求、已加载来源、媒体错误及时间推进确认四种情况",
+        "在当前剧集与当前档位内处理异步失败、迟到响应和播放器错误。对白名单内可恢复失败依序尝试重新取得凭证或可用档位及原始媒体，保留已有播放点和字幕。授权拒绝、下架和地区限制继续走正常播放策略",
+        "限制自动重试与切换，避免在无可用媒体时反复发请求。覆盖快速切档、切集、原始地址也失效和请求迟到，记录可理解的最终反馈",
+        "将真实 Chromium 回放接入 L88。等 L102 完成后复验 501 条任务、换源失败和已发凭证过期时的播放器行为"
+      ],
+      "acceptance": "列表成功但选中档的凭证或流不可用时，获授权观众在剧集页与 For You 能回到原始媒体或其他可用档并继续播放；不丢同集进度或字幕，无重复请求循环，无权播放仍被拒绝；正常默认档、切档、空列表回退均通过",
+      "evidenceId": "V103"
+    },
+    {
+      "id": "L104",
+      "phase": "L89 复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "修通三应用镜像构建与 staging 运行配置",
+      "dependsOn": [
+        "L06",
+        "L50",
+        "L71",
+        "L86"
+      ],
+      "references": [
+        "deploy/compose.yaml",
+        "deploy/compose.staging.yaml",
+        "deploy/.env.staging.example",
+        "deploy/README.md",
+        "api/Dockerfile",
+        "admin/Dockerfile",
+        "frontend/Dockerfile",
+        "api/config/env.js",
+        "frontend/lib/server-fetch.js",
+        "frontend/next.config.js",
+        "api/scripts/transcode-worker.js",
+        "tests/config/deploy-contract.test.cjs",
+        "tests/config/deploy-image-runtime.test.cjs",
+        "tests/deploy/compose-smoke.cjs",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L89-REVIEW.md"
+      ],
+      "plannedFiles": [
+        "tests/config/deploy-image-runtime.test.cjs"
+      ],
+      "steps": [
+        "从生产 CI 与 staging 两条正常入口核对首个 Compose 文件、实际构建上下文与三份 Dockerfile。用构建契约覆盖本地阶段名称、前后台运行配置的依赖和多阶段产物路径",
+        "修正可运行镜像的构建上下文、阶段与依赖复制。用真实环境校验函数验证合成 staging 配置，保留正式 URL 校验。分别核对 H5 容器内 SSR 与浏览器实际可达的 API 源，防止把本机地址内联给容器内部",
+        "为可选转码 profile 接通真正 worker 入口和 staging 上传卷，提供带可用 FFmpeg/FFprobe 的运行时来源。把没有媒体凭据或 FFmpeg 的情况显式纳入已知失败路径",
+        "在无 Docker 的环境先交付结构、配置和启动合约。实际 runner 由 L89 验证 build、up、三服务正常页面、SSR 读库、共享卷和 FFmpeg 合成媒体"
+      ],
+      "acceptance": "三份 Dockerfile 的本地阶段、上下文和运行依赖完整，合成 staging 配置通过实际生产校验，正式口径保持；SSR、浏览器 API 地址和转码 worker 配置各自可达。将真实 Docker 构建、启动与事务证据交给 L89 收口",
+      "evidenceId": "V104"
+    },
+    {
+      "id": "L105",
+      "phase": "L89 复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "修正 staging 冒烟判定和环境隔离",
+      "dependsOn": [
+        "L50",
+        "L71",
+        "L74"
+      ],
+      "references": [
+        "tests/deploy/compose-smoke.cjs",
+        "tests/config/deploy-ci-contract.test.cjs",
+        "tests/config/deploy-smoke-results.test.cjs",
+        ".github/workflows/verify.yml",
+        "deploy/compose.staging.yaml",
+        "deploy/README.md",
+        "api/config/net.js",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L89-REVIEW.md"
+      ],
+      "plannedFiles": [
+        "tests/config/deploy-smoke-results.test.cjs"
+      ],
+      "steps": [
+        "用无 Docker 的受控命令替身复现清理失败、查询失败和已请求转码被跳过仍返回通过。补失败、受阻、正常完成三类退出码和 JSON 证据断言",
+        "等待所有就绪、重启以及 worker 停止结果。事务用单次事务写两条以上文档并核实提交及回滚。实际验证共享卷和退出情况。清理须同时验证命令和残留查询成功，失败或阻塞同样落盘可复核摘要",
+        "使用有效 Docker 端点及独立合成环境。校验真正生效的项目、数据库、卷、端口和 Compose v2.24.4 以上版本。按 staging 约定显式处理回环绑定、后台接入和并行端口隔离，对命令输出做脱敏",
+        "使用 Node 24 接通 CI，记录本次构建或可证明使用的镜像。L89 runner 上验证失败不可放行、容器重启能恢复、清理无残留和转码 profile 真实行为"
+      ],
+      "acceptance": "受控测试证明任何就绪失败、显式转码受阻、事务失败、清理失败或隔离不符都会导致非零退出和可复核 JSON。有效配置只含批准的合成值，回环与共享卷检测可审核，实际 Docker 执行由 L89 留证",
+      "evidenceId": "V105"
+    },
+    {
+      "id": "L106",
+      "phase": "L92 独立复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "让邮件凭证与账号变更按最终状态提交",
+      "dependsOn": [
+        "L92"
+      ],
+      "references": [
+        "api/services/email-tokens.js",
+        "api/services/account-credentials.js",
+        "api/lib/credential-commit.js",
+        "api/routes/client/user.js",
+        "api/routes/admin.js",
+        "api/models/User.js",
+        "api/models/Admin.js",
+        "api/models/EmailToken.js",
+        "api/test/email-concurrency-lifecycle.test.js",
+        "api/test/email-credential-commit.test.js",
+        "docs/runbooks/account-credentials.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L92-INDEPENDENT.md"
+      ],
+      "plannedFiles": [
+        "api/test/email-credential-commit.test.js"
+      ],
+      "steps": [
+        "先为验证、重置和普通改密增加隔离回归，覆盖账号状态变化、不同用途的连续签发和写入失败，核对响应、当前账号状态、凭证和会话记录。",
+        "确保最终账号写入同时满足提交时的邮箱、有效凭证版本与状态条件。将管理员改密与会话和凭证版本推进收口到一致的提交语义，定义跨用途的新签发和全局撤销规则。",
+        "让确定未写入与结果待确认的失败得到不同的恢复策略，凭证恢复必须携带完整消费标识。检查日志和返回值的脱敏，回归旧会话撤销、历史账号和封禁解除。"
+      ],
+      "acceptance": "并发账号变更后，过时验证和重置不会产生错误账号状态；正常改密和会话撤销保持一致；明确失败可恢复且不会复活失效凭证，故障与重试有稳定结果；验证与找回跨用途规则有测试和产品记录。",
+      "evidenceId": "V106"
+    },
+    {
+      "id": "L107",
+      "phase": "L92 独立复查新增",
+      "priority": "P0",
+      "owner": "工程",
+      "title": "补齐邮件索引迁移与历史 outbox 处置",
+      "dependsOn": [
+        "L92"
+      ],
+      "references": [
+        "api/scripts/sync-email-indexes.cjs",
+        "api/scripts/db-guard.js",
+        "api/models/EmailToken.js",
+        "api/models/RateLimitEntry.js",
+        "deploy/README.md",
+        "api/test/email-concurrency-lifecycle.test.js",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L92-INDEPENDENT.md",
+        "api/scripts/prune-email-outbox.cjs",
+        "api/models/EmailOutbox.js",
+        "docs/runbooks/privacy-requests.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V93-independent.md",
+        "docs/plans/2026-12-09-short-drama-loop/L93-L87-LOOP.md",
+        "api/scripts/lib/email-maintenance.js",
+        "api/test/mail-isolation.test.js"
+      ],
+      "plannedFiles": [
+        "api/test/email-index-migration.test.js"
+      ],
+      "steps": [
+        "用一次性回环数据准备三类集合、运营自定义索引、缺失 TTL、冲突索引、近期明文旧记录和缺失日期的记录。",
+        "索引脚本默认差异预览，关闭预览的隐式建索引或建集合行为，定向创建所需索引并保留运维索引；冲突输出明确计划。",
+        "索引与清理均核对实际连接库、目标分类和明确批准。清理预览输出稳定截止和可核授权范围；针对近期明文及缺日期记录按审批脱敏或处置，证据仅含计数和安全标识。",
+        "核验预览零变更、定向执行、索引 TTL 和唯一约束、旧记录覆盖、重跑与事后复核；把变更和前滚说明写进部署及隐私手册。"
+      ],
+      "acceptance": "三类集合的预览无写入，已有运维索引保留，所需 TTL 和唯一索引齐全；拒绝目标不符或未获批准的写入；历史 outbox 的预览和执行范围一致，近期明文和缺日期记录有明确、可复核处置；重复执行可核。",
+      "evidenceId": "V107"
+    }
+  ]
+}

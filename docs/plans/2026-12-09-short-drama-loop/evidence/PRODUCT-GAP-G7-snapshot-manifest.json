@@ -1,0 +1,35 @@
+{
+  "format": "lumedrama-vps-snapshot@1",
+  "createdAt": "2026-12-13T07:01:48.213Z",
+  "project": "lumedrama-g7-vps",
+  "uploadsVolume": "lumedrama-g7-vps_api-uploads",
+  "databaseBackup": "lumedrama-backup-2026-12-13T07-01-45-842Z.json",
+  "images": {
+    "lumedrama-g7-vps-api": "lumedrama-g7-vps-api:latest@sha256:40000846c1679ebec52bdc4eca25ec85b4349160c996c97b3a59c836d9a7d04f",
+    "lumedrama-g7-vps-admin": "lumedrama-g7-vps-admin:latest@sha256:ce1405491c3707777fbf519e79dffa90fe642424040437a46c94284b6def9631",
+    "lumedrama-g7-vps-transcode-worker": "lumedrama-g7-vps-transcode-worker:latest@sha256:e62c1b5c3b9a441ac1c9a07d5b993f34c4823223368d9d75aa6e628b14759e23",
+    "mongo": "mongo:7.0@sha256:3210401160ca092340cc794e2c26a428032b9b7b17cefc96a7e347d894bb1e02",
+    "busybox": "busybox:1.36@sha256:73aaf090f3d85aa34ee199857f03fa3a95c8ede2ffd4cc2cdb5b94e566b11662",
+    "caddy": "caddy:2.8-alpine@sha256:af32e97399febea808609119bb21544d0265c58a02836576e32a2d082c262c17",
+    "lumedrama-g7-vps-frontend": "lumedrama-g7-vps-frontend:latest@sha256:2741e9a780b493d97bb32592f5e6c8cba0d83f6c800c4d3a40d5771b7af7b075"
+  },
+  "envKeys": [
+    "ADMIN_ACCESS_HOSTS",
+    "ADMIN_KEY",
+    "ADMIN_URL",
+    "APP_DEPLOYMENT",
+    "CLIENT_KEY",
+    "CORS_ALLOW_ORIGINS",
+    "CREDENTIAL_MASTER_KEY",
+    "FRONTEND_URL",
+    "JWT_SECRET",
+    "MONGO_URI",
+    "NEXT_PUBLIC_API_BASE",
+    "OPS_TOKEN",
+    "SERVER_API_BASE",
+    "TRUST_PROXY",
+    "UPLOAD_BASE",
+    "VPS_CADDYFILE",
+    "VPS_TLS_MODE"
+  ]
+}

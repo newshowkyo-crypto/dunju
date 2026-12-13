@@ -2,6 +2,11 @@ import React from 'react';
 import { useApp } from '../lib/store';
 import { useSiteBrand } from '../lib/brand';
 
+// L41：下载链接必须来自正式配置（构建期公开变量，需在 scripts/public-env.cjs 白名单登记）；
+// 未配置时两个按钮整体不渲染——预发布环境不得出现第三方演示 TestFlight/演示 APK 外链。
+const APP_STORE_URL = process.env.NEXT_PUBLIC_APP_STORE_URL || '';
+const GOOGLE_PLAY_URL = process.env.NEXT_PUBLIC_GOOGLE_PLAY_URL || '';
+
 function CheckItem({ children }) {
   return (
     <div className="flex items-center gap-2">
@@ -13,10 +18,11 @@ function CheckItem({ children }) {
   );
 }
 
-function AppStoreButton({ t }) {
+function AppStoreButton({ t, url }) {
+  if (!url) return null;
   return (
     <a
-      href="https://testflight.apple.com/join/Dvv8TT4F"
+      href={url}
       target="_blank"
       rel="noopener noreferrer"
       className="inline-block w-full sm:w-auto"
@@ -33,10 +39,11 @@ function AppStoreButton({ t }) {
   );
 }
 
-function GooglePlayButton({ t }) {
+function GooglePlayButton({ t, url }) {
+  if (!url) return null;
   return (
     <a
-      href="https://codderlab.blr1.digitaloceanspaces.com/Incodes/Demo/LumeDrama.apk"
+      href={url}
       target="_blank"
       rel="noopener noreferrer"
       className="inline-block w-full sm:w-auto"
@@ -84,8 +91,8 @@ export default function Mobile() {
             </p>
 
             <div className="flex flex-col sm:flex-row gap-4 w-full justify-center lg:justify-start">
-              <AppStoreButton t={t} />
-              <GooglePlayButton t={t} />
+              <AppStoreButton t={t} url={APP_STORE_URL} />
+              <GooglePlayButton t={t} url={GOOGLE_PLAY_URL} />
             </div>
 
             <div className="pt-4 w-full">

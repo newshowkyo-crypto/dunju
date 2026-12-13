@@ -43,12 +43,13 @@ export default function Input({
       {false === labelShow ? (
         ' '
       ) : (
-        <label className="m-0" htmlFor={id}>
+        <label className="m-0" htmlFor={id || name}>
           {label}
         </label>
       )}
       <input
         type={curType}
+        id={id || name}
         className={`${type === 'file' ? 'form-control' : 'form-input'}  ${fieldClass || ''}`}
         onChange={onChange}
         value={value}

@@ -1,0 +1,29 @@
+# 生产反向代理模板：TLS 由 Caddy/ACME 终止，容器内仍为 HTTP。
+# 域名经环境变量注入（见 deploy/.env.template），禁止把真实密钥写入本文件。
+{
+	email {$ACME_EMAIL}
+	# 仅信任本机/私网上一跳，配合 TRUST_PROXY=loopback；严禁对公网裸信 X-Forwarded-*。
+	servers {
+		trusted_proxies static private_ranges
+	}
+}
+
+{$H5_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy frontend:83
+	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
+	log
+}
+
+{$API_DOMAIN} {
+	reverse_proxy api:81
+	# Stripe Webhook 固定路径 POST /api/webhook/stripe，由该站点统一转发并保留原始 body。
+	log
+}
+
+{$ADMIN_DOMAIN} {
+	reverse_proxy admin:82
+	header X-Frame-Options DENY
+	header Referrer-Policy "strict-origin-when-cross-origin"
+	log
+}

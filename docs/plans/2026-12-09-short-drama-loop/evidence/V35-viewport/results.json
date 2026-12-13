@@ -1,0 +1,65 @@
+{
+  "task": "L35",
+  "purpose": "移动端 390×844 与 RTL(ar-SA) 真机 Chromium 视口抽检",
+  "date": "2026-12-10",
+  "environment": {
+    "engine": "agent-browser bundled Chromium（CatPaw resources，会话 v35mobile）",
+    "frontend": "http://127.0.0.1:18083（production build，NEXT_PUBLIC_API_BASE=http://127.0.0.1:18081）",
+    "api": "127.0.0.1:18081（隔离库 lumedrama_web_smoke_l01，CLIENT_KEY=smoke-client-key）",
+    "note": "paw 内置 viewport/device 动作在本机 Electron 视图上会触发 setDeviceMetricsOverlay 后 getWindowForTarget 断连；改用同一 Chromium 引擎的 agent-browser CLI `set viewport` 完成真机视口模拟。"
+  },
+  "checks": [
+    {
+      "case": "mobile-en-shopping",
+      "viewport": [390, 844],
+      "url": "/en-US/shopping",
+      "lang": "en-US",
+      "dir": "ltr",
+      "scrollWidth": 390,
+      "horizontalScroll": false,
+      "cjkChars": 0,
+      "sampleText": "Top up coins / Balance 0 coins / No packages available / Home / For You / Rewards / New Hot / Account",
+      "screenshot": "mobile-390x844-en-shopping.png"
+    },
+    {
+      "case": "mobile-en-home",
+      "viewport": [390, 844],
+      "url": "/en-US/",
+      "scrollWidth": 390,
+      "horizontalScroll": false,
+      "cjkChars": 0,
+      "sampleText": "Series / Ranking / My List / VIP / Recommended / Top 10 This Week / Member Exclusive / from US$13.99 / month",
+      "note": "金额为 i18n 插值 + 站点货币格式（US$13.99），非硬编码演示句式"
+    },
+    {
+      "case": "mobile-en-vip",
+      "viewport": [390, 844],
+      "url": "/en-US/account/vip",
+      "scrollWidth": 390,
+      "horizontalScroll": false,
+      "cjkChars": 0,
+      "sampleText": "Membership / Every story, a little closer. / 30+ new member exclusives every month.",
+      "screenshot": "mobile-390x844-en-vip.png"
+    },
+    {
+      "case": "rtl-ar-shopping",
+      "viewport": [1280, 720],
+      "url": "/ar-SA/shopping",
+      "lang": "ar-SA",
+      "dir": "rtl",
+      "scrollWidth": 1280,
+      "horizontalScroll": false,
+      "cjkChars": 0,
+      "sampleText": "لا توجد باقات متاحة",
+      "screenshot": "desktop-1280x720-ar-shopping-rtl.png",
+      "note": "布局整体右对齐（返回箭头位于右侧），html dir=rtl；标题等仍为英文属于 ar 词典 pending-review 的既有内容缺口（见 L54/L55），不计入本次 L35 验收缺陷"
+    }
+  ],
+  "commands": [
+    "agent-browser open http://127.0.0.1:18083/en-US/shopping --session v35mobile",
+    "agent-browser set viewport 390 844 --session v35mobile",
+    "agent-browser eval \"[location.href,document.documentElement.lang,document.documentElement.dir,innerWidth,innerHeight,devicePixelRatio]\" --session v35mobile --json",
+    "agent-browser screenshot <path> --session v35mobile --json"
+  ],
+  "result": "pass"
+}

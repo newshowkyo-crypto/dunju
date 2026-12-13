@@ -7,6 +7,8 @@ import {
   assetUrl,
   episodeHref,
   fetchVideosForSeries,
+  fetchRenditions,
+  pickRendition,
   deductCoinForVideoView,
   viewAdToUnlockVideo,
   setAutoUnlock as unlockEpisodesAuto,
@@ -16,7 +18,21 @@ import {
 } from '../../lib/api';
 import { addWatchHistory } from '../../lib/watchHistory';
 import { srtToVtt } from '../../lib/subtitle';
-import { canShowAd, isGptMode, preloadAd, showAd, cleanupAd } from '../../lib/ad';
+// L103：档位/凭证/媒体流失败时的有界回退解析（选中档→其它档→原始媒体→直链）
+import { PLAYBACK_STATUS, usePlaybackSource } from '../../lib/playback-source';
+// L46：播放归因（未授权分析用途时 trackAnalytics 内部直接忽略）
+import { trackAnalytics } from '../../lib/analytics';
+import { LANGS } from '../../lib/i18n';
+import SeoHead from '../../components/SeoHead';
+// L40：SSR 元数据与首屏数据预取
+import {
+  resolvePublishPolicy,
+  buildCanonical,
+  buildHreflangAlternates,
+} from '../../lib/site-meta';
+import { fetchServerJsonResult, absoluteAssetUrl } from '../../lib/server-fetch';
+// L19：只保留真实广告路径与同意门；移除演示单元、模拟倒计时与默认预加载
+import { showAd, hasAdConsent, setAdConsent } from '../../lib/ad';
 
 // 复刻原版模块 4236（剧集播放页 / watch）
 // 原版路由：/episodes/[slug] 与 /watch 共用本组件
@@ -267,6 +283,9 @@ function UnlockModal({
   onToggleAutoUnlock,
   adWatchCount = 0,
   maxAdCount = 0,
+  adEnabled = true,
+  consentNeeded = false,
+  onAllowAds,
   needsVip = false,
   onJoinVip,
 }) {
@@ -331,6 +350,16 @@ function UnlockModal({
 
           {message && <p className="text-red-400 text-sm text-center mb-3">{message}</p>}
 
+          {consentNeeded && (
+            <button
+              type="button"
+              onClick={onAllowAds}
+              className="w-full py-3 rounded-lg font-semibold mb-3 border border-white/20 text-white hover:bg-white/5"
+            >
+              {t('episode.allowAds')}
+            </button>
+          )}
+
           {needsVip ? (
             <button
               type="button"
@@ -345,16 +374,16 @@ function UnlockModal({
                 <button
                   type="button"
                   onClick={onWatchAd}
-                  disabled={unlocking || watchingAd || adLimitReached}
+                  disabled={unlocking || watchingAd || adLimitReached || !adEnabled}
                   className={`w-full py-3.5 rounded-lg font-semibold mb-3 flex flex-col items-center gap-0.5 disabled:opacity-50 ${
-                    adLimitReached ? 'bg-white/20 text-white/60' : 'btn-demo'
+                    adLimitReached || !adEnabled ? 'bg-white/20 text-white/60' : 'btn-demo'
                   }`}
                 >
                   <span className="flex items-center gap-2">
                     <svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
                       <path d="M18 4l2 4h-3l-2-4h-2l2 4h-3l-2-4H8l2 4H7L5 4H4c-1.1 0-2 .9-2 2v12c0 1.1.9 2 2 2h16c1.1 0 2-.9 2-2V4h-4z" />
                     </svg>
-                    {t(watchingAd ? 'rewards.watching' : 'episode.watchAdToUnlock')}
+                    {t(!adEnabled ? 'episode.adsDisabled' : watchingAd ? 'rewards.watching' : 'episode.watchAdToUnlock')}
                   </span>
                   {maxAdCount > 0 && (
                     <span className="text-xs font-normal opacity-90">
@@ -443,33 +472,121 @@ function MobileEpisodeSheet({ open, onClose, videos, currentIndex, onSelectEpiso
   );
 }
 
-// ===== 广告倒计时（原版模块 4080） =====
-function AdCountdown({ open, seconds = 3 }) {
-  const { t } = useApp();
-  const [left, setLeft] = useState(seconds);
-  useEffect(() => {
-    if (!open) return;
-    setLeft(seconds);
-    const timer = setInterval(() => {
-      setLeft((v) => (v <= 1 ? (clearInterval(timer), 0) : v - 1));
-    }, 1000);
-    return () => clearInterval(timer);
-  }, [open, seconds]);
+// L38：字幕轨道唯一口径。优先使用后端新结构 subtitles，旧 subtitleUrls 仅作兼容回退；
+// 展示名沿用 frontend/lib/i18n.js 的 LANGS，保证与后台语言下拉同一份目录。
+const SUBTITLE_NAMES = Object.fromEntries(LANGS.map((l) => [l.code, l.name]));
 
-  if (!open || canShowAd()) return null;
+function subtitleOptionsOf(video) {
+  const out = [];
+  const seen = new Set();
+  for (const raw of Array.isArray(video?.subtitles) ? video.subtitles : []) {
+    const language = String(raw?.language || '').trim();
+    const url = String(raw?.url || '').trim();
+    if (!language || !url || seen.has(language)) continue;
+    seen.add(language);
+    out.push({
+      language,
+      url,
+      label: String(raw?.label || '').trim() || SUBTITLE_NAMES[language] || language,
+    });
+  }
+  const legacy = video?.subtitleUrls || {};
+  for (const [language, url] of Object.entries(legacy)) {
+    const value = String(url || '').trim();
+    if (!value || seen.has(language)) continue;
+    seen.add(language);
+    out.push({ language, url: value, label: SUBTITLE_NAMES[language] || language });
+  }
+  return out;
+}
+
+// 自动档：先跟随应用语言，再 zh/en 回退，最后任一可用字幕；显式档只看所选语言。
+function subtitleCandidates(options, choice, lang) {
+  if (choice === 'off') return [];
+  const preferred = choice === 'auto' ? [lang, 'zh', 'en'] : [choice];
+  const picked = [];
+  const used = new Set();
+  for (const code of preferred) {
+    const hit = options.find((o) => o.language === code && !used.has(o.language));
+    if (hit) {
+      picked.push(hit);
+      used.add(hit.language);
+    }
+  }
+  if (choice === 'auto') {
+    for (const option of options) {
+      if (!used.has(option.language)) {
+        picked.push(option);
+        used.add(option.language);
+      }
+    }
+  }
+  return picked;
+}
+
+function SubtitleControl({ options, choice, onChoose, t }) {
+  const [open, setOpen] = useState(false);
+  if (!options.length) return null;
+  const activeLabel =
+    choice === 'off'
+      ? t('episode.subtitleOff')
+      : choice === 'auto'
+      ? t('episode.subtitleAuto')
+      : options.find((o) => o.language === choice)?.label || choice;
   return (
-    <div className="fixed inset-0 z-[80] bg-black/90 flex flex-col items-center justify-center px-6">
-      <div className="w-full max-w-sm rounded-2xl border border-white/10 bg-[#1a1a1a] p-8 text-center">
-        <p className="text-lg font-bold mb-2">{t('rewards.watchAd')}</p>
-        <p className="text-white/50 text-sm mb-6">{t(isGptMode() ? 'rewards.watching' : 'rewards.simulatedAd')}</p>
-        {!isGptMode() && (
-          <div className="w-16 h-16 mx-auto rounded-full border-4 border-demo-pink border-t-transparent animate-spin mb-4" />
-        )}
-        {!isGptMode() && <p className="text-demo-pink text-2xl font-bold">{left > 0 ? left : '✓'}</p>}
-      </div>
+    <div className="relative">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label={t('episode.subtitleTracks')}
+        title={t('episode.subtitleTracks')}
+        className="flex items-center gap-1 rounded-full bg-black/55 border border-white/20 px-2.5 py-1 text-white/90 text-xs font-semibold hover:bg-black/75"
+      >
+        CC
+        <span className="max-w-[80px] truncate text-white/70 font-normal">{activeLabel}</span>
+      </button>
+      {open && (
+        <div className="absolute right-0 top-full mt-2 z-50 w-48 overflow-hidden rounded-lg border border-white/15 bg-zinc-900/95 shadow-xl">
+          <button
+            type="button"
+            onClick={() => {
+              onChoose('off');
+              setOpen(false);
+            }}
+            className={`block w-full text-left px-3 py-2 text-sm hover:bg-white/10 ${choice === 'off' ? 'text-demo-pink' : 'text-white/85'}`}
+          >
+            {t('episode.subtitleOff')}
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              onChoose('auto');
+              setOpen(false);
+            }}
+            className={`block w-full text-left px-3 py-2 text-sm hover:bg-white/10 ${choice === 'auto' ? 'text-demo-pink' : 'text-white/85'}`}
+          >
+            {t('episode.subtitleAuto')}
+          </button>
+          {options.map((option) => (
+            <button
+              key={option.language}
+              type="button"
+              onClick={() => {
+                onChoose(option.language);
+                setOpen(false);
+              }}
+              className={`block w-full text-left px-3 py-2 text-sm hover:bg-white/10 ${choice === option.language ? 'text-demo-pink' : 'text-white/85'}`}
+            >
+              {option.label}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }
+
+// L19：移除模拟广告倒计时组件（原版模块 4080 的本地假播放路径）
 
 // ===== 播放视图（原版 S） =====
 function EpisodePlayerView({
@@ -496,6 +613,14 @@ function EpisodePlayerView({
   unlocking,
   watchingAd,
   unlockMessage,
+  playableSrc,
+  // L103：全部候选不可用时给出最终反馈；媒体错误驱动有界回退
+  playbackExhausted = false,
+  onMediaError,
+  // L86：真实转码档位列表、当前选择与切换回调由页面持有并下发
+  renditions = [],
+  renditionName = '',
+  onSelectRendition,
   onUnlock,
   onWatchAd,
   onTopUp,
@@ -503,47 +628,64 @@ function EpisodePlayerView({
   onToggleAutoUnlock,
   adWatchCount,
   maxAdCount,
+  adEnabled,
+  consentNeeded,
+  onAllowAds,
   needsVip = false,
   onJoinVip,
 }) {
-  const { t, locale } = useApp();
+  const { t, lang } = useApp();
   const coinBalance = userInfo?.coin ?? user?.coin ?? 0;
 
-  const subtitleUrls = current?.subtitleUrls || {};
-  const availableLangs = Object.keys(subtitleUrls).filter((k) => subtitleUrls[k]);
-  const subtitleLang = availableLangs.includes(locale)
-    ? locale
-    : availableLangs.includes('zh')
-    ? 'zh'
-    : availableLangs.includes('en')
-    ? 'en'
-    : availableLangs[0] || null;
-  const subtitleUrl = subtitleLang ? subtitleUrls[subtitleLang] : null;
-
+  // L38：字幕轨道来自后端受控下发（未授权时后端已清空），本地只做选择与解析。
+  const subtitleOptions = useMemo(() => subtitleOptionsOf(current), [current]);
+  const [subtitleChoice, setSubtitleChoice] = useState('auto');
   const [subBlob, setSubBlob] = useState(null);
+  const [subError, setSubError] = useState('');
+  // 切换剧集时恢复默认档位，避免把上一集的「关闭」带到下一集
   useEffect(() => {
-    if (!subtitleUrl) {
-      setSubBlob(null);
-      return undefined;
-    }
+    setSubtitleChoice('auto');
+    setSubBlob(null);
+    setSubError('');
+  }, [current?._id]);
+
+  const candidates = useMemo(
+    () => subtitleCandidates(subtitleOptions, subtitleChoice, lang),
+    [subtitleOptions, subtitleChoice, lang]
+  );
+
+  useEffect(() => {
     let alive = true;
     let blob = null;
-    fetch(assetUrl(subtitleUrl))
-      .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`subtitle fetch ${r.status}`))))
-      .then((text) => {
-        if (!alive) return;
-        blob = URL.createObjectURL(new Blob([srtToVtt(text)], { type: 'text/vtt' }));
-        setSubBlob(blob);
-      })
-      .catch((e) => {
-        console.log('[subtitle] load failed:', e?.message);
-        if (alive) setSubBlob(null);
-      });
+    let index = 0;
+    setSubBlob(null);
+    setSubError('');
+    const tryNext = () => {
+      if (!alive) return;
+      if (index >= candidates.length) {
+        // 自动档全部失败时显式提示；显式所选失败则保持静默并等同关闭
+        if (candidates.length && subtitleChoice === 'auto') {
+          setSubError(t('episode.subtitleUnavailable'));
+        }
+        return;
+      }
+      const option = candidates[index];
+      index += 1;
+      fetch(assetUrl(option.url))
+        .then((r) => (r.ok ? r.text() : Promise.reject(new Error(`subtitle fetch ${r.status}`))))
+        .then((text) => {
+          if (!alive) return;
+          blob = URL.createObjectURL(new Blob([srtToVtt(text)], { type: 'text/vtt' }));
+          setSubBlob({ blob, lang: option.language });
+        })
+        .catch(() => tryNext());
+    };
+    tryNext();
     return () => {
       alive = false;
       if (blob) URL.revokeObjectURL(blob);
     };
-  }, [subtitleUrl]);
+  }, [candidates, subtitleChoice, t]);
 
   const touchStart = useRef(null);
   const lastToggle = useRef(0);
@@ -597,11 +739,12 @@ function EpisodePlayerView({
                   <video
                     ref={videoRef}
                     crossOrigin="anonymous"
-                    src={assetUrl(current.videoUrl)}
+                    src={playableSrc}
                     className="w-full h-full object-contain lg:object-cover"
                     controls
                     playsInline
                     autoPlay
+                    onError={onMediaError}
                     onPlay={showControls}
                     onPause={() => {
                       if (hideTimer.current) clearTimeout(hideTimer.current);
@@ -633,13 +776,32 @@ function EpisodePlayerView({
                     {subBlob && (
                       <track
                         kind="subtitles"
-                        src={subBlob}
-                        srcLang={subtitleLang}
+                        src={subBlob.blob}
+                        srcLang={subBlob.lang}
                         default
-                        key={`${current._id}-${subtitleLang}`}
+                        key={`${current._id}-${subBlob.lang}`}
                       />
                     )}
                   </video>
+                )}
+
+                {/* L86：仅在授权且存在多档时展示清晰度切换；单档/回退不增加噪音 */}
+                {!current.isLocked && renditions.length > 1 && (
+                  <div className="absolute top-3 right-3 z-20">
+                    <select
+                      value={renditionName}
+                      onChange={(e) => onSelectRendition?.(e.target.value)}
+                      className="bg-black/60 text-white text-xs rounded px-2 py-1 border border-white/20"
+                      aria-label="Clarity"
+                    >
+                      {renditions.map((item) => (
+                        <option key={item.name} value={item.name}>
+                          {item.name}
+                          {item.height ? ` (${item.height}p)` : ''}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
                 )}
               </div>
 
@@ -684,17 +846,50 @@ function EpisodePlayerView({
                 <Link href="/" className="episode-action-btn !p-2">
                   <BackIcon />
                 </Link>
-                <span className="text-sm font-medium truncate max-w-[45%] capitalize">
+                <span className="text-sm font-medium truncate max-w-[38%] capitalize">
                   {series?.movieSeriesName}
                 </span>
-                <Link
+                <div className="flex items-center gap-2">
+                  <SubtitleControl
+                    options={subtitleOptions}
+                    choice={subtitleChoice}
+                    onChoose={setSubtitleChoice}
+                    t={t}
+                  />
+                  <Link
                   href="/account/wallet"
                   className="flex items-center gap-1 text-sm bg-black/50 px-3 py-1.5 rounded-full"
                 >
                   <CoinIcon className="w-4 h-4" />
                   {coinBalance}
-                </Link>
+                  </Link>
+                </div>
               </div>
+
+              <div className="hidden lg:block absolute top-3 right-3 z-40">
+                <SubtitleControl
+                  options={subtitleOptions}
+                  choice={subtitleChoice}
+                  onChoose={setSubtitleChoice}
+                  t={t}
+                />
+              </div>
+
+              {subError && (
+                <div className="absolute left-3 top-14 lg:top-12 z-30 max-w-[70%] rounded bg-black/60 px-2 py-1 text-xs text-yellow-300">
+                  {subError}
+                </div>
+              )}
+
+              {/* L103：候选全部不可用时的最终反馈（测试与真实用户都可感知） */}
+              {playbackExhausted && (
+                <div
+                  data-playback-status="exhausted"
+                  className="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 z-30 rounded bg-black/70 px-4 py-2 text-sm text-white"
+                >
+                  {t('playback.unavailable')}
+                </div>
+              )}
 
               <div className="lg:hidden absolute right-3 bottom-[20%] flex flex-col gap-4 z-30">
                 <button
@@ -818,6 +1013,9 @@ function EpisodePlayerView({
         onToggleAutoUnlock={onToggleAutoUnlock}
         adWatchCount={adWatchCount}
         maxAdCount={maxAdCount}
+        adEnabled={adEnabled}
+        consentNeeded={consentNeeded}
+        onAllowAds={onAllowAds}
         needsVip={needsVip}
         onJoinVip={onJoinVip}
       />
@@ -826,36 +1024,161 @@ function EpisodePlayerView({
 }
 
 // ===== 页面（原版 B） =====
-export default function EpisodePage() {
+// L40：服务端预取 + 元数据（详情接口同源，保证 SSR HTML 包含当前语言内容）。
+export async function getServerSideProps(context) {
+  const { params, locale, req, query, res: httpResponse } = context;
+  const rawSlug = String(params?.slug || '');
+  const match = rawSlug.match(/([a-f\d]{24})$/i);
+  const { siteUrl, indexable } = resolvePublishPolicy({ req });
+  // L68：地区只取显式市场信号（URL / x-region），不再从界面语言推导。
+  const rawRegion = String(query?.region || '').trim().toLowerCase();
+  const region = /^[a-z]{2}$/.test(rawRegion) ? rawRegion : null;
+
+  if (!match) {
+    return { notFound: true };
+  }
+  const seriesId = match[1];
+  const epMatch = rawSlug.match(/^episode-(\d+)-/i);
+  // L73：slug 声明的集号必须是真实存在的剧集，否则按不存在反馈（禁止索引空播放页）。
+  const requestedEpisode = epMatch ? parseInt(epMatch[1], 10) : null;
+  const qs = [`movieSeriesId=${encodeURIComponent(seriesId)}`];
+  if (region) qs.push(`region=${encodeURIComponent(region)}`);
+  // L67：SSR/OG 只做公开投影——不透传 Authorization，私有字段由客户端登录后刷新。
+  const result = await fetchServerJsonResult(
+    `/api/client/shortVideo/loadMovieSeriesVideosForUser?${qs.join('&')}`,
+    { locale, region }
+  );
+  // L73：上游暂时故障不得写成永久 404——直接 503 且不产出 HTML。
+  if (!result.ok) {
+    httpResponse.statusCode = 503;
+    httpResponse.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    httpResponse.end('Service Unavailable');
+    return { props: {} };
+  }
+  const res = result.payload;
+  if (!res || !res.status || !res.data) {
+    return { notFound: true };
+  }
+
+  const publicAccess = res.data.publicAccess || {};
+  // L73：撤下 / 未发布按策略反馈为不存在；限地区内容仍可访问但不得被索引。
+  if (publicAccess.published === false) {
+    return { notFound: true };
+  }
+  const videos = Array.isArray(res.data.videos) ? res.data.videos : [];
+  if (
+    requestedEpisode !== null &&
+    !videos.some((v) => Number(v.episodeNumber) === requestedEpisode)
+  ) {
+    return { notFound: true };
+  }
+  const pageIndexable = indexable && publicAccess.listed !== false;
+  const availableLanguages = Array.isArray(res.data.languages)
+    ? res.data.languages
+    : undefined;
+  // L73：canonical 使用不含片名的规范集地址，避免同一集多种 slug 造成重复 URL。
+  const canonicalEpisode =
+    requestedEpisode ?? Number(videos[0]?.episodeNumber ?? 1);
+  const pathname = `/episodes/episode-${canonicalEpisode}-${seriesId}`;
+  const titleSuffix = requestedEpisode ? `EP${requestedEpisode} ` : '';
+
+  const localized = res.data.localized || {};
+  return {
+    props: {
+      initialSeries: res.data,
+      rawSlug,
+      seo: {
+        indexable: pageIndexable,
+        title: `${titleSuffix}${localized.name || res.data.movieSeriesName || ''}`.trim(),
+        description:
+          localized.description || res.data.movieSeriesDescription || '',
+        canonical: buildCanonical(siteUrl, locale, pathname),
+        alternates: buildHreflangAlternates(siteUrl, locale, pathname, availableLanguages),
+        image:
+          absoluteAssetUrl(localized.thumbnail || res.data.movieSeriesThumbnail, siteUrl) ||
+          `${siteUrl}/assets/images/mainLogo.png`,
+      },
+    },
+  };
+}
+
+export default function EpisodePage({ initialSeries, rawSlug, seo = {} }) {
   const router = useRouter();
-  const { t, user, isAuth } = useApp();
+  const { t, user, isAuth, settings } = useApp();
   const { openLogin } = useUI();
   const { push, replace } = router;
-  const slug = router.query?.slug || router.query?.s || '';
+  const slug = router.query?.slug || router.query?.s || rawSlug || '';
   const seriesId = parseId(slug);
+  // L19：前台状态与服务端开关同步（关闭时任何入口都不发起广告请求/解锁）
+  const adUnlockEnabled = settings?.ads?.unlockEnabled === true;
 
   const videoRef = useRef(null);
   const containerTouchY = useRef(0);
-  const preloadedFor = useRef(null);
+  // L86：换源前的恢复点；切集归零，避免把上一集进度带到新一集
+  const resumeRef = useRef(0);
+  const resumeVideoRef = useRef(null);
 
-  const [series, setSeries] = useState(null);
+  // L40：服务端预取作为首帧数据；展示层统一改用 localized 字段。
+  const [series, setSeries] = useState(initialSeries || null);
   const [userInfo, setUserInfo] = useState({ coin: 0, episodeUnlockAds: 0 });
   const [maxAdCount, setMaxAdCount] = useState(0);
   const [currentIndex, setCurrentIndex] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [loading, setLoading] = useState(!initialSeries);
   const [unlocking, setUnlocking] = useState(false);
   const [watchingAd, setWatchingAd] = useState(false);
-  const [showAdCountdown, setShowAdCountdown] = useState(false);
+  const [consentNeeded, setConsentNeeded] = useState(false);
   const [showMobileSheet, setShowMobileSheet] = useState(false);
   const [showUnlockModal, setShowUnlockModal] = useState(false);
   const [autoUnlock, setAutoUnlock] = useState(false);
   const [unlockMessage, setUnlockMessage] = useState('');
+  // L86：该集已发布的真实转码档位与当前选择；拉取失败/未授权时保持空，回退原地址
+  const [renditions, setRenditions] = useState([]);
+  const [renditionName, setRenditionName] = useState('');
 
   const videos = series?.videos || [];
   const current = videos[currentIndex];
+  // L103：选中档不可用（凭证失败/媒体流中断）时按候选序列回退，保留同一集进度
+  const preferredRenditionUrl = renditionName
+    ? renditions.find((item) => item.name === renditionName)?.url || ''
+    : '';
+  const playback = usePlaybackSource({
+    videoId: String(current?._id || ''),
+    videoUrl: String(current?.videoUrl || ''),
+    locked: !!current?.isLocked,
+    renditions,
+    preferredUrl: preferredRenditionUrl,
+  });
+  const { src: playableSrc, status: playbackStatus, handleMediaError } = playback;
+
+  // L46：进入/切换剧集时上报一次播放事件（服务端按 eventId 幂等去重）
+  useEffect(() => {
+    if (!current?._id) return undefined;
+    void trackAnalytics('play', { videoId: String(current._id) });
+    return undefined;
+  }, [current?._id]);
+
+  // L46：付费墙浮现时上报一次 paywall 事件
+  useEffect(() => {
+    if (!showUnlockModal) return undefined;
+    void trackAnalytics('paywall', { seriesId: String(seriesId || '') });
+    return undefined;
+  }, [showUnlockModal, seriesId]);
   // 线上原版实测（2026-11-14，模块 236）：eo = series.vipUnlock && !(userInfo.isVip || user.isVip)。
   // 命中时播放区浮层与解锁弹窗都切换为「会员专属」文案，且点集号不切集。
   const vipGated = !!series?.vipUnlock && !(userInfo?.isVip || user?.isVip);
+
+  // L40：把 localized 覆盖到既有标量键上，仅影响展示，不改变原始数据形状。
+  const displaySeries = useMemo(() => {
+    if (!series) return null;
+    return {
+      ...series,
+      movieSeriesName: series.localized?.name || series.movieSeriesName || '',
+      movieSeriesDescription:
+        series.localized?.description || series.movieSeriesDescription || '',
+      movieSeriesThumbnail:
+        series.localized?.thumbnail || series.movieSeriesThumbnail || '',
+    };
+  }, [series]);
 
   useEffect(() => {
     if (seriesId) {
@@ -863,38 +1186,106 @@ export default function EpisodePage() {
     }
   }, [seriesId]);
 
-  const loadVideos = useCallback(async () => {
-    if (!seriesId) return;
-    setLoading(true);
-    try {
-      const res = await fetchVideosForSeries(seriesId, user?._id);
-      if (res?.status && res?.data) {
-        setSeries(res.data);
-        if (res.userInfo) setUserInfo(res.userInfo);
-        setMaxAdCount(res.data?.movieSeriesMaxAdsForFreeView || res.movieSeriesMaxAdsForFreeView || 0);
-        const ep = parseEpisodeNumber(slug);
-        const idx = res.data?.videos?.findIndex((v) => v.episodeNumber === ep);
-        setCurrentIndex(idx >= 0 ? idx : 0);
+  const loadVideos = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!seriesId) return;
+      if (!silent) setLoading(true);
+      try {
+        const res = await fetchVideosForSeries(seriesId, user?._id);
+        if (res?.status && res?.data) {
+          setSeries(res.data);
+          if (res.userInfo) setUserInfo(res.userInfo);
+          setMaxAdCount(
+            res.data?.movieSeriesMaxAdsForFreeView || res.movieSeriesMaxAdsForFreeView || 0
+          );
+          const ep = parseEpisodeNumber(slug);
+          const idx = res.data?.videos?.findIndex((v) => v.episodeNumber === ep);
+          setCurrentIndex(idx >= 0 ? idx : 0);
+        }
+      } catch (e) {
+        console.error(e);
+      } finally {
+        if (!silent) setLoading(false);
       }
-    } catch (e) {
-      console.error(e);
-    } finally {
-      setLoading(false);
-    }
-  }, [seriesId, user?._id, slug]);
+    },
+    [seriesId, user?._id, slug]
+  );
 
   useEffect(() => {
-    if (seriesId) loadVideos();
-  }, [seriesId, loadVideos]);
+    // L40：已有 SSR 数据时静默刷新（补齐登录态相关字段）
+    if (seriesId) loadVideos({ silent: !!initialSeries });
+  }, [seriesId, loadVideos, initialSeries]);
 
-  // 视频加载 / 自动播放
+  // L86：拉取该集已发布的真实档位；未授权/未完成/失败都保持空列表，按原流程回退
+  useEffect(() => {
+    let alive = true;
+    setRenditions([]);
+    setRenditionName('');
+    if (!current?._id || current?.isLocked) return () => { alive = false; };
+    (async () => {
+      try {
+        const list = await fetchRenditions(current._id);
+        if (!alive || !list.length) return;
+        const preferred = pickRendition(list);
+        setRenditions(list);
+        setRenditionName(preferred.name);
+      } catch (e) {
+        // 拉档失败不阻塞播放：保持空列表，继续使用原始 videoUrl
+      }
+    })();
+    return () => { alive = false; };
+  }, [current?._id, current?.isLocked]);
+
+  // L103：自动回退导致换源前同样捕获进度（用户切档由上一段效果负责）
   useEffect(() => {
     const v = videoRef.current;
-    if (v && current?.videoUrl && !current?.isLocked) {
-      v.load();
-      v.play().catch(() => {});
+    if (v && v.src && Number.isFinite(v.currentTime) && v.currentTime > 0) {
+      resumeRef.current = v.currentTime;
     }
-  }, [current?._id, current?.videoUrl, current?.isLocked]);
+  }, [playableSrc]);
+
+  // L86：换源（切档/自动选档）前捕获同一集进度；切集重置为 0
+  useEffect(() => {
+    if (resumeVideoRef.current !== current?._id) {
+      resumeVideoRef.current = current?._id;
+      resumeRef.current = 0;
+      return;
+    }
+    const v = videoRef.current;
+    if (v && v.src && Number.isFinite(v.currentTime) && v.currentTime > 0) {
+      resumeRef.current = v.currentTime;
+    }
+  }, [renditionName, current?._id]);
+
+  // 视频加载 / 自动播放；L86：同一集内切档换源后恢复到切换前进度
+  useEffect(() => {
+    const v = videoRef.current;
+    if (!v || !playableSrc) return undefined;
+    const resumeAt = resumeRef.current || 0;
+    const restore = () => {
+      if (resumeAt > 0 && Number.isFinite(resumeAt)) {
+        try {
+          v.currentTime = resumeAt;
+        } catch {
+          /* 元数据未就绪时忽略，等待下次 loadedmetadata */
+        }
+      }
+    };
+    v.addEventListener('loadedmetadata', restore, { once: true });
+    // L103：持续记录播放点，流中断回退后不再依赖换源提交时的瞬时值
+    const onTime = () => {
+      if (v.src && Number.isFinite(v.currentTime) && v.currentTime > 0) {
+        resumeRef.current = v.currentTime;
+      }
+    };
+    v.addEventListener('timeupdate', onTime);
+    v.load();
+    v.play().catch(() => {});
+    return () => {
+      v.removeEventListener('loadedmetadata', restore);
+      v.removeEventListener('timeupdate', onTime);
+    };
+  }, [current?._id, playableSrc]);
 
   // 本地观看历史
   useEffect(() => {
@@ -925,38 +1316,8 @@ export default function EpisodePage() {
     return () => v.removeEventListener('timeupdate', onTime);
   }, [current?._id, current?.isLocked, user?._id]);
 
-  // 锁定集：预加载广告
-  useEffect(() => {
-    if (current?.isLocked) {
-      preloadAd();
-      preloadedFor.current = current._id;
-    }
-  }, [current?._id, current?.isLocked]);
-
-  // 解锁弹窗打开时预加载
-  useEffect(() => {
-    if (showUnlockModal) preloadAd();
-  }, [showUnlockModal]);
-
-  // 下一集锁定时，播放到 80% 预加载广告
-  useEffect(() => {
-    const v = videoRef.current;
-    if (!v || current?.isLocked) return undefined;
-    const next = videos[currentIndex + 1];
-    if (!next?.isLocked) return undefined;
-    const onTime = () => {
-      const dur = v.duration || 0;
-      if (dur && !(v.currentTime / dur < 0.8) && preloadedFor.current !== next._id) {
-        preloadedFor.current = next._id;
-        preloadAd();
-      }
-    };
-    v.addEventListener('timeupdate', onTime);
-    return () => v.removeEventListener('timeupdate', onTime);
-  }, [current?._id, current?.isLocked, currentIndex, videos, loading]);
-
-  // 卸载清理广告实例
-  useEffect(() => () => cleanupAd(), []);
+  // L19：移除锁定集/解锁弹窗/下一集 80% 的默认广告预加载——
+  // 未获得同意前不得发起任何第三方广告请求。
 
   // 扣币（原版 ei）
   const deductCoin = useCallback(
@@ -1003,6 +1364,16 @@ export default function EpisodePage() {
       return;
     }
     if (!current || !seriesId) return;
+    // L19：开关关闭时直接拒绝，不发起任何广告请求/解锁
+    if (!adUnlockEnabled) {
+      setUnlockMessage(t('episode.adsDisabled'));
+      return;
+    }
+    if (!hasAdConsent()) {
+      setConsentNeeded(true);
+      setUnlockMessage(t('episode.consentRequired'));
+      return;
+    }
     const watched = userInfo.episodeUnlockAds ?? 0;
     if (maxAdCount > 0 && watched >= maxAdCount) {
       setUnlockMessage(t('episode.adLimitReached'));
@@ -1010,29 +1381,36 @@ export default function EpisodePage() {
     }
     setWatchingAd(true);
     setUnlockMessage('');
-    if (!canShowAd()) setShowAdCountdown(true);
     try {
-      await showAd({ simulateSeconds: 3 });
+      // 真实平台广告：无填充/被关闭都会抛错，服务端不会收到解锁请求
+      await showAd();
       const res = await viewAdToUnlockVideo({ shortVideoId: current._id });
       if (res?.status) {
         setAutoUnlock(false);
         await loadVideos();
-        preloadAd();
       } else {
         setUnlockMessage(res?.message || t('episode.unlockFailed'));
       }
     } catch (e) {
       const msg = e?.message || '';
-      if (msg === 'ad_closed') setUnlockMessage(t('episode.adClosed'));
-      else if (['no_ad_unit', 'gpt_load_failed', 'ad_empty', 'ad_show_failed'].includes(msg))
+      if (msg === 'ad_consent_missing') {
+        setConsentNeeded(true);
+        setUnlockMessage(t('episode.consentRequired'));
+      } else if (msg === 'ad_closed') setUnlockMessage(t('episode.adClosed'));
+      else if (['no_ad_unit', 'gpt_load_failed', 'slot_define_failed', 'ad_empty', 'ad_show_failed'].includes(msg))
         setUnlockMessage(t('episode.adLoadFailed'));
       else setUnlockMessage(e?.response?.data?.message || t('episode.unlockFailed'));
-      preloadAd();
     } finally {
-      setShowAdCountdown(false);
       setWatchingAd(false);
     }
-  }, [isAuth, openLogin, current, seriesId, userInfo.episodeUnlockAds, maxAdCount, t, loadVideos]);
+  }, [isAuth, openLogin, current, seriesId, userInfo.episodeUnlockAds, maxAdCount, adUnlockEnabled, t, loadVideos]);
+
+  // L19：广告同意授权——仅在用户明确同意后允许第三方请求
+  const allowAds = useCallback(() => {
+    setAdConsent(true);
+    setConsentNeeded(false);
+    setUnlockMessage('');
+  }, []);
 
   // 自动解锁开关（原版 el）
   const toggleAutoUnlock = useCallback(async () => {
@@ -1168,13 +1546,24 @@ export default function EpisodePage() {
 
   return (
     <div className="h-[calc(100vh-88px)] md:h-[calc(100vh-56px)] overflow-hidden">
-      <AdCountdown open={showAdCountdown} seconds={3} />
+      <SeoHead {...seo} />
       <EpisodePlayerView
-        series={series}
+        series={displaySeries}
         videos={videos}
         current={current}
         currentIndex={currentIndex}
         loading={loading}
+        playableSrc={playableSrc}
+        playbackExhausted={playbackStatus === PLAYBACK_STATUS.exhausted}
+        onMediaError={handleMediaError}
+        renditions={renditions}
+        renditionName={renditionName}
+        onSelectRendition={(name) => {
+          // 换源前同步抓取当前进度，避免切档后回到 0 秒
+          const v = videoRef.current;
+          if (v && Number.isFinite(v.currentTime)) resumeRef.current = v.currentTime;
+          setRenditionName(name);
+        }}
         userInfo={userInfo}
         user={user}
         videoRef={videoRef}
@@ -1218,6 +1607,9 @@ export default function EpisodePage() {
         onToggleAutoUnlock={toggleAutoUnlock}
         adWatchCount={userInfo.episodeUnlockAds ?? 0}
         maxAdCount={maxAdCount}
+        adEnabled={adUnlockEnabled}
+        consentNeeded={consentNeeded}
+        onAllowAds={allowAds}
         needsVip={vipGated}
       />
     </div>

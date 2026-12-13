@@ -17,6 +17,12 @@ build/
 api/.env
 admin/.env
 frontend/.env*
+# 应用级模板必须可跟踪（置于应用专属忽略之后，避免被 frontend/.env* 覆盖）
+!api/.env.example
+!admin/.env.example
+!frontend/.env.example
+!deploy/.env.template
+!deploy/.env.staging.example
 
 # ===== 上传素材（运行时产物） =====
 api/uploads/*
@@ -36,6 +42,11 @@ _qc*
 api/scripts/_qc*
 素材采集/
 
+# ===== L75：证据归档中的隐藏令牌/会话产物（禁止入库与交接） =====
+**/.*token*
+**/evidence/*.token
+**/evidence/.session*
+
 # ===== 系统文件 =====
 .DS_Store
 Thumbs.db
@@ -48,3 +59,15 @@ Thumbs.db
 api/nodemon*.log
 admin/*.log
 frontend/*.log
+
+# ===== 本地隔离数据库与临时构建缓存 =====
+.l*-rs-*/
+admin/.next.stale-*/
+frontend/.next.stale-*/
+tests/e2e/.artifacts/
+tests/e2e/_tmp_pw/
+
+# ===== L94 e2e 构建环境指纹（tests/e2e 本地测试缓存，随 profile 重建） =====
+.lumedrama_e2e_build.json
+
+tests/qc/.g5.pid

@@ -11,6 +11,7 @@ import Button from '../components/Button';
 import { api, API_BASE_URL } from '../lib/api';
 import { i18n } from '../lib/i18n';
 import useLang from '../lib/useLang';
+import { LOCALE_TAGS, LOCALE_LABELS, DEFAULT_LOCALE } from '../lib/locales';
 import { toast } from '../components/Toast';
 
 // 日期统一 DD/MM/YYYY，空值显示 '-'
@@ -38,6 +39,15 @@ const EMPTY_FORM = {
   bannerPreview: '',
   isTrending: false,
   isAutoAnimateBanner: false,
+  // L36 本地化：map 形如 { 'en-US': '....', 'zh-Hant': '...' }
+  nameLocalized: {},
+  descriptionLocalized: {},
+  aliasesLocalized: {},
+  thumbnailLocalized: {},
+  bannerLocalized: {},
+  publishAt: '',
+  allowedRegions: '',
+  takedownStatus: 'published',
 };
 
 // 原版 filmList：user-table-top（标题 + new-fake-btn）+ primeMain table-custom（14 列）+ custom-pagination
@@ -55,6 +65,9 @@ export default function FilmList() {
   const [form, setForm] = useState(EMPTY_FORM);
   const [errors, setErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
+  const [locLocale, setLocLocale] = useState('en-US');
+  const [preview, setPreview] = useState(null);
+  const [previewing, setPreviewing] = useState(false);
 
   const load = () => {
     api
@@ -106,7 +119,19 @@ export default function FilmList() {
       bannerPreview: '',
       isTrending: !!row.isTrending,
       isAutoAnimateBanner: !!row.isAutoAnimateBanner,
+      nameLocalized: { ...(row.nameLocalized || {}) },
+      descriptionLocalized: { ...(row.descriptionLocalized || {}) },
+      aliasesLocalized: Object.fromEntries(
+        Object.entries(row.aliasesLocalized || {}).map(([k, v]) => [k, Array.isArray(v) ? v.join(', ') : String(v ?? '')])
+      ),
+      thumbnailLocalized: { ...(row.thumbnailLocalized || {}) },
+      bannerLocalized: { ...(row.bannerLocalized || {}) },
+      publishAt: row.publishAt ? new Date(row.publishAt).toISOString().slice(0, 16) : '',
+      allowedRegions: (row.allowedRegions || []).join(', '),
+      takedownStatus: row.takedownStatus || 'published',
     });
+    setLocLocale('en-US');
+    setPreview(null);
     setErrors({});
     setOpen(true);
   };
@@ -134,6 +159,33 @@ export default function FilmList() {
       return res.url || res.data.url;
     }
     return null;
+  };
+
+  // L36：把输入写入指定语言的条目（不进标量，标量由默认语言同步）
+  const setLocalized = (field, value) => {
+    setForm((f) => ({
+      ...f,
+      [`${field}Localized`]: { ...(f[`${field}Localized`] || {}), [locLocale]: value },
+    }));
+  };
+
+  // 预览：读后台数据库当前状态（不落草稿），复用与客户端一致的回退链
+  const runPreview = async () => {
+    if (!editing?._id) {
+      toast.error(t.film.previewNeedSaved);
+      return;
+    }
+    setPreviewing(true);
+    try {
+      const res = await api.get(
+        `/api/admin/movieSeries/previewLocalized?movieWebseriesId=${editing._id}&locale=${encodeURIComponent(locLocale)}`
+      );
+      setPreview(res.status ? res.data : { error: res.message || 'preview failed' });
+    } catch (e) {
+      setPreview({ error: e?.message || 'preview failed' });
+    } finally {
+      setPreviewing(false);
+    }
   };
 
   const handleSave = async () => {
@@ -170,6 +222,23 @@ export default function FilmList() {
         type: form.type === 'movie' ? 1 : 2,
         isTrending: form.isTrending,
         isAutoAnimateBanner: form.isAutoAnimateBanner,
+        // L36 本地化：标量字段即默认语言条目，后台提交时一并写回
+        nameLocalized: { ...form.nameLocalized, [DEFAULT_LOCALE]: form.name },
+        descriptionLocalized: { ...form.descriptionLocalized, [DEFAULT_LOCALE]: form.description },
+        thumbnailLocalized: { ...form.thumbnailLocalized, [DEFAULT_LOCALE]: poster },
+        bannerLocalized: { ...form.bannerLocalized, [DEFAULT_LOCALE]: banner },
+        aliasesLocalized: Object.fromEntries(
+          Object.entries(form.aliasesLocalized || {}).map(([k, v]) => [
+            k,
+            String(v)
+              .split(',')
+              .map((s) => s.trim())
+              .filter(Boolean),
+          ])
+        ),
+        publishAt: form.publishAt || null,
+        allowedRegions: form.allowedRegions,
+        takedownStatus: form.takedownStatus,
       };
       const res = editing
         ? await api.put('/api/admin/movieSeries/updateContent', {
@@ -647,6 +716,129 @@ export default function FilmList() {
                 </div>
               </div>
             </div>
+
+            {/* L36：同一内容按语言分别录入，默认语言仍走标量字段 */}
+            <div className="mt-2">
+              <label className="m-0">{t.film.contentLocale}</label>
+              <select
+                className="form-select"
+                value={locLocale}
+                onChange={(e) => setLocLocale(e.target.value)}
+              >
+                {LOCALE_TAGS.map((tag) => (
+                  <option key={tag} value={tag}>
+                    {LOCALE_LABELS[tag] || tag}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="mt-2">
+              <Input
+                type="text"
+                label={t.film.localizedName}
+                name="localizedName"
+                value={form.nameLocalized?.[locLocale] || ''}
+                onChange={(e) => setLocalized('name', e.target.value)}
+              />
+            </div>
+            <div className="mt-2">
+              <Input
+                type="text"
+                label={t.film.localizedDescription}
+                name="localizedDescription"
+                value={form.descriptionLocalized?.[locLocale] || ''}
+                onChange={(e) => setLocalized('description', e.target.value)}
+              />
+            </div>
+            <div className="mt-2">
+              <Input
+                type="text"
+                label={t.film.localizedAliases}
+                name="localizedAliases"
+                value={form.aliasesLocalized?.[locLocale] || ''}
+                onChange={(e) => setLocalized('aliases', e.target.value)}
+              />
+            </div>
+            <div className="mt-2">
+              <Input
+                type="text"
+                label={t.film.localizedThumbnail}
+                name="localizedThumbnail"
+                value={form.thumbnailLocalized?.[locLocale] || ''}
+                onChange={(e) => setLocalized('thumbnail', e.target.value)}
+              />
+            </div>
+
+            {/* L36 发布窗口 / 投放地区 / 撤下状态（与播放授权共用规则） */}
+            <div className="row mt-2">
+              <div className="col-6">
+                <Input
+                  type="datetime-local"
+                  label={t.film.publishAt}
+                  name="publishAt"
+                  value={form.publishAt}
+                  onChange={(e) => set('publishAt', e.target.value)}
+                />
+              </div>
+              <div className="col-6">
+                <Input
+                  type="text"
+                  label={t.film.allowedRegions}
+                  name="allowedRegions"
+                  placeholder="IN,BD"
+                  value={form.allowedRegions}
+                  onChange={(e) => set('allowedRegions', e.target.value)}
+                />
+              </div>
+            </div>
+            <div className="mt-2">
+              <label className="m-0">{t.film.takedownStatus}</label>
+              <select
+                className="form-select"
+                value={form.takedownStatus}
+                onChange={(e) => set('takedownStatus', e.target.value)}
+              >
+                <option value="published">{t.film.takedownPublished}</option>
+                <option value="takedown">{t.film.takedownDown}</option>
+              </select>
+            </div>
+
+            <div className="mt-2 d-flex gap-2 align-items-center">
+              <Button
+                btnName={previewing ? t.film.submitting : t.film.previewLocalized}
+                type="button"
+                onClick={runPreview}
+                disabled={previewing}
+              />
+            </div>
+            {preview && !preview.error ? (
+              <div className="mt-1 small border rounded p-2">
+                <div>
+                  <strong>{t.film.previewTitle}</strong> — {preview.locale}
+                </div>
+                {['name', 'description', 'thumbnail', 'banner'].map((k) => (
+                  <div key={k} className="text-break">
+                    {k}: {String(preview.fields?.[k]?.value ?? '')}
+                    <span className="text-muted">
+                      {' '}
+                      ({t.film.fallbackSource}: {preview.fields?.[k]?.source})
+                    </span>
+                  </div>
+                ))}
+                <div className="text-break">
+                  aliases: {JSON.stringify(preview.fields?.aliases?.value ?? [])}
+                  <span className="text-muted"> ({t.film.fallbackSource}: {preview.fields?.aliases?.source})</span>
+                </div>
+                <div className="text-muted">
+                  publishAt: {String(preview.publishing?.publishAt ?? '-')} |{' '}
+                  regions: {JSON.stringify(preview.publishing?.allowedRegions ?? [])} |{' '}
+                  takedown: {String(preview.publishing?.takedownStatus ?? '-')}
+                </div>
+              </div>
+            ) : null}
+            {preview && preview.error ? (
+              <div className="mt-1 small text-danger">{preview.error}</div>
+            ) : null}
 
             <div className="mt-2">
               <label className="m-0">{t.film.trending}</label>

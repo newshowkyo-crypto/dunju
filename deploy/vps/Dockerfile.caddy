@@ -1,0 +1,5 @@
+# 本机 Docker VM 验收专用的 Caddy 配置镜像。
+# 生产环境直接用 compose.vps.yaml 的 bind mount（Linux），无需此镜像。
+FROM caddy:2.8-alpine
+ARG CADDY_CONFIG=./Caddyfile.template
+COPY ${CADDY_CONFIG} /etc/caddy/Caddyfile

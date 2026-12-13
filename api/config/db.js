@@ -1,15 +1,32 @@
 const mongoose = require('mongoose');
 
-const connectDB = async () => {
-  try {
-    const conn = await mongoose.connect(process.env.MONGO_URI, {
-      // Mongoose 8 默认即可
-    });
-    console.log(`[MongoDB] 已连接: ${conn.connection.host}/${conn.connection.name}`);
-  } catch (err) {
-    console.error('[MongoDB] 连接失败:', err.message);
-    process.exit(1);
-  }
-};
+/**
+ * 连接数据库（L03）：返回连接供启动流程等待，不再自行 process.exit。
+ * 就绪判断以实际 ping 为准，供 /api/ready 使用。
+ */
+async function connectDB(uri = process.env.MONGO_URI) {
+  if (!uri) throw new Error('MONGO_URI 未配置');
+  if (mongoose.connection.readyState === 1) return mongoose.connection;
+  const conn = await mongoose.connect(uri, {
+    serverSelectionTimeoutMS: 10000,
+  });
+  console.log(`[MongoDB] 已连接: ${conn.connection.host}/${conn.connection.name}`);
+  return conn;
+}
 
-module.exports = connectDB;
+async function disconnectDB() {
+  if (mongoose.connection.readyState === 0) return;
+  await mongoose.disconnect();
+}
+
+async function checkDbReady() {
+  if (mongoose.connection.readyState !== 1) return false;
+  try {
+    await mongoose.connection.db.admin().ping();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+module.exports = { connectDB, disconnectDB, checkDbReady };

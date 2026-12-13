@@ -1,0 +1,46 @@
+{
+  "schemaVersion": 1,
+  "scope": {
+    "targetMarkets": [],
+    "firstMarket": null,
+    "languages": [],
+    "chargeCurrency": null,
+    "settlementCurrency": null,
+    "merchantEntityRef": null,
+    "productionDomain": null,
+    "stagingDomain": null,
+    "hostingRegion": null
+  },
+  "owners": {
+    "product": null,
+    "engineering": null,
+    "contentRights": null,
+    "finance": null,
+    "privacy": null,
+    "support": null,
+    "release": null
+  },
+  "evidence": {
+    "contentRightsRegisterRef": null,
+    "firstCatalogManifestRef": null,
+    "localizationApprovalRef": null,
+    "legalApprovalRef": null,
+    "merchantSandboxRef": null,
+    "merchantProductionApprovalRef": null,
+    "providerMatrixRef": null,
+    "emailServiceRef": null,
+    "appSourceAndStoreAccountsRef": null,
+    "adPlatformSandboxRef": null,
+    "operationalThresholdsRef": null,
+    "paidLaunchApprovalRef": null,
+    "publicH5ApprovalRef": null,
+    "campaignApprovalRef": null,
+    "nativeApprovalRef": null,
+    "stagingEnvironmentRef": null,
+    "storageAndCdnRef": null,
+    "workerRuntimeRef": null,
+    "egressAndAlertingRef": null,
+    "launchDecisionRef": null
+  },
+  "notes": "此文件复制为 inputs.local.json 使用。只填确认值或文档引用。共享目标关卡和功能决定登记在 progress.json。真实 token、私钥和签名材料保存在批准的密钥系统。"
+}

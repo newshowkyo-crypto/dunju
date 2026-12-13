@@ -1,0 +1,27 @@
+# 本机 Docker VM 验收专用：自签证书 + *.local.test，仅供隔离回环/容器网络验证。
+# 严禁用于对外服务；真实上线请改用 Caddyfile.template + VPS_TLS_MODE=acme。
+{
+	auto_https disable_redirects
+}
+
+h5.local.test {
+	tls internal
+	reverse_proxy frontend:83
+	log
+}
+
+api.local.test {
+	tls internal
+	reverse_proxy api:81
+	log
+}
+
+admin.local.test {
+	tls internal
+	reverse_proxy admin:82
+	log
+}
+
+:80 {
+	respond "lumedrama vps localtest" 200
+}

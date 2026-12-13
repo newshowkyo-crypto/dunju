@@ -147,7 +147,7 @@ function InfoTip({ label, description }) {
         </div>
       }
     >
-      <IconButton size="small">
+      <IconButton size="small" aria-label={label} title={label}>
         <InfoIcon />
       </IconButton>
     </StyledTooltip>
@@ -810,6 +810,37 @@ function SubtitleTab({ t, setting, reloadSetting }) {
 }
 
 // ===================== 支付设置 =====================
+// L30：渠道状态目录（与客户端同一份后端数据），未接通渠道明确标注不可购买
+function ProviderStatus({ provider, t }) {
+  const stateKey =
+    provider.state === 'available'
+      ? 'providerAvailable'
+      : provider.state === 'pending'
+        ? 'providerPending'
+        : 'providerOff';
+  return (
+    <div className="provider-status">
+      <div className="provider-status__head">
+        <span className="provider-status__name">{provider.name}</span>
+        <span className={`provider-badge provider-badge--${provider.state}`}>
+          {t.setting[stateKey]}
+        </span>
+        <span className="provider-status__purchase">
+          {provider.purchasable ? t.setting.providerPurchasable : t.setting.providerNotPurchasable}
+        </span>
+      </div>
+      <div className="provider-status__meta">
+        {t.setting.providerMode}: {provider.backendMode} · {t.setting.providerMarket}:{' '}
+        {provider.market?.currencyCode || '-'} ·{' '}
+        {provider.orderLoop ? t.setting.providerOrderLoop : t.setting.providerNoOrderLoop}
+      </div>
+      <div className="provider-status__evidence">
+        {t.setting.providerEvidence}: {provider.evidence.join('；')}
+      </div>
+    </div>
+  );
+}
+
 function PaymentTab({ t, setting, reloadSetting }) {
   const [razorPayId, setRazorPayId] = useState('');
   const [razorSecretKey, setRazorSecretKey] = useState('');
@@ -860,6 +891,13 @@ function PaymentTab({ t, setting, reloadSetting }) {
 
   return (
     <TabCard t={t} title={t.setting.paymentSetting} onSubmit={submit}>
+      <div className="withdrawal-box provider-list">
+        <h6>{t.setting.providerStatus}</h6>
+        <p className="provider-list__hint">{t.setting.providerSummaryHint}</p>
+        {(setting?.paymentProviders || []).map((provider) => (
+          <ProviderStatus key={provider.id} provider={provider} t={t} />
+        ))}
+      </div>
       <div className="row">
         <div className="col-6">
           <div className="withdrawal-box">
@@ -1099,6 +1137,73 @@ function AdsTab({ t, setting, reloadSetting }) {
             </div>
           </div>
         </div>
+      </div>
+    </TabCard>
+  );
+}
+
+// ===================== 可选能力（默认关闭，需负责人批准） =====================
+const FEATURE_FLAG_ITEMS = [
+  { key: 'subscriptions', labelKey: 'featureFlagSubscriptions' },
+  { key: 'additionalProviders', labelKey: 'featureFlagAdditionalProviders' },
+  { key: 'dubbing', labelKey: 'featureFlagDubbing' },
+  { key: 'socialLogin', labelKey: 'featureFlagSocialLogin' },
+  { key: 'rewardedAds', labelKey: 'featureFlagRewardedAds' },
+  { key: 'nativeApps', labelKey: 'featureFlagNativeApps' },
+  { key: 'additionalMarkets', labelKey: 'featureFlagAdditionalMarkets' },
+];
+
+function FeatureFlagsTab({ t, setting, reloadSetting }) {
+  // G4/G8：只切换单一嵌套叶子；默认全部关闭，后台显示“未启用 / 待批准”
+  const handleSwitch = (key) => {
+    api
+      .put('/api/admin/setting/handleSwitch', {
+        settingId: setting?._id || '',
+        type: `featureFlags.${key}`,
+      })
+      .then((res) => {
+        if (res.status) {
+          toast.success(res.message);
+          reloadSetting();
+        } else toast.error(res.message);
+      })
+      .catch((err) => toast.error(err.message));
+  };
+
+  return (
+    <TabCard t={t} title={t.setting.featureFlagsSetting}>
+      <div className="withdrawal-box provider-list">
+        <h6>{t.setting.featureFlagsSetting}</h6>
+        <p className="provider-list__hint">{t.setting.featureFlagsHint}</p>
+        {FEATURE_FLAG_ITEMS.map(({ key, labelKey }) => {
+          const enabled = setting?.featureFlags?.[key] === true;
+          return (
+            <div className="row" key={key}>
+              <div className="col-12 mt-1 d-flex justify-content-between align-items-center">
+                <button className="payment-content-button">
+                  <span>{t.setting[labelKey] || key}</span>
+                </button>
+                <div className="d-flex align-items-center">
+                  <span
+                    className="me-2"
+                    style={{
+                      fontSize: '12px',
+                      fontWeight: 600,
+                      color: enabled ? '#1a7f37' : '#9a6700',
+                    }}
+                  >
+                    {enabled ? t.setting.featureFlagEnabled : t.setting.featureFlagPendingApproval}
+                  </span>
+                  <FormControlLabel
+                    control={<StyledSwitch sx={{ m: 1 }} checked={enabled} />}
+                    label=""
+                    onClick={() => handleSwitch(key)}
+                  />
+                </div>
+              </div>
+            </div>
+          );
+        })}
       </div>
     </TabCard>
   );
@@ -1525,26 +1630,28 @@ export default function Setting() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [tab]);
 
-  // 原版 multiButton 7 个 tab
+  // 原版 multiButton 7 个 tab + 可选能力开关（词典键与状态键不同名）
   const TABS = [
-    'generalSetting',
-    'storageSetting',
-    'subtitleSetting',
-    'paymentSetting',
-    'adsSetting',
-    'reportReason',
-    'currency',
+    { key: 'generalSetting' },
+    { key: 'storageSetting' },
+    { key: 'subtitleSetting' },
+    { key: 'paymentSetting' },
+    { key: 'adsSetting' },
+    { key: 'featureFlags', labelKey: 'featureFlagsSetting' },
+    { key: 'reportReason' },
+    { key: 'currency' },
   ];
-  const labels = TABS.map((k) => t.setting[k]);
+  const labelOf = (item) => t.setting[item.labelKey || item.key];
+  const labels = TABS.map(labelOf);
 
   return (
     <Layout t={t} lang={lang} setLang={setLang}>
       <div className="userPage">
         <MultiButton
-          value={t.setting[tab]}
+          value={labelOf(TABS.find((x) => x.key === tab))}
           setValue={(v) => {
-            const k = TABS.find((x) => t.setting[x] === v);
-            if (k) setTab(k);
+            const item = TABS.find((x) => labelOf(x) === v);
+            if (item) setTab(item.key);
           }}
           labels={labels}
         />
@@ -1562,6 +1669,9 @@ export default function Setting() {
         )}
         {tab === 'adsSetting' && (
           <AdsTab t={t} setting={setting} reloadSetting={loadSetting} />
+        )}
+        {tab === 'featureFlags' && (
+          <FeatureFlagsTab t={t} setting={setting} reloadSetting={loadSetting} />
         )}
         {tab === 'reportReason' && (
           <ReportReasonTab t={t} reasons={reasons} loadReasons={loadReasons} />

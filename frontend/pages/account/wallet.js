@@ -10,6 +10,10 @@ import {
   fetchCoinHistoryOfUser,
   fetchHistoryEpisodeUnlockHistory,
 } from '../../lib/api';
+// L24：历史成交币种展示（未知旧记录显式标注，不静默折算）
+import { formatMoney } from '../../lib/money';
+// L35：日期时间统一按当前语言/时区格式化
+import { formatDateTime } from '../../lib/datetime';
 
 // 复刻原版模块 9170（钱包页）
 // 金币流水类型 → i18n key（与原版 chunk 中的映射一致）
@@ -24,12 +28,7 @@ const TYPE_LABEL = {
   8: 'autoUnlock',
 };
 
-function fmtDateTime(value) {
-  if (!value) return '—';
-  const d = new Date(value);
-  if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleString();
-}
+const fmtDateTime = (value, lang) => formatDateTime(value, { lang });
 
 const TABS = [
   { key: 'transactions', labelKey: 'dashboard.transactionHistory' },
@@ -89,7 +88,7 @@ function MobileEmpty({ t }) {
 
 // 原版钱包流水表（桌面表格 + 移动卡片）
 function TransactionTables({ initialTab = 'transactions' }) {
-  const { t, user } = useApp();
+  const { t, user, lang } = useApp();
   const router = useRouter();
   const [tab, setTab] = useState(initialTab);
   const [transactions, setTransactions] = useState([]);
@@ -142,7 +141,16 @@ function TransactionTables({ initialTab = 'transactions' }) {
 
   // 原版列定义（模块 9170）
   const txColumns = [
-    { header: t('dashboard.price'), key: 'price' },
+    {
+      header: t('dashboard.price'),
+      key: 'price',
+      render: (r) =>
+        formatMoney({
+          amount: r.price ?? 0,
+          currencyCode: r.displayCurrency?.code || '',
+          symbol: r.displayCurrency?.symbol || '',
+        }) + (r.displayCurrency?.proven === false ? ` (${r.displayCurrency.code || 'UNKNOWN'})` : ''),
+    },
     { header: t('dashboard.coins'), key: 'coin' },
     { header: t('dashboard.transactionId'), key: 'uniqueId' },
     { header: t('dashboard.paymentGateway'), key: 'paymentGateway', render: (r) => r.paymentGateway || '—' },
@@ -160,7 +168,7 @@ function TransactionTables({ initialTab = 'transactions' }) {
     { header: t('dashboard.coins'), key: 'coin', render: (r) => Math.abs(r.coin ?? 0) || '—' },
   ];
   const rwColumns = [
-    { header: t('dashboard.date'), key: 'date', render: (r) => fmtDateTime(r.date || r.createdAt) },
+    { header: t('dashboard.date'), key: 'date', render: (r) => fmtDateTime(r.date || r.createdAt, lang) },
     { header: t('account.transactionHistory'), key: 'type', render: (r) => labelOf(r.type) },
     {
       header: t('dashboard.coins'),
@@ -184,7 +192,13 @@ function TransactionTables({ initialTab = 'transactions' }) {
           </div>
           <div className="flex justify-between mt-2">
             <span className="text-xs text-gray-400">{t('dashboard.price')}</span>
-            <span className="text-sm text-white">{row.price ?? '—'}</span>
+            <span className="text-sm text-white">
+              {formatMoney({
+                amount: row.price ?? 0,
+                currencyCode: row.displayCurrency?.code || '',
+                symbol: row.displayCurrency?.symbol || '',
+              })}
+            </span>
           </div>
           <div className="mt-2 text-xs text-gray-400 truncate">
             {t('profile.id')}: {row.uniqueId}
@@ -211,7 +225,7 @@ function TransactionTables({ initialTab = 'transactions' }) {
         <div className="flex justify-between items-start gap-3">
           <div>
             <p className="text-white font-medium text-sm">{labelOf(row.type)}</p>
-            <p className="text-xs text-gray-400 mt-1">{fmtDateTime(row.date || row.createdAt)}</p>
+            <p className="text-xs text-gray-400 mt-1">{fmtDateTime(row.date || row.createdAt, lang)}</p>
           </div>
           <span className={`font-bold shrink-0 ${row.coin >= 0 ? 'text-green-400' : 'text-red-400'}`}>
             {row.coin > 0 ? '+' : ''}

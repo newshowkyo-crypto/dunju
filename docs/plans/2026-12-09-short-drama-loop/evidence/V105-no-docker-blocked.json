@@ -1,0 +1,6 @@
+{
+  "ok": false,
+  "code": "blocked",
+  "reason": "未检测到可用的 Docker Engine（docker version 失败）",
+  "jsonFile": "docs/plans/2026-12-09-short-drama-loop/evidence/V105-no-docker-blocked.json"
+}

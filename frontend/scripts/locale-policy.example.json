@@ -1,0 +1,9 @@
+{
+  "_comment": "L34 语言发布策略示例。复制为 locale-policy.json 后按批准市场修改；未列出的语言默认不进入发布清单。新增语言（如泰语 th）必须先在 frontend/lib/locale.js 的 LANGS 中登记，并补齐 frontend/lib/i18nData.json 词库，否则审计会以 missing-catalog 点名并拒绝开启。",
+  "launchLangs": ["en", "zh"],
+  "approve": [],
+  "status": {
+    "zht": "partial-review",
+    "vi": "partial-review"
+  }
+}

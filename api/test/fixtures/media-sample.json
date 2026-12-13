@@ -1,0 +1,8 @@
+{
+  "description": "L01 媒体样本引用。L01 只做冒烟准备，不上传、不入库；可复跑的授权媒体包由 L05 交付。",
+  "env": "SMOKE_VIDEO_SAMPLE",
+  "default": "api/uploads/LumeDrama/admin/episodeImage/6ae3129dfa4f964965928ea7/1/202609182054035120-1793266492840-4ca4cdf7.mp4",
+  "bytes": 6357601,
+  "sha256": "FFEDEB5FF9ADE31BC8384C27681F126030CEBA72A5133E86660CE84E7D353DB6",
+  "note": "该路径位于本机已授权采集快照（.gitignore 排除），仅用于隔离冒烟；仓库内可复跑副本应在 L05 后改用素材包内样本。"
+}

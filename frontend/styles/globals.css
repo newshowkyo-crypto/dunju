@@ -4072,3 +4072,71 @@ video::cue {
     animation: none;
   }
 }
+
+/* L30 支付渠道状态列表 */
+.paychannels {
+  width: 100%;
+  margin-top: 14px;
+}
+
+.paychannels__title {
+  margin: 0 0 6px;
+  font-size: 12px;
+  color: rgba(255, 255, 255, 0.55);
+}
+
+.paychannels__list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.paychannel {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.1);
+  background: rgba(255, 255, 255, 0.03);
+  font-size: 12px;
+}
+
+.paychannel__name {
+  font-weight: 600;
+}
+
+.paychannel__state {
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  border: 1px solid transparent;
+}
+
+.paychannel--available .paychannel__state {
+  color: #4ade80;
+  border-color: rgba(74, 222, 128, 0.4);
+  background: rgba(74, 222, 128, 0.08);
+}
+
+.paychannel--pending .paychannel__state {
+  color: #facc15;
+  border-color: rgba(250, 204, 21, 0.4);
+  background: rgba(250, 204, 21, 0.08);
+}
+
+.paychannel--off .paychannel__state {
+  color: rgba(255, 255, 255, 0.45);
+  border-color: rgba(255, 255, 255, 0.16);
+  background: rgba(255, 255, 255, 0.04);
+}
+
+.paychannel__meta,
+.paychannel__note {
+  color: rgba(255, 255, 255, 0.5);
+  font-size: 11px;
+}

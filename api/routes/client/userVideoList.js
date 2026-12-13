@@ -1,17 +1,16 @@
 const express = require('express');
 const UserVideoList = require('../../models/UserVideoList');
 const MovieSeries = require('../../models/MovieSeries');
-const { clientOptionalAuth, clientUserAuth } = require('../../middlewares/auth');
+const { clientUserAuth } = require('../../middlewares/auth');
 
 const router = express.Router();
 
 // 对齐原版 userVideoList/getAllVideosAddedToMyListByUser?userId=
+// L14：片单属于私有数据——必须登录且只读会话主体；旧链接的 userId 参数被忽略。
 // 返回：{ status, message, data: [{ _id, name, thumbnail, description, isAddedToList:true }] }
-router.get('/getAllVideosAddedToMyListByUser', clientOptionalAuth, async (req, res) => {
+router.get('/getAllVideosAddedToMyListByUser', clientUserAuth, async (req, res) => {
   try {
-    const userId = req.query.userId || req.user?.id;
-    if (!userId) return res.json({ status: false, message: 'User not found.' });
-
+    const userId = req.user.id;
     const rows = await UserVideoList.find({ user: userId })
       .populate({
         path: 'movieSeries',
@@ -34,9 +33,10 @@ router.get('/getAllVideosAddedToMyListByUser', clientOptionalAuth, async (req, r
 });
 
 // 对齐原版 userVideoList/videoAddedToMyListByUser?userId=&movieSeriesId=
+// L14：写操作目标同样固定为会话主体，忽略请求传入 userId（防止向他人片单写入）。
 router.post('/videoAddedToMyListByUser', clientUserAuth, async (req, res) => {
   try {
-    const userId = req.query.userId || req.body?.userId || req.user.id;
+    const userId = req.user.id;
     const movieSeriesId = req.query.movieSeriesId || req.body?.movieSeriesId;
     const shortVideoId = req.query.shortVideoId || req.body?.shortVideoId;
     if (!movieSeriesId && !shortVideoId) {

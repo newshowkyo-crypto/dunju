@@ -1,0 +1,1 @@
+{"text":"LumeDrama 告警：health, ready 异常","checks":[{"name":"health","url":"http://127.0.0.1:18999/api/health","status":0,"ok":false,"error":"fetch failed"},{"name":"ready","url":"http://127.0.0.1:18999/api/ready","status":0,"ok":false,"error":"fetch failed"}],"at":"2026-12-12T23:27:06.457Z"}

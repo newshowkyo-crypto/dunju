@@ -2,9 +2,39 @@ const express = require('express');
 const MovieSeries = require('../models/MovieSeries');
 const ShortVideo = require('../models/ShortVideo');
 const { adminAuth } = require('../middlewares/auth');
+// L36：本地化与发布字段口径
+const {
+  applyLocalizedInput,
+  buildLocalizedPreview,
+  pickLocalizedList,
+  normalizeLocale,
+  resolveRequestLocale,
+} = require('../lib/localized');
+const { normalizeRegions } = require('../services/region-policy');
 
 const router = express.Router();
 router.use(adminAuth);
+
+// 发布/地区/撤下字段白名单（防止后台误传任意字段）
+function applyPublishingInput(body = {}) {
+  if (!body || typeof body !== 'object') return body;
+  if (body.publishAt !== undefined) {
+    const d = body.publishAt ? new Date(body.publishAt) : null;
+    body.publishAt = d && !Number.isNaN(d.getTime()) ? d : null;
+  }
+  if (body.allowedRegions !== undefined) {
+    const list = Array.isArray(body.allowedRegions)
+      ? body.allowedRegions
+      : String(body.allowedRegions || '').split(',');
+    body.allowedRegions = normalizeRegions(list);
+  }
+  if (body.takedownStatus !== undefined) {
+    body.takedownStatus = body.takedownStatus === 'takedown' ? 'takedown' : 'published';
+    if (body.takedownStatus === 'takedown' && !body.takedownAt) body.takedownAt = new Date();
+    if (body.takedownStatus === 'published') body.takedownAt = null;
+  }
+  return body;
+}
 
 // 列表
 router.get('/get', async (req, res) => {
@@ -43,7 +73,8 @@ router.get('/getById/:id', async (req, res) => {
 // 新增
 router.post('/store', async (req, res) => {
   try {
-    const body = req.body;
+    // L36/L37：与 createContent 同口径，保存时派生 languages / searchIndex。
+    const body = applyPublishingInput(applyLocalizedInput(req.body || {}));
     if (body.categoryId) {
       const Category = require('../models/Category');
       const cat = await Category.findById(body.categoryId);
@@ -59,13 +90,20 @@ router.post('/store', async (req, res) => {
 // 更新
 router.put('/update/:id', async (req, res) => {
   try {
-    const body = req.body;
+    const body = applyPublishingInput(applyLocalizedInput(req.body || {}));
     if (body.categoryId) {
       const Category = require('../models/Category');
       const cat = await Category.findById(body.categoryId);
       body.category = cat ? cat.name : '';
     }
-    const data = await MovieSeries.findByIdAndUpdate(req.params.id, body, { new: true });
+    // L37：走 save() 触发 pre-save 派生钩子；findOneAndUpdate 不会执行该钩子。
+    const doc = await MovieSeries.findById(req.params.id);
+    if (!doc) {
+      return res.status(404).json({ status: false, message: 'Movie series not found' });
+    }
+    const { _id, movieWebseriesId, ...rest } = body;
+    doc.set(rest);
+    const data = await doc.save();
     res.json({ status: true, message: 'Movie series updated', data });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
@@ -93,7 +131,9 @@ router.get('/fetchAllMediaContent', async (req, res) => {
     const result = await Promise.all(
       data.map(async (m) => {
         const count = await ShortVideo.countDocuments({ 'movieSeries._id': m._id });
-        return { ...m.toObject(), videoCount: count, totalShortVideos: count };
+        // L36：Mongoose 9 的 toObject() 会丢掉 Map 字段（返回 {}），必须用 toJSON 语义，
+        // 否则后台编辑页读不到 nameLocalized/aliasesLocalized 等分语言条目。
+        return { ...m.toJSON(), videoCount: count, totalShortVideos: count };
       })
     );
     res.json({ status: true, message: 'Success', total, data: result });
@@ -105,7 +145,7 @@ router.get('/fetchAllMediaContent', async (req, res) => {
 // 原版合约：createContent
 router.post('/createContent', async (req, res) => {
   try {
-    const body = req.body || {};
+    const body = applyPublishingInput(applyLocalizedInput(req.body || {}));
     const { categoryId, category } = body;
     if (categoryId && !category) {
       const Category = require('../models/Category');
@@ -122,10 +162,10 @@ router.post('/createContent', async (req, res) => {
 // 原版合约：updateContent
 router.put('/updateContent', async (req, res) => {
   try {
-    const body = req.body || {};
+    const body = applyPublishingInput(applyLocalizedInput(req.body || {}));
     const id = body.movieWebseriesId || body._id;
     if (!id) return res.json({ status: false, message: 'Oops ! Invalid details!' });
-    const { categoryId, category, ...rest } = body;
+    const { categoryId, category, _id, movieWebseriesId, ...rest } = body;
     if (categoryId && !category) {
       const Category = require('../models/Category');
       const cat = await Category.findById(categoryId);
@@ -133,8 +173,42 @@ router.put('/updateContent', async (req, res) => {
     } else if (category) {
       rest.category = category;
     }
-    const data = await MovieSeries.findByIdAndUpdate(id, rest, { new: true });
+    // L37：走 save() 触发 pre-save 派生钩子。
+    const doc = await MovieSeries.findById(id);
+    if (!doc) return res.json({ status: false, message: 'Oops ! Content not found!' });
+    doc.set(rest);
+    const data = await doc.save();
     res.json({ status: true, message: 'Content updated successfully.', data });
+  } catch (err) {
+    res.status(500).json({ status: false, message: err.message });
+  }
+});
+
+// L36 后台本地化预览：复用客户端同一回退链，标注命中来源（exact / same-primary / fallback:* / legacy）
+router.get('/previewLocalized', async (req, res) => {
+  try {
+    const id = req.query.movieWebseriesId || req.query._id;
+    if (!id) return res.json({ status: false, message: 'Oops ! Invalid details!' });
+    const movie = await MovieSeries.findById(id);
+    if (!movie) return res.status(404).json({ status: false, message: 'Content not found' });
+    const locale = normalizeLocale(req.query.locale) || resolveRequestLocale(req);
+    const preview = buildLocalizedPreview(movie, locale, [
+      'name',
+      'description',
+      'thumbnail',
+      'banner',
+    ]);
+    const aliases = pickLocalizedList(movie.aliasesLocalized, preview.locale);
+    preview.fields.aliases = {
+      value: aliases,
+      source: aliases.length ? 'resolved' : 'default-empty',
+    };
+    preview.publishing = {
+      publishAt: movie.publishAt || null,
+      allowedRegions: normalizeRegions(movie.allowedRegions),
+      takedownStatus: movie.takedownStatus || 'published',
+    };
+    res.json({ status: true, message: 'Localized preview', data: preview });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }

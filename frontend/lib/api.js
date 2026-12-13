@@ -5,8 +5,22 @@
  *   - 已登录时附加 `Authorization: Bearer <token>`
  *   - 路径为 `api/client/<模块>/<动作>`
  */
+import { LOCALE_COOKIE } from './locale';
+
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://127.0.0.1:81';
 const CLIENT_KEY = process.env.NEXT_PUBLIC_CLIENT_KEY || '';
+
+// L37：所有请求携带用户当前语言，后端据此做地区门控与本地化输出。
+function getStoredLocaleFromCookie() {
+  if (typeof document === 'undefined') return '';
+  const match = document.cookie.match(new RegExp(`(?:^|;\\s*)${LOCALE_COOKIE}=([^;]+)`));
+  if (!match) return '';
+  try {
+    return decodeURIComponent(match[1]);
+  } catch (e) {
+    return '';
+  }
+}
 
 // 对齐原版模块 5471：服务条款 / 隐私政策的回退地址（指向 API 服务）
 export function apiBaseUrl() {
@@ -67,9 +81,41 @@ export function getCachedUser() {
   }
 }
 
+// L69：地区只来自显式 URL 参数并记忆到 sessionStorage；绝不从 locale 推导。
+// 服务端按 x-region / ?region= 解析唯一市场口径（L68）。
+const REGION_PATTERN = /^[a-z]{2}$/;
+const REGION_STORAGE_KEY = 'lume_region';
+
+export function resolveRegionFromWindow() {
+  if (typeof window === 'undefined') return '';
+  const params = new URLSearchParams(window.location.search);
+  const raw = (params.get('region') || params.get('market') || '').trim().toLowerCase();
+  let region = REGION_PATTERN.test(raw) ? raw : '';
+  if (!region) {
+    try {
+      region = String(window.sessionStorage.getItem(REGION_STORAGE_KEY) || '')
+        .trim()
+        .toLowerCase();
+    } catch (e) {
+      region = '';
+    }
+  }
+  if (!REGION_PATTERN.test(region)) return '';
+  try {
+    window.sessionStorage.setItem(REGION_STORAGE_KEY, region);
+  } catch (e) {
+    // 隐私模式等场景下写入失败不影响本次请求
+  }
+  return region;
+}
+
 export function getHeaders() {
   const headers = { 'Content-Type': 'application/json' };
   if (CLIENT_KEY) headers.key = CLIENT_KEY;
+  const locale = getStoredLocaleFromCookie();
+  if (locale) headers['x-locale'] = locale;
+  const region = resolveRegionFromWindow();
+  if (region) headers['x-region'] = region;
   const token = getToken();
   if (token) headers.Authorization = `Bearer ${token}`;
   return headers;
@@ -93,7 +139,7 @@ export const api = {
   post: (path, body) => request('POST', path, body),
   put: (path, body) => request('PUT', path, body),
   patch: (path, body) => request('PATCH', path, body),
-  del: (path) => request('DELETE', path),
+  del: (path, body) => request('DELETE', path, body),
 };
 
 // 资源地址：图片/视频走 API 服务
@@ -102,6 +148,76 @@ export function assetUrl(path) {
   if (/^https?:\/\//.test(path)) return path;
   if (path.startsWith('/uploads/')) return `${API_BASE}${path}`;
   return path;
+}
+
+// L22：/uploads 下的视频为私有媒体，直链仅免费样片可用；其余需换短时凭证经 /stream 读取
+export function isPrivateMediaPath(url) {
+  if (!url || !/^\/uploads\//.test(url)) return false;
+  return /\.(mp4|m4v|mov|mkv|webm|ts|m3u8)([?#]|$)/i.test(url);
+}
+
+// L86：读取该短剧当前已发布的真实转码档位（未授权/未完成返回空列表，不影响原有直链流程）
+export async function fetchRenditions(videoId) {
+  const id = String(videoId || '');
+  if (!id) return [];
+  const data = await api.get(`/api/client/media/renditions?videoId=${encodeURIComponent(id)}`);
+  if (!data || !data.status || !Array.isArray(data.data?.renditions)) return [];
+  return data.data.renditions.filter((item) => item && item.url);
+}
+
+// L86：默认选档口径——优先指定清晰度，否则取最高档；调用方负责失败回退原始地址
+export function pickRendition(renditions, { preferredHeight = 0 } = {}) {
+  if (!Array.isArray(renditions) || !renditions.length) return null;
+  const list = renditions.filter((item) => item && item.url);
+  if (!list.length) return null;
+  if (Number(preferredHeight) > 0) {
+    const hit = list.find((item) => Number(item.height) === Number(preferredHeight));
+    if (hit) return hit;
+  }
+  return list.reduce(
+    (best, cur) => (Number(cur.height) > Number(best.height) ? cur : best),
+    list[0]
+  );
+}
+
+// L103：带原因的凭证换取。denied=true 表示服务端明确拒绝授权（401/403），
+// 调用方据此直接落到原地址兜底，不再逐个尝试其它档位凭证。
+export async function fetchMediaStreamUrlDetailed(mediaPath) {
+  let res = null;
+  try {
+    res = await fetch(`${API_BASE}/api/client/media/token?path=${encodeURIComponent(mediaPath)}`, {
+      headers: getHeaders(),
+    });
+  } catch (e) {
+    return { ok: false, url: '', denied: false, reason: 'network' };
+  }
+  let data = null;
+  try {
+    data = await res.json();
+  } catch (e) {
+    data = null;
+  }
+  if (!data || !data.status || !data.data || !data.data.url) {
+    return {
+      ok: false,
+      url: '',
+      denied: res.status === 401 || res.status === 403,
+      reason: `status-${res.status}`,
+    };
+  }
+  const url = String(data.data.url);
+  const absolute = /^https?:\/\//.test(url)
+    ? url
+    : url.startsWith('/api/')
+      ? `${apiBaseUrl()}${url}`
+      : assetUrl(url);
+  return { ok: true, url: absolute, denied: false, reason: '' };
+}
+
+// 换取短时媒体流地址；无权限或未登录返回 null（调用方回退直链，免费样片仍可播）
+export async function fetchMediaStreamUrl(mediaPath) {
+  const result = await fetchMediaStreamUrlDetailed(mediaPath);
+  return result.ok ? result.url : null;
 }
 
 // ===== 模块：setting =====
@@ -123,8 +239,33 @@ export async function authenticateOrRegister(payload) {
   return api.post('/api/client/user/authenticateOrRegister', payload);
 }
 
+// L42：邮箱验证/找回。响应中的 delivered 为服务端如实结果——
+// 未配置真实邮件通道时为 false，调用方不得据此提示「已发送成功」。
+export async function resendVerificationEmail() {
+  return api.post('/api/client/user/resendVerificationEmail', {});
+}
+
+export async function forgotPassword(email) {
+  return api.post('/api/client/user/forgotPassword', { email });
+}
+
+export async function resetPassword(token, newPassword) {
+  return api.post('/api/client/user/resetPassword', { token, newPassword });
+}
+
+// L81：邮箱验证改为显式 POST 确认（GET 不再消费令牌，避免预览/预取提前消耗）。
+export async function verifyEmail(token) {
+  return api.post('/api/client/user/verifyEmail', { token, confirm: true });
+}
+
+// L44：服务端要求显式 confirm=true；页面已用窗口确认取得本人意图，这里再带上服务端确认位
 export async function deleteUserAccount() {
-  return api.del('/api/client/user/deleteUserAccount');
+  return api.del('/api/client/user/deleteUserAccount', { confirm: true });
+}
+
+// L13：登出即通知服务端撤销会话（best-effort，失败也要本地清态）
+export async function logoutUser() {
+  return api.post('/api/client/user/logout', {});
 }
 
 // 对齐原版：PATCH user/validateAndApplyReferralCode?userId=&referralCode=
@@ -306,6 +447,14 @@ export async function processStripePayment(payload) {
   return api.post('/api/client/coinplan/processStripePayment', payload);
 }
 
+// L25：按订单独立查询支付状态（下单返回后仍可刷新，供支付成功页/3DS 回跳使用）
+export async function fetchPaymentStatus(orderId) {
+  if (!orderId) return null;
+  return api.get(
+    `/api/client/coinplan/fetchPaymentStatus?orderId=${encodeURIComponent(orderId)}`
+  );
+}
+
 export async function fetchCoinplanHistoryOfUser(userId = '', start = 1, limit = 50) {
   const qs = new URLSearchParams({ start: String(start), limit: String(limit) });
   if (userId) qs.set('userId', userId);
@@ -429,8 +578,10 @@ export async function fetchWatchHistory(userId = '', start = 1, limit = 20) {
 }
 
 // ===== 模块：contentpage =====
-export async function fetchContentPages() {
-  return api.get('/api/client/contentpage/retrieveContentPages');
+// L41：携带当前地区标签，服务端按 x-locale 解析本地化标题/正文（政策按地区可达）
+export async function fetchContentPages(locale) {
+  const qs = locale ? `?locale=${encodeURIComponent(locale)}` : '';
+  return api.get(`/api/client/contentpage/retrieveContentPages${qs}`);
 }
 
 // ===== 模块：report =====
@@ -454,15 +605,16 @@ export async function fetchInboxMessages(lastReadAt = '') {
   return api.get(`/api/client/notification/getInboxMessages${qs}`);
 }
 
-// 对齐原版：POST report/reportByUser?userId=&type=video&reportReason=&videoId=
+// 对齐原版：POST report/reportByUser。L87：正文只放 JSON body，URL 不带查询参数。
 export async function createReport({ userId, type = 'video', reportReason, videoId }) {
-  const qs = new URLSearchParams({
-    userId: userId || '',
-    type,
-    reportReason: reportReason || '',
-    videoId: videoId || '',
-  });
-  return api.post(`/api/client/report/reportByUser?${qs.toString()}`);
+const payload = {
+type,
+reportReason: reportReason || '',
+videoId: videoId || '',
+};
+// 旧版兼容字段：仍放 body，服务端忽略，主体取会话用户。
+if (userId) payload.userId = userId;
+return api.post('/api/client/report/reportByUser', payload);
 }
 
 export async function reportContent(payload) {

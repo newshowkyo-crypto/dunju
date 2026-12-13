@@ -1,0 +1,172 @@
+# L06 生产编排：配置走 environment（部署时注入），持久化数据走 named volume，二者分离。
+# 用法与必填变量见 deploy/README.md。
+name: lumedrama
+
+services:
+  mongo:
+    image: mongo:7.0
+    restart: unless-stopped
+    # L71：单节点副本集，为钱包账本（L17）的多文档事务提供拓扑；
+    # 生产可替换为托管副本集，MONGO_URI 需带 replicaSet 参数。
+    command: ["mongod", "--replSet", "rs0", "--bind_ip_all"]
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      # 就绪以副本集选出主节点为准，而不只是进程存活。
+      test: ["CMD", "mongosh", "--quiet", "--eval", "try { rs.status().ok } catch (e) { exit(1) }"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+
+  # L71：幂等初始化副本集；已初始化时成功退出，堆栈重启不报错。
+  mongo-init:
+    image: mongo:7.0
+    depends_on:
+      mongo:
+        condition: service_started
+    restart: on-failure
+    entrypoint:
+      - mongosh
+      - --host
+      - mongo
+      - --quiet
+      - --eval
+      - "try { rs.initiate({ _id: 'rs0', members: [{ _id: 0, host: 'mongo:27017' }] }) } catch (e) { if (!/already/i.test(String(e))) throw e }"
+
+  api:
+    build:
+      # L104：首个 compose 文件在 deploy/，构建上下文必须指向仓库根（Dockerfile 内 COPY api/...）
+      context: ..
+      dockerfile: api/Dockerfile
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      # L93：公开部署身份；即使误配 NODE_ENV/MAIL_INBOX_ISOLATION 也失败关闭为脱敏邮件。
+      APP_DEPLOYMENT: ${APP_DEPLOYMENT:-public}
+      PORT: "81"
+      MONGO_URI: ${MONGO_URI:?设置 MONGO_URI}
+      JWT_SECRET: ${JWT_SECRET:?设置 JWT_SECRET}
+      CLIENT_KEY: ${CLIENT_KEY:?设置 CLIENT_KEY}
+      ADMIN_KEY: ${ADMIN_KEY:?设置 ADMIN_KEY}
+      # P1：后台凭证中心主密钥；生产缺失或长度不足直接启动失败。
+      CREDENTIAL_MASTER_KEY: ${CREDENTIAL_MASTER_KEY:?设置 CREDENTIAL_MASTER_KEY}
+      UPLOAD_BASE: ${UPLOAD_BASE:-http://127.0.0.1:81}
+      # L94：邮件链接站点源；公开部署必须为 HTTPS 公网地址，缺失启动失败关闭。
+      FRONTEND_URL: ${FRONTEND_URL:?设置 FRONTEND_URL}
+      ADMIN_URL: ${ADMIN_URL:?设置 ADMIN_URL}
+      # 网络与请求边界（L09）：生产必须显式配置 CORS_ALLOW_ORIGINS / ADMIN_ACCESS_HOSTS
+      CORS_ALLOW_ORIGINS: ${CORS_ALLOW_ORIGINS:-}
+      TRUST_PROXY: ${TRUST_PROXY:-false}
+      BODY_LIMIT: ${BODY_LIMIT:-50mb}
+      REQUEST_TIMEOUT_MS: ${REQUEST_TIMEOUT_MS:-30000}
+      RATE_LIMIT_WINDOW_MS: ${RATE_LIMIT_WINDOW_MS:-60000}
+      RATE_LIMIT_MAX: ${RATE_LIMIT_MAX:-300}
+      AUTH_RATE_LIMIT_MAX: ${AUTH_RATE_LIMIT_MAX:-30}
+      ADMIN_ACCESS_HOSTS: ${ADMIN_ACCESS_HOSTS:-}
+      ADMIN_LEGACY_BANNER_PATHS: ${ADMIN_LEGACY_BANNER_PATHS:-false}
+      # L68 地区授权：生产按批准市场显式配置白名单与默认地区；留空表示不额外限制。
+      MARKET_REGIONS: ${MARKET_REGIONS:-}
+      DEFAULT_MARKET_REGION: ${DEFAULT_MARKET_REGION:-}
+      # L50 监控：结构化日志与运维探针持有证明（未配置 OPS_TOKEN 时探针 fail-closed）
+      LOG_FORMAT: ${LOG_FORMAT:-json}
+      OPS_TOKEN: ${OPS_TOKEN:-}
+      # L71 支付网关与 Webhook：密钥只经部署环境注入；缺失或前缀不匹配时结算准入失败关闭。
+      STRIPE_SECRET_KEY: ${STRIPE_SECRET_KEY:-}
+      STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
+      PAYMENT_GATEWAY_MODE: ${PAYMENT_GATEWAY_MODE:-}
+      PAYMENT_ADAPTER: ${PAYMENT_ADAPTER:-}
+    ports:
+      - "81:81"
+    volumes:
+      - api-uploads:/app/api/uploads
+    # 优雅关闭宽限期：SIGTERM 后在途请求可完成（与 L03 优雅关闭一致）。
+    stop_grace_period: 20s
+    # 就绪探针：真实数据库就绪才通过，供 admin/frontend 的 depends_on 门控。
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - "fetch('http://127.0.0.1:81/api/ready').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"
+      interval: 10s
+      timeout: 5s
+      retries: 10
+      start_period: 20s
+
+  # L86 转码 worker（可选，默认不启动）：
+  #   docker compose --profile transcode up -d transcode-worker
+  # 与 api 共享 api-uploads 卷，直接读取本地源文件并写回 transcoded 目录。
+  # L104：镜像已内置 ffmpeg/ffprobe；仍可用 environment 覆盖 FFMPEG_BIN/FFPROBE_BIN，
+  # 缺失时 worker 会明确报阻塞原因（已知失败路径）。
+  transcode-worker:
+    profiles: ["transcode"]
+    build:
+      context: ..
+      dockerfile: api/Dockerfile
+    # L104：与 api 共用镜像，但启动入口必须是 worker，而不是 API 服务。
+    command: ["node", "scripts/transcode-worker.js"]
+    restart: unless-stopped
+    depends_on:
+      mongo:
+        condition: service_healthy
+    environment:
+      NODE_ENV: production
+      MONGO_URI: ${MONGO_URI:?设置 MONGO_URI}
+      TRANSCODE_WORKER_INTERVAL_MS: ${TRANSCODE_WORKER_INTERVAL_MS:-15000}
+      FFMPEG_BIN: ${FFMPEG_BIN:-}
+      FFPROBE_BIN: ${FFPROBE_BIN:-}
+    volumes:
+      - api-uploads:/app/api/uploads
+    stop_grace_period: 20s
+
+  admin:
+    build:
+      context: ..
+      dockerfile: admin/Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-}
+        NEXT_PUBLIC_ADMIN_KEY: ${NEXT_PUBLIC_ADMIN_KEY:-}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://127.0.0.1:81}
+      NEXT_PUBLIC_ADMIN_KEY: ${NEXT_PUBLIC_ADMIN_KEY:-}
+      PORT: "82"
+    # 后台入口默认不发布到公网：仅容器网络内可达，由反向代理/访问网关按
+    # ADMIN_ACCESS_HOSTS 与部署平台路径进入。本机预览时再取消注释。
+    # ports:
+    #   - "82:82"
+
+  frontend:
+    build:
+      context: ..
+      dockerfile: frontend/Dockerfile
+      args:
+        NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-}
+        NEXT_PUBLIC_CLIENT_KEY: ${NEXT_PUBLIC_CLIENT_KEY:-}
+        NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    environment:
+      NEXT_PUBLIC_API_BASE: ${NEXT_PUBLIC_API_BASE:-http://127.0.0.1:81}
+      NEXT_PUBLIC_CLIENT_KEY: ${NEXT_PUBLIC_CLIENT_KEY:-}
+      NEXT_PUBLIC_SITE_URL: ${NEXT_PUBLIC_SITE_URL:-}
+      # L104：容器内 SSR 走内网 API；浏览器仍用构建期内联的公开 NEXT_PUBLIC_API_BASE。
+      SERVER_API_BASE: ${SERVER_API_BASE:-http://api:81}
+      # L72 SEO 发布策略：批准可索引域名白名单（服务端运行期读取，留空一律 noindex）。
+      SITE_INDEX_ALLOWLIST: ${SITE_INDEX_ALLOWLIST:-}
+      PORT: "83"
+    ports:
+      - "83:83"
+
+volumes:
+  mongo-data:
+  api-uploads:

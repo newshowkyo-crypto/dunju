@@ -4,7 +4,7 @@
  */
 const http = require('http');
 const mongoose = require('mongoose');
-require('dotenv').config();
+require('../config/env').loadEnv();
 
 const checkUrl = (url) =>
   new Promise((resolve) => {

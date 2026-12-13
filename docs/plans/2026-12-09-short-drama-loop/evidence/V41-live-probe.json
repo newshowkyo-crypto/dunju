@@ -1,0 +1,77 @@
+[
+  {
+    "name": "CMS 正文保留允许格式",
+    "ok": true,
+    "detail": "<p>前言</p><p>联系邮箱：<a href=\"mailto:support@l41.example\">support@l41.example</a></p><p>后记 <strong>加粗</strong></p>"
+  },
+  {
+    "name": "CMS script 未进入 DOM",
+    "ok": true,
+    "detail": "clean"
+  },
+  {
+    "name": "CMS onclick 已剥离",
+    "ok": true,
+    "detail": "clean"
+  },
+  {
+    "name": "CMS 注入正式邮箱 mailto",
+    "ok": true,
+    "detail": "mailto:support@l41.example"
+  },
+  {
+    "name": "CMS 无占位符残留",
+    "ok": true,
+    "detail": "clean"
+  },
+  {
+    "name": "CMS 展示政策版本 v2.1",
+    "ok": true,
+    "detail": "shown"
+  },
+  {
+    "name": "XSS 未执行(window.__xss)",
+    "ok": true,
+    "detail": "undefined"
+  },
+  {
+    "name": "地区政策标题英文命中",
+    "ok": true,
+    "detail": "Disclaimer EN"
+  },
+  {
+    "name": "地区政策正文英文且格式保留",
+    "ok": true,
+    "detail": "<p>English <em>em</em></p>"
+  },
+  {
+    "name": "地区政策英文 script 剥离",
+    "ok": true,
+    "detail": "clean"
+  },
+  {
+    "name": "条款页无旧硬编码假邮箱",
+    "ok": true,
+    "detail": "clean"
+  },
+  {
+    "name": "条款页展示配置邮箱",
+    "ok": true,
+    "detail": "shown"
+  },
+  {
+    "name": "条款页展示配置更新日期",
+    "ok": true,
+    "detail": "shown"
+  },
+  {
+    "name": "mobile 无第三方演示下载链接",
+    "ok": true,
+    "detail": "[]"
+  },
+  {
+    "name": "无 alert 弹窗触发",
+    "ok": true,
+    "detail": "[]"
+  }
+]

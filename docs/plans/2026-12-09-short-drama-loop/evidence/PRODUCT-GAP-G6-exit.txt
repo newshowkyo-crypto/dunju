@@ -1,0 +1,65 @@
+# G6 VirtualBox Docker VM 原始验收命令与退出码
+
+VM 运行态：D:\VirtualBox\VBoxManage.exe list runningvms
+Docker Engine API：http://127.0.0.1:2375/version（tcp://127.0.0.1:2375）
+CLI：E:\童话短剧系统\.tools\docker\docker\docker.exe（docker 29.1.3，compose v5.1.2）
+
+env PATH=E:\童话短剧系统\.tools\docker\docker;%PATH%
+env DOCKER_HOST=tcp://127.0.0.1:2375
+env DOCKER_BUILDKIT=0   # Windows 中文路径下 BuildKit 会话 sharedkey 报 non-printable ASCII；legacy builder 实测通过（见 PRODUCT-GAP-G6-run.err.log 首跑失败记录与复跑成功记录）
+
+node tests/deploy/compose-smoke.cjs --with-transcode --json docs/plans/2026-12-09-short-drama-loop/evidence/PRODUCT-GAP-G6.json
+EXIT=0
+"docker-ubuntu" {b9ebca11-9495-4b75-99a8-400c0fb97bd3}
+{
+  "Platform": {
+    "Name": ""
+  },
+  "Version": "29.1.3",
+  "ApiVersion": "1.52",
+  "MinAPIVersion": "1.44",
+  "Os": "linux",
+  "Arch": "amd64",
+  "Components": [
+    {
+      "Name": "Engine",
+      "Version": "29.1.3",
+      "Details": {
+        "ApiVersion": "1.52",
+        "Arch": "amd64",
+        "BuildTime": "2026-04-29T22:18:59.000000000+00:00",
+        "Experimental": "false",
+        "GitCommit": "29.1.3-0ubuntu3~22.04.2",
+        "GoVersion": "go1.24.4",
+        "KernelVersion": "5.15.0-204-generic",
+        "MinAPIVersion": "1.44",
+        "Os": "linux"
+      }
+    },
+    {
+      "Name": "containerd",
+      "Version": "2.2.1",
+      "Details": {
+        "GitCommit": ""
+      }
+    },
+    {
+      "Name": "runc",
+      "Version": "1.3.4-0ubuntu1~22.04.1",
+      "Details": {
+        "GitCommit": ""
+      }
+    },
+    {
+      "Name": "docker-init",
+      "Version": "0.19.0",
+      "Details": {
+        "GitCommit": ""
+      }
+    }
+  ],
+  "GitCommit": "29.1.3-0ubuntu3~22.04.2",
+  "GoVersion": "go1.24.4",
+  "KernelVersion": "5.15.0-204-generic",
+  "BuildTime": "2026-04-29T22:18:59.000000000+00:00"
+}

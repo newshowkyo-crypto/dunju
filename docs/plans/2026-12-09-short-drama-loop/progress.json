@@ -1,0 +1,1649 @@
+{
+  "schemaVersion": 1,
+  "baseline": "11d016a",
+  "auditedDate": "2026-12-09",
+  "targetGate": null,
+  "features": {
+    "subscriptions": null,
+    "additionalProviders": null,
+    "dubbing": null,
+    "socialLogin": null,
+    "rewardedAds": null,
+    "nativeApps": null,
+    "additionalMarkets": null
+  },
+  "tasks": {
+    "L01": {
+      "status": "done",
+      "summary": "三套 npm ci、admin/frontend 两个 production build、API 冒烟 6/6 与两站页面冒烟 46/46 全部通过；锁定 Node/npm 运行时并沉淀可重跑入口。",
+      "environment": "本地隔离环境：Windows 10、Node v24.18.0、npm 11.16.0、MongoDB 7.0（127.0.0.1）；隔离库 lumedrama_smoke_l01 / lumedrama_web_smoke_l01，独立端口 18101/18081/18083/18082",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V01.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V01-install-build.log（npm ci×3 与 build×2 退出码均为 0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V01-api-smoke.log（6/6 通过，退出码 0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V01-web.json（46/46 通过，退出码 0）",
+        "复跑命令：npm.cmd --prefix api test；node tests/smoke/web.spec.cjs --boot --json <证据路径>"
+      ],
+      "testReview": "新增用例命中单元/契约层：健康检查、缺少/错误客户端 key 拒绝、公开分类读、合成账号注册与重复登录幂等、会话内本人资料读取、未知路由 404；页面合约覆盖 H5 25 条与后台 19 条静态路由及各自预期 404。用例串行执行，未覆盖并发写入；页面断言只校验状态码与 HTML 外壳，数据贯通留待 L53 端到端矩阵。媒体样本按清单引用本机授权快照，可复跑授权包由 L05 交付。"
+    },
+    "L02": {
+      "status": "done",
+      "summary": "建立 api/config/env.js 统一环境校验与三个仅含占位值的 .env.example；生产拒绝本机地址、占位密钥与非法 NODE_ENV，构建期执行 NEXT_PUBLIC_ 白名单，并验证构建产物不含 API 私密值。",
+      "environment": "本地隔离环境：Windows 10、Node v24.18.0、npm 11.16.0、MongoDB 7.0（127.0.0.1）；生产合规启动使用隔离库 lumedrama_env_demo 与端口 18102",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V02.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V02-verify.log（build×2、config 测试 4/4、api 测试 12/12 退出码均为 0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V02-env-boundary.log（生产本机地址与缺配置退出码 1；合规生产启动健康 200 退出码 0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V02-web.json（46/46 页面合约通过）",
+        "复跑命令：node --test \"tests/config/*.test.cjs\"；npm.cmd --prefix api test；npm.cmd --prefix admin run build；npm.cmd --prefix frontend run build"
+      ],
+      "testReview": "新增用例命中配置边界层：必填缺失逐项报错、开发/测试放行本机、非法 NODE_ENV、生产 HTTPS 与公网地址、占位与过短密钥、loadEnv 抛错码；跨应用用例扫描源码公开变量名、模板占位性与本地实配去重、构建产物私密值。模板去重最初误伤 NODE_ENV/MONGO_URI 本地默认值，已收窄为敏感键比对加 MONGO_URI 禁凭据规则。构建包私密值检查覆盖 frontend/admin 全部 .next/static 产物；未覆盖运行时部署密钥注入（由 L06/L50 衔接）。"
+    },
+    "L03": {
+      "status": "done",
+      "summary": "拆出可测试的 api/app.js 与 api/start.js；数据库连接完成后再监听；新增 /api/health 存活探针与实际 ping 的 /api/ready 就绪探针；SIGTERM/IPC 触发停收请求、等待在途并关闭数据库。",
+      "environment": "本地隔离环境：Windows 10、Node v24.18.0、npm 11.16.0、MongoDB 7.0（127.0.0.1）；生命周期用例使用隔离库 lumedrama_lifecycle_l03 与端口 18104",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V03.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V03-api-test.log（16/16 通过，退出码 0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V03-web.json（页面冒烟 46/46 通过，退出码 0）",
+        "复跑命令：npm.cmd --prefix api test；node tests/smoke/web.spec.cjs --boot"
+      ],
+      "testReview": "新增用例命中进程生命周期层：未连库/已连库/断开重连三种状态下 health 与 ready 的分离行为；在途慢请求+关闭信号验证 server.close 等待与数据库关闭顺序。Windows 无真实 POSIX 信号，改用 IPC 消息驱动同一 gracefulShutdown 路径，并在证据中标注 Linux CI 需补真实 SIGTERM；未覆盖网络分区导致的 ping 超时（serverSelectionTimeoutMS 已设 10s，超时场景由 L50/L52 运维验证）。"
+    },
+    "L04": {
+      "status": "done",
+      "summary": "演示重建纳入数据库分类守卫：生产恒拒绝、裸名按生产处理、预发布双开关、演示库需显式 SEED_ALLOW_REBUILD=true；新增无 deleteMany 的幂等 init-db 与版本化 migrate，含资金对账修复（type=9 差额流水+唯一键防重）、审计日志、回滚/前滚及 EJSON 备份恢复。",
+      "environment": "本地隔离环境：Windows 10、Node v24.18.0、npm 11.16.0、MongoDB 7.0（127.0.0.1）；隔离库 lumedrama_l04_demo_a / lumedrama_migrate_l04(+_caseN)，备份临时目录 .v04-backups 用后删除，未触碰默认实例",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V04.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V04-api-test.log（api 全量 28/28 通过，退出码 0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V04-web.json（页面冒烟 46/46 通过，退出码 0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V04-seed-guard.log（生产/裸名/缺开关三种拒绝路径均 exit 1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V04-cli.log（seed 放行、init 幂等 fail-closed、migrate 应用/回滚/前滚、backup/restore 与格式拒绝）",
+        "复跑命令：npm.cmd --prefix api test；node tests/smoke/web.spec.cjs --boot --json <证据路径>；MONGO_URI=<隔离库> node scripts/migrate.js [--status|--rollback|backup <目录>|restore <文件>]"
+      ],
+      "testReview": "用例命中守卫决策层（库名分类矩阵、生产恒拒、弱确认不放行、预发布双条件）、迁移状态机（全新库为空、重复执行零副作用、applied 去重）、回滚/前滚数据等价、资金口径闭合与防二次计数、备份 EJSON 往返保型（ObjectId/Date）。CLI 实测发现普通 JSON 备份会把 _id 降级为字符串，已改用 BSON EJSON 并补回归用例锁定。边界：脚本入口只读部署环境 MONGO_URI（缺失 fail-closed），未经 loadEnv；Windows 无 mongosh，计数校验用 mongoose 直连隔离库；「余额即真实值」前提需 L53 端到端对账复核，本轮仅保证数学自洽与幂等；旧版纯 JSON 备份仍可读取但不还原 BSON 类型。"
+    },
+    "L05": {
+      "status": "done",
+      "summary": "新增 lumedrama-media-package@1 媒体包格式与 import-assets.js：先校验（结构/字段/路径/字节/SHA-256）后导入、零写入失败；target 限制 /uploads 白名单并拒绝越界/外部地址；混装用户数据或密钥文件整包拒绝；已存在且哈希一致跳过实现幂等；导入后自动对数据库本地引用做可访问性校验。同步补手册 docs/runbooks/content-import.md 与 package.json 的 bson 直接依赖声明。",
+      "environment": "本地隔离环境：Windows 10、Node v24.18.0、npm 11.16.0、MongoDB 7.0（127.0.0.1）；隔离库 lumedrama_import_l05，临时包/落地目录 .tmp-v05-evidence 用后删除，未触碰默认实例",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V05.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V05-api-test.log（api 全量 37/37 通过，退出码 0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V05-cli.log（dry-run/导入/幂等复跑/缺失引用/篡改拒绝实测）",
+        "复跑命令：npm.cmd --prefix api test；node scripts/import-assets.js <包目录> --root <uploads根> [--dry-run|--no-db-check|--report <json>]"
+      ],
+      "testReview": "用例命中清单契约层（format/字段/空条目）、路径安全层（遍历、绝对 URL、协议相对、反斜杠、非法扩展名）、校验先行（缺文件/坏哈希/大小不符均零写入）、幂等（重复执行 copied=0/skipped=N 且无重复文件）、媒体与用户数据分离（users/payments/orders/.env/*.key 拒绝）、库引用可访问性（本地 /uploads 缺失精确报告）与 CLI 退出码。证据用真实素材（banner/poster/srt）生成清单实跑：dry-run 零写入、导入 copied=3、复跑 skipped=3 且本地引用缺失 0、新增缺失引用 exit 1、篡改 1 字节被大小校验拦截。边界：HTTP 层可用性仍需服务在线用 check-assets 复核；未提供独立清单生成器脚本（手册定义格式，属计划外可追加项）；未做 GB 级大文件哈希性能基准。"
+    },
+    "L06": {
+      "status": "done",
+      "summary": "建立可复现生产构建与 CI：三份多阶段 Dockerfile（固定 node:24-bookworm-slim、ARG NODE_IMAGE 可覆盖、非 root、npm ci、build args 注入 NEXT_PUBLIC_*、独立 uploads 卷）、deploy/compose.yaml（mongo 7.0 healthcheck+持久卷、api/admin/frontend 服务依赖与健康检查、${KEY:?} 必填变量注入、无真实密钥）、.github/workflows/verify.yml（backend/web/docker/release-gate 四 job，release-gate 逐项 success 判定并含禁止发布文案）、.dockerignore、tests/config/deploy-contract.test.cjs 交付契约 6 例；恢复两站 lint 工具链（eslint@8.57.0 + eslint-config-next@14.2.35，lint 脚本）并修复 admin/styles/orig-admin.css 两处 justify-content:end 构建兼容性告警。",
+      "environment": "本地隔离环境：Windows 10、Node v24.18.0、npm 11.16.0；本机无 docker/docker compose，容器步骤仅静态契约（PyYAML 结构校验 + deploy-contract 测试）与 CI job 验证；页面冒烟自起 18081/18082/18083 与隔离库 lumedrama_web_smoke_l01，未触碰默认实例",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V06.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V06-build.log（两站 lint exit 0、两站 production build exit 0、PyYAML 结构校验）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V06-web.json（页面冒烟 46/46 通过，退出码 0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V06-api-test.log（api 全量 37/37 通过，退出码 0）",
+        "复跑命令：node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>；npm.cmd --prefix api test"
+      ],
+      "testReview": "契约断言覆盖：Dockerfile 不使用 :latest、含 USER node/npm ci/ENV PORT/不复制 .env；compose 声明 mongo-data:/data/db 与 api-uploads:/app/api/uploads 卷及 volumes:、${KEY:?} 必填注入、不含 sk_live/私钥字面量；workflow 含 npm ci/test/lint/build/--boot/docker build/release-gate/禁止发布文案与 node-version '24'；lint 配置存在；orig-admin.css 无 justify-content:end 残留。本地等价验证：两站 production build exit 0（admin 25 静态页、CSS 63kB）、lint exit 0 仅既有警告、页面冒烟 46/46、api 37/37、配置测试 10/10。边界：docker compose build/up 与镜像启动因本机无 Docker 未执行，仅能由 CI 或具备 Docker 的环境实证，已如实登记不算已验证；lint 仍余 react-hooks/no-img-element 等既有警告。"
+    },
+    "L07": {
+      "status": "done",
+      "summary": "两个 Next.js 应用从 14.2.35（next-14 维护线）升级到 15.5.29（backport 维护线）：14 线存在不可修复的 Windows 托管未认证 RCE（GHSA-p293-qw3h-jr36，影响 >=13.4.0 <15.5.24，官方声明无缓解措施），必须跨线升级；React 保持 18.3.1（next@15.5.29 peer 允许），eslint-config-next 对齐 15.5.29；postcss 因被 next 固定为 8.4.31（<=8.5.22 有 high 公告），admin 用 overrides、frontend 用直接依赖钉版+overrides 覆盖内嵌副本，统一到 8.5.34。未选择 Next 16.5.1（重大版本，超出本轮维护升级范围）。",
+      "environment": "Windows 10、Node v24.18.0、npm 11.16.0；审计使用 PLAN 指定的官方 registry（npmmirror 不支持 audit 端点）；隔离库 lumedrama_web_smoke_l01，自起 18081/18082/18083，未触碰默认实例",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V07.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V07-audit.log（两站 found 0 vulnerabilities，退出码 0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V07-build.log（两站 lint/build exit 0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V07-web.json（页面冒烟 46/46 通过，含 /login、/watch 路由 200）",
+        "复跑命令：npm.cmd --prefix admin|frontend audit --omit=dev --registry=https://registry.npmjs.org；npm.cmd --prefix admin|frontend ci；npm.cmd --prefix admin|frontend run lint|build；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "本轮以「构建+冒烟+审计」为验收层：npm ci 验证锁文件与 package.json 一致且可复现（两站 exit 0）；lint/build 均 exit 0（admin 25 静态页、CSS 63kB，frontend 路由表完整）；页面冒烟 46/46（自起三应用+隔离库），覆盖前端 /login、/watch 与后台 /login、/episodeList 等关键路由 200；依赖审计命中两条真实漏洞链（Next Windows RCE、PostCSS <=8.5.22）并给出修复版本依据（OSV/GitHub 公告核对），修复后审计清零。用例层级说明：本任务属依赖/构建层，不新增行为测试；未做登录后业务流深度端到端脚本回归（沿用既有冒烟契约），已记为边界。"
+    },
+    "L08": {
+      "status": "done",
+      "summary": "API 运行依赖升级：mongoose 8.24.8→9.13.3（其 mongodb 驱动约束 ~6.20.0 低于已修复的 6.22.0，无法在 8 线内修复两条 critical 公告 GHSA-qmhq-mh7j-xr7c / GHSA-77w5-j825-v4qm），驱动升至 7.9.1；直接依赖 bson 6→7.3.4 以匹配驱动 BSON 类型。适配 mongoose 9：User/Admin 的 pre('save') 由回调式 next 改为 Promise 钩子（原写法注册/登录 500）。新增 api/test/deps-upgrade.test.js 4 例（pre-save 哈希登录、上传白名单落盘、非白名单 400 零落盘、事务拓扑探测）。express 4.22.3 / multer 1.4.5-lts.2 / bcryptjs 2.4.3 经审计无公告，主版本迁移列为剩余项并记录适用性结论。",
+      "environment": "Windows 10、Node v24.18.0、npm 11.16.0；隔离库 lumedrama_l08_deps、端口 18108；本机 MongoDB 为独立实例（非副本集），页面冒烟用 lumedrama_web_smoke_l01 与 18081/18082/18083；审计使用官方 registry（npmmirror 不支持 audit）",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V08.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V08-audit-before.log（baseline 锁文件复现 2 critical）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V08-audit.log（升级后 found 0 vulnerabilities）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V08-api-test.log（api 全量 41/41 通过）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V08-web.json（页面冒烟 46/46 通过）",
+        "复跑命令：npm.cmd --prefix api audit --omit=dev --registry=https://registry.npmjs.org；npm.cmd --prefix api test；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例层级：数据层新增 deps-upgrade.test.js——pre('save') Promise 钩子真实建号+登录（覆盖 mongoose 9 破坏点）、上传接口 multipart 正常落盘与类型拒绝 400 合约（命中 routes/file.js 白名单与错误映射）、驱动会话/事务按拓扑分支断言（副本集提交可读回，独立实例明确失败而非静默成功）。既有 37 例继续覆盖查询/迁移/备份恢复/生命周期/守卫；升级后全量 41/41、页面冒烟 46/46、npm ci exit 0。发现的测试自身问题（异步钩子 buffering、multipart 字段顺序、multer destination 先建空目录）已修正用例假设而非掩盖行为。边界：多文档事务在独立实例不可用，已固化为拓扑探测用例并要求后续事务型任务（L17）把副本集环境列为前置；express5/multer2/bcryptjs3 主版本迁移未执行。"
+    },
+    "L09": {
+      "status": "done",
+      "summary": "建立集中的网络与请求边界：api/config/net.js 统一解析 CORS 白名单（开发默认本机 82/83；生产未配置即拒绝全部跨域、禁止 *）、TRUST_PROXY、BODY_LIMIT、REQUEST_TIMEOUT_MS、限流参数与后台入口；新增固定窗口限流中间件（全局 300/分 + 认证入口 30/分）、Host/X-Forwarded-Host 后台门禁、生产错误脱敏处理器；旧版 banner 直挂路径改为 ADMIN_LEGACY_BANNER_PATHS 显式开关（默认关闭）；start.js 落地请求超时；compose 中 admin 服务不再发布端口；新增 docs/runbooks/environment.md 部署手册与 api/test/net-boundary.test.js 12 例回归。修复 cors@2.8.6 函数式 origin 必须回调式调用否则全请求挂起的缺陷。",
+      "environment": "Windows 10、Node v24.18.0；隔离库 lumedrama_l09_net、端口 18109（集成用例），页面冒烟 lumedrama_web_smoke_l01 与 18081/18082/18083；本机无 Docker，compose 变更仅 YAML 结构校验与契约测试",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V09.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V09-api-test.log（api 全量 53/53）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V09-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V09-web.json（页面冒烟 46/46）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V09-yaml.log（compose 结构校验，admin 无 published ports）",
+        "复跑命令：node --test test/net-boundary.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例分层：net-boundary.test.js 单测覆盖 CORS 三种形态（开发默认/生产失败关闭/显式白名单+非法输入拒绝）、TRUST_PROXY、BODY_LIMIT、超时与限流参数校验、限流器计数与 429/Retry-After、门禁放行/拒绝/X-Forwarded-Host、错误输出生产脱敏；集成层在真实服务上验证 ACAO 回显与缺失、健康信息不含 MONGO_URI/JWT_SECRET/ADMIN_KEY、旧 banner 路径 404、认证入口阈值后 429。首轮集成暴露 cors 函数式 origin 同步写法导致全部请求挂起（cors 包装器按回调式调用），修正后由同组用例防回归；另修复 app.js 挂载误删（/api/admin/admin）。既有 53 例与页面冒烟 46/46 全绿。边界：限流为进程内存态（多副本需共享存储）；ADMIN_ACCESS_HOSTS 的实际公网入口未验证，仅中间件契约；compose 容器行为待 CI。"
+    },
+    "L10": {
+      "status": "done",
+      "summary": "公开设置改为显式响应模型：新增 api/lib/public-settings.js（PUBLIC_SETTING_PATHS 允许列表 + PRIVATE_SETTING_PATHS 私密清单，两者不相交；toPublicSetting 只输出允许字段、嵌套对象原样保留），客户端 retrieveSettingsForUser 改用它投影，不再整档下发 Setting 文档；后台 adminAuth 接口保持完整读写（公共/私有职责分离）。覆盖 frontend/lib/store.jsx 等实际消费的全部公开字段；支付/邮件/存储/翻译密钥与 Google 服务账号 JSON 不再进入客户端响应。新增 api/test/public-settings.test.js 5 例（单测剥离、递归无泄、后台私密可读、更新日志不含密钥）。",
+      "environment": "Windows 10、Node v24.18.0；隔离库 lumedrama_l10_public_settings、端口 18110（集成用例），页面冒烟 lumedrama_web_smoke_l01 与 18081/18082/18083；未触碰默认实例",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V10.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V10-api-test.log（api 全量 58/58）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V10-web.json（页面冒烟 46/46）",
+        "复跑命令：node --test test/public-settings.test.js；npm.cmd --prefix api test；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例分三层：单测 toPublicSetting 对公开/私密字段逐一断言且清单不相交；集成层用真实服务播种含测试密钥的 Setting，客户端响应经递归键名+取值扫描确认无任何私密字段名或取值（含 privateKey.client_email 片段）；后台 fetchSettingByAdmin 断言 stripeSecretKey/awsSecretKey 仍可读以固化公共/私有职责分离；更新设置期间劫持 console 断言日志不携带密钥。首轮集成因 18110 被上一轮超时残留进程占用而挂起，已清理并在启动等待加入就绪失败即抛错（避免误连其他实例产生假验证）。边界：前端未改动且消费字段已核对；Setting 未来新增字段默认不公开（失败关闭）。"
+    },
+    "L11": {
+      "status": "done",
+      "summary": "工程部分完成：全仓凭证引用脱敏扫描（未见明文密钥入库/入日志）；credential-center 支持轮换 rotate、按历史版本回滚 rollback、启用/停用/历史/审计；runtime-credentials 在覆盖保存、停用、轮换时同一请求内撤销旧投影并写 audit；provider-probes 对密钥格式/泄露特征做诊断。未发现已填入的真实密钥，保留负责人核实入口。",
+      "environment": "Windows 10 / Node v24.18.0；仅本机静态扫描与隔离 Mongo（127.0.0.1），合成账号；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/PRODUCT-GAP-G0.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/PRODUCT-GAP-G1.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/PRODUCT-GAP-G1-targeted.log（50/50，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/PRODUCT-GAP-G8-config-test.log（120/120，EXIT=0）",
+        "api/test/runtime-credentials.test.js",
+        "api/test/credential-center.test.js",
+        "api/test/provider-probes.test.js"
+      ],
+      "testReview": "覆盖 draft 不投影、启用后覆盖环境注入、降级/停用/轮换立即撤销、解密失败失败关闭、注册一致性、enabled→active 防误用、空 CREDENTIAL_MASTER_KEY 拒绝服务、审计与历史、旧密钥加密恢复。边界：真实供应商密钥未提供，轮换/探针只做协议与格式级验证。"
+    },
+    "L12": {
+      "status": "done",
+      "summary": "受控引导首个管理员：新增 api/scripts/bootstrap-admin.js（部署环境直读变量；已有管理员安全退出；生产必须提供带外 ADMIN_BOOTSTRAP_TOKEN；执行口令策略；输出不含明文；npm run bootstrap-admin）与 api/lib/password-policy.js（≥12 位、含字母数字、无空白）。/api/admin/admin/create 生产一律 403（关闭空库 HTTP 注册窗口），非生产保留窗口但强制唯一账号与安全口令；fetchLoginOrNot 生产不再披露空库状态。补齐 L09 期间误删的 /api/admin/login 挂载（见 V09 更正）。演示账号仍由 seed 在通过守卫的专用演示库创建，生产恒拒。",
+      "environment": "Windows 10、Node v24.18.0；开发实例 lumedrama_l12_dev_admin:18111、生产实例 lumedrama_l12_prod_admin:18112（NODE_ENV=production + 合成 HTTPS UPLOAD_BASE）；页面冒烟 lumedrama_web_smoke_l01；未触碰默认实例",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V12.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V12-api-test.log（api 全量 63/63）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V12-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V12-web.json（页面冒烟 46/46）",
+        "复跑命令：node --test test/admin-bootstrap.test.js；npm.cmd --prefix api test；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：口令策略边界；开发空库可创建但弱口令 400、重复创建 403；生产空库 fetchLoginOrNot 返回 login=true（无泄露）、HTTP create 403；脚本无令牌失败关闭；带外令牌创建成功且输出不含明文；重复引导 exit 0 且查库确认账号数与身份未被覆盖；受控账号可登录、演示账号被拒。测试自身修正两处：误写的无效断言删除；生产库校验改用独立连接的底层集合（避免默认连接 buffering）。另修复 L09 引入的后台登录探测端点挂载缺失（V09 已更正）。边界：浏览器端到端未做；生产验证为本机 MongoDB+合成配置，非真实云环境。"
+    },
+    "L13": {
+      "status": "done",
+      "summary": "分离管理与用户会话及授权：新增 api/lib/session.js（客户端 aud=client、后台 aud=admin，载荷带 role 与会话版本 sv），auth 中间件全部实例化查库并校验受众/isActive/isBlocked/sessionVersion；User/Admin 增加 sessionVersion。客户端登录与后台登录改用受众签发；新增 POST /api/client/user/logout 自增 sv 撤销会话；封禁账号登录 403、受保护接口拒绝；后台改密（updatePassword 与 updateProfile 内改密）成功后撤销旧会话、停用拒绝既有 token 与登录。新增请求防伪中间件：表单类状态变更请求带 Origin 时必须命中 CORS 白名单否则 403（JSON/无 Origin 放行，生产未配来源即拒绝）。前端退出 best-effort 调用服务端登出。安全 Cookie 不适用（无 cookie 鉴权）；访问网关已在 L09 接线。",
+      "environment": "Windows 10、Node v24.18.0；隔离库 lumedrama_l13_session、API 端口 18113；页面冒烟 lumedrama_web_smoke_l01（18081-18083）；合成密钥与合成账号，未触碰默认实例",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V13.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V13-api-test.log（api 全量 73/73）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V13-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V13-web.json（页面冒烟 46/46）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V13-frontend-lint.log（eslint 0 错误）",
+        "复跑命令：node --test test/session-policy.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：aud/sv 签发与跨受众拒绝、防伪守卫 Content-Type/方法/Origin 判定；真实服务上用户 token 越权后台 401、管理 token 越权前台 401、后台停用后旧 token 401 且登录 403、改密后旧 token 401 且新密码恢复、用户登出后旧 token 401、封禁账号登录 403 且既有 token 受保护接口 403、恶意 Origin 表单 POST 403 而同源/JSON 放行。测试自身修正两处断言文本（Account blocked 消息、loginOrSignUp 封禁响应）。边界：无 cookie 鉴权故 SameSite/HttpOnly 不适用；MFA 与后台操作日志不在本任务范围（steps 为 MFA 或访问网关二选一，网关已在 L09 接线）；限流为进程内存态；未提交，生产未验证。"
+    },
+    "L14": {
+      "status": "done",
+      "summary": "限制个人资料与历史读取范围：新增 api/lib/read-policy.js（分页限长 start≥1、limit≤maxLimit；日期窗口 All 直通，具体日期校验格式/合法性/倒序/跨度≤92 天）。个人资料/余额（fetchProfile）、金币流水、支付历史、解锁历史、片单、观看历史、广告观看次数统一改为强制有效会话并始终以会话主体为准，忽略请求传入 userId（兼容旧链接）；片单写操作目标同样固定为本人。金币流水在具体日期窗口内实际过滤。",
+      "environment": "Windows 10、Node v24.18.0；隔离库 lumedrama_l14_read、API 端口 18114；页面冒烟 lumedrama_web_smoke_l01（18081-18083）；合成密钥与合成账号，未触碰默认实例",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V14.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V14-api-test.log（api 全量 80/80）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V14-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V14-web.json（页面冒烟 46/46）",
+        "复跑命令：node --test test/account-read-policy.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：匿名访问 7 条私有路由全部 401；本人携带他人 userId 时资料/流水/支付/解锁/片单/观看/广告仍只返回本人数据；limit=100000 实测封顶 100；具体日期窗口过滤命中且超宽/非法格式/非法日期/倒序均 400。测试自身修正两处：insertMany 返回值误当数组解构、空串日期语义。边界：日期过滤仅用于金币流水；未提交；生产未验证。"
+    },
+    "L15": {
+      "status": "done",
+      "summary": "绑定用户写入主体并严格校验请求：新增 api/lib/setting-policy.js 白名单（字段/数值范围/布尔/数组/storage/currency/android-ios.google，旧扁平字段映射），setting 与后台 user 路由全部改走校验；签到、广告奖励金额改为服务端规则/AdReward 配置（忽略请求金额），举报 type/reason/videoId 白名单校验，视频解锁类接口校验 ObjectId 与数组，注册/登录校验邮箱与密码、referralCode 限长；前端 rewards.js 改为提交 adLabel 并展示实发金额。封禁覆盖审查确认所有 client 写路由均为 clientUserAuth。",
+      "environment": "Windows 10、Node v24.18.0；隔离库 lumedrama_l15_write、API 端口 18115；页面冒烟 lumedrama_web_smoke_l01（18081-18083）；合成密钥与合成账号，未触碰默认实例",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V15.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V15-api-test.log（api 全量 94/94）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V15-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V15-web.json（页面冒烟 46/46）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V15-frontend-lint.log（rewards.js 0 error）",
+        "复跑命令：node --test test/account-write-policy.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：匿名 8 条写接口 401；A 携 B 的 userId 点赞/签到/广告/举报均作用于 A 且金额取服务端配置；无效 ID/数组/type/枚举/超长字段与 search/日期均稳定 400；登录注册、点赞切换、三类解锁、推荐码、后台用户管理与设置白名单合法路径全部通过。测试自身修正三处：布尔用例误用仅 handleSwitch 支持的字段、原始插入缺 likedVideos 默认值、封禁后取 token 顺序。边界：unlockEpisodesAuto 仅审计不持久化（沿用既有实现）；后台列表 limit 上限只断言不超上限；未提交；生产未验证。"
+    },
+    "L16": {
+      "status": "done",
+      "summary": "关闭未配置收款与模拟发货：新增 api/lib/checkout-policy.js 单点结算准入（stripeSwitch、currency.countryCode/currencyCode、isActive、有效价与 kind 数量、请求 currency 与店铺币种一致即地区可售、适配器解析），coinplan/vipPlan 支付路由改为 gate→adapter→succeeded 才记账，删除生产无密钥 sandbox 自动发币/开通 VIP；真实凭据只取 env STRIPE_SECRET_KEY（sk_ 前缀），沙箱仅非生产 PAYMENT_ADAPTER=sandbox 注入；公开设置追加 payments.stripe.enabled 布尔，前端 shopping/account-vip 两页按服务端可售状态驱动 canCheckout 与 paymentDisabled/stripeNotConfigured 文案。",
+      "environment": "Windows 10、Node v24.18.0；隔离库 lumedrama_l16_open / lumedrama_l16_closed，API 端口 18116/18117；页面冒烟 lumedrama_web_smoke_l01（18081-18083）；合成密钥与合成账号，未触碰默认实例",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V16.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V16-targeted.log（定向 9/9）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V16-api-test.log（api 全量 103/103）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V16-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V16-web.json（页面冒烟 46/46）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V16-frontend-lint.log（shopping/vip 0 error）",
+        "复跑命令：node --test test/checkout-gating.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>；npx eslint pages/shopping.js pages/account/vip.js"
+      ],
+      "testReview": "用例覆盖：单元矩阵——开关关 Payment is disabled、缺/非法币种与 countryCode Currency is not configured、停用 Plan not available、价格/coin/validity 非法 Invalid plan configuration、跨区 Not available in your region、无适配器 Payment is not configured、生产禁沙箱、沙箱放行且金额=offerPrice*100 分小写 currency；集成 OPEN——匿名 401、沙箱购币 coins/purchasedCoin=110+paymenthistories+coinhistories(type5)、VIP 开通且余额不变、停用套餐与 eur 跨区拒绝无副作用、payments.stripe.enabled=true 且无私密字段；集成 CLOSED——开关关购币/VIP 400 且订单/钱包/权益零变化、直连 DB 开开关但无密钥仍 400 且零副作用。测试自身修正一处：非法价格用例需同时清 offerPrice 才会回落非法 price。边界：真实 Stripe 网络调用未验证（无真实凭证，标 BLOCKED 口径）；未 succeeded 分支仅 sandbox 恒成功；前端 canCheckout 交互未新增 e2e，只 lint+既有冒烟；未提交；生产未验证。"
+    },
+    "L17": {
+      "status": "done",
+      "summary": "建立钱包流水与解锁事务：新增 api/services/ledger.js 统一账本（条件余额 $gte 扣款、bizKey 幂等键+部分唯一索引、副本集多文档事务/独立实例降级补偿），单集付费解锁、广告解锁、批量自动解锁、每日签到发奖、支付金币履约全部经同一账本；CoinHistory 增 bizKey/memo，UnlockHistory 增 bizKey；提供旧重复流水检测与修复（保留原始行+追加 type=9 修正行，可重复执行不动余额）。测试自带单节点副本集 rs-l17（27018）真机验证事务，未触碰既有 27017 实例。",
+      "environment": "Windows 10、Node v24.18.0；单节点副本集 rs-l17（端口 27018，临时 dbpath 用后删除）；隔离库 lumedrama_l17_ledger / lumedrama_l17_http，HTTP 端口 18118；合成密钥与合成账号，未触碰默认实例",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V17.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V17-targeted.log（定向 14/14）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V17-mongod-rs.log（副本集进程日志）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V17-api-test.log（api 全量 117/117）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V17-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V17-web.json（页面冒烟 46/46）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V17-syntax-check.log（改动文件 node --check OK）",
+        "复跑命令：node --test test/ledger.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：拓扑探测；余额不足零写入；扣款/入账同键重试仅一次；5 路并发扣款不透支（3 成功 2 拒绝、余额 0）；5 路并发同键只生效一次；事务内抛错整体回滚；付费解锁一致性与重试；批量解锁汇总扣款/逐条幂等/已解锁跳过；签到同日幂等；支付履约可重放且四类写入一致；旧重复流水保留审计轨迹修复且可重复执行。首轮暴露并修复实现缺陷 1 处：sparse 唯一索引对显式 null 不稀疏（旧式插入互斥），改为 partialFilterExpression 后全绿。边界：真实 Stripe 重放仅沙箱验证（L26 范围）；降级路径并发补偿未压测（全量串行覆盖）；uniqueId 为空的历史重复行无法被修复识别；未提交；生产未验证。"
+    },
+    "L18": {
+      "status": "done",
+      "summary": "签到/注册/邀请奖励由服务端决定：新增 api/lib/reward-calendar.js（dayKey/addDays，IANA 时区自然日边界、非法回退 UTC、DST/月末安全）；Setting 增 loginRewardSwitch/referralRewardSwitch/dailyRewardTimezone（默认 true/true/UTC）并纳入 L15 后台白名单与校验；注册欢迎金只按 loginRewardCoins 发放且 loginRewardClaimed 落库；邀请奖励金额只取 referralRewardCoins、自荐拒绝、{referredBy:null} 条件占位防并发、双方入账同事务（降级顺序+唯一键）；广告奖励按配置时区判定今日、跨日重置计数、经账本入账；四类接口全部忽略请求传入的金额参数。",
+      "environment": "Windows 10、Node v24.18.0；隔离库 lumedrama_l18_reward（复用本机独立实例 27017），API 端口 18119；页面冒烟 lumedrama_web_smoke_l01（18081-18083）；合成密钥与合成账号，未触碰默认业务数据",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V18.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V18-targeted.log（定向 6/6）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V18-api-full.log（api 全量 123 项：119 通过/0 失败/4 跳过）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V18-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V18-web.json（页面冒烟 46/46）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V18-syntax-check.log（改动文件 node --check OK）",
+        "复跑命令：REWARD_POLICY_SELF_BOOT=1 node --test test/reward-policy.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：时区工具单测（UTC vs Asia/Shanghai 同一 instant 日期不同、非法时区回退 UTC、America/New_York DST 跳变与月末 addDays、极端偏移算法）；注册开关开（coins=5000、loginRewardClaimed=true、一条 type=3 流水 bizKey=register-reward:<uid>）/关（coins=0、零流水）；邀请（金额取 Setting=40 且忽略伪造 amount/coin、被邀请人与邀请人各 +40、重复申请 400 Referral code already applied、自荐 400 Cannot use own referral code、开关关 400 Referral is disabled、并发双申请恰一方成功且 REFERRAL 流水恰 4 条）；签到（昨日连续 streak 6→reward 60、同日重试 400、伪造 dailyRewardCoin 被忽略、lastDate=今日、balance/rewardCoin/流水一致）；广告（上限 2 次后 400 Daily ad limit reached、earned 恒 5、跨日次数重置为 1）。首轮 RED 暴露并修复 3 处实现缺陷：addDays 负时区偏移日历错位（改锚点迭代法）、loginRewardClaimed 未落库、广告跨日 needsReset 被内存重置吞掉；另修正测试自身 AdReward 必填字段与断言字段名。边界：时区未穷举全部 IANA；并发仅 2 路；未提交；生产未验证。"
+    },
+    "L19": {
+      "status": "done",
+      "summary": "关闭生产模拟广告奖励和解锁：服务端新增 Setting.adRewardSwitch/adUnlockSwitch（schema 默认 false）并纳入 L15 后台白名单；新建 api/lib/ad-policy.js（assertAdRewardAllowed/assertAdUnlockAllowed/describeAdOptions），user.js 发奖与 shortVideo.js 解锁入口前置过门（关闭 400 且零写入/零记录），setting.js 公开 setting.ads 布尔状态。前端 lib/ad.js 重写为仅 GPT rewarded 真实路径 + 同意门（未同意不加载任何第三方脚本，isEmpty→ad_empty 不发奖），删除 TT 演示单元/模拟/全部预加载；episodes/[slug].js 与 rewards.js 按服务端开关门控、删 AdCountdown 与本地 3 秒模拟，改 showAd() 真实调用并加授权按钮；i18nData.json 补 en/zh/zht 的 adsDisabled/consentRequired/allowAds。既有测试种子显式开启开关（不改断言）。",
+      "environment": "Windows 10、Node v24.18.0；隔离库 lumedrama_l19_ad（本机独立实例 127.0.0.1:27017），API 端口 18120；页面冒烟 lumedrama_web_smoke_l01（18081-18083）；合成密钥与合成账号，未触碰默认业务数据",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V19.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V19-targeted.log（定向 4/4，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V19-api-full.log（api 全量 127 项：120 通过/0 失败/7 跳过，跳过均为 self-boot 守卫）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V19-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V19-web.json（页面冒烟 46/46）",
+        "frontend eslint：pages/rewards.js、pages/episodes/[slug].js、lib/ad.js、lib/i18n.js 均 0 error（10 条既有 warning）",
+        "复跑命令：AD_POLICY_SELF_BOOT=1 node --test api/test/ad-policy.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>；cd frontend && npx.cmd eslint pages/rewards.js pages/episodes/[slug].js lib/ad.js"
+      ],
+      "testReview": "用例覆盖：L15 白名单含两开关；默认关闭发奖 400 'Ads are disabled' 且余额/次数/type=2 流水零写入、公开设置 ads={false,false}；默认关闭解锁 400 且 UnlockHistory 0；开关打开后发奖 earned 恒取配置 5（忽略伪造 coinEarnedFromAd=99999）、adWatchCount=1、重复解锁幂等仍 1 条、金币扣币解锁 100→99 不受影响。边界：无真实 GPT 单元与浏览器 e2e，'未同意不加载第三方资源/无填充不给奖励' 以代码路径+lint+冒烟页验证为准（诚实标注）；全量套件 7 个 skip 为 self-boot 守卫非失败；旧 Setting 文档无新字段按 ===true 判关闭，无需迁移；未提交。"
+    },
+    "L20": {
+      "status": "done",
+      "summary": "建立服务端统一播放授权口径 api/services/playback-policy.js：发布窗口（publishStart/publishEnd，缺省回退 releaseDate）、地区期限（regions 清单，声明限制后缺失/不匹配保守拒绝）、试看集（freeEpisodesForNonVip 默认 2）、已解锁记录、付费墙与 VIP 到期统一为 PLAYBACK_STATUS 状态机；projectVideo 保持 API 键集并清空不可观看内容的 videoUrl。loadMovieSeriesVideosForUser/getVideosGroupedByMovieSeries/watchHistory.getWatchHistory 复用同一投影；deductCoinForVideoView、viewAdToUnlockVideo、unlockEpisodesAutomatically 前置硬授权门（vip_required/unpublished/region_blocked 403 playback_forbidden），批量只对实际付费集计费写记录。定义 HMAC-SHA256 短时媒体凭证签发/校验接口（15 分钟、绑定用户/单集/剧集/地区，缺密钥抛错）。修复 shortVideo 路由 UnlockHistory 未 import 的潜伏 500。",
+      "environment": "Windows 10、Node v24.18.0；隔离库 lumedrama_l20_playback（本机独立实例 127.0.0.1:27017），API 端口 18121；页面冒烟 lumedrama_web_smoke_l01（18081-18083）；合成密钥与合成账号，未触碰默认业务数据",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V20.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V20-targeted.log（定向 14/14，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V20-api-full.log（api 全量 141 项：129 通过/0 失败/12 跳过，跳过均为 self-boot 守卫）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V20-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V20-web.json（页面冒烟 46/46）",
+        "node --check：playback-policy.js、shortVideo.js、watchHistory.js、playback-policy.test.js 全部 OK",
+        "复跑命令：cd api && PLAYBACK_POLICY_SELF_BOOT=1 node --test test/playback-policy.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：VIP 三态；发布窗口未开始/已结束/区间；地区命中/拒绝/缺失保守拒绝；VIP 门槛清地址；优先级未发布>地区>VIP>已解锁/免费；试看默认前 2 集与关闭试看；projectVideo 键集与锁定清址；凭证往返/错误密钥/过期/篡改/缺密钥抛错；详情与推荐列表同口径；会员专享剧扣币+广告 403 零写入；普通付费集扣币；批量只计付费部分且只写付费记录；历史条目 VIP 失权清址。夹具对齐：account-write/ledger 显式 freeEpisodesForNonVip=0，ad-policy 扣币视频改第 3 集，均为保持原断言语义而非放宽。边界：私有存储强制与凭证消费属 L21/L22；地区参数缺失且内容声明限制时保守拒绝；无真实 CDN/对象存储验证；未提交。"
+    },
+    "L21": {
+      "status": "done",
+      "summary": "收紧后台媒体上传与存储边界（api/routes/file.js）：扩展名白名单+实际内容嗅探（PNG/JPEG/GIF/WEBP/BMP/AVIF/MP4/MOV/M4V/WEBM/MKV/MPEG-TS/M3U8/VTT/SRT，HTML 判负），不符返回 400 invalid_content 且零残留；folderStructure 去盘符并过滤 .. 与空段、keyName 取 basename，写入强制位于 uploads 内；同名 keyName 生成唯一名不覆盖；单文件与单次文件数限额 env 可配（默认 1GB/10），超限分别返回 file_too_large/too_many_files；响应新增 visibility（图片/字幕 public、视频 private）；multer 先写请求专属临时目录、校验通过再迁入最终目录。新增 api/test/media-upload.test.js 8 例回归。",
+      "environment": "Windows 10、Node v24.18.0；隔离库 lumedrama_l21_upload（本机独立实例 127.0.0.1:27017），API 端口 18122，测试注入 UPLOAD_MAX_FILE_SIZE=65536、UPLOAD_MAX_FILES=2；页面冒烟 lumedrama_web_smoke_l01（18081-18083）；合成密钥与合成账号，未触碰默认业务数据",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V21.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V21-red.log（RED：2 过 6 红）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V21-targeted.log（定向 8/8，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V21-api-full.log（api 全量 149 项：137 通过/0 失败/12 跳过，跳过均为 self-boot 守卫）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V21-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V21-web.json（页面冒烟 46/46）",
+        "node --check routes/file.js OK",
+        "复跑命令：cd api && MEDIA_UPLOAD_SELF_BOOT=1 node --test test/media-upload.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：11 类合法样本（含 BMP/TS/M3U8/VTT/SRT）全部 200 且可见性标记正确（图片/字幕 public、视频 private）；.html 拒绝消息保持 Unsupported file type 且目录无残留；伪 png/mp4/空文件均 400 invalid_content 零残留；../../marker、keyName ../../escape.png、C:Windowsmarker 三种路径组合均落在 uploads 内且不写仓库根/系统目录；同名 same.png 两次 URL 不同且两份内容各自保留；70KB mp4 在 64KB 配额下 400 file_too_large 零残留；3 个文件在 2 个配额下 400 too_many_files 零残留；匿名 401。排障：多文件用例原直拼 FormData 未带 Blob 文件名（被识别为 blob），已在夹具补真实文件名；实现侧修复 MPEG-TS 短样本与 C: 盘符相对解析两个真实缺陷。边界：私有视频访问授权属 L22；无真实 CDN/对象存储验证；未提交。"
+    },
+    "L22": {
+      "status": "done",
+      "summary": "接通私有视频与拖动续播：新增 api/services/media-storage.js（/uploads 路径边界、把存储路径映射回 ShortVideo/MovieSeries/Setting/UnlockHistory 并套用 L20 resolvePlayback 授权；Range 解析与 206/416/200/HEAD 统一发送；复用 HMAC 短时凭证）。app.js /uploads 静态层改为异步：视频默认私有，仅无身份也满足策略的免费样片可匿名直读，其余 403 零字节；图片 gzip 分帧行为不变。新增客户端路由 /api/client/media/token 与 /stream（验签+vid/path scope 匹配+Range）。前端 lib/api.js 增加 isPrivateMediaPath/fetchMediaStreamUrl，episodes/[slug].js 与 for-you.js 对 /uploads 视频先换短时流地址再播放，未授权回退直链保留免费样片。新增 docs/runbooks/private-media.md（默认姿态、密钥轮换、旧地址迁移、遗留公开副本处置、限制）。",
+      "environment": "Windows 10、Node v24.18.0；隔离库 lumedrama_l22_media（本机独立实例 127.0.0.1:27017），API 端口 18123；页面冒烟 lumedrama_web_smoke_l01（18081-18083）；合成密钥与合成媒体（uploads/lume-l22 用例内清理），未触碰默认业务数据",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V22.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V22-red.log（RED：授权探针下 0/4）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V22-targeted.log（定向 4/4，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V22-api-full.log（api 全量 153 项：137 通过/0 失败/16 跳过，跳过均为 self-boot 守卫）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V22-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V22-web.json（页面冒烟 46/46）",
+        "node --check app.js / services/media-storage.js / routes/client/media.js OK；前端改动文件 eslint 0 error",
+        "docs/runbooks/private-media.md（新增）",
+        "复跑命令：cd api && MEDIA_STREAM_SELF_BOOT=1 node --test test/media-stream.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：免费样片匿名直读 200+Accept-Ranges 且 Range bytes=0-99 返回 206 与正确 Content-Range（首帧）；付费视频直链 403 JSON 零字节；token 缺登录 401、未解锁 403 media_forbidden/locked、UnlockHistory 已解锁 200、VIP 200；stream 前缀/后缀 206（含尾段续播）、bytes=999999- 416、无 Range 200 全量、HEAD 空体；篡改 token 401、用 paid 凭证索取 sample 路径 403 scope mismatch、伪造签名 401。RED 探针注入验证测试有效性后已移除并复跑 GREEN。边界：HLS/DASH 分段与字幕完整分发属 L38/L49；外部 CDN 地址不在本服务管辖；真实对象存储/CDN 交互未验证；未提交。"
+    },
+    "L23": {
+      "status": "done",
+      "summary": "定义市场价格与历史订单口径：新增 api/lib/market-pricing.js（ISO4217 小数位、整数最小单位换算/格式化、历史币种证据判定——未知绝不归 USD、PaymentHistory→Order 回填）；新增 models Market（国家+语言+报价/结算币种）、OfferPrice（市场×产品×版本，最小单位金额+生效窗口）、Order（报价快照+实扣/结算+legacy/provenance）；新增 ADR docs/plans/adr-market-pricing.md；新增单元回归 api/test/market-pricing.test.js。",
+      "environment": "Windows 10、Node v24.18.0；纯函数/模型单元测试不依赖隔离库与服务进程；复跑 api 全量使用既有隔离实例；未触碰默认业务数据",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V23.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V23-red.log（RED：模块缺失）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V23-targeted.log（定向 5/5，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V23-api-full.log（api 全量 158 项：142 通过/0 失败/16 跳过）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V23-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V23-web.json（页面冒烟 46/46）",
+        "node --check lib/market-pricing.js models/Market.js models/OfferPrice.js models/Order.js OK",
+        "docs/plans/adr-market-pricing.md（新增 ADR）",
+        "复跑命令：cd api && node --test test/market-pricing.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：USD 9.99↔999 互转、19.999 四舍五入到 2000；JPY/KRW 零小数位不做百倍换算且大小写归一；describeHistoricalCurrency 对 null/空白/XYZ/usd 的判定（未知保留原代码或 UNKNOWN，均不归 USD）；回填 USD 证据订单（amountMinor/offerAmountMinor/priceVersion/legacy/provenance）与无证据订单（UNKNOWN、金额 0、legacy 原始值保留）；Market/OfferPrice/Order 模型默认值契约。边界：支付/结算流程接入属 L24+；无真实渠道数据；未提交。"
+    },
+    "L24": {
+      "status": "done",
+      "summary": "联通后台地区定价与客户端显示：新增 frontend/lib/money.js（CJS，ISO4217 小数位格式化——未知币种显示 CODE n.nn 且不用 US$；displayCurrencyFromSetting）与 api/lib/market-display.js（loadSiteCurrency/decoratePlanRow/decorateHistoryRow）；coinplan、vipPlan、history 路由附带 currencyCode/currencySymbol/amountMinor/offerAmountMinor 与 displayCurrency(proven)；shopping/account vip/wallet 与 admin coinPlan/vipPlan 表头接入；新增 money-format(4) 与 market-display self-boot(2) 回归。",
+      "environment": "Windows 10、Node v24.18.0；market-display 自举隔离库 lumedrama_l24_money、端口 18124；money 单元测试直接 require CJS 模块；未触碰默认业务数据；未提交（无授权）",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V24.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V24-red.log（money RED：未知币种误套 US$，2 failed）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V24-marketdisplay-red.log（装饰导出探针 RED，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V24-money-targeted.log（4/4，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V24-targeted.log（market-display 2/2，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V24-api-full.log（api 全量 164 项：146 通过/0 失败/18 跳过）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V24-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V24-web.json（页面冒烟 46/46）",
+        "node --check api/lib/market-pricing.js lib/market-display.js routes/client/{coinplan,vipPlan,history}.js test/{money-format,market-display}.test.js OK；frontend/admin eslint 0 error",
+        "复跑命令：cd api && node --test test/money-format.test.js；MARKET_DISPLAY_SELF_BOOT=1 node --test test/market-display.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：USD 9.99→US$9.99、主单位整数 US$10.00；JPY ¥1000、KRW minor 1500；XYZ/UNKNOWN 显示 CODE 5.00 不含 US$；服务端计划 amountMinor/offerAmountMinor（USD 9.99→999、7.99→799、VIP 19.99→1999）与 currencyCode；历史流水有 Order 快照 proven=true、无快照回退站点币种 proven=false 且不归 UNKNOWN。边界：后台分地区报价结构化维护入口未实现（模型已就绪），需负责人决定是否后续纳入；HLS/DASH、外部 CDN、真实渠道数据未验证（L38/L49）；回填函数未对既有数据执行；未提交。"
+    },
+    "L25": {
+      "status": "done",
+      "summary": "写入订单再接支付网关：新增 api/services/payments/stripe.js（Stripe PaymentIntents 适配器、仅瞬时错误重试、意图状态映射与履约决策）与 api/services/order-service.js（pending 订单落库、意图关联、终态标记、订单支付快照描述）；Order 增加 paymentIntentId；checkout-policy 改用真实适配器并新增非生产 stub 场景（requires_action/processing/canceled/failed）；coinplan/vipPlan 改为先建订单再按订单报价创建意图，按状态决定履约/挂起/失败/取消，并新增 GET fetchPaymentStatus 供客户端独立查询；前端 api.js/shopping/account vip 接入订单状态刷新。",
+      "environment": "Windows 10、Node v24.18.0；定向自举三个隔离实例（sandbox + stub requires_action + stub failed），库 lumedrama_l25_*、端口 18125–18127；未使用真实 Stripe 密钥；未提交（无授权）",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V25.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V25-red.log（RED：模块缺失）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V25-probe-red.log（decideFulfillment 探针 RED：2 failed，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V25-targeted.log（定向 8/8，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V25-api-full.log（api 全量 172 项：149 通过/0 失败/23 跳过）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V25-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V25-web.json（页面冒烟 46/46）",
+        "node --check services/payments/stripe.js services/order-service.js models/Order.js lib/checkout-policy.js routes/client/{coinplan,vipPlan}.js test/payment-intent.test.js OK；frontend eslint 0 error",
+        "复跑命令：cd api && MARKET_PAYMENT_SELF_BOOT=1 node --test test/payment-intent.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：意图状态映射与 fulfill/hold/mark-failed/mark-canceled 决策（成功/处理中/3DS/失败/取消/未知）；requestWithRetry 只重试瞬时错误且耗尽抛错；订单快照描述字段；沙箱端到端（pending→success、paymentIntentId 关联、金额 799/1999、金币净增 110、流水 uniqueId=意图 id、状态端点登录可查/匿名 401）；跨区被拒不建订单；stub requires_action 返回 client_secret 且订单 pending 不发币；stub failed 订单 failed 不发币。边界：无真实商户/密钥，webhook/退款/拒付属后续；processing/canceled 仅单测覆盖未各起 stub 端到端；状态端点读订单快照未接实时 intent 拉取；响应文案有变化需外部调用方适配；未提交。"
+    },
+    "L26": {
+      "status": "done",
+      "summary": "Webhook 幂等履约：新增 PaymentEvent 事件台账（eventId 唯一、status pending/processed/failed/ignored）、services/payments/fulfill.js（原始报文验签、金额/币种/orderId 校验、coin 走 L17 ledger 的 creditCoinPurchase、vip 以 PaymentHistory.uniqueId 幂等开通、claimEvent 失败可重试、重复事件 duplicate 标记）、routes/paymentWebhook.js（POST /api/webhook/stripe，验签失败 400、异常 500 供重投），app.js 以 express.raw 在 express.json 之前挂载该路由；新增 payment-fulfillment.test.js 覆盖签名、重复投递、金额不符、failed 重试与 VIP 乱序。",
+      "environment": "Windows 10、Node v24.18.0；自举隔离实例 PORT 18128、库 lumedrama_l26_webhook，env STRIPE_SECRET_KEY=sk_test_l26 / STRIPE_WEBHOOK_SECRET=whsec_l26；未使用真实 Stripe 密钥与 webhook secret；未提交（无授权）",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V26.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V26-red.log（RED：模块缺失）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V26-probe-red.log（金额校验探针 RED：2 failed，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V26-targeted.log（定向 7/7，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V26-api-full.log（api 全量 179 项：151 通过/0 失败/28 跳过）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V26-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V26-web.json（页面冒烟 46/46）",
+        "node --check fulfill.js paymentWebhook.js PaymentEvent.js stripe.js order-service.js routes/client/{coinplan,vipPlan}.js 前端三文件 OK；frontend eslint 0 error",
+        "复跑命令：cd api && MARKET_FULFILL_SELF_BOOT=1 node --test test/payment-fulfillment.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：伪造/缺失签名 400 且无事件；合法事件履约一次（金币净增 110、VIP 开通）；同 eventId 重复投递 duplicate:true 且流水/权益一份；金额不符 500+事件 failed+余额不变；未知意图 500+failed 且预置 failed 重投成功；VIP processing 先到被忽略、succeeded 后到开通一次（乱序不重复）。单元覆盖金额/币种/orderId 拒绝与 constructWebhookEvent 密钥/签名边界。边界：无真实商户/webhook secret；processing/canceled 未各起端到端实例；并发竞态依赖唯一键回退未压测；webhook 挂在限流之前；VIP 未接 L17 账本；未提交。"
+    },
+    "L27": {
+      "status": "done",
+      "summary": "补齐退款拒付和财务对账：新增 RefundRecord/DisputeRecord/ReconcileReview 三个台账与 services/payments/reconcile.js（退款幂等+累计可退校验+按比率扣回金币、拒付登记/裁决/败诉扣回、人工复核、按币种财务汇总、日终对账与 CSV 差异报告），新增后台路由 /api/admin/finance（summary/refunds/disputes/reviews/reconciliation.daily），webhook 接入 charge.dispute.* 事件，钱包流水附加已退金额/状态，dashboardCount 增加按币种净实收字段。",
+      "environment": "Windows 10、Node v24.18.0；自举隔离实例 PORT 18129、库 lumedrama_l27_reconcile，env STRIPE_SECRET_KEY=sk_test_l27 / STRIPE_WEBHOOK_SECRET=whsec_l27、独立 admin/bcryptjs 夹具；未使用真实 Stripe 密钥与网关退款 API；未提交（无授权）",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V27.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V27-probe-red.log（幂等短路探针 RED：1 failed，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V27-targeted.log（定向 10/10，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V27-api-full.log（api 全量 189 项：152 通过/0 失败/37 跳过）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V27-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V27-web.json（页面冒烟 46/46）",
+        "node --check models/{RefundRecord,DisputeRecord,ReconcileReview}.js services/payments/reconcile.js routes/finance.js services/payments/fulfill.js routes/client/history.js routes/dashboard.js app.js test/payment-reconcile.test.js OK",
+        "复跑命令：cd api && MARKET_RECONCILE_SELF_BOOT=1 node --test test/payment-reconcile.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：账单归一化/CSV；全额退款扣回与同键重放不重复、钱包 refundStatus=full；部分退款累计置 refunded、超退 400、逐笔独立扣回；拒付登记去重、胜诉恢复、败诉扣回 110；VIP 退款转人工复核且 isVip 不变；复核待办闭环；日终对齐 balanced、篡改 amount_mismatch、CSV；webhook 拒付事件登记一次重投 duplicate；EUR 入结算/XXX 排除并校验 dashboardCount 新字段。边界：无真实网关退款/拒付 API；部分退款取整可能少扣 1；VIP 权益仅留痕不回收；未处理 charge.refunded 事件；后台 UI 未改版；未提交。"
+    },
+    "L28": {
+      "status": "done",
+      "summary": "明确 VIP 期限与一次性购买权益：新增 services/vip-policy.js 作为唯一口径（UTC 日历月末收敛、未到期续购叠加、同 paymentIntentId 幂等、vipStatus 与 playback-policy.isVipActive 同口径、退款按授予链回滚撤权），PaymentHistory 增加 planExpiry/amountMinor 快照，User pre-save 过期即 isVip=false，fulfill 与 vipPlan 激活统一走 policy，reconcile 对累计退足的 VIP 订单执行撤权、部分退款仅人工复核。",
+      "environment": "Windows 10、Node v24.18.0；自举隔离实例 PORT 18130、库 lumedrama_l28_vip，PAYMENT_ADAPTER=sandbox、独立 CLIENT_KEY/JWT 夹具、bcryptjs；未使用真实 Stripe 密钥/网关；未提交（无授权）",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V28.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V28-probe-red.log（叠加禁用探针 RED：2 failed，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V28-targeted.log（定向 12/12，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V27-targeted-rerun.log（VIP 语义变更后 L27 复跑 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V28-api-full.log（api 全量 201 项：154 通过/0 失败/47 跳过）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V28-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V28-web.json（页面冒烟 46/46）",
+        "node --check services/vip-policy.js models/{PaymentHistory,User}.js services/payments/{fulfill,reconcile}.js routes/client/vipPlan.js test/{vip-term,payment-reconcile}.test.js OK",
+        "复跑命令：cd api && VIP_TERM_SELF_BOOT=1 node --test test/vip-term.test.js；MARKET_RECONCILE_SELF_BOOT=1 node --test test/payment-reconcile.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：computeVipExpiry 月末/闰年/日/时刻；vipStatus 与 isVipActive 同口径；沙箱开通返回 planExpiry 且资料页/套餐页可确认期限与价格；未到期续购叠加+两条流水；同 intent 重放不叠加；过期后从当前重算；1/31→2/28 真实数据收敛；唯一授予全额退款清空+复核留痕；链式授予退最新恢复剩余最晚到期日、退光清空；部分退款只复核不撤权；过期旧记录保存后 isVip=false；播放列表 isVip 与会员剧地址同口径。边界：无真实网关；月叠加为自然月收敛而前端日均展示按 30 天近似；历史缺 amountMinor 快照按价格*100 推算；后台 dashboard 未改版；未提交。"
+    },
+    "L29": {
+      "status": "blocked",
+      "reason": "owner-input：订阅/自动续订属可选能力且未获批准；计费规则、宽限期与失败重试策略需负责人书面确认。",
+      "next": "负责人批准 subscriptions 并给出宽限期/重试规则；随后接线续订任务、取消入口关闭与文案状态，补自测与对账。",
+      "summary": "工程基础已具备：feature flag subscriptions 默认 false 严格布尔门控，后台凭证中心与设置页可显示「未启用/待批准」；未批准前运行时不激活。"
+    },
+    "L30": {
+      "status": "done",
+      "summary": "统一支付渠道显示与配置状态：新增 api/lib/payment-providers.js 作为唯一渠道目录（Stripe/Razorpay/Flutterwave/Google Play/PayPal/Cashfree/Paystack），按可用/待联调/未接通输出后端模式、运营市场、订单闭环与测试证据；purchasable 仅由 state=available 且 orderLoop=true 决定；客户端 setting 接口追加 payments.providers，后台 fetchSettingByAdmin 追加同源 paymentProviders；前端 /shopping 与 /account/vip 渲染 PaymentChannels（不产生任何购买控件），后台支付设置页新增渠道状态汇总卡；新增 runbook 登记各渠道独立接入条件。",
+      "environment": "Windows 10、Node v24.18.0；定向测试 PORT 18131、库 lumedrama_l30_providers，PAYMENT_ADAPTER=sandbox、合成夹具；真机验证隔离 API 18230（库 lumedrama_l30_ui，CORS_ALLOW_ORIGINS 覆盖 18232/18233）+ next start 18233/18232（构建期注入 NEXT_PUBLIC_API_BASE/CLIENT_KEY/ADMIN_KEY）；未接真实网关；未提交（无授权）",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V30.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V30-red.log（实现缺失 RED：MODULE_NOT_FOUND，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V30-probe-red.log（purchasable 放开探针 RED：2 failed，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V30-targeted.log（定向 5/5，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V30-api-full.log（api 全量 206 项：157 通过/0 失败/49 跳过）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V30-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V30-web.log/.json（页面冒烟 46/46）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V30-ui-frontend-build.log、V30-ui-admin-build.log（两站生产构建 EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V30-ui-shopping.png、V30-ui-vip.png、V30-ui-admin-setting.png（真机浏览器断言截图）",
+        "复跑命令：cd api && MARKET_RECONCILE_SELF_BOOT=1 node --test test/payment-providers.test.js；npm.cmd --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：可用渠道可购买/其余不可购买；字段仅含模式/市场/证据不含私密名；config_only 渠道配置后 pending、未配置 off；目录字段黑名单；客户端 payments.providers 仅 Stripe 可购买且不带私密值；后台 paymentProviders 与私密字段并存。真机覆盖：/shopping 与 /account/vip 各 7 行渠道状态（Stripe 可用、Razorpay 开关后待联调、Google Play 待联调、其余未接通），渠道列表交互元素数=0；后台登录后 /setting 汇总卡 7 行并随 Razorpay 开关刷新状态。边界：沙箱适配器非真实网关；渠道列表仅在已选套餐时渲染；CORS 默认白名单 82/83 未改，验证实例显式覆盖；Google Play 永不产生 H5 购买入口；未提交。"
+    },
+    "L31": {
+      "status": "blocked",
+      "reason": "owner-input：首发商户渠道的税务与结算条件、商户验证及账单退款规则必须由负责人提供并审核。",
+      "next": "提供渠道支持清单、税务/结算条件与测试商户凭据；凭据进入凭证中心并跑通成功/失败/退款/对账后再关闭。"
+    },
+    "L32": {
+      "status": "blocked",
+      "reason": "owner-input+supplier：额外支付渠道（Razorpay/Flutterwave 等）未获批准且无测试商户凭据；当前仅 Stripe 通道有完整适配器，其他渠道只有后台开关与供应商键位，未接线网关。",
+      "next": "负责人逐个批准渠道并提供测试商户；随后实现对应网关适配器与开关联动，逐渠道通过成功/失败/退款/重复通知/对账测试。",
+      "summary": "工程基础：additionalProviders feature flag 默认 false；payment-providers.js 状态判定与后台开关已就绪；密钥经凭证中心投影但渠道适配器未获批不接线。"
+    },
+    "L33": {
+      "status": "done",
+      "summary": "标准化语言地区路由和 SSR：新增 frontend/lib/locale.js 作为唯一口径（22 个语言的标准 BCP47 标签 zh-CN/zh-Hant/es-MX/pt-BR…、内部代码与标签双向映射、别名收敛、Accept-Language 匹配、解析优先级 URL>手选>浏览器>默认、cookie/localStorage 持久化、旧前缀重定向表）；i18n.js 改为从 locale.js 派生目录并接受代码/标签两种入参；store.jsx 首帧跟随 router.locale，挂载后按优先级解析并同步地区 URL，暴露 locale；_document.js 的 <Html lang dir> 跟随路由 locale；next.config.js 启用内置 i18n（22 locales、defaultLocale=zh-CN、localeDetection=false）并注册旧链接永久重定向；Header 手选即时切换地区 URL；series 分享地址带地区前缀；episodes 字幕匹配改用内部语言代码。",
+      "environment": "Windows 10、Node v24.18.0；前端生产构建 Next 15.5.29（静态页 759≈34 页×22 地区）；自举集成测试隔离实例端口 18250；真机验证隔离 next start 18233（构建期 .env.local NEXT_PUBLIC_API_BASE=http://127.0.0.1:81、CLIENT_KEY=replica_client_key_*，验证聚焦语言路由不依赖业务数据）；API 全量沿用既有基线；未提交（无授权）、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V33.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V33-red.log（实现缺失 RED：MODULE_NOT_FOUND，fail 1，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V33-probe-red.log（删除手选分支探针 RED：fail 1，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V33-targeted.log、V33-targeted-rerun.log、V33-targeted-rerun2.log（定向+自举集成 12/12，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V33-frontend-build.log、V33-frontend-build-rerun.log（两次生产构建 EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V33-api-full.log（api 全量 206 项：157 通过/0 失败/49 跳过，与 L30 基线一致）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V33-config.log（tests/config 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V33-web.log/.json、V33-web-final.log/.json（页面冒烟 46/46，最终构建复跑）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V33-ui-zh-hant-search.png、V33-ui-ar-rtl.png（真机浏览器截图）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V33-legacy-redirect.log（/zht、/zh-TW、/zh-HK、/pt-PT、/en 均 308 且 Location 指向标准标签；/zh-CN 200；未知前缀 404）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V33-ui-frontend.out.log/.err.log（隔离实例日志）",
+        "复跑命令：npm --prefix frontend run build；$env:FRONTEND_LOCALE_SELF_BOOT=\"1\"; node --test frontend/test/locale.test.cjs；npm --prefix api test；node --test \"tests/config/*.test.cjs\"；node tests/smoke/web.spec.cjs --boot --json <路径>"
+      ],
+      "testReview": "用例覆盖：标准标签归一化（大小写/下划线/地区变体）；zht→zh-Hant 旧内部代码迁移；22 目录双向映射；RTL 只随目录变化；Accept-Language 精确命中优先、主语言回退、不支持返回 null；URL>手选>浏览器>默认；cookie 读写与旧 localStorage 键 app_lang 兼容；旧链接重定向表仅含非标准别名。集成覆盖：地区 URL SSR HTML lang/dir 与 __NEXT_DATA__.locale 一致；RTL SSR dir=rtl；默认无前缀；/zht/ 308→/zh-Hant/；未知前缀 404。真机覆盖：/zh-Hant 与 /ar-SA URL 保持且 SSR/客户端一致；手选 English 后 URL=en-US 并 reload 保持（localStorage+cookie，浏览器 zh-CN 被忽略）；由英文 UI 反选繁体回到 zh-Hant；无手选时 /shopping 落到已存 ar-SA；/zht/for-you 308→/zh-Hant/for-you。边界：231px 固定视口无法切桌面，viewport/device 动作会断 daemon socket，语言下拉在 /search 验证；/new、/shopping、/for-you 按原版规则无站头；浏览器回退由客户端 replace 完成（显式地区 URL 才 SSR 直出）；无 API 数据页仅验证外壳与语言行为；未引入 middleware；未提交。过程更正：首轮真机发现 hydration 后 asPath 被 Next 剥离 locale 导致 /zh-Hant 被改回 /shopping，已改为以 window.location.pathname 判定显式前缀并重建复验。"
+    },
+    "L34": {
+      "status": "done",
+      "summary": "22 语言包键与变量机器门禁：新增 frontend/scripts/check-locales.cjs（基线 en 拍平比对缺键/多键/占位符差异，源码字面量键扫描，首发语言 en/zh 缺键与变量差异必须为 0，输出补译计划与发布清单）+ locale-policy.example.json 批准机制；修复真实缺陷——zh episode.unlockButton 补回 {coins}、en/zh 补齐 profile.name/email/changePassword（AuthModal 使用但词库缺失）；package 增加 check:locales，CI web 关卡在 lint/build 前执行。",
+      "environment": "本地 Windows 10、Node v24.18.0；纯离线脚本与用例；未触网、未提交、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V34.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V34-red.log（RED MODULE_NOT_FOUND，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V34-focused.log（5/5，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V34-cli.log（ok=true，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V34-audit.json、V34-plan.json、V34-publish.json、V34-publish-vi-example.json",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V34-config.log（62/62，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V34-lint.log（EXIT=0）、V34-build.log（EXIT=0）、V34-smoke.log、V34-web.json（46/46）"
+      ],
+      "testReview": "覆盖：CLI/package/CI 接入；extractVars/diffLanguage 纯函数（缺键、多键、占位符 expected/actual）；真实目录审计要求 en/zh 缺键=0、varDiff=0、unknown used keys=0 且 gate.ok；20 个非首发语言均有审核状态且不进默认发布清单，批准 vi 后清单变为 en/zh/vi；22 个语言词库非空。脆弱点与边界：门禁只保证键存在与占位符集合，不覆盖译文质量/复数/断行；3578 个缺键的真实补译属内容工作（L55），未伪造；泰语等新语言需 L54 批准与真实词库，本轮 BLOCKED 未新增；运行时按发布清单启停的完整落地留给 A10/L56。过程更正：首次真实审计暴露 zh 变量缺失与 3 个源码使用但词库缺失的键，分别通过补占位符与补 en/zh 词条修复；发布清单先实现为解析函数，再补 --publish 产物与 policy.approve 联动。未操作真实生产数据。"
+    },
+    "L35": {
+      "status": "done",
+      "summary": "API 失败统一稳定错误码（api/lib/client-errors.js 31 码 + sendClientError，覆盖 auth/errors/user/coinplan/vipPlan/shortVideo/ad-policy/checkout-policy），前端 errorText 按 code→i18n key 渲染并保留 message 兜底；结算/钱包关键路径去除硬编码金额句式与英文兜底文案（shopping/vip/wallet/LoginModal/AuthModal），新增共享 datetime（语言+时区、非法值占位）；补齐 en/zh 词条与后台 zh/en 词典键集对齐，Layout 语言选项改由启用词典派生。",
+      "environment": "本地 Windows 10、Node v24.18.0、npm 11；隔离库 lumedrama_l35_codes，独立端口 127.0.0.1:18135；未触网、未提交、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V35.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V35-red-critical-copy.log（13 tests / 4 pass / 9 fail，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V35-green-critical-copy.log（13/13 pass，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V35-api-client-error-codes.log（8/8 pass，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V35-locales.log（ok=true，en/zh 576 键、missing/varDiff=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V35-frontend-tests.log（25 tests / 0 fail / 5 skip）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V35-config.log（62/62）、V35-frontend-lint.log、V35-admin-lint.log（均 EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V35-frontend-build.log（759/759）、V35-admin-build.log（25/25）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V35-api-full.log（263 tests / 214 pass / 0 fail / 49 skip，API_EXIT=0）"
+      ],
+      "testReview": "覆盖：稳定码单元/集成（输入校验、封禁、删除确认、数据请求、邀请码、下单/支付状态、失败响应汇总）、CODES↔ERROR_CODE_KEYS↔en/zh 词条对账、errorText 优先级与回退、datetime 语言/时区/非法值、wallet 不再裸 toLocaleString、复数/狭长文案、RTL 语言表与 _document dir、admin 词典一致与选项派生。未覆盖：真实第三方支付 SDK 弹错文案、20 个非首发语言的真实译文质量、移动端/RTL 视口抽检验证。脆弱点：全量 API 中 restore-drill 曾出现一次并发偶发 ok=false（standalone 4/4 通过，重跑全量 0 fail），已在 V35.md 如实记录；API 49 个 skipped 为既有需隔离库用例。"
+    },
+    "L36": {
+      "status": "done",
+      "summary": "上线目录本地化闭环：标量字段即 zh-CN 事实源 + *Localized Map 存各语言条目，回退链 exact→same-primary→en-US→zh-CN→legacy；后台影片/分类支持分语言录入与 previewLocalized 预览（含来源标注）；publishAt/allowedRegions/takedownStatus 与播放授权共用 region-policy；迁移脚本幂等、可回滚/前滚并做 EJSON 备份保型。真机另修复 Mongoose 9 toObject 丢 Map 导致后台读不到已录入条目、预览按钮默认提交表单两个缺陷。",
+      "environment": "本地 Windows 10、Node v24.18.0、npm 11；隔离库 lumedrama_l36_catalog / lumedrama_l36_preview，独立端口 127.0.0.1:18191(api)/18192(admin dev) 与冒烟 18081/18082/18083；未触碰默认 81/82/83 实例，验证结束已关闭全部隔离进程。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V36.md（任务、变更范围、TDD/探针、回归矩阵、真机结论、复盘）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V36-red.log（实现缺失基线 fail，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V36-targeted-green.log（定向 21/21 pass，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V36-probe-red-localized.log / V36-probe-red-region.log（变异探针 RED，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V36-map-red.log / V36-map-green.log（toObject 丢 Map 缺陷 RED→GREEN）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V36-api-test-final.log（227 tests，fail 0，skipped 49，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V36-config-final.log（14/14，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V36-smoke-final.log / .json（46/46，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V36-admin-build-final.log（build EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V36-live-preview.log / V36-live-category-preview.png（真机后台预览）",
+        "复跑命令：node --test api/test/localized.test.js api/test/catalog-localization.test.js；node --test \"tests/config/*.test.cjs\"；npm --prefix api test；npm --prefix admin run build；node tests/smoke/web.spec.cjs --boot --json <证据路径>"
+      ],
+      "testReview": "覆盖：回退链各档、非法 locale 回落、标量兼容、跨端标签集合一致、地区门与 REGION_BLOCKED 对齐、TAKEDOWN 优先于发布窗口、publishAt>publishStart>releaseDate、迁移幂等/回滚/前滚/EJSON 保型、列表序列化保留 Map。未覆盖：真实多语种端到端矩阵（属 L37/L53）、外部翻译源与真实媒体样本、生产大库迁移耗时与并发双跑。脆弱点：后台连续切换语言需重选 locale；allowedRegions 展示为小写归一值。API 套件 49 个 skipped 为既有“需要隔离库”用例，非本次引入。"
+    },
+    "L37": {
+      "status": "done",
+      "summary": "修复语言筛选并支持本地化搜索：新增 api/lib/catalog-search.js 作为唯一口径，派生 languages（标量默认 zh-CN + nameLocalized/aliasesLocalized 归一化键）与 searchIndex（标题/简介/别名关键词索引，NFKC+去组合符号+小写+压空白）；MovieSeries 增字段与多键索引并 pre-save 同步，后台更新路径改 findById+save；getFilterContent 不再查询模型不存在的 languageName/language，改为派生 languages $in（未知值严格空集）；列表/推荐/分类/搜索统一 isActive+撤下+发布窗口+地区门控，搜索支持可选 limit（默认 50、上限 200）；前端 api.js 从 cookie app_locale 注入 x-locale。新增幂等重建脚本 build-catalog-index.js（--preview/--apply）与隔离库集成测试、前端拦截器契约测试。",
+      "environment": "本地 Windows 10、Node v24.18.0；隔离库 lumedrama_l37_search / *_rebuild（用后 drop）、真机 lumedrama_l37_iso + 127.0.0.1:18230/18251（结束即关并 drop）；未触碰默认 81/82/83；合成 KEY；仅 127.0.0.1 与隔离库；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V37.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V37-red.log（20 例 18 fail，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V37-green.log（20/20，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V37-probe-red.log（变异小写归一 fail 4/20）、V37-probe-green.log（恢复 20/20）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V37-api-full.log（283 tests / 234 pass / 0 fail / 49 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V37-config.log（62/62）、V37-e2e.log（11 pass + 1 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V37-frontend-tests.log（66 tests / 65 pass / 1 skip）、V37-check-locales.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V37-admin-lint.log、V37-frontend-lint.log、V37-admin-build.log、V37-frontend-build.log（均 EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V37-live.log、V37-live-build.log（真机 Chromium 抽检全过，隔离脚手架已删除）",
+        "复跑命令：cd api && node --test test/catalog-search.test.js；cd .. && npm --prefix api test；node --test --test-concurrency=1 \"tests/config/*.test.cjs\"；node --test --test-concurrency=1 tests/e2e/operations.spec.cjs tests/e2e/market.spec.cjs"
+      ],
+      "testReview": "覆盖：组合筛选（分类+语言+排序、code/tag/旧别名、未知语言空集）、本地化标题/简介/别名搜索、大小写/重音/全角归一、简繁各自匹配的显式反向断言、120 条长结果集完整返回、未来发布/撤下/地区不匹配在筛选与搜索中的隐藏、显式 region 覆盖 locale 推导、languages/searchIndex 派生与索引存在、重建脚本补齐历史文档且重复执行幂等、前端 x-locale 注入契约。脆弱点/边界：①不做机器简繁互转（未引入 opencc），依赖分语言别名运营维护；②标量按 L36 ADR 恒为 zh-CN，语言筛选的“中文”包含全部标量内容，若需区分显式翻译需另加标记；③子串匹配无分词与全文打分，未做生产量级压测；④历史数据需运行 build-catalog-index.js --apply（幂等），直接集合写入不经 pre-save；⑤API 49 个 skip 为既有自建隔离库守卫；market e2e 仍有 1 个本机 skip（缺 market 专用 CLI 能力）。过程更正：GREEN 期间按用例修正两处测试期望（索引 token 规范化形态、分页 limit 显式传参），实现侧修正未知语言退化为不过滤、zh-Hant 误推导地区、重建脚本 MissingSchema 三处；真机首轮因生产构建内联 NEXT_PUBLIC_API_BASE 与 CORS 白名单未含隔离源而空结果，定向重建+显式放行后复验通过（环境配置问题）。未操作真实生产数据。"
+    },
+    "L38": {
+      "status": "done",
+      "summary": "字幕录入分发与播放器选择闭环：新增三端同一口径的字幕语言模块（api/lib/subtitle-languages.js，22 语言 code↔BCP47）；ShortVideo 增加 subtitles[{language,url,label,status,sortOrder}] 并保留旧 subtitleUrls；projectVideo 仅在可观看且未锁定时输出字幕（授权受控清空），URL 白名单 .vtt/.srt+http(s)/站内路径，状态汇总 空=none/处理中优先/全失败=failed/其余 done；后台 SubtitleTrackEditor 支持语言/文件/状态/排序录入与列表摘要列；H5 播放页 CC 胶囊支持关闭/自动/显式语言与失败回退（SRT 经 srtToVtt 转 blob track），推荐页 ReelSlide 同口径选轨。本阶段修复缺陷 D1：for-you normalizeReel 未透传字幕字段导致推荐页永不显示字幕，抽出 frontend/lib/forYouFeed.js 并补透传，先加 RED 契约测试再修。",
+      "environment": "本地 Windows 10、Node v24.18.0；隔离库 lumedrama_l38_live / lumedrama_l38_subtitles，隔离端口 API 18193、admin dev 18194、frontend dev 18196（env 注入 NEXT_PUBLIC_API_BASE/CLIENT_KEY）；真机浏览器 paw + Playwright 设备描述符 iPhone 14/Pixel 7（Chromium 以 --disable-web-security 放行隔离跨源）；冒烟隔离端口 18081/18082/18083；未触碰默认 81/82/83；未提交、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V38.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V38-red-lang.log、V38-red-subtitles.log、V38-red-playback.log（RED）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V38-probe-red-authz.log、V38-probe-red-status.log（授权/状态探针 RED）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V38-green-subtitles.log、V38-green-playback.log、V38-green-config.log、V38-green-config-all.log、V38-green-postprobe.log（GREEN）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V38-green-api-all.log（235/186 pass/0 fail/49 skip）、V38-green-api-rerun.log（复跑同值，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V38-green-config-rerun.log（24/24，含 for-you-feed-subtitles 5 项）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V38-build-frontend-rerun.log、V38-build-admin-rerun.log、V38-lint-frontend-rerun.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V38-smoke-rerun.log/.json（46/46）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V38-live-admin-subtitles.png、V38-live-admin-list.png、V38-live-admin.log（后台录入真机）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V38-live-player-fallback.png、V38-live-player-nocaption-ep2.png、V38-live-player-locked-ep9.png（回退/无字幕/锁定受控）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V38-live-mobile-probe.log、V38-live-mobile-iphone-14-ep1.png、V38-live-mobile-pixel-7-ep1.png（iOS/Android 模拟）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V38-live-foryou-desktop.log/.png、V38-live-foryou-iphone.log、V38-live-foryou-iphone-14.png（推荐页登录态 track showing=en）",
+        "复跑命令：node --test \"tests/config/*.test.cjs\"；npm --prefix api test；npm --prefix frontend run build；npm --prefix admin run build；node tests/smoke/web.spec.cjs --boot --json <证据路径>"
+      ],
+      "testReview": "覆盖：语言口径三端一致；字幕归一化（显式优先合并旧 Map、去重、URL 白名单、非法扩展置 failed）；状态汇总四态；受控分发（锁定/无权限不带字幕）；SRT→VTT；播放页关闭/显式/失败回退；推荐流字幕透传（D1 修复后契约测试 5 项）。真机：后台三轨录入+列表摘要；ep1 四种 CC 状态；auto 坏链回退次选；ep2 无字幕无 CC；ep9 锁定受控清空；iPhone 14/Pixel 7 模拟；for-you 登录态 track showing。脆弱点：paw viewport/device 会断 daemon socket（移动端改用 Playwright 设备描述符）；隔离前端跨源需 --disable-web-security 仅验证浏览器；DataTransfer 注入上传为 React 受控输入唯一可行方式；for-you 未登录 latest-content 无 reel 视频。未验证：真实多语种/长字幕性能、生产同源部署并发预取。API 套件 49 skipped 为既有“需要隔离库”用例，非本次引入。过程更正：V38-F 期间真机发现推荐页无字幕轨，定位为 normalizeReel 丢字段（D1），已抽模块+契约测试 RED→GREEN 并复验；另发现中途运行的生产构建覆盖了 dev 的 .next 导致 18196 短时回退默认 API base，重启隔离实例后复验通过。"
+    },
+    "L39": {
+      "status": "blocked",
+      "reason": "copyright-or-market-approval：配音/多音轨版本需批准并交付音轨素材与母语验收；当前 dubbing feature flag 默认关闭，入口显示待批准。",
+      "next": "批准 dubbing 并提供授权音轨；随后接线多音轨切换、跨画质一致性与母语抽检记录。"
+    },
+    "L40": {
+      "status": "done",
+      "summary": "实现地区落地页和可抓取分享：新增 frontend/lib/site-meta.js 作为 SEO 唯一口径（站点绝对地址、私网/本机判定、canonical/hreflang、sitemap.xml、robots.txt），frontend/lib/server-fetch.js 承载 SSR 服务端请求与 OG 图绝对化，frontend/components/SeoHead.js 统一输出 title/description/canonical/hreflang/robots/OG/Twitter 卡片；新增 sitemap.xml/robots.txt 文本直出页面。API 侧 movieSeries 增 GET /publicCatalog（复用 L37 可用性并额外排除限地区），shortVideo.loadMovieSeriesVideosForUser 增加 localized 且旧键不变。首页/系列详情/播放页改为 getServerSideProps 预取并注入 Head 元数据；预发布本机/私网 noindex+Disallow，正式域名自动 index+Allow。真机隔离实例直接取 HTML（不执行 JS）验证当前语言标题/简介与元数据，sitemap 仅含允许公开剧集。",
+      "environment": "本地 Windows 10、Node v24.18.0；隔离库 lumedrama_l40_public（API 定向测试）、lumedrama_l40_live（真机，用后 drop）；真机 API server.js 127.0.0.1:18231 + Next 127.0.0.1:18252（结束即关）；合成 CLIENT_KEY；仅 127.0.0.1 与隔离库；未触碰默认 81/82/83；NEXT_PUBLIC_SITE_URL 未配置，按请求头推导；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V40.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V40-red-api.log（4 tests / 0 pass / 4 fail，预期 RED）、V40-red-seo.log（1 fail）、V40-red-ssr.log（5 tests / 0 pass / 5 fail）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V40-green-api.log（4/4，EXIT=0）、V40-green-seo.log（9/9，EXIT=0）、V40-green-ssr.log（5/5，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V40-live.log（27 条 ok + ALL_LIVE_ASSERTIONS_PASSED，LIVE_EXIT=0）、V40-live-{sitemap,robots,series-zh,series-es,episode-es,home}.html",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V40-api-full.log + V40-api-full.exit.txt（287 tests / 238 pass / 0 fail / 49 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V40-config.log（71/71）、V40-frontend-tests.log（32 tests / 27 pass / 0 fail / 5 skip）、V40-locale-ssr.log（12/12）、V40-check-locales.log（ok=true）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V40-frontend-lint.log、V40-frontend-build.log（默认重建）、V40-frontend-build-live.log（定向真机构建，均 EXIT=0）",
+        "复跑命令：cd api && node --test test/public-catalog.test.js；node --test tests/config/seo-contract.test.cjs；node --test frontend/test/seo-ssr.test.cjs；npm --prefix api test；node --test --test-concurrency=1 \"tests/config/*.test.cjs\"；node --test --test-concurrency=1 frontend/test/*.test.cjs；node scripts/check-locales.cjs；npm --prefix frontend run lint"
+      ],
+      "testReview": "覆盖：site-meta 纯函数契约（站点地址推导、私网/本机/环回/私网段判不可索引、canonical 前缀、hreflang 全标签+x-default、regionFromLocale 仅两字母末子标签、XML 五字符转义、sitemap 仅合法条目且无 lastmod 不输出空标签、robots 可索引/不可索引分支）；公开目录可见性（排除未来发布、撤下、停用、限地区，只含 isActive+已发布+不限地区）；locale 本地化与 L36 回退链（en-US 命中、fr-FR 逐级回退）；loadMovieSeriesVideosForUser 的 localized 新键与旧键兼容；页面源码结构（gSSP/Head/canonical/sitemap/robots 直出）。真机以直接 HTTP 取 HTML（不执行 JS）验证 6 个入口共 27 条断言：sitemap 仅 A/B 公开剧、robots 本机 Disallow、series/es-MX series/es-MX episode 的当前语言标题与 canonical、预发布 noindex、OG 图、首页 title/noindex。脆弱点/边界：①简繁不做机器互转，依赖运营维护译名；②sitemap 只收公开剧集详情页，不含首页/播放页；③索引策略由主机名是否私网决定，未引入额外开关，真实搜索引擎抓取未验；④NEXT_PUBLIC_SITE_URL 缺失时按 x-forwarded-host/host 推导，反代需正确透传；⑤SSR HTML 的 hreflang 必须小写属性才保证抓取端精确匹配（React 会把 camelCase 写成 hrefLang）。过程更正：regionFromLocale('en') 别名归一为 en-US→'us' 的测试期望、fr-FR 回退链期望改为按 L36 链取值、真机手写 ObjectId 长度错误、误用 start.js（应 server.js）、SeoHead hreflang 小写化、series/episodes seo 漏传 indexable、首页 title 重复与 `<title` 断言放宽。49 个 API skip 为既有自建隔离库守卫；前端 5 个 skip 为既有 locale SSR 集成自举用例（另有 FRONTEND_LOCALE_SELF_BOOT 12/12）。未操作真实生产数据。"
+    },
+    "L41": {
+      "status": "done",
+      "summary": "CMS 富文本净化与政策版本化闭环：新增 api/services/cms-sanitizer.js（sanitize-html 允许列表：排版/媒体标签+class，href/src 限 http(s)/mailto/tel/站内，剥 script/style/iframe/object/embed、on* 事件与 javascript:/data:/协议相对地址，target=_blank 补 rel）；写入端 seed/init-db 落库前净化，读取端 retrieveContentPages 输出前对 description 与 descriptionLocalized 全量净化，前端 CmsPage 渲染前再以 frontend/lib/cmsSanitize.js 兜底（三层）。政策版本化：ContentPage 增 policyVersion/effectiveAt 并下发，CmsPage 展示 vX·生效日期；静态法务页响应头 Policy-Version/Policy-Updated-At/Policy-Contact 读 Setting（空不下发）；Setting 增 policyVersion/termsUpdatedAt（公开白名单）。客服地址：seed/init-db 演示假邮箱与 400 电话删除，统一 {{contactLines}}/{{contactEmail}} 占位符由 Setting.contactEmail 注入 mailto，缺失整块移除（fail-closed）。第三方演示外链：mobile.js 的 TestFlight/演示 APK 改为 NEXT_PUBLIC_APP_STORE_URL/NEXT_PUBLIC_GOOGLE_PLAY_URL（登记 public-env 白名单并校验 http(s)），未配置不渲染。地区政策可达：fetchContentPages(locale) 携带当前地区标签，CmsPage 改用 localized.title/description（修正 L36 已下发但未消费的缺口）。",
+      "environment": "本地 Windows 10、Node v24.18.0；隔离库 lumedrama_l41_cms（api 集成测试）/ lumedrama_l41_live（真机夹具，验证后 drop）；隔离端口 API 18293、frontend dev 18296（env 注入 NEXT_PUBLIC_API_BASE/CLIENT_KEY）；冒烟隔离端口 18081/18082/18083 与 lumedrama_web_smoke_l01；真机 Chromium headless 以 --disable-web-security 放行隔离跨源；未触碰默认 81/82/83；未提交、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V41.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V41-config.log（39/39，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V41-api.log（239/190 pass/0 fail/49 skip，EXIT=0；基线 235/186/0/49 + 新增 4）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V41-build-frontend.log、V41-build-admin.log（均 EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V41-lint-frontend.log（EXIT=0，0 error）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V41-smoke.log、V41-web.json（46/46，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V41-live-probe.log、V41-live-probe.json（有配置态真机 15/15）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V41-live-noconfig.log（无配置 fail-closed 4/4）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V41-live-cms-contact.png、V41-live-cms-disclaimer-en.png、V41-live-terms.png、V41-live-mobile.png、V41-live-cms-contact-noconfig.png、V41-live-terms-noconfig.png"
+      ],
+      "testReview": "覆盖：服务端允许列表净化（格式保留/危险元素/事件/协议/白名单断言）、占位符 fail-closed（有/无邮箱、遗留 contactEmail）、写入端静态契约、读取端 HTTP 净化+版本透传+locale 命中、前端兜底净化、CmsPage localized 渲染、条款页配置化邮箱/日期、政策响应头、mobile 外链关闭。真机：CMS 正文 script/onclick 不入 DOM 且 window.__xss 未触发、mailto 注入与占位符清除、v2.1 展示、en-US 英文标题/正文、条款页无假邮箱且展示配置值、mobile 无第三方链接；无配置态 CMS 无 mailto、条款页无邮箱/日期行。脆弱点：前端兜底为正则第二层（权威在服务端 sanitize-html）；静态法务页仅加可追溯注释与响应头，页面内不显示版本号；写入端靠静态契约+读取端兜底；l41live 夹具与探针为临时脚本，验证后已删（可按 V41.md 可重跑命令重建）。未验证：真实正式邮箱/政策版本/商店 URL（属外部输入，负责人上线前写入 Setting/env；未配置时入口保持关闭）；多副本部署下净化为无状态函数不受影响，但政策头读库每次查询一次。过程更正：首轮 smoke 因 18296 dev 占用 .next 报缺少 production build，停实例重建后 46/46（同 L38 已知 .next 覆盖现象）。API 套件 49 skipped 为既有『需要隔离库』用例，非本次引入。"
+    },
+    "L42": {
+      "status": "done",
+      "summary": "账号验证/一次性找回/举报结案闭环：新增 EmailToken（sha256、kind=user|admin、purpose=verify|reset、TTL 24h/30m）与 EmailOutbox；api/lib/mailer.js 适配器在无真实通道时如实落库并返回 delivered=false，client/admin 一律按 delivered 呈现，不虚假成功。User.emailVerified 默认 true 兼容存量、新注册显式 false；重置密码 $inc sessionVersion 使旧 JWT 失效；client 新增 resendVerificationEmail/verifyEmail/forgotPassword/resetPassword，admin forgotPassword 改中性回应防枚举。举报 reportByUser 落库返回 reportId，后台 /reports 列表+/assign+/close 写 timeline，admin 新增举报处理页与菜单。移除 LoginModal/AuthModal 的 Google/Apple 模拟入口；profile 未验证横幅按 delivered 如实提示；结算/退订/退款 FAQ 经 SupportContact 连接 Setting.contactEmail。定向 6/6、全量 API 362 tests/0 fail/70 skip、自举 13/13、前端单测 32/32、locale 12/12、e2e 11 pass/1 skip、前后台 lint 与 build 均 EXIT=0。targetGate/features 保持 null（socialLogin 启用与否属负责人决策）。",
+      "environment": "Windows 10、Node v24.18.0；隔离库 lumedrama_test_l42_verify（守卫追加运行后缀）；隔离端口 API 18142（spawn api/server.js + env CLIENT_KEY/ADMIN_KEY/JWT_SECRET/MEDIA_CREDENTIAL_SECRET）；仅回环地址与合成账号；正式凭据留密钥系统；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V42.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V42-red.log（RED 6/6 fail，含 buffering timeout 暴露测试连接缺陷）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V42-targeted.log（GREEN 6/6，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V42-api-full.log（362 tests/292 pass/0 fail/70 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V42-selfboot.log（13/13 套件通过，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V42-frontend-unit.log（32/32，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V42-locales.log（ok=true，unknownKeys=[]，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V42-lint-frontend.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V42-lint-admin.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V42-build-frontend.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V42-build-admin.log（EXIT=0，产物含 /reports）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V42-locale.log（12/12，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V42-e2e.log（12 tests/11 pass/0 fail/1 skip，EXIT=0）"
+      ],
+      "testReview": "覆盖：注册默认未验证、无真实通道 delivered=false 且 outbox 恰 1 条 verify；验证令牌一次性（复用被拒且状态不变）；过期 reset 令牌不更新密码、原密码可登录；未知邮箱中性回应；reset 令牌一次性、重置后旧会话失效、新密码可登录；后台中性回应且签发 kind=admin/purpose=reset 令牌；举报 submit→assign→closed timeline 可审计。脆弱点/边界：明文令牌只经测试库 outbox 取回，真实通道接入后不得回显正文；emailVerified 默认 true 属存量兼容口径，需确认无历史用户期望 false；consumeToken 先查后写非事务，理论上并发双消费存在竞态（当前调用为顺序 HTTP，风险低，后续可加原子 findOneAndUpdate）；SupportContact 依赖 Setting.contactEmail，缺失时只显示文案不渲染 mailto。过程更正：首跑因测试用独立连接导致进程内模型 buffering timeout，改为 connectTestMongoose+dropGuarded（未删断言）；admin 菜单图标 flag 不存在改用 alert；i18nData 写入须 CRLF 字节级回写。定性：L42 验收四项均由本次实跑证据满足；真机浏览器点击流未执行，后台分派/结案服务端行为已由集成用例覆盖。",
+      "blocked": [
+        {
+          "item": "真实邮件投递通道（SMTP/Resend）",
+          "reason": "依赖与正式凭据均未配置；本轮仅隔离测试渠道验证机制与 fail-closed，前台无虚假成功",
+          "owner": "工程/运营",
+          "unlock": "提供 SMTP_URL+MAIL_FROM 或 Resend API Key 等正式通道与凭据，接入 mailer 真实传输分支并用合成账号实测投递"
+        },
+        {
+          "item": "socialLogin 功能启用决策",
+          "reason": "L42 仅按要求关闭模拟入口；真实社交登录（L43）是否启用需负责人确认，features.socialLogin 保持 null",
+          "owner": "负责人",
+          "unlock": "负责人确认启用范围（true/false）后写入 progress.json features，再续 L43 或登记 not_applicable"
+        }
+      ]
+    },
+    "L43": {
+      "status": "blocked",
+      "reason": "owner-input+supplier：社交登录未获批准；Google/Apple 开发者应用、回调与密钥未提供。",
+      "next": "批准 socialLogin 并开通开发者应用；随后实现绑定/恢复/退出与账号冲突安全处理，未启用入口保持隐藏。"
+    },
+    "L44": {
+      "status": "done",
+      "summary": "账号数据导出/删除与合规留存闭环：新增 api/services/data-requests.js 统一口径——DATA_INVENTORY 分删除（watchhistories/searchhistories/unlockhistories/uservideolists/notifications）、去标识化留存（paymenthistories/orders/coinhistories，断开关联但保留交易事实，逐类登记目的/法律依据/5 年期限/访问范围）、会话失效、聚合日志说明与用户自有 uploads 文件清除（含路径穿越防护）；DataRequest 台账保存 userHash 与 contactHash，支持幂等删除、失败状态可查。路由接入 DELETE /deleteUserAccount（本人令牌 + 显式 confirm=true 双确认）、POST /requestDataExport（字段白名单脱敏快照，不含密码/会话令牌）、GET /dataRequestStatus（账户在按本人台账；删除后凭不可猜测 requestId + 注册邮箱 sha256 持有证明查询，缺证明 401/不匹配 403）。前端 api.del 支持 body 且删除请求携带 confirm:true。runbook docs/runbooks/privacy-requests.md 给出清单、接口契约、处理步骤与隔离复跑命令。",
+      "environment": "本地 Windows 10、Node v24.18.0；隔离库 lumedrama_l44_drq（测试前后 drop）；Express 真实路由挂载于 127.0.0.1 随机端口；全量 API 回归使用既有隔离环境；未触碰生产库与默认端口；未提交、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V44.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V44-focused.log（5/5，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V44-api.log（244 tests / 195 pass / 0 fail / 49 skip，EXIT=0；基线 239/190/0/49 + 新增 5）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V44-build-frontend.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V44-lint-frontend.log（EXIT=0，0 error，仅既有 warning）"
+      ],
+      "testReview": "覆盖：清单完整性（应删/应留存集合、留存含目的/依据/期限/访问范围）、导出快照脱敏与 export 台账、未确认拒绝、删除闭环（应删集合清空、财务去标识化且金额保留、retention≥3、头像文件清除）、幂等、状态查询与 HTTP 鉴权/confirm/删除后 fail-closed（401/403/400/200）。脆弱点：留存 5 年为工程默认需法务确认；应用日志聚合不做逐用户清理（无独立日志库）；导出内联返回且每集合上限 500 条；未验证备份恢复链路；邮箱证明仅认注册邮箱。过程更正：初版状态断言未考虑删除后令牌失效，改为 requestId+邮箱持有证明并补充分支断言；共享库用例改为重置夹具+唯一邮箱+串行；路由传入 {id} 由服务统一解析。未操作真实生产用户/订单/支付数据。"
+    },
+    "L45": {
+      "status": "done",
+      "summary": "推广隐私同意与撤回闭环：新增 frontend/lib/consent.js 统一口径——用途划分 necessary（恒开不可关）/ analytics（按地区 opt-in：EU27+IS/LI/NO/CH/GB 默认关，其余地区默认开）/ ads（任何地区默认关，显式同意后开）；localStorage 版本化记录（CONSENT_VERSION=2026-12-10.1）+最小事件字段（type/version/purposes/ts/source，无邮箱/账户/IP/设备/令牌），旧布尔键 LumeDrama_adConsent=granted 保守迁移（仅 ads）并记 migrated；withdrawConsent 全关非必要用途并记 withdrawn。lib/ad.js 的 hasAdConsent/setAdConsent 委托同一开关，showAd 缺同意即拒绝且不加载 gpt.js。新增 ConsentSettings modal（移动/桌面页脚入口，Escape/遮罩关闭、三开关、拒绝可选/全部接受/保存、版本与政策版本展示），i18nData 补 en/zh/zht 文案。",
+      "environment": "本地 Windows 10、Node v24.18.0；隔离库 lumedrama_l45_consent（真机夹具，验证后 drop）；隔离端口 API 18297 / frontend dev 18298（env 注入 NEXT_PUBLIC_API_BASE/NEXT_PUBLIC_CLIENT_KEY）；Playwright Chromium visible + --disable-web-security 跨源放行；未触碰默认 81/82/83 与生产库；未提交、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V45.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V45-red-contract.log（RED 8 fail，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V45-config.log（47/47，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V45-api.log（244 tests / 195 pass / 0 fail / 49 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V45-build-frontend.log、V45-build-admin.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V45-lint-frontend.log（EXIT=0，0 error，仅既有 warning）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V45-smoke.log、V45-web.json（46/46，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V45-probe.json、V45-probe.log（真机 5/5）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V45-consent-default.png、V45-consent-saved.png、V45-consent-withdrawn.png、V45-mobile-anonymous.png"
+      ],
+      "testReview": "覆盖：地区默认用途、保存版本与最小事件字段（禁含 email/userId/ip/device/agent/token）、部分更新保留未提供用途且 necessary 锁定、撤回后非必要全关且末条 withdrawn、广告门开/关/撤回回 false、匿名可改且无 token/userId、旧 granted 迁移（ads 开/analytics 关/migrated 事件）、损坏 JSON fail-closed；真机 5/5（默认、保存、刷新保持、撤回、移动端匿名改写）。脆弱点：opt-in 地区表为工程默认，真实首发市场/法务口径需 L54 负责人确认；分析用途暂无第三方 SDK 实际接入；同意记录仅浏览器本地，无服务器端账户级审计与跨设备同步；其余 19 种语言回退 en（L65）。过程更正：ConsentSettings 拼写 setConsentPersposes→setConsentPurposes；rejectAll 由 updated 改为 withdrawConsent 以记录 withdrawn；Node 无法 require lib/ad.js（extensionless ESM import），其集成覆盖改由 build/lint/浏览器承担；全量 API 首次误用 CLIENT_KEY=l41_test_client_key 致 CMS 用例 3 个 401，改用硬编码 key 重跑 0 fail。未操作真实生产用户数据。"
+    },
+    "L46": {
+      "status": "done",
+      "summary": "归因转化闭环与收入核对：AttributionEvent 台账（eventId 唯一、type 七类、channel 最小字段 source/medium/campaign、amountMinor/currencyCode）；services/attribution.js 两级去重——eventId 幂等 + server_success/refund 按 conversionKey 逐单去重，渠道继承用户最近 landing/order；fulfill 成功与 settleRefundSuccess 退款后写归因（try/catch 仅告警不阻断资金动作）；后台 GET /dashboard/attributionSummary 按渠道+币种汇总毛收/退款/净额并与 Order 实收逐单核对，缺失或金额不符进 mismatches。前端 lib/analytics.js 复用 L45 同意口径（未授权分析用途直接忽略），UTM 会话级捕获、失败入队补发、eventId 复用重试；接入 _app initAnalytics（landing/retention）、剧集页 play/paywall、结算与 VIP 两处下单 order。定向 4/4、前端契约 5/5、全量 API 366 tests/0 fail/70 skip、自举 13/13、前端单元 37/37、locale 12/12、e2e 11 pass/1 skip、前后台 lint 与 build 均 EXIT=0。targetGate/features 保持 null。",
+      "environment": "Windows 10、Node v24.18.0；隔离库 lumedrama_test_l46_attribution（守卫追加运行后缀）；隔离端口 API 18146（spawn api/server.js + env CLIENT_KEY/ADMIN_KEY/JWT_SECRET/MEDIA_CREDENTIAL_SECRET）；仅回环地址与合成账号/合成 UTM 渠道；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V46.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V46-red.log（RED 4/4 fail，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V46-green.log（GREEN 4/4，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V46-frontend-contract.log（5/5，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V46-api-full.log（366 tests/296 pass/0 fail/70 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V46-selfboot.log（13/13 套件通过，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V46-frontend-unit.log（37/37，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V46-lint-frontend.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V46-lint-admin.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V46-build-frontend.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V46-build-admin.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V46-locale.log（12/12，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V46-e2e.log（12 tests/11 pass/0 fail/1 skip，EXIT=0）"
+      ],
+      "testReview": "覆盖：同 eventId 重复投递只记一条且第二次 duplicate=true；客户端非法字段与服务端类型 400；同订单成功转化重试只记一条并继承最近 landing 渠道；退款按退款单去重且汇总 net=0；orders.grossMinorByCurrency 与库内全部已归因订单实收合计对账相等；手工伪造的金额不符事件进入 mismatches。脆弱点/边界：客户端可上报 order 类型但无金额字段，不参与收入计算；归因写库失败不阻断履约/退款（设计如此）；渠道继承取 ts 末条，若 landing 与 order 跨会话时间久远仍继承（未设窗口）；mismatches 仅覆盖已归因订单，未归因订单不在汇总内；queue 上限 100 可能丢最早失败事件（隐私模式直接放弃采集）。过程更正：首版汇总返回变量名 grossMinorByCurrency 误引用为未定义标识导致 500，修复后 4/4；前端契约首跑因『类型登记位置在模型』与『路由注释含 server_success』两处扫描口径错误失败，改为集合清单对账后 5/5。定性：验收三项均由本次实跑证据满足；真机浏览器埋点点击流未执行。",
+      "blocked": [
+        {
+          "item": "真实投放渠道参数与平台回传（Pixel/S2S）",
+          "reason": "本轮以合成 UTM 与直访验证机制；真实 campaign 命名、投放平台回传未接入",
+          "owner": "运营/工程",
+          "unlock": "提供投放渠道清单与回传方式，扩展 channel 采集与对账口径后用真实投放样本复测"
+        },
+        {
+          "item": "后台归因可视化页面",
+          "reason": "本任务 plannedFiles 未含 admin 页面，仅有 JSON 汇总接口",
+          "owner": "工程",
+          "unlock": "另行排期 admin 归因页（列表/筛选/差异高亮）"
+        }
+      ]
+    },
+    "L47": {
+      "status": "blocked",
+      "reason": "owner-input+supplier：广告奖励未获批准且无 AdMob 测试账号与预算；rewardedAds 默认关闭。",
+      "next": "批准 rewardedAds 并提供测试渠道；随后闭环广告请求→可信结果→额度发放，覆盖取消/无填充/重复凭证。",
+      "summary": "工程基础：attribution 归因生命周期与凭证键位已具备，feature flag 默认 false；未批准前生产保持关闭。"
+    },
+    "L48": {
+      "status": "blocked",
+      "reason": "owner-input：站内消息运营与外部推送渠道范围未确认；notify 组键位已具备但未接线真实通道。",
+      "next": "负责人确定站内消息运营方案与批准的外部推送渠道；站内链路先验收，外部推送需设备证据或明确关闭记录。"
+    },
+    "L49": {
+      "status": "blocked",
+      "summary": "独立工程已完成（G4 收口）：api/services/object-storage.js 自实现 SigV4，s3/r2/spaces 驱动 + OBJECT_STORAGE_S3_APPROVED/SPACES_APPROVED 批准门；presign/publicUrl/downloadTo/uploadFile；release/current manifest 不可变发布与 rollbackVersion 旧版本回退；publishRenditionFiles 逐档 mp4+m4v 并原子推进 current；workers/transcode.js 云输入 downloadTo→转码→发布→清理临时文件，缺适配器抛错不静默降级。",
+      "environment": "Windows 10、Node v24.18.0；隔离库 lumedrama_test_l49_transcode（守卫追加运行后缀）；隔离端口 API 18149（spawn api/server.js + env OPS_TOKEN/CLIENT_KEY/ADMIN_KEY/JWT_SECRET/MEDIA_CREDENTIAL_SECRET）；仅回环地址与合成账号；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/PRODUCT-GAP-G4.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/PRODUCT-GAP-G4-object-storage.log（7/7，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/PRODUCT-GAP-G4-transcode-jobs.log（6/6，EXIT=0）",
+        "docs/runbooks/object-storage-cdn.md"
+      ],
+      "testReview": "覆盖：对象存储未配置时 configured=false 且给出原因；key 编码与公私缓存策略；入队同视频幂等；FIFO 认领；成功登记 3 档 outputs；失败重试计数与超限 failed 后不再认领；无存储/ffmpeg 时 runOnce skipped 且带原因；注入依赖时完整走完转码登记；ops 探针返回队列计数/阻塞原因且无 token 401；pickRendition 三档边界与空列表。脆弱点/边界：ffmpeg 探测仅检查 FFMPEG_BIN 与常见路径存在性，不执行 --version；runOnce 并发认领依赖 findOneAndUpdate 条件更新，未加分布式锁（单实例 worker 假设）；真实转码命令装配未接入，defaultTranscode 显式失败不会产出假文件；注入 transcodeFn 属测试夹具，已在证据中标注非真实转码证明。",
+      "reason": "supplier-credential-or-account：对象存储/CDN 适配器与转码 worker 链路工程已完成，但真实 S3/R2/Spaces 桶与 CDN 域名未获批准/未提供。",
+      "next": "负责人提供已授权桶（endpoint/region/AK/SK/bucket/CDN）并在凭证中心批准；随后在隔离环境实测上传/读取/删除/签名 URL/转码发布/回退并留原始日志。",
+      "blocked": [
+        {
+          "item": "对象存储 SDK 与凭据（S3/R2/DO Spaces）",
+          "reason": "仓库不携带云厂商 SDK，凭据属正式通道，未经批准不注入",
+          "owner": "工程/负责人",
+          "unlock": "批准驱动类型并提供凭据环境变量（OBJECT_STORAGE_DRIVER/OBJECT_STORAGE_*），接入适配器后复测"
+        },
+        {
+          "item": "ffmpeg 与常驻转码 worker 部署",
+          "reason": "本机无 ffmpeg，队列调度未编排",
+          "owner": "工程",
+          "unlock": "提供 FFMPEG_BIN/安装到标准路径，并按手册部署独立 worker 进程"
+        }
+      ]
+    },
+    "L50": {
+      "status": "done",
+      "summary": "预发布监控与回滚闭环：新增结构化脱敏日志 api/lib/logger.js（JSON/text、字段级 [REDACTED]、错误只记 method/path）并接入启动/关闭/错误处理；新增 /api/ops/status 运维探针（OPS_TOKEN 持有证明、未配置 fail-closed），输出 dbReady、迁移版本与待应用数、近 24h 支付失败、退款失败、未决拒付、缺失媒体及告警码；新增 api/scripts/ops-probe.js（health→ready→ops，退出码 0/2/1，Windows 下改用 exitCode 自然退出）。部署侧新增 deploy/compose.staging.yaml（项目名 lumedrama-staging、端口 181/182/183 !override、独立卷）与 .env.staging.example，base compose 注入 LOG_FORMAT/OPS_TOKEN；两份 runbook 覆盖环境隔离、HTTPS/配置来源、发布与回滚（容器层/数据库层）、备份恢复与迁移兼容矩阵。",
+      "environment": "本地 Windows 10、Node v24.18.0；本机无 Docker，compose 仅 js-yaml 结构解析；隔离库 lumedrama_l50_ops（集成）、lumedrama_l50_drill（演习）、lumedrama_l50_backup（往返），用后均 drop；端口仅 127.0.0.1:181/18999；未触碰默认 81/82/83 与生产库；未提交、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V50.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V50-red-config.log（RED 5 fail，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V50-red-api.log（RED 7 fail，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V50-focused-config.log（5/5）、V50-focused-api.log（7/7）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V50-config.log（52/52）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V50-api.log（251 tests / 202 pass / 0 fail / 49 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V50-drill.json、V50-drill-api.log（故障/重启演习 6/6）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V50-backup-drill.log、V50-backup-sample.json（备份恢复往返 ok=true）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V50-compose-parse.log（staging 结构校验）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V50-build-frontend.log、V50-build-admin.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V50-smoke.log、V50-web.json（46/46，EXIT=0）"
+      ],
+      "testReview": "覆盖：logger 脱敏（字段/嵌套/消息赋值）与级别过滤、text 格式；/api/ops/status 的 fail-closed 503、401 分支、业务计数与告警码、无异常清空告警；静态契约要求 staging 项目名/端口/独立卷/无内嵌密钥、两份手册要素、logger 接线与 ops 挂载。本地演习 6/6：启动健康、基线 exit=2 含三类业务告警、重启日志配对、重启恢复、清理后 exit=0、不可达 exit=1；备份 EJSON 往返保留 ObjectId。脆弱点与边界：本机无 Docker，compose config/up 未真跑（结构解析替代）；HTTPS/反向代理/平台告警通道仅文档化；告警阈值为工程默认；媒体扫描限前 500 条文档且只认 /uploads/* 本地引用；生产数据量下的恢复时间未验证。过程更正：探针原用 process.exit 在 Windows 管道下触发 libuv 断言（退出码异常），改为 process.exitCode；关闭演习改用 IPC shutdown（Windows 无 SIGTERM）；js-yaml 不识别 !override，结构校验剥离标签解析。未操作真实生产数据。"
+    },
+    "L51": {
+      "status": "done",
+      "summary": "备份恢复与素材交接可复跑演练：新增 api/scripts/restore-drill.js（合成夹具→EJSON 备份→清空隔离目标库→计时恢复→媒体包导入→指纹/余额/订单/剧集/字幕/素材核对→RTO/RPO/恢复窗口指标；守卫仅允许 demo/development 隔离库，生产/预发布/同源拒绝），手册 docs/runbooks/backup-restore.md 覆盖命令、手工等价步骤、核对口径、指标定义、责任签收位与故障排查。实测：8 文档/5 集合指纹一致、余额流水自洽、成功订单实扣与流水一致、4 条素材引用全部命中真实样本且 0 缺失；RTO 107ms、恢复窗口 8ms（小样本基线）。",
+      "environment": "本地 Windows 10、Node v24.18.0、MongoDB 7.0（127.0.0.1）；隔离库 lumedrama_v51_demo_source/_target 与临时目录 .v51drill，用后均删除；未触碰默认 81/82/83 与生产库；未提交、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V51.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V51-red-drill.log（RED 1 fail，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V51-red-contract.log（RED 5 fail，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V51-config.log（57/57，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V51-api-test.log（255 tests / 206 pass / 0 fail / 49 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V51-cli.log（ok=true，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V51-drill.json（完整演练报告）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V51-guard.log（生产目标守卫 EXIT=2）"
+      ],
+      "testReview": "覆盖：CLI 参数解析与未知开关拒绝；生产/裸名生产/预发布/同源目标守卫；稳定序列化；真实隔离库端到端演练——夹具→备份→清空→恢复→媒体导入→指纹逐字段一致（users/coinhistories/orders/movieseries/shortvideos）、余额与流水自洽、成功订单实扣与流水支出一致、剧集数与字幕轨恢复、样片文件字节与清单哈希一致；二次执行纯恢复路径仍通过（可复跑性）；指纹函数对目标库独立复核。脆弱点与边界：8 文档小样本，RTO/RPO 仅为基线，不代表生产数据量；合成夹具仅用于空库且显式 --fixture；「运营负责人」签收位待指定，未代填真人，运营验收未完成；Docker 卷恢复/HTTPS/告警通道不在本演练内。过程更正：collectAssetUrls 为扁平数组且不含 subtitles[] 地址，改为自建 verifyLocalAssets 补字幕轨；真实样本扫描加入下限过滤 1 字节占位伪媒体；uploads 目录复用触发哈希冲突保护属预期，手册补充处置；守卫失败退出码由 1 更正为 2。未操作真实生产数据。"
+    },
+    "L52": {
+      "status": "blocked",
+      "reason": "vps-ssh+owner-input：海外移动网与峰值容量实测需要真实 VPS/目标地区链路与压测预算，本机回环无法代表。",
+      "next": "提供目标地区 VPS 接入与压测额度；按门槛记录地区、移动浏览器、尾延迟，失败有回滚/限流方案。"
+    },
+    "L53": {
+      "status": "done",
+      "summary": "建立隔离端到端回归矩阵并接入 CI：tests/e2e/harness.cjs 统一脚手架（两套 profile、独立端口/隔离库、子进程启停、脱敏日志与失败产物），operations.spec.cjs 7/7、market.spec.cjs 4 pass+1 skip 全绿；verify.yml web job 串入 e2e 步骤并扩展 artifact。矩阵在 market RED 中抓到并修复一个真实展示缺陷（历史流水订单快照仅按 uniqueId 关联，新结算链路 PaymentHistory.uniqueId=paymentIntentId 时漏配并错标 proven=false，已加 paymentIntentId 回退查找）；另修复 contentpage-sanitize 自建路由夹具未对齐 CLIENT_KEY 导致裸跑全量 401 的既有缺陷。全量 API 263 tests / 214 pass / 0 fail / 49 skip，config 62/62。",
+      "environment": "本地 Windows 10、Node v24.18.0、MongoDB 7.0（127.0.0.1）；隔离端口 operations 18161/18162/18163、market 18171/18172/18173；隔离库 lumedrama_e2e_demo_l53_ops/_market 用后自动 drop（复核均已不存在）；合成 KEY 与沙箱支付适配器，仅 127.0.0.1 与隔离库；未触碰默认 81/82/83；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V53.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V53-e2e-operations-green.log（7/7，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V53-e2e-market-green.log（4 pass + 1 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V53-e2e-operations-red.log、red2、red3、red4（RED 链，EXIT 非 0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V53-e2e-market-red.log（RED 2 pass/2 fail/1 skip）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V53-api-full-green.log（263 tests / 214 pass / 0 fail / 49 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V53-config.log（62/62，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V53-contentpage-with-key.log（4/4，EXIT=0）",
+        "复跑命令：node --test --test-concurrency=1 tests/e2e/operations.spec.cjs tests/e2e/market.spec.cjs；cd api && npm test；node --test --test-concurrency=1 \"tests/config/*.test.cjs\""
+      ],
+      "testReview": "覆盖：三应用启动外壳；注册/登录/profile/登出旧 token 失效；客户端 key 访问后台 401 UNAUTHORIZED、错误 admin key 401 INVALID_KEY；沙箱下单+webhook 首次与重放幂等（Order 按 paymentIntentId 仅 1 条）；第 1 集免费 Range 206 与第 9 集直链/token/forged token 拒绝；字幕录入分组与公共直读；en/zh/ar lang-dir 与站点币种/支付开关页面合约；后台分类 CRUD 幂等与既有未知币种 XYZ、空 uniqueId 兜底的历史口径；USD/JPY/XYZ 展示口径、快照/遗留/无快照三种历史口径、跨币种请求拒绝与同市场放行、Market 必填字段与 countryCode 唯一索引。脆弱点与边界：market 第 5 例本机缺 agent-browser CLI 而 t.skip，移动端真机证据引用 V35-viewport，未在本轮重复验证；Market/OfferPrice 无 HTTP 入口（V24 deferred），仅以真实模型与 checkout-policy 模块断言；支付为 sandbox 合成 key，不触真实网络；本轮未改前端/admin 源码，故未重跑其 lint/build，CI 会实际执行且 deploy-contract 覆盖 verify.yml；API 的 49 个 skip 属既有需自建服务/隔离库的守卫条目。过程更正：空库首启须先触发默认 Setting 并走 handleSwitch 开 stripe；测试进程 mongoose 连接须先关闭再 drop 库；RED4 三处按实现修正测试契约（UNAUTHORIZED/result.duplicate/Range 字节形态），未删任何安全或幂等断言。未操作真实生产数据。"
+    },
+    "L54": {
+      "status": "blocked",
+      "reason": "owner-input：首发市场范围、预算指标、目标关卡与适用功能需书面确认。",
+      "next": "负责人书面确认首发范围与门槛；工程侧按已批准范围锁定配置，其余继续并行。"
+    },
+    "L55": {
+      "status": "blocked",
+      "reason": "copyright-or-market-approval：需交付授权片单与地区发行证明，负责人核准后方可公开。",
+      "next": "提供片单许可证据与发行区域证明；无权/到期剧目不进入公开发布清单。"
+    },
+    "L56": {
+      "status": "blocked",
+      "reason": "owner-input+copyright：母语内容条款、字幕逐集可播放抽检、数据用途/退款/年龄规则与客服可达性需负责人确认。",
+      "next": "提供政策文本与客服信息；工程侧完成字幕可播放抽检与政策页面接线。"
+    },
+    "L57": {
+      "status": "blocked",
+      "reason": "dns-acme+vps-ssh+owner-input：公网免费 H5 验收需正式域名、证书、VPS 部署与监控回滚证据。",
+      "next": "提供公网域名/VPS 与负责人放行决定；工程提交可发布构建摘要与实测记录，变更后重验。"
+    },
+    "L58": {
+      "status": "blocked",
+      "reason": "owner-input+supplier：H5 付费发布验收需真实商户、账单/退款/账本证据与负责人签署放行。",
+      "next": "批准并提供真实支付渠道测试商户；闭合发货/权限/账单/退款/告警/账本对账后签署。"
+    },
+    "L59": {
+      "status": "blocked",
+      "reason": "owner-input+supplier：海外投流与灰度扩量需预算、目标市场阈值与停投条件批准。",
+      "next": "批准预算与阈值；转化链路与账目对齐、客服容量与停投条件留证。"
+    },
+    "L60": {
+      "status": "done",
+      "summary": "交付文档完成：docs/runbooks/runtime-credentials.md、mail-transport.md、object-storage-cdn.md、full-page-qc.md、deploy-rollback.md；PRODUCT-GAP-G0…G8 与 PRODUCT-GAP-CLOSEOUT/LEGACY-TODO-CLOSEOUT；本地/预发布/正式证据口径与剩余任务状态在本目录可恢复。",
+      "evidence": [
+        "docs/runbooks/runtime-credentials.md",
+        "docs/runbooks/mail-transport.md",
+        "docs/runbooks/object-storage-cdn.md",
+        "docs/runbooks/full-page-qc.md",
+        "docs/runbooks/deploy-rollback.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/PRODUCT-GAP-CLOSEOUT.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/PRODUCT-GAP-LEGACY-TODO-CLOSEOUT.md"
+      ],
+      "testReview": "文档与台账可追溯；剩余事项均带类别、解锁动作与负责人字段。"
+    },
+    "L61": {
+      "status": "blocked",
+      "reason": "owner-input+nativeApps：原生独立交付需盘点自有 Flutter 代码与双商店权属，未获批准。",
+      "next": "负责人提供代码/账号权属证明；否则 H5 独立推进，原生后续标记外部阻塞。"
+    },
+    "L62": {
+      "status": "blocked",
+      "reason": "owner-input+nativeApps：双端原生构建与核心播放需真机与开发者账号。",
+      "next": "批准 nativeApps 并提供签名/包标识与测试设备；执行游客/账户、播放、字幕与隐私入口验收。"
+    },
+    "L63": {
+      "status": "blocked",
+      "reason": "owner-input+nativeApps+supplier：商店计费沙盒与原生推送需 Apple/Google 沙盒账号。",
+      "next": "提供沙盒账号与推送选型；验收成功/取消/恢复/退款/过期与设备推送证据。"
+    },
+    "L64": {
+      "status": "blocked",
+      "reason": "owner-input+nativeApps：双端测试分发与自有下载入口需商店账号与批准后才可提交。",
+      "next": "批准并开通商店账号；完成测试分发与包证据，仅批准后更新正式下载入口。"
+    },
+    "L65": {
+      "status": "blocked",
+      "reason": "copyright-or-market-approval：22 个语言包需逐个母语审校与公开状态确认。",
+      "next": "按语言记录母语审校与测试通过；缺人工验收的整项保持关闭/降级并列出待办语言与负责人。"
+    },
+    "L66": {
+      "status": "blocked",
+      "reason": "owner-input+copyright-or-market-approval：逐市场复用上线关卡需各市场权利/语言/币种/政策/商户测试与投流验证。",
+      "next": "逐个市场提供批准与证据；每市场可独立开关与核查。"
+    },
+    "L67": {
+      "status": "done",
+      "summary": "收口剧集详情与推荐的私有状态：API 侧新增会话级缓存标记（Cache-Control: private, no-store + Vary: Authorization）与 sessionUserId，只信任有效会话主体、请求传入的 userId 一律忽略。loadMovieSeriesVideosForUser 匿名时 userInfo=null；getVideosGroupedByMovieSeries 无会话退回公开投影、有会话只取本人；fetchMediaCollection 带 userId 需有效会话且只查本人历史；fetchNewReleasesForUser 改为强制 clientUserAuth。前端 index/series/[id]/episodes/[slug] 的 SSR 预取不再透传 Authorization，只做公开投影，详情/播放页保留客户端静默刷新以保留本人体验。vip-term 测试按新合同签发 token 适配。真机隔离实例验证 SSR HTML 在匿名与合法会话下均无私有标记，本人直连 API 体验不变。",
+      "environment": "本地 Windows 10、Node v24.18.0；API 定向/回归使用隔离库 lumedrama_l67_projection、lumedrama_l13_session、lumedrama_l40_public 等；真机 API server.js 127.0.0.1:81 + Next 127.0.0.1:18252，隔离库 lumedrama_l67_live（用后 drop）；合成 CLIENT_KEY/JWT_SECRET；仅 127.0.0.1 与隔离库；未触碰默认 82/83 业务端口；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V67.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V67-red.log（8 tests / 0 pass / 8 fail，预期 RED）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V67-green.log（8/8，EXIT=0）、V67-green-ssr.log（3/3，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V67-live.log（10 条 ok + ALL_L67_LIVE_ASSERTIONS_PASSED，EXIT=0）、V67-live-{home,series,episode}.html",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V67-regress-playback-policy.log（14 tests / 9 pass / 0 fail / 5 skip，EXIT=0）、V67-regress-subtitles.log（8/8）、V67-regress-vip-term-selfboot.log（12/12，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V67-regress-api.log（22/22，EXIT=0）、V67-regress-frontend.log（10/10，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V67-lint-frontend.log（0 errors / 14 warnings，EXIT=0）、V67-lint-api.log（ESLint v9 flat config 不兼容，改 node --check 通过）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V67-frontend-build-live.log、V67-frontend-build-default.log（均 BUILD_EXIT=0；.next 已确认不含真机 KEY/SITE_URL）",
+        "复跑命令：cd api && node --test test/series-user-projection.test.js；VIP_TERM_SELF_BOOT=1 node --test test/vip-term.test.js；cd frontend && node --test test/ssr-public-projection.test.cjs test/seo-ssr.test.cjs test/catalog-api.test.cjs && npm run build"
+      ],
+      "testReview": "覆盖：匿名伪造 userId 仅公开投影；无效/撤销会话按公开；有效会话返回本人投影且忽略 query userId；他人片单/点赞/余额不继承；推荐分组与会话边界；观看历史需会话且只取本人；新用户上架接口强制会话；private/no-store + Vary 缓存头。前端结构契约锁定 server-fetch 仅在显式 req 时透传 Authorization、三个页面预取无 req、详情/播放页客户端静默刷新仍在。真机以 HTTP 直接取 SSR HTML（匿名 + 合成 Bearer token 两种情形）验证 home/series/episode 均无 episodeUnlockAds、coin、isAddedToList、付费集地址等私有标记，同时 series 含公开剧名与试看地址；直连 API 验证本人 coin/isAddedToList/已解锁集可播。脆弱点/边界：SSR 首屏对登录用户也只做公开投影（客户端刷新补齐）；getVideosGroupedByMovieSeries 无会话由 invalid details 改为公开投影；fetchMediaCollection 带 userId 无会话返回 401；缓存结论基于响应头，未接真实 CDN；无真实登录 UI 全流程与并发竞态专项。过程更正：USER_2 VIP 数据导致两条断言不适配（删断言非削弱实现）；const userId 重赋值风险改 let；vip-term 按新合同签发 token（未删断言）；真机首轮 series/episode 404 根因是默认构建缺 NEXT_PUBLIC_CLIENT_KEY，定向重建后通过并恢复默认构建；API ESLint 工具链不兼容如实标注并用 node --check 替代。未操作真实生产数据。"
+    },
+    "L68": {
+      "status": "done",
+      "summary": "统一地区授权与语言偏好的来源：新增 api/services/market-region.js 作为唯一地区解析入口，地区只取显式信号（?region= / ?market= / x-region）或部署批准的默认市场，locale 不再推导版权地区；MARKET_REGIONS 是部署白名单，未批准地区按未知处理，默认市场必须落在批准清单内才生效。catalog-search.buildAvailabilityQuery 增加 strictUnknown，目录/筛选/搜索在未知地区保守隐藏声明了 allowedRegions 的内容；分类目录 fetchGenreBasedMediaContent 补齐同一严格口径。详情、推荐、金币/广告解锁、媒体 token、/uploads 静态分发全部改用 resolveRequestMarketRegion；shortVideo 三处剧集 select 补 allowedRegions 修复解锁链路地区丢失。前端 series/episodes 的 gSSP 改为只取 query.region，不再用 regionFromLocale。media-storage.parseUploadsPath 收紧绝对上传地址：仅受信 UPLOAD_BASE origin 视为本地 /uploads，其余按外部源（L49 治理）。.env.example 增加部署说明。既有 catalog-search 测试按新口径改写并新增授权恢复断言。真机隔离实例验证目录/详情/解锁/凭证/静态分发同口径及默认市场批准边界。",
+      "environment": "本地 Windows 10、Node v24.18.0；隔离库 lumedrama_l68_region、lumedrama_l68_live（用后 drop）；API server.js 真机 127.0.0.1:18168；合成 CLIENT_KEY/JWT_SECRET；仅 127.0.0.1 与隔离库；前端生产构建通过；未触碰默认 82/83 业务端口；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V68.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V68-red.log（Cannot find module ../services/market-region，tests 1 / pass 0 / fail 1，预期 RED）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V68-green.log（10/10，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V68-live.log、V68-live-second.log（各 8 条 ok + L68_LIVE_PASS=8；第二次 EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V68-reg-catalog-search.log（20/20）、V68-reg-market-region.log（10/10）、V68-reg-public-catalog.log（4/4）、V68-reg-series-user-projection.log（8/8）、V68-reg-subtitles.log（8/8）、V68-reg-session-policy.log（10/10）、V68-reg-smoke.log（6/6），均 EXIT=0",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V68-reg-playback-policy.log（14/14，PLAYBACK_POLICY_SELF_BOOT=1）、V68-reg-media-stream.log（4/4，MEDIA_STREAM_SELF_BOOT=1）、V68-reg-vip-term.log（12/12，VIP_TERM_SELF_BOOT=1），均 EXIT=0",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V68-fe-catalog-api.log（2/2）、V68-fe-locale.log（7 pass / 0 fail / 5 skip）、V68-fe-seo-ssr.log（5/5）、V68-fe-ssr-public-projection.log（3/3），均 EXIT=0",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V68-cfg-{seo-contract,localized-catalog,locales-check,env-contract,deploy-contract}.log（9/9、4/4、5/5、4/4、6/6，均 EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V68-build-frontend.log（BUILD_EXIT=0，首次失败后修复重建）",
+        "语法校验：node --check × 10 个改动/新增文件全部 SYNTAX=0",
+        "复跑命令：cd api && node --test test/market-region.test.js test/catalog-search.test.js test/public-catalog.test.js test/series-user-projection.test.js test/subtitles.test.js test/session-policy.test.js test/smoke.test.js；PLAYBACK_POLICY_SELF_BOOT=1 node --test test/playback-policy.test.js；MEDIA_STREAM_SELF_BOOT=1 node --test test/media-stream.test.js；VIP_TERM_SELF_BOOT=1 node --test test/vip-term.test.js；cd frontend && node test/catalog-api.test.cjs test/locale.test.cjs test/seo-ssr.test.cjs test/ssr-public-projection.test.cjs && npm run build"
+      ],
+      "testReview": "覆盖：地区只认显式信号且不从 locale 推导；query.region 优先于 header/locale；x-region 归一化；未批准地区按未知；默认市场及未获批准不生效；请求级读取 MARKET_REGIONS；受信 UPLOAD_BASE 绝对地址与后缀欺骗；目录严格未知 + 语言无关 + 授权地区恢复；分类目录同口径；详情锁定清空地址；金币解锁被 region_blocked 拦截；媒体 token 与静态分发同口径；旧数据无 allowedRegions/空数组保持全域可见。脆弱点/边界：未知保守策略只约束声明允许地区的文档；MARKET_REGIONS/DEFAULT_MARKET_REGION 为运营配置面，代码不内置国家码；外部 CDN/对象存储、短时凭证撤下/封禁/到期失效归 L49；SSR SEO 不带 region 参数时按未知地区呈现；site-meta.regionFromLocale 保留给 SEO 契约但不参与授权。过程更正：首轮 GREEN 8/10——目录期望漏掉同为 sa 的付费剧（测试期望错误，已修正）；解锁 200 根因是三处 select 缺 allowedRegions，补齐后 403；catalog-search 首轮 18/20——两条旧断言仍按 locale 推导地区，按新口径改写并补分类目录 strictUnknown；前端首次构建因 gSSP 局部 const query 与 context.query 重名失败，改名 qs 后 BUILD_EXIT=0；集成测试未自举时 skip 不当作通过，已用 *_SELF_BOOT=1 实跑；API ESLint 工具链不兼容如实标注，改用 node --check。未操作真实生产数据；未提交、未推送、未部署。"
+    },
+    "L69": {
+      "status": "done",
+      "summary": "地区报价与网关模式闭环：Market（countryCode+languageTag 唯一）/OfferPrice（整数最小单位、priceVersion、生效窗口）建模；market-quote 统一有效报价解析，已配置市场缺报价或撤销即拒绝新订单，完全未配置才回退站点价；prepareCheckout → 订单快照 benefits/marketId/offerPriceId/priceVersion/currency，履约不回读当前套餐；payment-gateway 支持 test/live 且密钥前缀不符失败关闭。后台新增 /api/admin/market CRUD（查重、删除保护、adminAuth）与 /market 维护页（双页签）；前端请求带 x-region（query region/market + sessionStorage 记忆），展示优先 amountMinor/offerAmountMinor/currencyCode，available=false 方案直接过滤。真机 Chromium 验证 JP 显示 JPY 1000/1999、VN 显示 VND 21000；发现并修复 VN 缺 VIP 报价时 Number(null)→VND 0 的伪造金额问题。",
+      "environment": "本地 Windows 10、Node v24.18.0；隔离库 lumedrama_l69_market_admin、lumedrama_l69_checkout、lumedrama_l69_live（用后 drop）；自举端口 18170/18169/18167 等仅 127.0.0.1；合成 CLIENT_KEY/ADMIN_KEY/JWT_SECRET；PAYMENT_GATEWAY_MODE=test、sandbox/无真实密钥；Chromium 复用可见实例访问 127.0.0.1:18253；未触碰默认 82/83 业务端口；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69.md（总证）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-live.md（真机抽检）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-red-unit.log（15 tests / 7 pass / 8 fail，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-red-selfboot.log（24 tests / 23 pass / 1 fail，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-green-unit.log（53/53，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-green-selfboot.log（14/14，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-market-admin.log（7/7，MARKET_ADMIN_SELF_BOOT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-market-checkout.log（14/14，MARKET_CHECKOUT_SELF_BOOT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-market-display.log（2/2，MARKET_DISPLAY_SELF_BOOT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-payment-intent.log（8/8，MARKET_PAYMENT_SELF_BOOT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-payment-fulfillment.log（7/7，MARKET_FULFILL_SELF_BOOT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-vip-term.log（12/12，VIP_TERM_SELF_BOOT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-api-full.log（326 tests / 265 pass / 61 skip / 0 fail，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-frontend-tests.log（35 tests / 30 pass / 5 skip / 0 fail，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-frontend-lint.log、V69-admin-lint.log（均 No warnings or errors，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V69-frontend-build.log、V69-admin-build.log（均 EXIT=0，含 /shopping、/account/vip、/market）",
+        "复跑命令：cd api && MARKET_ADMIN_SELF_BOOT=1 node --test test/market-admin.test.js；MARKET_CHECKOUT_SELF_BOOT=1 node --test test/market-checkout.test.js；MARKET_DISPLAY_SELF_BOOT=1 node --test test/market-display.test.js；MARKET_PAYMENT_SELF_BOOT=1 node --test test/payment-intent.test.js；MARKET_FULFILL_SELF_BOOT=1 node --test test/payment-fulfillment.test.js；VIP_TERM_SELF_BOOT=1 node --test test/vip-term.test.js；node --test \"test/*.test.js\"；cd frontend && node --test test/*.test.cjs && npx next lint --file pages/shopping.js --file pages/account/vip.js --file lib/api.js && npx next build"
+      ],
+      "testReview": "覆盖：ISO 4217 小数位与整数最小单位换算；未知历史币种显式 UNKNOWN/proven=false；Stripe sk_test_/sk_live_ 审批、test/live 失败关闭；USD 下单 + 3DS 沙箱 + 账单/授予；JPY/VND 零小数位；过期/低版本报价拒绝；prepareCheckout 政策准入；订单权益快照；后台市场/报价 CRUD、重复 409、错币种 400、删除保护；前端 x-region 显式传递与 sessionStorage 记忆；JPY/VND 页面渲染。脆弱点/边界：Locale 不推导地区；MARKET_REGIONS 未配置时不额外限制（本地/预发布）；报价版本取最高 priceVersion；并发下唯一索引+显式预检双保险；金额为整数非负、offer<=amount、effectiveTo>from。过程更正：重复市场因 autoIndex 时序返回 200 → 显式预检 409；初稿第三例调用不存在的 getAllCoinPlan → 改真实 fetchCoinplanByUser；撤销市场展示标记 marketConfigured 避免伪造；后台两个 Input 漏 /> 导致 JSX 解析失败；critical-copy 旧断言 fmt(effPrice(...)) 升级为 fmtPlan 三处并新增 available 过滤断言（RED 0!==2 → GREEN 13/13）；真机 VN 缺 VIP 报价出现 VND 0，补 shopping/vip 过滤 available===false 后 reload hasVnd0=false 且 VND 21000 保持。外部输入：真实 Stripe 密钥与 live 扣款未执行（合成沙箱/无密钥，启动日志 key_mode_mismatch，正式凭据留密钥系统）；后台 UI 浏览器点击流未执行，仅有构建与路由级 HTTP 测试。targetGate/features 保持 null；未提交、未推送、未部署。"
+    },
+    "L70": {
+      "status": "done",
+      "summary": "退款状态机与网关凭证接通：requested→processing→succeeded/failed；预留在先原子防并发超退、失败释放、同幂等键重试、refreshRefund 向网关收敛在途；成功才反权益并计入实退，本地台账不自行代表实退。支付事件新增 processing 认领态与 recoverStalePaymentEvents 恢复陈旧 pending，权益按下单快照幂等发放一次。ISO 4217 最小单位金额用于后台退款换算。USD/JPY/VND、VIP 撤权、并发上限、失败重试、处理中、中断恢复全部通过。targetGate/features 保持 null。",
+      "environment": "Windows 10、Node v24.18.0、MongoDB 127.0.0.1:27017；隔离库 lumedrama_l70_refund（及既有套件各自隔离库），自举端口 18130；合成账号与假密钥（CLIENT_KEY/ADMIN_KEY/JWT_SECRET=l70-*，STRIPE_SECRET_KEY=sk_test_l70 不发起真实请求）；PAYMENT_ADAPTER=sandbox/stub；仅 127.0.0.1 与合成主体。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V70.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V70-gateway-refunds.log（9/9，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V70-reconcile.log（10/10，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V70-fulfillment.log（7/7，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V70-intent.log（8/8，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V70-market-checkout.log（14/14，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V70-market-display.log（2/2，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V70-market-admin.log（7/7，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V70-vip-term.log（12/12，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V70-api-full.log（335 tests/266 pass/69 skip/0 fail，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V70-frontend-full.log（35 tests/30 pass/5 skip/0 fail，EXIT=0）"
+      ],
+      "testReview": "核心覆盖：Stripe describeRefund 映射；USD 部分退款按比例扣回且同键重放不重复扣；JPY/VND 零小数主单位不乘 100、全额退后订单 refunded；VIP 全额退撤权保留流水、部分退转人工复核；两笔超额并发恰一笔成功且不超订单金额；failed_once 失败释放预留后原键重试成功且 clawback 仅 1 条；pending 场景台账占额度不扣权益、切换 succeeded 后 refreshRefund 收敛；陈旧 pending 支付事件恢复只发放一次并使用下单快照（coins=200）、order=success、event=processed、二次 recover scanned=0。脆弱性复查：chargedAmountMinor=0 旧订单回退 amountMinor；refundTotals 只计 succeeded；预留-释放用条件 $gte 保护；未触碰 Reward/Redemption 主账。",
+      "blocked": [
+        {
+          "item": "真实 Stripe sk_test_/sk_live_ 退款与对账",
+          "reason": "缺真实网关凭证",
+          "owner": "负责人",
+          "unlock": "负责人经密钥系统提供授权凭证后在隔离/授权环境执行真机验证"
+        },
+        {
+          "item": "后台管理 UI 退款/恢复点击流端到端",
+          "reason": "本轮仅覆盖 API 契约与单元层",
+          "owner": "工程/负责人",
+          "unlock": "真机浏览器（Playwright Chromium 可见模式）单实例验证后补证"
+        },
+        {
+          "item": "RED 基线捕获",
+          "reason": "reconcile.js/refund-gateway.js/RefundRecord.js/finance.js 等开工时为 Git 未跟踪文件，无基线可 stash，未能在修复前跑出真实 RED",
+          "owner": "工程",
+          "unlock": "相关文件纳入版本控制后，下次变更先跑 RED 基线"
+        }
+      ]
+    },
+    "L71": {
+      "status": "done",
+      "summary": "编排事务拓扑与配置注入收口：compose 内置 Mongo 改单节点副本集 rs0 + mongo-init 幂等初始化 + rs.status 就绪探针；api 探针改 /api/ready、加 stop_grace_period，并透传支付密钥/Webhook/网关模式与地区授权变量；staging 模板与部署/回滚手册同步副本集口径。新增静态契约 8 例（RED 5 失败→GREEN 8/8）与本机副本集等价验证 5 例（事务探测/回滚/履约幂等/就绪探针/故障重启）。targetGate/features 保持 null。",
+      "environment": "Windows 10、Node v24.18.0、MongoDB Server 7.0 自启单节点副本集 rs-l71（端口 27019，临时 dbpath）；API NODE_ENV=production + 合成强密钥，127.0.0.1:18131，隔离库 lumedrama_l71_topology；本机无 Docker（docker 命令不存在），容器编排未执行。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V71.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V71-red.log（RED：8 tests/5 fail/EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V71-topology.log（8/8，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V71-config-all.log（79/79，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V71-equivalence.log（5/5，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V71-lifecycle-ops.log（8/8，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V71-api-full.log（340 tests/271 pass/69 skip/0 fail，EXIT=0）"
+      ],
+      "testReview": "契约覆盖：副本集命令/初始化器幂等/rs.status 探针、/api/ready 就绪门控与优雅关闭宽限、支付密钥与 Webhook/模式/地区变量环境注入、公开变量 build args 与运行期成对、staging MONGO_URI replicaSet 与卷/端口隔离、文档口径。等价覆盖：supportsTransactions=true、事务抛错整体回滚、creditCoinPurchase 幂等入账一次、/api/ready 与 ops dbReady、IPC shutdown 退出码 0 后重启恢复。compose 经 js-yaml 解析复核（staging !override 标签剥离后校验）。",
+      "blocked": [
+        {
+          "item": "Docker 真实容器编排（config/build/up、mongo-init 容器行为、命名卷持久性）",
+          "reason": "本机未安装 Docker，缺容器运行时",
+          "owner": "负责人/工程",
+          "unlock": "提供具备 Docker 的环境后按 deploy/README.md 执行 config/build/up 与 staging 合并编排验收"
+        },
+        {
+          "item": "三应用容器可用性与容器级回滚演练（admin/frontend 镜像、digest 回退）",
+          "reason": "同上，且需部署平台/域名",
+          "owner": "负责人/工程",
+          "unlock": "同上一环境并注入占位域名后执行"
+        },
+        {
+          "item": "真实域名/反向代理/HTTPS 与真实 Stripe 密钥注入",
+          "reason": "外部资源与密钥未到位",
+          "owner": "负责人",
+          "unlock": "密钥系统注入后按 staging 模板真实值复跑探针与支付 sandbox 闭环"
+        }
+      ]
+    },
+    "L72": {
+      "status": "done",
+      "summary": "SEO 索引改为显式发布策略：resolvePublishPolicy 要求显式 NEXT_PUBLIC_SITE_URL + 主机在 SITE_INDEX_ALLOWLIST 批准白名单 + 非本机/私网，缺一即 noindex；四个 SSR 页面与 robots 统一走该策略；compose/Dockerfile/env 模板接通站点地址与运行期白名单；新增 SEO 可见性手册与 5 条契约用例。本机重建后经 next start 三案例验证（本机/公网预发布 Disallow+noindex；批准域名 Allow+Sitemap+canonical）。targetGate/features 保持 null。",
+      "environment": "Windows 10、Node v24.18.0；frontend production build（EXIT=0）后 next start 127.0.0.1:18300，API 127.0.0.1:18100 隔离库 lumedrama_l72_seo（验证后已 dropDatabase）；仅 127.0.0.1。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V72.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V72-red.log（RED：14 tests/1 fail/EXIT=1；首轮策略 4 fail）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V72-seo.log（14/14，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V72-config-all.log（84/84，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V72-frontend-test.log（35 tests/30 pass/5 skip/0 fail，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V72-frontend-lint.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V72-frontend-build.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V72-ssr.log（三案例 robots/canonical/meta）"
+      ],
+      "testReview": "策略单元覆盖请求头推导不可索引、预发布默认 noindex、白名单精确匹配与归一化、本机地址拒识、异常配置失败关闭；SSR 三案例以 curl 核对 robots.txt 与 meta robots/canonical/hreflang。脆弱性：索引开关为运行期变量+构建期地址，改动白名单需重启 frontend 生效（已在手册写明）；未触碰 sitemap 取数与 hreflang 生成。",
+      "blocked": [
+        {
+          "item": "真实公网域名索引验收与搜索引擎抓取核对",
+          "reason": "无正式域名/证书与上线授权",
+          "owner": "负责人",
+          "unlock": "正式域名就绪后在预发布→正式各跑一次 robots/canonical 抽检并留档"
+        },
+        {
+          "item": "反向代理异常头篡改演练",
+          "reason": "本地无完整代理链",
+          "owner": "工程",
+          "unlock": "预发布反向代理就绪后按手册异常清单演练并记录"
+        }
+      ]
+    },
+    "L73": {
+      "status": "done",
+      "summary": "公开目录语言/集号/错误状态收口：hreflang 只输出内容实际可用语言（默认全量口径保留）；publicCatalog 支持 offset 分页+total+languages，sitemap 循环取全量并在故障时 503；详情接口回传 publicAccess/languages；series/episodes SSR 区分上游故障（503）与不存在（404），撤下/未发布 404、限地区 noindex，slug 集号校验真实存在，canonical 归一为不含片名的规范集地址。真机 SSR 9 案例 + 停 API 演练通过。targetGate/features 保持 null。",
+      "environment": "Windows 10、Node v24.18.0；frontend production build（EXIT=0）后 next start 127.0.0.1:18300，API 127.0.0.1:81 隔离库 lumedrama_l73_seo（验证后已 dropDatabase）；仅 127.0.0.1。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V73.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V73-red-fe.log（RED：9 tests/9 fail/EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V73-red-api.log（RED：7 tests/3 fail/EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V73-seo-routing.log（9/9，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V73-public-catalog.log（7/7，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V73-frontend-test.log（44 tests/0 fail/5 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V73-config-all.log（84/84，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V73-api-full.log（343 tests/0 fail/69 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V73-frontend-lint.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V73-frontend-build.log（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V73-ssr.log（9 案例 robots/canonical/hreflang/404/503）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V73-ssr-503.log（停 API：页面/地图均 503）"
+      ],
+      "testReview": "行为面：site-meta 过滤/x-default/sitemap 逐行语言为真实断言；API 分页/languages/publicAccess 五态由隔离库集成用例覆盖；SSR 9 案例含批准域名索引、非规范 slug 归一、不存在集号 404、撤下 404、限地区 noindex 不入地图、语言互链互通。故障面：停 API 后页面与地图均 503 纯文本。脆弱性：hreflang 依赖派生 languages 重建（build-catalog-index 已存在）；503 直接结束响应需前端不缓存（no-store 已在请求层）。",
+      "blocked": [
+        {
+          "item": "真实公网域名索引验收",
+          "reason": "无正式域名/证书与上线授权",
+          "owner": "负责人",
+          "unlock": "正式域名就绪后在预发布→正式各跑一次 sitemap/canonical 抓取并留档"
+        },
+        {
+          "item": ">1000 条目的地图多页拼接实测",
+          "reason": "本地种子规模不足",
+          "owner": "工程",
+          "unlock": "预发布导入真实片单后核对分页总数与条目一致性"
+        },
+        {
+          "item": "反向代理异常头篡改演练",
+          "reason": "本地无完整代理链",
+          "owner": "工程",
+          "unlock": "预发布代理就绪后按 SEO 手册异常清单演练"
+        }
+      ]
+    },
+    "L74": {
+      "status": "done",
+      "summary": "修复全量回归与关键跳过误判：默认 npm test 的 70 个 skip 中 69 个来自 13 个 *_SELF_BOOT 守卫套件（支付/退款/媒体/策略关键用例从未在 CI 实跑），1 个为 L75 守卫集成开关。新增 api/scripts/selfboot-tests.cjs 统一自举运行器（串行、独立 TEST_RUN_ID、固定端口、非零即失败）与 npm run test:selfboot；新增 api/test/selfboot-matrix.test.js 契约防止新增自举套件漏登记/端口漂移；CI backend 增加 mongo service 并执行自举矩阵，web 增加 FRONTEND_LOCALE_SELF_BOOT 语言集成（e2e 视口单条按原因 skip）。修复长 TEST_RUN_ID 触发 MongoDB 63 字符上限的真实缺陷（helper 截断+超限拒绝+回归用例）。实测：默认/串行 356 tests/0 fail/70 skip EXIT=0；自举矩阵 13/13 套件 102/102 实跑；locale 12/12；e2e 11 pass/1 skip EXIT=0。targetGate/features 保持不动。",
+      "environment": "Windows 10、Node v24.18.0、本地 mongod 127.0.0.1:27017；CI 目标 mongo:7.0 service + 合成密钥；端口 18119-18132/18169/18170 由矩阵契约保证唯一；未接触正式凭据、未提交/未推送/未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V74.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V74-red.log（矩阵 RED：1 pass/2 fail）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V74-matrix-green.log（3/3）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V74-api-default.log（356/286/0/70，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V74-serial.log（356/286/0/70，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V74-selfboot.log（13/13 套件，102/102，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V74-selfboot.json（逐套件统计）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V74-locale.log（12/12）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V74-e2e.log + V74-e2e-exit.txt（code=0，11 pass/1 skip）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V74-guard-unit.log / V74-guard-integration.log（10 tests，集成 10/10）"
+      ],
+      "testReview": "覆盖：矩阵契约扫描代码中全部 *_SELF_BOOT 与运行器表集合相等、端口唯一、文件存在；运行器双重判定退出码与 fail 计数；默认与串行命令同结果；长令牌回归在子进程隔离 env 下验证库名≤63。边界：gateway-refunds/vip-term 原默认端口同为 18130，已改 env 可覆盖且 vip-term 默认 18132；自举套件串行执行规避端口竞争，L75 守卫保证并行不互删。脆弱性：CI yml 未能在本机实跑，靠结构与本地一致性核对；agent-browser 视口单条 skip 保留并明示替代证据。",
+      "blocked": [
+        {
+          "item": "GitHub Actions 远端实跑验证",
+          "reason": "本机无 Actions 执行权限，yml 改动仅结构与本地命令一致性核对",
+          "owner": "工程/负责人",
+          "unlock": "推送后查看 verify 工作流 backend/web job 结果并归档"
+        }
+      ]
+    },
+    "L75": {
+      "status": "done",
+      "summary": "测试隔离守卫与证据脱敏：新增 api/test/helpers/test-db.js（RUN_TOKEN 唯一库、连接前合法性/连接后身份/清理前三重核对、dropGuarded 拒绝未托管目标）与 9 用例无网络守卫测试（含扫描契约防直连删库回流）；api/test 全部 35 个删库套件、tests/e2e/harness.cjs、tests/smoke/web.spec.cjs 收口到统一守卫，裸名统一插 test_ 限定词；修复 e2e spec db() 直连裸名库导致读错库的回归。历史证据日志 JWT/Bearer 已脱敏，删除过期测试令牌文件 .l38live-token，.gitignore 增隐藏令牌防线并沉淀 docs/runbooks/test-evidence.md。全量 API 352 tests/0 fail/70 skip（较基线恰为 +9 新用例），config 84/84，e2e operations 7/7、market 4 pass/1 skip，均 EXIT=0。targetGate/features 保持不动。",
+      "environment": "Windows 10、Node v24.18.0、MongoDB 7.0（本机 mongod PID 1448，仅 127.0.0.1:27017）；每次运行唯一库名 lumedrama_*__<RUN_TOKEN>；支付用 sandbox 适配器与合成账号；未接触正式凭据、未提交/未推送/未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V75.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V75-baseline.log（343 tests/0 fail/69 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V75-red.log（RED：1 test/1 fail，EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V75-guard-green.log（9 tests/8 pass/1 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V75-guard-integration.log（L75_GUARD_INTEGRATION=1：9/9，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V75-targeted1.log（36/36，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V75-restore-drill.log（4/4，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V75-api-full.log（352 tests/282 pass/0 fail/70 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V75-config.log（84/84，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V75-e2e-operations.log（修复后复跑 7/7，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V75-e2e-market.log（4 pass/1 skip/0 fail，EXIT=0）"
+      ],
+      "testReview": "覆盖：非法目标列表（prod/production/lume/staging/app/远程主机/缺 RUN_TOKEN）在无网络用例中被拒且不触发 dropDatabase；每次运行唯一库名，连接前/连接后/清理前三次核对；并行互斥由 RUN_TOKEN 保证；扫描契约遍历 api/test、tests/e2e、tests/smoke 全部套件禁止直接 .db.dropDatabase。边界与脆弱性：resolveTestMongoUri 保留 scheme/host/query，派生库（_backup/_rebuild/副本集模板/_caseN）基于解析后 URI 再解析；admin-bootstrap 生产仿真库改名 lumedrama_test_prodsim_admin（prodsim 不匹配生产分类边界，语义仍由 NODE_ENV=production 承担）；ad-policy/playback/reward 因常量 TDZ 需将 helper require 置于严格模式之后。定性：e2e 首轮 2 失败系守卫迁移暴露的 spec db() 直连裸名库耦合，修复后复跑通过，未以历史 V53 绿测代替结论。；扩展扫描后最终复跑：守卫单测 8 pass/1 skip、集成 9/9、全量 API 352 tests/0 fail（EXIT=0）。",
+      "blocked": [
+        {
+          "item": "正式交接包外带令牌检查",
+          "reason": "需在最终打包环节执行，本任务只完成仓库内防线与 runbook 清单",
+          "owner": "工程",
+          "unlock": "打包时按 docs/runbooks/test-evidence.md 清单跑 find/grep/git ls-files 并留存结果"
+        },
+        {
+          "item": "真实 CI 双 runner 并行实测",
+          "reason": "本地无并发 runner 样本，仅以唯一 RUN_TOKEN 设计与单测/集成用例覆盖",
+          "owner": "工程",
+          "unlock": "CI 就绪后用 TEST_RUN_ID 相同/不同两组并行跑同一套件验证互不干扰"
+        }
+      ]
+    },
+    "L76": {
+      "status": "blocked",
+      "reason": "dns-acme+vps-ssh+owner-input：预发布域名、媒体告警与恢复实地验收需公网域名/VPS 与 RTO/RPO 目标确认。",
+      "next": "提供域名/VPS 与 RTO/RPO 目标；记录实际部署提交/源码树哈希/构建物摘要，外部输入缺失登记阻塞。",
+      "summary": "工程准备已就绪：compose/vps 编排、备份/恢复/回滚脚本、Caddy 内部 TLS、transcode profile 与 verify 清单可在真实 VPS 复验（见 G7）。"
+    },
+    "L77": {
+      "status": "done",
+      "summary": "建立可追溯交接快照与发布证据索引：新增 scripts/release-snapshot.cjs（逐文件 sha256、任务归属反查、treeHash、字节级可复现 tar 交接包、sha256 sidecar、证据索引）与 docs/runbooks/change-evidence.md。因本轮无本地提交授权，按任务步骤选择非敏感交接包路线，未提交/推送/部署。产出 lumedrama-handoff-2026-12-10-L77：583 个受控文件（247 tracked/modified + 336 untracked）、快照 ID 与包体 sha256 以 V77-manifest.json / sidecar 为准；两次同参数生成 treeHash 与包体 sha 一致，解压逐文件校验 583/583 一致，敏感性扫描 0 命中。证据索引覆盖 561 条 V* 证据 × 79 任务。targetGate/features 保持不动。",
+      "environment": "Windows 10、Node v24.18.0；基线 commit 11d016affd709ecc0456080ab91b4285868bd67f（master）；git ls-files + ls-files --others --exclude-standard 枚举，排除 .env/token/node_modules/.next/.mongodb/隐藏会话目录。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V77.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V77-manifest.json",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V77-evidence-index.json",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/handoff-lumedrama-2026-12-10-L77.tar.gz",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/handoff-lumedrama-2026-12-10-L77.tar.gz.sha256"
+      ],
+      "testReview": "覆盖：确定性双跑（treeHash/files 逐项/包体 sha 三项一致）、解压逐文件 583/583、敏感模式 0 命中、sidecar 与实测一致、索引含 V77.md。边界：自引用产物（manifest/index/package/sidecar/V77.md）不参与 treeHash；索引不记录 bytes 避免报告编辑引起波动；tar 固定 mtime/属主/排序保证字节级可复现。脆弱性：跨机重建未实测（同机解压），命令已写入 runbook；baseline commit 无法复原的改动全部在包内。",
+      "blocked": [
+        {
+          "item": "干净跨机解包重建",
+          "reason": "本轮为同机同仓库解压校验，未在另一台机器执行",
+          "owner": "工程/审查者",
+          "unlock": "按 docs/runbooks/change-evidence.md 第 2 节在干净环境复跑"
+        },
+        {
+          "item": "本地提交路线",
+          "reason": "本轮无提交授权，仅交接包",
+          "owner": "负责人",
+          "unlock": "授权后可按 manifest.tasks 做 scoped commit 并对比 treeHash 差异"
+        }
+      ]
+    },
+    "L78": {
+      "status": "blocked",
+      "reason": "owner-input：按首发市场验收隐私留存与同意规则需负责人确认政策依据。",
+      "next": "提供目标市场同意/拒绝/撤回/删除/财务留存政策依据；未确认市场采用安全默认值并留实测记录。"
+    },
+    "L79": {
+      "status": "done",
+      "summary": "官方 registry（registry.npmjs.org）审计并处置依赖维护：multer ^1.4.5-lts.2→^2.5.0（lts 线停更，2.x 现行；上传/错误码契约由 deps-upgrade 覆盖），bcryptjs ^2.4.3→^3.0.3（保留 CJS，实测 2.4.3 $2a$ 旧哈希可校验），nodemon 保持 3.1.14 并用 overrides 将传递 minimatch 固定 ^11.0.12（修 GHSA-g3hv…，dev-only）；express 保持 ^4.22.3（latest-4 维护线，5.x 迁移另评）。升级前 audit 2 moderate、升级后 found 0 vulnerabilities。新增 dependency-policy.test.js 锁定版本下限/engines/override/锁一致性防回退；docs/runbooks/dependency-maintenance.md 记录审计方法、决定依据、复核日期 2026-12-10 与触发条件。回归：deps-upgrade 10/10、policy 4/4、全量 API 376 tests/0 fail/70 skip、自举 13/13、nodemon CLI 冒烟通过。未提交、未推送、未部署；targetGate/features 保持 null。",
+      "environment": "Windows 10、Node v24.18.0、npm + 官方 registry https://registry.npmjs.org；仅本地依赖升级（工作区未提交）；隔离库 lumedrama_*_dev/test 系列，无外部凭据使用。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V79.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V79-audit-before.log（2 moderate）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V79-audit-after.log（found 0 vulnerabilities）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V79-upload-regression.log（deps-upgrade 10/10）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V79-policy.log（4/4）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V79-bcrypt243-hash.txt（2.4.3 生成的 $2a$ 样本）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V79-bcrypt-compat.log（3.0.3 校验旧哈希通过）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V79-api-full.log（376 tests/0 fail/70 skip）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V79-selfboot.log（13/13）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V79-npm-ls.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V79-minimatch-tree.log"
+      ],
+      "testReview": "覆盖：官方源审计前后对比；multer2 文件字段/拒绝码/磁盘存储；政策防回退（主版本、engines、override、锁一致）；bcryptjs3 哈希生成与旧 $2a$ 兼容；nodemon override 后可用。脆弱点/边界：镜像源无 audit 端点（已写明以官方为准）；Express 5 未迁移属已知技术债；仅 api 依赖范围，frontend/admin 不在内；“构建”以全量测试+自举+依赖树核对替代（api 无构建步骤）；nodemon 只做了 --version 冒烟，未跑完整 watch 循环。过程更正：初版用字符串前缀替换伪造 $2a$ 导致误判不兼容，改为在隔离临时目录安装 2.4.3 生成真实旧哈希复验（临时件已清理）。定性：验收三项均满足——官方审计通过、上传与回归测试通过、保留版本有依据与复核日期。",
+      "blocked": [
+        {
+          "item": "Express 5 迁移评估",
+          "reason": "4.22.x 为官方 latest-4 维护线且零公告；5.x 涉及路由/中间件语义，需独立评估窗口",
+          "owner": "工程",
+          "unlock": "排期做 5.x 兼容性改造与全量回归，或等 4.x 支持期公告后再评"
+        }
+      ]
+    },
+    "L80": {
+      "status": "done",
+      "summary": "邮箱令牌并发与找回隐私边界加固：consumeToken 改为原子 findOneAndUpdate（条件 consumedAt=null、revokedAt=null、expiresAt>now）并在未命中时回读分类 invalid-token/wrong-purpose/revoked/already-used/expired；新增 revokeTokens/restoreToken 支持重复签发撤销与账号状态拒绝后的可恢复还原。EmailToken 增加独立 revokedAt 保留审计痕迹。mailer 新增 isInboxIsolationEnabled，仅 NODE_ENV=test 或 MAIL_INBOX_ISOLATION=1 保存明文链接，其余环境 outbox 脱敏 token=[REDACTED] 且 delivered 恒 false。新增 RateLimitEntry 模型与 lib/throttle.js（桶键+$inc+TTL，默认 5 次/15 分钟）。client forgotPassword 按 client:forgot:<email> 节流且超限仍返回同一中性成功且不投递；签发前撤销同用途旧 reset/verify 令牌；resetPassword 用 findOneAndUpdate 原子写入 bcrypt 哈希并 $inc sessionVersion，封禁时拒绝并 restoreToken 使解封后同一令牌可再用；verifyEmail 增加封禁检查。admin forgotPassword 删除 req.query.email，只认请求体并同样节流+撤销。定向 RED 7/7 fail→GREEN 7/7 pass；account-verification/session-policy/admin-bootstrap 21/21；env/错误码/账号策略/db-guard 41/41；全量 API 383 tests/313 pass/0 fail/70 skip EXIT=0。targetGate/features 保持 null。",
+      "environment": "Windows 10、Node v24.18.0；隔离库 lumedrama_test_l80_email_recovery（守卫仅限回环+lumedrama*）；API spawn 端口 18180，env CLIENT_KEY/ADMIN_KEY/JWT_SECRET/MEDIA_CREDENTIAL_SECRET/FORGOT_RATE_LIMIT_MAX=2/FORGOT_RATE_LIMIT_WINDOW_MS=600000；仅 127.0.0.1 与合成账号；正式凭据留密钥系统；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V80.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V80-red.log（RED 7/7 fail）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V80-green.log（GREEN 7/7 pass，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V80-api-full.log（383 tests/313 pass/0 fail/70 skip，EXIT=0）"
+      ],
+      "testReview": "覆盖：并发 10 次消费恰一次 ok、losers 全部 already-used；wrong-purpose/expired 分类；revokeTokens 后 peek 双 false；非隔离环境 outbox 不含明文 SECRET 而隔离模式包含；重复签发旧链接 400/新链接 200 且重置后旧会话 401、可重登；并发重置一成一败 [200,400] 且胜方密码生效；封禁后重置非 200、解封后同一令牌 200；限流直测第三击 false 且 HTTP 三次找回全部中性 status:true、投递增量<=2；admin 源码前 400 字符不含 req.query.email，query 触发 0 条投递、body 触发 1 条。脆弱点/边界：明文链接只经测试隔离库取回，真实通道接入后不得回显正文；节流为单文档计数，未做多实例分布式一致性；findOneAndUpdate 不触发 pre(save) 已显式哈希，若未来改用 save() 需避免二次哈希。过程更正：findOneAndUpdate 直接写明文会绕过 bcrypt（首版 GREEN 两处失败），改为更新前 hash(newPassword,10)；测试把不存在的 /user/profile 更正为 /user/fetchProfile，并把后台找回用例由 query 改 body（断言保留）。定性：验收四项（并发单次生效、分类与状态策略、公开结果不泄露投递差别、生产数据/日志不留明文链接）均由本次实跑满足；浏览器端到端点击流未执行，HTTP 集成链路已等价覆盖。",
+      "blocked": []
+    },
+    "L81": {
+      "status": "done",
+      "summary": "补齐 H5 与后台的邮件落地和恢复流程：后台找回页改为 JSON body 提交并中性提示；新增后台 POST /resetPassword（admin reset 令牌一次性消费、bcrypt 预哈希原子更新、sessionVersion+1 撤销旧会话、停用账号回滚令牌），并把 /reset-password 纳入未登录可访问。H5 验证改为显式 POST（GET 非消费提示，避免预览/预取烧令牌）；新增 /verify-email 与 /reset-password 页面（no-store/no-referrer/noindex、不回显令牌、analytics 在凭证路径跳过补发与上报）；实际挂载的 LoginModal 接通邮箱注册/登录、找回入口并保留游客路径。新增 tests/e2e/email-links.spec.cjs 与 email profile，完成真实 Chromium 点击流（H5 注册→登录→找回→重置→再登录；后台找回→重置→登录）。验收全部满足：公开页面可开且不回显令牌、GET 不消费 POST 一次性、后台 query 不触发投递 body 触发、过期/复用被拒、后台旧会话撤销、H5 与后台均可凭新密码重登。API 全量 385 tests/315 pass/0 fail/70 skip EXIT=0；前端 49/44/0 fail/5 skip；e2e 4/4 EXIT=0。targetGate/features 保持 null。",
+      "environment": "Windows 10、Node v24.18.0；隔离矩阵 api 18191/admin 18192/web 18193；隔离库 lumedrama_e2e_demo_l81_email__<run-token>；CORS 白名单仅含该矩阵来源；合成账号 example.test；Playwright Chromium 临时安装取证；仅 127.0.0.1；正式凭据留密钥系统；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V81.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V81-e2e.log（4/4，含浏览器点击流）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V81-api-full.log（385 tests/315 pass/0 fail/70 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V81-frontend-unit.log（49/44/0 fail/5 skip）",
+        "tests/e2e/.artifacts/l81-h5-logged-in.png、l81-h5-forgot-neutral.png、l81-h5-reset-done.png、l81-admin-forgot-body.png、l81-admin-reset-done.png、l81-admin-logged-in.png"
+      ],
+      "testReview": "覆盖：SSR 页面可公开打开且 HTML 不含 probe 令牌；客户端 GET 预览后 emailVerified 仍为 false、POST 成功且复用 400；后台 query 携带邮箱不新增 outbox 记录而 body 触发一条；后台 reset 后旧会话 401、复用 400、新密码登录 200；浏览器真实点击 H5 注册/登录/找回/重置/再登录与后台找回/重置/登录。脆弱点：浏览器用例依赖 Playwright，缺失时自动 skip（HTTP/SSR 层仍执行）；构建产物按 email 矩阵的 NEXT_PUBLIC_API_BASE 内联，换端口需带 env 重建；CORS 白名单仅测试矩阵，生产失败关闭不变。过程修正：后台直连前缀改为 /api/admin/admin、为 email profile 增加 CORS 白名单、成功提示改为本地化文案。诚实边界：真实邮件通道未接入，delivered=false，链接取自 NODE_ENV=test 隔离收件箱；真实通道与公网验收属 L82/L57。",
+      "blocked": []
+    },
+    "L82": {
+      "status": "blocked",
+      "reason": "supplier-credential-or-account：真实邮件通道（Resend API Key+已验证域或外部 SMTP）未提供，无法从真实邮箱验收投递。",
+      "next": "负责人在凭证中心填写 smtp.resendApiKey 或 SMTP 主机/端口/用户/密码/发件人并测试启用；随后从真实测试邮箱验收 H5/后台邮件与链接，运行 npm run mail:recover 观察 email_outbox.delivered。",
+      "summary": "工程链路已完成（G2）：Resend HTTPS 与自实现 SMTP 适配器、outbox pending/retrying/delivered/failed/permanent 状态机、幂等键与 AES-GCM 收件人信封、mail-recover 恢复脚本；本地协议级端到端测试通过。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/PRODUCT-GAP-G2.md",
+        "docs/runbooks/mail-transport.md"
+      ]
+    },
+    "L83": {
+      "status": "done",
+      "summary": "归因载荷与同意口径收口：前端统一载荷 {eventId,type,channel,orderId?}，ts 只由服务端模型默认写入（客户端携带 ts 被路由以 400 拒绝）；待上报队列改为按账号桶隔离（guest/u_<userId>），带 7 天 TTL 与 5 次尝试上限，过期条目清理后不复活；失败按分类处理（网络/429/5xx 留队，4xx/非法载荷丢弃）；撤回经 consent 变更通知立即清空全部账号桶队列与渠道/落地/留存标记；凭证路径过滤先剥离地区语言前缀再判定。新增 attribution 隔离矩阵与真实 Chromium 端到端：EU 零请求、US landing 实际 HTTP 且载荷白名单无 ts、Reject optional 即清、503 拦截留队并在恢复后幂等补发（同 eventId 仅一条）、A/B 账号切换不跨桶发送且切回 A 可补发。定向 RED 2/10 fail→GREEN 10/10；e2e 2/2 EXIT=0；API 全量 385 tests/315 pass/0 fail/70 skip EXIT=0；前端全量 54 tests/49 pass/0 fail/5 skip EXIT=0。targetGate/features 保持 null。",
+      "environment": "Windows 10、Node v24.18.0；隔离矩阵 api 18194/admin 18195/web 18196，隔离库 lumedrama_e2e_demo_l83_attribution__<run-token>（守卫仅限回环+lumedrama*）；CORS 白名单仅该矩阵来源；合成 example.test 主体；Playwright 临时安装于 _tmp_pw 并复用 D:/dev-tools/playwright-browsers 的 chromium-1148（channel=chromium 回退）；frontend 以 NEXT_PUBLIC_API_BASE=http://127.0.0.1:18194 重建产物；仅 127.0.0.1；正式凭据留密钥系统；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V83.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V83-red.log（RED 2/10 fail）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V83-green.log（GREEN 10/10，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V83-e2e.log（2/2，含真实 Chromium 点击流）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V83-api-full.log（385 tests/315 pass/0 fail/70 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V83-frontend-unit.log（54 tests/49 pass/0 fail/5 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V83-build.log（next build EXIT=0）",
+        "tests/e2e/.artifacts/l83-us-landing.png、l83-withdrawn.png、l83-recovered.png"
+      ],
+      "testReview": "覆盖：HTTP 层四类事件接收、ts 服务端写入、客户端 ts 400；浏览器 EU/US 两态、撤回即清与 reload 零请求、过期不复活、503 留队与恢复幂等补发（预投同 eventId 命中去重）、A/B 账号桶隔离与切回补发；契约层 6 条 L46+L83 断言（载荷/ts/分桶/TTL/错误分类/同意监听/凭证前缀）。脆弱点：e2e 依赖 Playwright 与既有浏览器目录，缺失时浏览器用例自动 skip（HTTP 用例仍执行）；构建产物内联 18194，换端口需带 env 重建；harness 账号隔离用例主要验证分桶键，ownerBucket 字段为纵深防御（RED 探针 accountBucket 恒 guest 才命中）；retention 为「老访客每次加载」口径，若产品要求每会话一次需另行确认。过程更正：两条 L46 旧静态断言随实现更名（QUEUE_KEY→QUEUE_PREFIX/queueKey、直接 isPurposeGranted 门→granted(region)）更新为等价断言，意图未删；C 场景点击首次命中隐藏的移动页脚按钮，改取可见的桌面入口（.last()）。诚实边界：凭证页在默认与地区语言路径下的零归因已做源码契约覆盖，逐语言真机点击与 HTTP/日志保护属 L95 联合验收。",
+      "blocked": []
+    },
+    "L84": {
+      "status": "done",
+      "summary": "归因收入缺失检查与补偿收口：AttributionEvent 增加 conversionKey+type 唯一部分索引（并发唯一约束）；recordEvent 在 eventId/conversionKey 冲突时回读去重；新增 compensateMissingAttribution（仅服务端 server_success/refund，eventId+conversionKey 双幂等，失败登记不抛出）、attributionLedgerReport（订单/退款两侧 missing、amount/currency-mismatch、指向不存在单据的 unknownEvents，计数自洽）、migrateAttributionDedup（保留最早一条清理重复并重建索引，可重复执行）；渠道继承限定 ATTRIBUTION_WINDOW_DAYS=30 有效时间窗，窗外按 direct；finance 后台（adminAuth）新增 report/compensate/migrate-dedup 三个入口。fulfill/reconcile 改为命名空间调用归因服务，故障模拟下交易仍完成。定向 RED 5/6 fail→GREEN 7/7；API 全量 392 tests/322 pass/0 fail/70 skip EXIT=0；L46 定向回归 4/4。targetGate/features 保持 null。",
+      "environment": "Windows 10、Node v24.18.0、mongoose 9.13.3；隔离库 lumedrama_test_l84_attribution_financial__<run-token>（守卫仅回环+lumedrama*）；隔离 API 127.0.0.1:18204；合成 example.test 主体/CoinPlan；未触达真实网关或生产数据；正式凭据留密钥系统；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V84.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V84-red.log（RED 5/6 fail）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V84-green.log（GREEN 7/7）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V84-api-full.log（392/322/0/70，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L84-L96-L97.md"
+      ],
+      "testReview": "覆盖：归因故障替身下 fulfillOrder 完成且无转化入库→补偿补出且重复只记一次；报告区分金额不一致/孤儿事件/缺失且计数自洽；退款补偿一次且 conversionKey 跟随退款单；8 路并发 attributeOrderSuccess 与同 conversionKey 异 eventId 均只留一条；迁移先删唯一索引构造存量重复再收敛、重复执行幂等；30 天窗口内外渠道继承对照；后台无 key 拒绝 + 三端点结构断言。脆弱点：迁移用例依赖对索引的显式 drop/sync，若库被外部占用会失败；补偿 limit 默认 200 上限 500，超大存量需分批；报告接口默认全量。过程更正：fulfill/reconcile 原解构导入无法模拟故障，改命名空间引用（行为等价）；admin 账号直插集合避免模型预保存二次哈希；RED 阶段一次因 RefundRecord 未引入与非 ObjectId 单据查询暴露实现缺陷并修复。诚实边界：L78 首发市场同意规则验收前未新增服务端抑制逻辑；外部渠道回传属 L90；浏览器撤回与服务端营销事件抑制的分界已在证据说明。 独立复查确认原 7 项通过，沙箱实际退款及顺序补偿后两笔各记一次。批次欠扫、并发报数和实收实退口径缺陷按 L98 验收，退款同键并发预留和旧测试空跑按 L99 验收。",
+      "blocked": []
+    },
+    "L85": {
+      "status": "done",
+      "summary": "转码队列可回收并接入媒体工作流收口：TranscodeJob 增加 sourceVersion/previousOutputs/leaseOwner/leaseExpiresAt 与 {status,leaseExpiresAt} 索引；worker 以 TRANSCODE_LEASE_MS 租约原子认领，runOnce 先 recoverStaleJobs 回收过期 processing，complete/fail 校验持有者租约（无租约存量按原持有者兼容），来源版本变化重排任务并把旧输出并入 previousOutputs；只有非空、档位合法、高度有效、http(s) 地址的输出生效；后台上传视频自动入队 media:<url>（sourceVersion=size:mtimeMs）并在响应给出摘要，短剧 store/update 在 videoUrl 存在时入队 sv:<docId>；ops 新增 GET /transcode/jobs（x-ops-token 保护，limit≤100）且 status 摘要含 staleProcessing。定向 RED 7/8 fail→GREEN 11/11；L49 定向回归 6/6；API 全量 403 tests/333 pass/0 fail/70 skip EXIT=0（基线 L84 392/70 skip，增量恰为 L85 用例）。targetGate/features 保持 null。",
+      "environment": "Windows 10、Node v24.18.0、mongoose 9.13.3；隔离库 lumedrama_test_l85_transcode_recovery__<run-token>（守卫仅回环+lumedrama*）；隔离 API 127.0.0.1:18150（L49 回归沿用 18149）；合成 example.test 管理员/movieseries 与 ftyp 合成 mp4/png 字节；未触达真实对象存储/ffmpeg/生产数据；正式凭据留密钥系统；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V85.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V85-red.log（RED 7/8 fail）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V85-green.log（GREEN 11/11，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V85-l49-regression.log（L49 回归 6/6）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V85-api-full.log（403/333/0/70，EXIT=0）",
+        "docs/runbooks/video-operations.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L85-REVIEW.md"
+      ],
+      "testReview": "覆盖：源版本变更重排且旧输出保留、同版本幂等；并发认领互斥与租约字段；崩溃后过期任务回收并可再次完成；旧 worker 迟到写回被拒；空/非法输出不得成功；runOnce 先回收再认领（强断言两条任务最终 succeeded 且清租约）；ops jobs 明细与 401 与 status.staleProcessing；上传 mp4 自动入队且 png 不入队；短剧新建/换源入队与重排；无租约存量写回兼容；{status,leaseExpiresAt} 索引存在且重复 syncIndexes 幂等。脆弱点：用例间台账残留会污染 FIFO/回收计数，已加 afterEach 清理；LEASE_MS 默认 60s 需按真实转码时长评估；短剧地址取 videoUrl||url，前端唯一口径待 L86 联调确认。过程更正：RED 后补索引/兼容用例时先发现错误文案不含字段名、helper 误判 url（实际 videoUrl）两处实现问题并修复；未删除任何既有断言，仅等价修正文案断言与加强过宽的 runOnce 断言。诚实边界：真实对象存储/ffmpeg 与真实分档产物验收属 L86/L49 外部输入；previousOutputs 承载旧产物保留，对外切换收口属 L86 发布流程。 独立复跑原 11 项和 L49 6 项均通过。runOnce 迟到成功及失败、无租约存量恢复缺口转 L100；同版本并发入队、M4V 和媒体保存后入队故障转 L101。",
+      "blocked": []
+    },
+    "L86": {
+      "status": "done",
+      "summary": "已收口并保留三档真实流证据：修复 EpisodePlayerView 的 renditions/renditionName/onSelectRendition 未定义引用（实际 H5 路由 HTTP 500 根因），新增同集切档进度保留与切集归零；实际剧集路由 SSR 200、默认 720p、切 240p 进度保留、字幕轨保留、拉档失败回退原始凭证流、For You 默认转码档与回退全部通过。换源旧档与规模化凭证发放归 L102，租约与入队恢复归 L100/L101。",
+      "environment": "Windows 10、Node v24.18.0、mongoose 9.13.3、真实 FFmpeg D:\\tools\\ffmpeg（libx264/aac）、Playwright Chromium 1234（D:/dev-tools/playwright-browsers）；隔离库 lumedrama_test_l86_local_transcode/l86_worker_entry/l86_playback/l86_h5_route（守卫仅回环+lumedrama*）；隔离 API 127.0.0.1:18160/18162/18170，隔离前端 127.0.0.1:18083（独立 NEXT_DIST_DIR=.next-l86dev）；合成 example.test 账号与合成视频；CORS 显式放行本地测试域；未触达对象存储/CDN/生产数据；正式凭据留密钥系统；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V86.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V86-red.log（修复前 6/7，档位 token 403 not_found）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V86-green.log（7/7，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V86-worker-entry.log（3/3，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V86-frontend.log（58 tests/0 fail/5 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V86-playback.log（Chromium readyState=4/currentTime>0/427x240，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V86-h5-route.md（本轮 H5 端到端验收报告）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V86-h5-route.log（E2E EXIT=0，四场景全过；media token 已脱敏）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/l86-h5-route-check.cjs（可复跑 E2E：FFmpeg 三档 + Next dev SSR + Chromium 切档/回退/For You）",
+        "复跑命令：cd frontend && node --test test/l86-renditions.test.cjs；node docs/plans/2026-12-09-short-drama-loop/evidence/l86-h5-route-check.cjs；npx eslint --no-eslintrc --rule \"{\\\"no-undef\\\":\\\"error\\\"}\" frontend/pages/episodes/[slug].js",
+        "修改范围：frontend/pages/episodes/[slug].js（档位 props 下发 + resumeRef/resumeVideoRef）、frontend/test/l86-renditions.test.cjs（新增切档进度保留与切集归零用例）",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-REVIEW.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L86-FOLLOWUP.md"
+      ],
+      "testReview": "新增用例命中真实行为层：环境探测/坏输入失败、真实两档生成+ffprobe 高度校验、授权 renditions 下发、逐档 token+Range 206、匿名 401、锁定集/撤下/封禁 403、换源重排旧档留存、坏输入按上限收敛；入口用例覆盖单发退出、常驻停机、端到端转码；H5 契约新增切档换源保留进度、切集归零、select onChange 走 onSelectRendition、档位 props 下发断言。既有断言全部保留（L85 及历史用例、For You 首帧 directSrc 行为无删减）。并发首次入队同 videoId、无租约存量 processing 回收、迟到写回 owner 传递属 L100/L101，未在本轮覆盖；跨市场版权地区迁移用例未新增，沿用 L20/L36 既有门禁；版本回滚/凭证查找归 L102。 独立复查确认 L86 定向 7/7、worker 入口 3/3 及三档真实解码；修复前实际 H5 路由返回 500、No-undef 命中 4 处。本轮修复后：eslint no-undef 0；契约 5/5；前端全量 59 tests/0 fail/5 skip；API 定向 10/10；真实浏览器 E2E 四场景 EXIT=0（SSR 200；默认 720p currentTime≈0.80，切 240p 后 currentTime≈1.00、tracks=1、videoHeight=240；拉档失败无 Clarity 控件且回退原始凭证流 readyState≥2/currentTime>0；For You transcoded 默认档与 abort 回退均播放）。真实浏览器验证为 headless Chromium，Docker 容器内验证未执行。 独立复跑实际剧集路由 200，默认 720p 切到 240p，约 0.73s 续播且字幕保留；剧集和 For You 的列表故障回退通过。选中档位凭证请求或媒体流独立失败时停播按 L103 收口，原回放脚本的隔离及清理按 L88 收口。"
+    },
+    "L87": {
+      "status": "done",
+      "summary": "V87-A～M 收口后，按二轮独立复查补齐 V87-N：DELETE /deleteUserAccount 成功响应按执行权结果映射——busy/superseded 回执 processing（带 requestId、不得声称 completed），alreadyCompleted 与普通完成回执 completed；新增真实 HTTP 四场景回归（普通完成、跨进程 busy、迟到 superseded、已完成幂等）并与台账逐项核对。扩展用例 20/20、关联 19/19、全量 450 项 374 通过 0 失败。",
+      "environment": "2026-12-12，Windows、Node v24.18.0、回环 HTTP + 本机 mongod、带运行后缀的一次性隔离库、两个独立 Node 进程配合服务端暂停注入；未连接生产。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V87.md（原交付，保留）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V87-independent.md（独立复查退回原因，保留）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V87-EFGH.md（V87-E～H 结果，保留）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V87-IJKLM.md（V87-I～M 结果，保留）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V87-N.md（V87-N HTTP 状态映射与四场景回归）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V87-r-extended.log（20/20，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V87-r-data-requests.log（19/19，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V87-r-api-full.log（450: 374 pass/0 fail，其余 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-12-L87-CLOSEOUT.md",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-12-L87-RECHECK.md（复验退回记录，保留）",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-12-L87-ROUND2-RECHECK.md（二轮复验记录，保留）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V87-round2-recheck.md（二轮复验摘要，保留）",
+        "api/scripts/sync-datarequest-claim.cjs（历史 deletion claimKey 回填，幂等/干跑/定向索引维护）",
+        "docs/runbooks/privacy-requests.md（执行归属/删后恢复/受众/分页/迁移/HTTP 状态映射已更新）",
+        "复跑命令：node --test api/test/extended-data-requests.test.js；node --test api/test/data-requests.test.js api/test/account-write-policy.test.js；node --test \"api/test/*.test.js\"；MONGO_URI=<隔离库> node api/scripts/sync-datarequest-claim.cjs --dry-run",
+        "修改范围：api/routes/client/user.js、api/test/extended-data-requests.test.js、docs/runbooks/privacy-requests.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V87-N-independent.md"
+      ],
+      "testReview": "定向 39/39（扩展 20 + 闭环/策略 19），默认全量 450 项中 374 通过、0 失败、其余跳过。V87-A～M 断言全部保留；新增 V87-N 经真实 DELETE 请求覆盖普通完成、外部进程持锁 busy、迟到 superseded 与已完成幂等四类映射，并逐项核对响应 data.status 与数据库台账。脆弱性：场景三依赖测试进程内首个进度写暂停注入与显式 sleep(>1.5s 租约)；HTTP code 保持 200+data.status 方案，未采用 202；生产租约默认 5s 可按库规模调整。 默认全量并行模式出现固定端口与共享库资源冲突，单并发 `--test-concurrency=1` 全量复跑 450/374/0/76 通过。后续持续收口回归采用单并发，全量跨进程场景保留专门用例。",
+      "blocked": []
+    },
+    "L88": {
+      "status": "done",
+      "summary": "新增 support profile（18221/18222/18223）与 support-browser.spec.cjs 真机矩阵：H5 举报提交按会话身份落隔离库、后台分派结案并 HTTP 复核（timeline submit→assign→close）、390×844+ar-SA RTL 可复跑夹具、真实身份归因 + 沙箱付费订单本人关联 + 两页客服 mailto 一致。harness 增加构建标记 NEXT_PUBLIC_API_BASE 启动前断言；其余四个浏览器 spec 的 loadPlaywright 在 E2E_REQUIRE_BROWSER=1 时缺失即抛错。CI web job 固定 playwright 1.66.0（tests/e2e lockfile）+ apt ffmpeg + chromium 安装入口，并以该守卫独立运行 L83/L96/L97 归因、L81/L95 邮件、L88、L103 五个矩阵；backend selfboot 输出 api-selfboot.json 并上传。本地五矩阵 25/25、API 407 pass 0 fail、前端 57 pass 0 fail、operations+market 11 pass 0 fail。",
+      "environment": "Windows 10.0.19045 / Node v24.18.0 / Chromium 1259（PLAYWRIGHT_BROWSERS_PATH=D:\\dev-tools\\playwright-browsers）/ ffmpeg D:\\tools\\ffmpeg\\ffmpeg-master-latest-win64-gpl\\bin / profile support=api 18221 admin 18222 web 18223 / 仅 127.0.0.1 与隔离 MongoDB / E2E_CHROMIUM_EXECUTABLE 供 email-links 指定完整 Chromium。CI 使用 ubuntu-latest + tests/e2e npm ci + playwright install --with-deps chromium + apt ffmpeg。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V88-ci-browser-matrix.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V88-red.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V88-support-green.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V88-attribution-browser-green.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V88-attribution-lifecycle-green.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V88-email-green.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V88-playback-green.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V88-api-regression.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V88-frontend-regression.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V88-e2e-regression.log"
+      ],
+      "testReview": "1) RED 先失败于 boot('support') 缺 profile（V88-red.log，EXIT=1）。2) GREEN 后关键点击流全部由真实 Chromium 执行：H5 举报提交、后台分派/结案（exact 选择器避开「已分派」筛选歧义，模态确认用 focus+Enter 绕过 MUI 容器遮挡）、移动端/RTL、归因载荷白名单与订单归属。3) 后台 HTTP 层复核带 Authorization/key 头并回查 closed 列表；证据 JSON 写入 tests/e2e/.artifacts/l88-*.json。4) 既有 operations+market e2e 仍 11 pass/0 fail，证明 harness 新增断言不破坏旧矩阵。5) CI runner 实际执行未在本机运行，已在证据 md 边界中声明；真实外部邮件/支付不在范围。"
+    },
+    "L89": {
+      "status": "done",
+      "reason": "本机无可用 Docker CLI/Engine，真实 Docker runner 证据缺失。复查确认镜像构建与启动配置需 L104 修复，冒烟判定和隔离需 L105 修复。",
+      "next": "先完成 L104、L105，再用实际 Docker Engine 与 Compose v2.24.4+ 在隔离 runner 执行完整冒烟并留 JSON 及退出码。需要转码 profile 时验证真正 worker 和 FFmpeg 行为。",
+      "summary": "工程与真实 Docker Engine 验收完成：tests/deploy/compose-smoke.cjs 具备能力门控/静态预检/完整 staging 冒烟（合并 config、build、up、Mongo 健康门控、三服务 HTTP、ops 探针、多文档事务、api 重启、down -v、可选转码 profile）；本机 PATH 无 docker 时改用 VirtualBox VM 内 Engine 29.1.3（DOCKER_HOST=tcp://127.0.0.1:2375）实跑 12 步全 PASS（G6）；workflow verify.yml 已接入 CI 步骤。范围说明：GitHub 远端 runner 未实际执行（本机无公网 runner 权限），以本机真实 Engine 原始日志为验收证据。",
+      "environment": "Windows 10、Node v24.18.0、仓库 E:\\童话短剧系统；docker/docker compose CLI 不存在，DOCKER_HOST=tcp://127.0.0.1:2375 无守护进程；本轮只做静态检查，未启动任何容器；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/PRODUCT-GAP-G6.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/PRODUCT-GAP-G6-exit.txt（EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/PRODUCT-GAP-G6-run.json",
+        ".github/workflows/verify.yml"
+      ],
+      "testReview": "覆盖 build/config/up/事务/restart/media/down 与转码 profile；不含公网 runner 与生产凭据。"
+    },
+    "L90": {
+      "status": "blocked",
+      "reason": "supplier-credential-or-account+owner-input：真实广告渠道测试预算与平台回执未提供；奖励广告未获批准。",
+      "next": "批准 rewardedAds 测试范围与预算，提供可追踪渠道；闭合实收/退款/平台回执与重复传输合规。"
+    },
+    "L91": {
+      "status": "done",
+      "summary": "Express 5 迁移评估与落地：在隔离副本 .tmp-l91-express5（复制 api 与 docs/frontend 夹具、排除 node_modules/uploads）安装 express@^5.3.0，对 42 个文件 230 条路由字面量做 4.22.3/5.3.0 注册对比（diffCount=0），并完成隔离全量 510/428/0/82；主仓按 TDD 先把 dependency-policy 断言改为 5.x（RED EXIT=1），再升级 package.json ^5.3.0 并官方源 npm install（锁内 5.3.0、path-to-regexp 8.4.2），政策 4/4 GREEN。同步 dependency-maintenance 手册、新增 express5-evaluation.md，并更新规划/交付说明；未提交、未推送、未部署，对外发布按既有审批口径。",
+      "environment": "本地回环环境：Windows 10、Node v24.18.0、npm 官方 registry、MongoDB 7.0（127.0.0.1）；隔离测试库与合成数据，无生产流量、无真实代理分帧验证。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V91-express5-migration.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V91-red.log（RED：政策断言改为 5 后 1 失败，X_EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V91-green.log（4/4，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V91-route-compat.log（230 条字面量 diffCount=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V91-scratch-targeted.log（99 tests / 65 pass / 0 fail / 34 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V91-scratch-api-full.log（隔离副本 510/428/0/82，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V91-npm-install.log（EXIT=0，锁内 5.3.0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V91-api-full.log（510/428/0/82，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V91-frontend-regression.log（62/57/0/5，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V91-config-suite.log（102/102，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V91-selfboot.log（13/13 套件通过，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V91-npm-audit.log（0 vulnerabilities，EXIT=0）",
+        "复跑命令：node --test api/test/dependency-policy.test.js；node --test --test-concurrency=1 \"api/test/*.test.js\"；node api/scripts/selfboot-tests.cjs；npm audit --registry=https://registry.npmjs.org",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-12-TERMINAL-INDEPENDENT.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V91-independent.md"
+      ],
+      "testReview": "覆盖迁移前后同入口对比（Express 4 基线 V107 与 Express 5 主仓均为 510/428/0/82）、路由注册兼容性（230 条）、上传 multer 契约、原始支付 Webhook Buffer 路径、错误处理中间件签名、政策与锁文件一致性、自举 HTTP 集成矩阵（13/13）。未覆盖边界：真实生产流量与上游代理分帧、长连接/灰度发布观察；async rejection 由冒泡改为错误处理器 500 属预期行为收敛，已在评估文档 §6 写明。隔离临时目录 .tmp-l91-express5 已清理，日志归档至 evidence。 独立复跑补充确认 API 510/428/0/82、前端 62/57/0/5、配置 102/102、自举 13/13，Loop --next 为空。"
+    },
+    "L92": {
+      "status": "done",
+      "summary": "并发签发收敛为账号 credentialVersion 单一版本（签发即 $inc，consume/peek 强制绑定当前 email+version，漏撤销也判 superseded）；restore 按同次 consumedAt+version 精确回滚不覆盖后续撤销；节流改单文档聚合管道 upsert（新桶/过期桶原子、并发计数恰为实际次数）并为 EmailToken/RateLimitEntry 交付 TTL 索引与 sync-email-indexes.cjs 启用脚本；统一验证/重置失败策略（封禁不消费、删除/过期稳定失败、写入失败恢复）、会话与凭证版本撤销、bcrypt 72 字节输入上限且存量超长口令可登录；后台资料仅按会话主体更新，普通改密走 updatePassword 验当前口令，changePassword 页同步改造。",
+      "environment": "Windows 10、Node v24.18.0、仓库 E:童话短剧系统；MongoDB 127.0.0.1 隔离库（lumedrama_test_l92_* 及一次性 lumedrama_probe_*，均已清理）；未使用生产库、未配置真实 SMTP；未提交、未推送、未部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V92.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V92-lifecycle.log（8/8 pass，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V92-regression.log（email-recovery/account-verification/email-link-flows/session-policy 25/25 pass，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V92-api-full.log（421 tests：345 pass / 0 fail / 76 skipped，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V92-index-sync.log（连续两次 EXIT=0，changed=[]，TTL+唯一索引齐全）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V92-admin-build.log（admin build 28/28，EXIT=0）",
+        "复跑命令：node --test api/test/email-concurrency-lifecycle.test.js；node --test \"api/test/*.test.js\"；node api/scripts/sync-email-indexes.cjs；pnpm --config.engine-strict=false --dir admin build",
+        "修改范围：api/models/{User,Admin,EmailToken,RateLimitEntry}.js、api/services/email-tokens.js、api/lib/{throttle,password-policy}.js、api/routes/{admin.js,client/user.js}、admin/pages/changePassword.js、api/scripts/sync-email-indexes.cjs（新增）、deploy/README.md、api/test/email-concurrency-lifecycle.test.js（新增）、api/test/account-verification.test.js（夹具补绑定字段）",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L92-INDEPENDENT.md"
+      ],
+      "testReview": "新增 8 项契约测试全部通过；既有 L80/L81/L42/L13 相关 25 项回归全过；API 全量 345 pass/0 fail（76 项既有「需要隔离库」人工待办保持 skipped）。连续 12 次独立重跑 L92 新测试 0 失败。测试期发现并修复两处真实缺陷：revokeTokens 省略 purpose 时 undefined 进入查询导致漏撤销；consume/peek 未强制账号当前版本使并发签发漏网旧凭证可用。生产保护（NODE_ENV=production 无 ALLOW_PRODUCTION_INDEX_SYNC=1 退出 78）与脚本幂等已实测。未验证：真实 Docker runner（L89 范畴）、真实 SMTP 投递、副本集事务路径。 独立复跑定向及关联 33/33、默认全量 421/345/0/76。最终账号写入的并发边界转 L106；隔离库确认 TTL 同步删除未声明索引，迁移改造转 L107，两项纳入 L82 前置。"
+    },
+    "L93": {
+      "status": "done",
+      "summary": "独立复查退回后完成三项收口：①测试夹具自带固定合成 JWT_SECRET 并清理 APP_DEPLOYMENT，干净父进程直接运行即通过；②隔离判定同时检查 NODE_ENV 与部署身份 APP_DEPLOYMENT，生产/public/public-staging/staging 失败关闭为脱敏，未知身份启动拒绝，compose 生产注入 public、staging 注入 public-staging；③客户端/后台找回将凭证签发、outbox 写入与投递故障限制在受控分支，两端正常/未知/非法/节流/封禁/停用与故障均返回同一中性 200 合同，日志只含 stage 与错误码。",
+      "environment": "Windows、Node v24.18.0、回环 MongoDB 隔离库与 API；测试进程不继承 JWT_SECRET/APP_DEPLOYMENT，未使用真实 SMTP、正式库或供应商账号；未提交、推送、部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V93-closeout.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V93-closeout-mail-isolation.log（8/8 pass，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V93-closeout-targeted.log（mail-isolation + email-recovery/account-verification/email-link-flows/session-policy/email-concurrency-lifecycle/data-requests/env 共 53/53 pass，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V93-closeout-api-full.log（430 tests：354 pass / 0 fail / 76 skipped，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V93.md（初版交付，保留）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V93-independent.md（独立复查退回记录）",
+        "复跑命令：Remove-Item Env:JWT_SECRET,Env:APP_DEPLOYMENT; node --test api/test/mail-isolation.test.js; node --test <关联 8 文件>; node --test \"api/test/*.test.js\"",
+        "修改范围：api/lib/mailer.js、api/config/env.js、api/routes/client/user.js、api/routes/admin.js、api/test/mail-isolation.test.js、api/test/env.test.js、deploy/compose.yaml、deploy/compose.staging.yaml、deploy/.env.staging.example、deploy/README.md、api/.env.example",
+        "docs/plans/2026-12-09-short-drama-loop/CHECKPOINT-2026-12-11-L93-CLOSEOUT.md"
+      ],
+      "testReview": "干净环境（无继承密钥）定向 8/8、关联 53/53、API 全量 430 项 354 pass/0 fail/76 skipped，退出码均为 0，满足 V93-A/B/C。故障合同用进程内 app 装配前替换 mailer 导出实现，覆盖抛错与 delivered=false 两种故障，未在生产代码引入测试开关；封禁用户与停用后台账号分支补齐。边界：APP_DEPLOYMENT 未标记时按本地处理，仓库 compose 已显式标记公开身份；真实 SMTP 错误、公网代理与归档日志归 L82/L94/L95/L76，L107 接续历史 outbox 与索引迁移。"
+    },
+    "L94": {
+      "status": "done",
+      "summary": "新增 api/lib/site-urls.js 集中解析站点源并失败关闭：H5 验证/找回链接取 FRONTEND_URL，后台找回取 ADMIN_URL，删除内联 127.0.0.1 回退；sendEmail 落库前 assertLinkAudience，跨域/缺失抛错且零 outbox；生产与 public/public-staging 启动强制两个 HTTPS 公网站点源，已配置 SMTP_URL 时拒绝 HTTP；compose/.env.example/staging/README/runbook 补齐必填说明；后台找回正则放宽支持长 TLD；e2e harness 按 profile 构建指纹重建，解决 NEXT_PUBLIC_* 仅 build 时内联导致真机请求默认 81 的问题，浏览器直接从三种邮件完整 URL 完成 H5 verify、H5 reset、admin reset。",
+      "environment": "Windows 10、Node v24.18.0、仓库 E:童话短剧系统；回环 MongoDB 隔离库 lumedrama_*__<runtoken> 与 lumedrama_e2e_demo_l81_email__<token>（测试后清理）；Playwright 临时安装于 tests/e2e/_tmp_pw，复用本机 chromium-1259；未使用真实 SMTP、正式库或供应商账号；未提交、推送、部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V94-site-origins-email.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V94-api-full.log（459 tests：383 pass / 0 fail / 76 skipped，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V94-e2e-email.log（5/5，含真机三流程，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V94-frontend-build.log（frontend build EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V94-pw-chromium.log（Chromium 复用记录）",
+        "复跑命令：node --test api/test/email-origin-config.test.js api/test/env.test.js；node --test --test-concurrency=1 \"api/test/*.test.js\"；$env:E2E_PLAYWRIGHT_PATH='E:\\童话短剧系统\\tests\\e2e\\_tmp_pw\\node_modules\\playwright'; $env:E2E_CHROMIUM_EXECUTABLE='D:\\dev-tools\\playwright-browsers\\chromium-1259\\chrome-win64\\chrome.exe'; node --test --test-concurrency=1 tests/e2e/email-links.spec.cjs",
+        "修改范围：api/lib/site-urls.js（新增）、api/config/env.js、api/lib/mailer.js、api/routes/{client/user.js,admin.js}、admin/pages/forgotPassword.js、tests/e2e/harness.cjs、tests/e2e/email-links.spec.cjs、api/test/email-origin-config.test.js（新增）、api/test/{env,mail-isolation,account-verification,email-link-flows,email-recovery-policy,email-concurrency-lifecycle,admin-bootstrap,deployment-topology}.test.js、deploy/compose.yaml、deploy/.env.staging.example、deploy/README.md、api/.env.example、docs/runbooks/environment.md、.gitignore"
+      ],
+      "testReview": "定向站点源/环境 16/16；API 全量 459 项 383 pass/0 fail/76 skipped EXIT=0；e2e email 5/5（含 Playwright 真机三流程）EXIT=0。acc 四条均覆盖：三种 URL 各自出自配置站点源且带令牌；缺失/HTTP/私网阻止启动与投递；长 TLD 后台邮箱经真实请求体成功签发；浏览器从完整地址完成确认/重置且不重拼地址、不记录凭证。边界：headless-shell 下载超时，改用本机完整 Chromium 验收；真实 SMTP 通道、公网反向代理归 L82/L95/L76。"
+    },
+    "L95": {
+      "status": "done",
+      "summary": "HTTP 与日志层保护邮件凭证页：frontend/lib/locale.js 收敛出唯一凭证识别口径（CREDENTIAL_PATHNAMES、含 zht 旧别名前缀的 isCredentialPathname、getCredentialHeaderSources、CREDENTIAL_SECURITY_HEADERS），frontend/next.config.js 对 H5 全部凭证来源输出 no-store/no-referrer/noindex，admin/next.config.js 仅保护 /reset-password；analytics.js 归因停用改用同一 locale.isCredentialPathname 口径，删除本地重复清单；新增 tests/config/email-page-headers.test.cjs（路径识别/H5 与后台 headers/共用口径/日志脱敏 5 用例）并在 email-links.spec.cjs 追加 HTTP 响应头矩阵与各语言凭证页零归因真机用例；attribution-contract.test.cjs 的旧凭证路径用例同步升级为共用口径断言。",
+      "environment": "Windows 10、Node v24.18.0、仓库 E:\\童话短剧系统；回环 MongoDB 隔离库 lumedrama_e2e_demo_l81_email__<token>（测试后清理）；合成账号与游客；Playwright 位于 tests/e2e/_tmp_pw 并复用本机 chromium-1259；未使用真实供应商账号或外部服务；未提交、推送、部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V95-credential-pages-http-logs.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V95-frontend-full.log（154 tests：149 pass / 0 fail / 5 skipped，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V95-api-full.log（459 tests：383 pass / 0 fail / 76 skipped，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V95-e2e-email.log（7/7，含 L95 两例真机，EXIT=0）",
+        "复跑命令：node --test \"frontend/test/*.test.cjs\" \"tests/config/*.test.cjs\"；node --test --test-concurrency=1 \"api/test/*.test.js\"；$env:E2E_PLAYWRIGHT_PATH=...; $env:E2E_CHROMIUM_EXECUTABLE=...; node --test --test-concurrency=1 tests/e2e/email-links.spec.cjs",
+        "修改范围：frontend/lib/locale.js、frontend/next.config.js、admin/next.config.js、frontend/lib/analytics.js、tests/config/email-page-headers.test.cjs（新增）、tests/e2e/email-links.spec.cjs、frontend/test/attribution-contract.test.cjs"
+      ],
+      "testReview": "契约 5/5（默认语言/标准标签/旧别名 zht/近似路径不误伤、H5 headers 全覆盖且仅凭证页、后台仅 reset-password、归因与安全头共口径、日志脱敏 token/password/authorization/cookie→REDACTED 且错误中间件不含 query/body）；前端+配置全量 154 项 149 pass/0 fail/5 skip EXIT=0；API 全量 459 项 383 pass/0 fail/76 skip EXIT=0；真机 email-links 7/7：HTTP 矩阵覆盖默认/地区语言/zht/后台/X-Forwarded-* 代理入口三项安全头且不回显 token，先以 /?region=us 证明归因链路有效，再依次打开 /verify-email、/de-DE/reset-password、/zh-Hant/verify-email、/zht/reset-password 断言零归因。验收逐条对应。边界：代理行为以请求头模拟，真实反代/CDN 缓存与改写留待 L76；后台 /changePassword（登录后）不在清单；自动归档审计归 L76/L88。"
+    },
+    "L96": {
+      "status": "done",
+      "summary": "补发生命周期收口：引入 flushEpoch+AbortController，撤回/跨标签 storage 同步时自增代数并尽量 abort 在途请求；postEvent 状态优先于响应体并支持账号桶绑定（无 JSON 的 429/5xx 留队、其余非 2xx 丢弃）；flush/track 在发起与异步返回写队列前重新校验同意、账号与桶，响应期切换保留原桶禁止写新桶；clearAnalyticsState 先 revokeFlush。新增 L96 单元回归 4 例与真机 attribution-lifecycle（首条在途撤回零复活、跨标签页中止、真实登录/退出 userId 归属 null/A/null/B 且 guest 桶不跨账号发送），并保持 L83 全部验收。顺带补齐 4 个稳定错误码的前端文案映射，修复既有 critical-copy 红。",
+      "environment": "Windows 10、Node v24.18.0、仓库 E:童话短剧系统；回环 MongoDB 隔离库 lumedrama_*__<runtoken> 与 lumedrama_e2e_demo_l83_attribution__<token>（测试后清理）；合成账号 A/B 与游客；Playwright 位于 tests/e2e/_tmp_pw 并复用本机 chromium-1259；未使用真实供应商账号或外部服务；未提交、推送、部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V96-attribution-lifecycle.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V96-frontend-full.log（148 tests：143 pass / 0 fail / 5 skipped，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V96-api-full.log（459 tests：383 pass / 0 fail / 76 skipped，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V96-e2e-attribution.log（L83+L96 5/5，含真机，EXIT=0）",
+        "复跑命令：node --test frontend/test/attribution-consent.test.cjs; node --test \"frontend/test/*.test.cjs\" \"tests/config/*.test.cjs\"; node --test --test-concurrency=1 \"api/test/*.test.js\"; :E2E_PLAYWRIGHT_PATH=...; :E2E_CHROMIUM_EXECUTABLE=...; node --test --test-concurrency=1 tests/e2e/attribution-browser.spec.cjs tests/e2e/attribution-lifecycle.spec.cjs",
+        "修改范围：frontend/lib/analytics.js、frontend/test/attribution-consent.harness.mjs、frontend/test/attribution-consent.test.cjs、tests/e2e/attribution-lifecycle.spec.cjs（新增）、tests/e2e/attribution-browser.spec.cjs、frontend/lib/errorCopy.js、frontend/lib/i18nData.json"
+      ],
+      "testReview": "归因 harness 8/8；前端全量 148 项 143 pass/0 fail/5 skip EXIT=0；API 全量 459 项 383 pass/0 fail/76 skip EXIT=0；L83+L96 e2e 5/5（真机）EXIT=0。acc 三条均覆盖：撤回后未发出事件零出网/入库/复活且异步返回与他页不恢复清理；A/B/游客切换后队列与入库 userId 与有效身份一致；L83 原验收保持。边界：L96 的跨标签互清为预期行为，L83 用例已做页面/上下文隔离；真实多账户并发与广告平台回传归 L88/L90。"
+    },
+    "L97": {
+      "status": "done",
+      "summary": "同步归因启动与地区隐私选择：consent.js 新增 KNOWN_REGIONS(ISO alpha-2) 与三档 regionRule/defaultPurposes（opt-in 默认关、可确认一般地区默认开、缺失/非法/不可确认保守关）；analytics.js 新增 resumeAnalyticsAfterConsent 同页首次授权即时恢复（sessionStarted+sessionStorage 双去重）、initAnalytics 复用会话态消除二次启动、trackSessionEvents 串行化并加 inflightPosts/postGuarded 防止同 eventId 并发重复发送、canPersistState 存储探测失败关闭；ConsentSettings 改用市场地区 resolveRegionFromWindow 并处理保存失败(saveFailed)。新增 harness L97 用例 5 例、契约用例 1 例、真机用例 3 例，新增 runbook attribution-consent-lifecycle.md。",
+      "environment": "Windows 10、Node v24.18.0、仓库 E:童话短剧系统；回环 MongoDB 隔离库 lumedrama_*__<runtoken> 与 lumedrama_e2e_demo_l83_attribution__<token>（测试后清理）；合成账号与游客；Playwright 位于 tests/e2e/_tmp_pw 并复用本机 chromium-1259；未使用真实供应商账号或外部服务；未提交、推送、部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V97-attribution-consent-sync.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V97-frontend-full.log（149 tests：144 pass / 0 fail / 5 skipped，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V97-api-full.log（459 tests：383 pass / 0 fail / 76 skipped，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V97-e2e-lifecycle.log（L96+L97 真机 6/6，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V97-e2e-browser.log（L83 真机回归 2/2，EXIT=0）",
+        "复跑命令：cd frontend && node --experimental-loader ./test/_l83_loader.mjs --test ./test/attribution-consent.harness.mjs; node --test \"frontend/test/*.test.cjs\" \"tests/config/*.test.cjs\"; node --test --test-concurrency=1 \"api/test/*.test.js\"; :E2E_PLAYWRIGHT_PATH=...; :E2E_CHROMIUM_EXECUTABLE=...; node --test --test-concurrency=1 tests/e2e/attribution-lifecycle.spec.cjs tests/e2e/attribution-browser.spec.cjs",
+        "修改范围：frontend/lib/consent.js、frontend/lib/analytics.js、frontend/components/ConsentSettings.js、frontend/lib/i18nData.json、frontend/test/attribution-consent.harness.mjs、frontend/test/attribution-contract.test.cjs、tests/e2e/attribution-lifecycle.spec.cjs、docs/runbooks/attribution-consent-lifecycle.md（新增）"
+      ],
+      "testReview": "归因 harness 13/13（L83 4、L96 4、L97 5）；前端全量 149 项 144 pass/0 fail/5 skip EXIT=0；API 全量 459 项 383 pass/0 fail/76 skip EXIT=0；真机 lifecycle 6/6（DE 冷启动零请求→同页面板开启分析同页 landing 入库且 reload 不重复；zz 未知地区零请求零增量；撤回后同页重授权仅新增一条新 landing）与 browser 2/2 EXIT=0。验收逐条对应：同页首次授权无需刷新、撤回后零后续采集、重新授权只发新事件、缺失/不可信地区与不可保存偏好安全失败关闭、凭证页始终零归因。边界：存储受限真机场景会连带影响站点其它存储读写，未在浏览器复现，改由 harness brokenStorage 用例与静态契约覆盖；KNOWN_REGIONS/opt-in 清单仍需负责人按首发市场与官方来源复核（L78 联动）。"
+    },
+    "L98": {
+      "status": "done",
+      "summary": "财务归因补偿改为扫描式推进（skip/limit + 稳定排序 createdAt,_id，上限 50×2000），已覆盖/失败记录不再占满首批；汇总区分 duplicateOrders/duplicateRefunds 与 compensated/scanned/complete。事实来源统一为实扣 chargedAmountMinor/chargedCurrencyCode（旧数据回退报价），事件落库业务时间 ts=succeededAt||updatedAt||createdAt；revenueByChannel 按 ts 配对历史窗口并新增 currency-mismatch；attributionLedgerReport 订单/退款记录改用 buildBusinessRange（succeededAt，无该字段回退 createdAt）配对、事件行按 ts，订单期望改实扣并补币种核对，退款逐条核对所属订单/事件币种。Order 新增 succeededAt，markOrderTerminal 首次转 success 时写入且不覆盖。",
+      "environment": "Windows 10、Node v24.18.0、仓库 E:\\童话短剧系统；回环 MongoDB 隔离库（lumedrama_test_l98_attribution_batches__<runtoken> 等，测试后清理）；合成账号与订单/退款记录；sandbox 支付适配器与 127.0.0.1；未使用真实支付渠道/对象存储/外部服务；未提交、推送、部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V98-financial-attribution-compensation.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V98-red.log（6/6 fail）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V98-green-targeted.log（6/6，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V98-api-full.log（465 tests：389 pass / 0 fail / 76 skip，EXIT=0）",
+        "复跑命令：node --test api/test/attribution-compensation-batches.test.js；node --test api/test/attribution.test.js api/test/attribution-financial-integrity.test.js；MARKET_*_SELF_BOOT=1 node --test --test-concurrency=1 <对应文件>；node --test --test-concurrency=1 \"api/test/*.test.js\"",
+        "修改范围：api/services/attribution.js、api/models/Order.js、api/services/order-service.js、api/test/attribution-compensation-batches.test.js（新增）"
+      ],
+      "testReview": "定向 RED 6/6 fail→GREEN 6/6：T1 limit=1 首批已覆盖仍扫到后续且连跑收敛；T2 并发同键 DB=1、missing 合计=2、created 合计=1、duplicates≥1；T3 报价 1000 USD/实扣 900 CAD 出具 900 CAD 且报告无差异；T4 错币种退款 mismatches 含 currency-mismatch；T5 跨日迟到补偿事件 ts≈业务日且窗口内 missing 不含；T6 两笔部分退款库内实退 500，revenueByChannel USD 行 successCount=1/refundCount=2/gross=1000/refunded=500/net=500，ledger refunds.total=2/attributed=2。回归：attribution+financial-integrity 11/11；payment-reconcile（自举）11 pass/0 fail；gateway-refunds（自举）9/9；payment-fulfillment（自举）7/7；API 全量 465 tests 389 pass/0 fail/76 skip EXIT=0。边界：真实平台回传、营销抑制规则与 L90/L78 联调不在本任务；扫描上限保守显式标记未扫完。"
+    },
+    "L99": {
+      "status": "done",
+      "summary": "修复同键并发退款预留：applyRefund 的 RefundRecord.create 竞争失败（唯一键 11000/11001）时释放本次预留并返回既有台账（failed 走原键重试），其他写入失败也释放预留再抛出；settleRefundSuccess 在结算条件未命中（并发已结算）时返回既有 succeeded 记录并标 duplicate，杜绝空指针与重复反权益/归因。gateway-refunds.test.js 七处 return guard(t) 保留默认跳过、自举模式未连接改为抛错，确保隔离自举时进入断言；余额断言改增量口径、随机 ObjectId 幽灵用户改真实合成账号；在途刷新补 return。新增 api/test/refund-concurrency.test.js。",
+      "environment": "Windows 10、Node v24.18.0、仓库 E:\\童话短剧系统；回环 MongoDB 隔离库（lumedrama_test_l99_refund_concurrency__<runtoken> 等，测试后清理）；合成账号与订单/退款；sandbox/stub 受控适配器与 127.0.0.1；未触达真实网关/渠道、对象存储或外部服务；未提交、推送、部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V99-refund-concurrency-reservation.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V99-red.log（4 用例 2 fail）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V99-green-targeted.log（6/6，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V99-gateway-refunds-selfboot.log（9/9 / 0 skip）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V99-selfboot-refund.log（汇总 1/1）、V99-selfboot-payment.log（30/30，汇总 4/4）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V99-api-full.log（471 tests：395 pass / 0 fail / 76 skip，EXIT=0）",
+        "复跑命令：node --test api/test/refund-concurrency.test.js；node --test api/test/gateway-refunds.test.js；$env:MARKET_REFUND_SELF_BOOT=1; node --test --test-concurrency=1 api/test/gateway-refunds.test.js；cd api; node scripts/selfboot-tests.cjs --only refund|--only payment；node --test --test-concurrency=1 \"api/test/*.test.js\"",
+        "修改范围：api/services/payments/reconcile.js、api/test/gateway-refunds.test.js、api/test/refund-concurrency.test.js（新增）"
+      ],
+      "testReview": "定向 RED 4 用例 2 fail（同键并发 create 撞唯一索引且预留叠加）→ 扩展 6 用例后再现并发刷新 null 崩溃 → GREEN 6/6：T1 同键 200 并发 DB 一条 succeeded、预留 200、扣回一次、归因一条、剩余 800 实退成功且订单 refunded、金币清零；T2 同键失败无成功应答、records 一条 failed、预留 0、权益不变；T3 不同键 600 并发只成功一笔、DB 一条、预留 600；T4 failed_once 重试成功 debits=1 归因 1；T5 并发 refresh 收敛、实退/扣回/归因各一；T6 删事件后补偿 missingRefunds=1/compensated=1、补一条 200 USD。回归：gateway-refunds 默认 1/8 skip、自举 9/9 0 skip；selfboot refund 9/9、payment 30/30 全 skipped=0；API 全量 471 项 395 pass/0 fail/76 skip EXIT=0。边界：真实网关幂等语义未联调；历史双预留残留需人工对账，未提供生产扫描。"
+    },
+    "L100": {
+      "status": "done",
+      "summary": "转码写回收口为持有者令牌原子语义：runOnce 记录认领时 leaseOwner 并传给 completeJob/failJob，原子条件同时匹配 _id+status+leaseOwner，写回未命中返回 state=lost-lease，不再发布产物/覆盖状态/清除新持有者租约；leaseHeldBy 不再回退数据库现任持有人（无持有人历史数据仍兼容）。新增 renewLease 与内部续租（间隔 ≤LEASE_MS/4、unref），长任务不被过期回收打断；recoverStaleJobs 与 ops 探针统一使用 staleProcessingFilter（有租约过期或无租约且超 RECOVER_GRACE_MS=2×LEASE_MS），存量无租约 processing 可识别并按规则回 pending。新增 transcode-worker-lease.test.js 6 用例；transcode-jobs 既有用例补传令牌（断言未删减）。",
+      "environment": "Windows 10、Node v24.18.0、仓库 E:\\童话短剧系统；回环 MongoDB 隔离库（lumedrama_test_l100_worker_lease__<runtoken>、lumedrama_test_l85_transcode_recovery__<runtoken>、lumedrama_l49_transcode_jobs 等，测试后清理）；合成媒体字节与合成转码产物；127.0.0.1；未调用真实 FFmpeg/对象存储/CDN 或外部服务；未提交、推送、部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V100-transcode-lease-lost-writeback.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V100-red.log（6 用例 5 fail）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V100-green-targeted.log（6/6，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V100-regression.log（17/17，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V100-api-full.log（477 tests：401 pass / 0 fail / 76 skip，EXIT=0）",
+        "复跑命令：node --test api/test/transcode-worker-lease.test.js；node --test --test-concurrency=1 api/test/transcode-recovery.test.js api/test/transcode-jobs.test.js；node --test --test-concurrency=1 \"api/test/*.test.js\"",
+        "修改范围：api/workers/transcode.js、api/test/transcode-worker-lease.test.js（新增）、api/test/transcode-jobs.test.js"
+      ],
+      "testReview": "定向 RED 5/6 fail→GREEN 6/6：T1 A 迟到成功返回 lost-lease，任务保持 processing、B 租约与原产物不变；T2 A 迟到失败同样被拒；T3 3×LEASE_MS 长任务续租期间 totalRecovered=0 且 succeeded；T4 无租约存量探针 staleProcessing=1→回收转 pending→探针归零；T5 两 worker 并发回收合计 1；T6 换源 v2 后旧写回被拒且新来源可完成。回归 transcode-recovery+transcode-jobs 17/17；API 全量 477 tests 401 pass/0 fail/76 skip EXIT=0。过程修正：续租定时器改为 unref 并缩短至 LEASE_MS/4 以消除事件循环漂移导致的过期窗口；新用例补 afterEach 清理台账避免残留 pending 污染 FIFO；既有 L49 状态机用例按收紧契约补传 owner。边界：真实 FFmpeg/对象存储/CDN 属 L49/L86/L102 外部输入，磁盘与数据库一致性联调待后续。"
+    },
+    "L101": {
+      "status": "done",
+      "summary": "媒体入队收口：上传入队格式与私有媒体判定共用 VIDEO_EXTENSIONS（M4V 不再漏入队）；enqueueTranscode 捕获唯一键竞争（11000/11001）回读既有任务，同版本 duplicate:true、不同版本按最新来源重排；上传与短剧保存后入队失败不再 500/静默，响应统一携带 transcode={videoId,status,duplicate} 或 {status:'failed',error}，文件与文档保持可用；短剧来源版本优先取本地文件大小+修改时间（同地址换文件可识别，远程回退 URL）；新增 OPS_TOKEN 鉴权的 POST /api/ops/transcode/enqueue 恢复入口，按 uploadUrl 或 sv:/media: 身份幂等重入队，不产生孤立文件，拒绝路径穿越与站外地址。短剧响应改用 toObject({flattenMaps:true}) 以保留 subtitleUrls Map 序列化契约。",
+      "environment": "Windows 10、Node v24.18.0、仓库 E:\\童话短剧系统；回环 MongoDB 隔离库（lumedrama_test_l101_enqueue_recovery__<runtoken>、lumedrama_test_l85_transcode_recovery__<runtoken>、lumedrama_l49_transcode_jobs、lumedrama_l38_subtitles 等，测试后清理）；合成媒体字节；127.0.0.1:18161；队列不可写用服务端 schema 校验故障注入模拟；未调用真实 FFmpeg/对象存储/CDN 或外部服务；未提交、推送、部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V101-media-enqueue-recovery.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V101-red.log（6/6 fail）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V101-green-targeted.log（6/6，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V101-regression.log（31/31，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V101-api-full.log（483 tests：407 pass / 0 fail / 76 skip，EXIT=0）",
+        "复跑命令：node --test api/test/transcode-enqueue-recovery.test.js；node --test --test-concurrency=1 api/test/transcode-recovery.test.js api/test/transcode-jobs.test.js api/test/transcode-worker-lease.test.js api/test/subtitles.test.js；node --test --test-concurrency=1 \"api/test/*.test.js\"",
+        "修改范围：api/workers/transcode.js、api/routes/file.js、api/routes/shortVideo.js、api/routes/ops.js、api/test/transcode-enqueue-recovery.test.js（新增）"
+      ],
+      "testReview": "定向 RED 6/6 fail→GREEN 6/6：T1 M4V 入队且 ops 可查；T2 同版本并发只 1 条且至少一路 duplicate；T3 队列不可写上传仍 200、failed 可见、恢复首次建任务二次幂等且文件数不增长；T4 短剧保存队列不可写时 200 且 failed 可见、sv 恢复幂等只 1 条；T5 保存响应带 transcode、换源按最新版本重排、同版本重复幂等；T6 恢复入口拒绝缺参/穿越/站外。回归 31/31：其中字幕套件因响应改造一度丢失 Map 序列化 8 项失败，改 flattenMaps 后全过。API 全量 483 tests 407 pass/0 fail/76 skip EXIT=0。边界：故障注入为服务端 schema 校验而非真实网络/权限分区；批量上传部分成功、已下架恢复与 L86/L49 真实接线留待后续。"
+    },
+    "L102": {
+      "status": "done",
+      "summary": "分档按发布版本管理：TranscodeJob 新增 publishedOutputs/publishedSourceVersion 发布指针；换源重排只清空候选 outputs，发布档在待处理/失败期间继续经 renditions 下发、/token 签发与 /stream Range(206) 播放，磁盘产物不被删改；本地通道改为「来源版本+租约」暂存目录写入，ffprobe 全部通过后先归档旧版（默认保留 7 天，可 TRANSCODE_ARCHIVE_RETAIN_MS 覆盖、到期 purgeArchivedRenditions 回收）再原子改名提交；提交前二次校验租约，迟到/失去租约的 worker 不归档、不提交、清理暂存；media-storage 归属查询与凭证作用域改为按 videoId 唯一索引精确查询（publishedOutputs 优先），501 条以上成功任务目标仍命中；renditions 响应附带 sourceVersion/publishedSourceVersion。",
+      "environment": "Windows 10、Node v24.18.0、仓库 E:童话短剧系统；回环 MongoDB 隔离库 lumedrama_test_l102_publication__<runtoken> 等（守卫仅回环+lumedrama*，测试后清理）；真实 FFmpeg/FFprobe（D:\tools\ffmpeg\ffmpeg-master-latest-win64-gpl\bin）生成合成两版 fixture；127.0.0.1:18162；对象存储/CDN 未接线（L49）；未提交、推送、部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V102-transcode-publication.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V102-red.log（6/6 fail）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V102-green-targeted.log（6/6，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V102-regression.log（29/29 REG_EXIT=0 + local-transcode-flow 7/7 REG_FFMPEG_EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V102-api-full.log（489 tests：407 pass / 0 fail / 82 skip，API_EXIT=0）",
+        "复跑命令：FFMPEG_BIN/FFPROBE_BIN 指向本机二进制后 node --test api/test/transcode-publication.test.js；node --test --test-concurrency=1 api/test/transcode-recovery.test.js api/test/transcode-jobs.test.js api/test/transcode-worker-lease.test.js api/test/transcode-enqueue-recovery.test.js；同 env 下 node --test api/test/local-transcode-flow.test.js；node --test --test-concurrency=1 \"api/test/*.test.js\"",
+        "修改范围：api/models/TranscodeJob.js、api/services/local-transcode.js、api/workers/transcode.js、api/services/media-storage.js、api/routes/client/media.js、api/test/transcode-publication.test.js（新增）、docs/runbooks/local-media-pipeline.md"
+      ],
+      "testReview": "定向 RED 6/6 fail→GREEN 6/6：T1 版本 A 台账发布字段+列表+Range；T2 换源 pending→failed 期间旧档仍可播且文件哈希不变；T3 501 条成功任务下精确签发 206；T4 租约失效迟到产物不覆盖发布文件；T5 原子切换、旧版归档留存、暂存清理、归档到期回收；T6 无效凭证 401 与撤下即时生效。回归 29/29（无 ffmpeg 环境保持 L49 缺省断言）+ local-transcode-flow 7/7（真实 ffmpeg）。API 全量 489 tests 407 pass/0 fail/82 skip EXIT=0。边界：归档保留期用参数模拟到期，非真实时间流逝；云驱动/CDN 与 H5 真机联调不在本轮。"
+    },
+    "L103": {
+      "status": "done",
+      "summary": "档位列表正常但选中档凭证或媒体流不可用时，剧集页与 For You 按「选中档→其余可用档（高度降序）→原始媒体→私有原地址直链兜底」有序回退：新增共享 frontend/lib/playback-source.js（候选去重、凭证按地址缓存、seqRef 丢弃迟到响应、media error 每次只前进一个候选、凭证被拒直接原地址兜底、全部不可用进入 exhausted 终态）；api.js 增加 fetchMediaStreamUrlDetailed 区分 ok/denied/network 且保持旧契约；两页视频 onError 接入回退并显示 data-playback-status=exhausted 终态覆盖层（en/zh 文案）；剧集页与 For You 持续记录播放点（timeupdate），流中断回退后恢复同集进度并保留字幕；授权拒绝不被回退绕过。真实 Chromium + 真实 FFmpeg 夹具下 6/6 场景通过。",
+      "environment": "Windows 10、Node v24.18.0、仓库 E:童话短剧系统；回环 MongoDB 隔离库 lumedrama_e2e_demo_l103_playback__<runtoken>（守卫仅回环+lumedrama*，测试后清理）；真实 FFmpeg/FFprobe（D:\tools\ffmpeg\ffmpeg-master-latest-win64-gpl\bin）生成 240p/480p/720p 合成发布档；E2E playback profile 127.0.0.1:18211(api)/18212(admin)/18213(web) + 显式 CORS；Playwright Chromium headless；对象存储/CDN 未接线（L49）；未提交、推送、部署。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V103-playback-fallback.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V103-red.log（1 pass / 5 fail）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V103-green.log（6/6，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V103-frontend-regression.log（62 tests：57 pass / 0 fail / 5 skip，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V103-api-regression.log（489 tests：407 pass / 0 fail / 82 skip，API_EXIT=0）",
+        "复跑命令：rm frontend/.lumedrama_e2e_build.json 后以 FFMPEG_BIN/FFPROBE_BIN 指向本机二进制运行 node --test tests/e2e/rendition-playback.spec.cjs；node --test --test-concurrency=1 \"frontend/test/*.test.cjs\"；node --test --test-concurrency=1 \"api/test/*.test.js\"；frontend 下 node scripts/check-locales.cjs",
+        "修改范围：frontend/lib/playback-source.js（新增）、frontend/lib/api.js、frontend/lib/i18nData.json、frontend/pages/episodes/[slug].js、frontend/pages/for-you.js、frontend/test/l86-renditions.test.cjs、tests/e2e/harness.cjs、tests/e2e/rendition-playback.spec.cjs（新增）、docs/runbooks/private-media.md"
+      ],
+      "testReview": "RED 第三趟（CORS 修复后）1/6：四个回退场景在 20s 内 readyState=0、currentTime=0、error.code=4，授权场景等不到终态；GREEN 6/6：剧集页/For You 的选中档凭证失败与已签发流中断均回退到 480p 或原始媒体并继续推进，剧集页流中断后进度偏差 <0.6s、字幕轨保留，正常默认 720p、切 240p、空列表回退沿用既有策略，授权 401/403 不被绕过且 stream 请求为 0、无循环。前端全量 62 tests 0 失败（含 L86/L103 源码契约 7/7），API 全量 489 tests 0 失败（82 skip 为需隔离库/真实外部依赖）。边界：故障用 Playwright route 受控注入，非真实弱网；云通道与 H5 真机联调不在本轮。"
+    },
+    "L104": {
+      "status": "done",
+      "summary": "修正三应用镜像与 staging 运行配置：compose 四处 build.context 改为仓库根（..），transcode-worker 覆盖启动命令为 scripts/transcode-worker.js，staging override 让 worker 与 api 共用 staging-api-uploads；admin/frontend Dockerfile 显式命名 build 阶段并在运行期补 scripts/ 与 frontend/lib/（next start 会加载 next.config.js）；api 镜像内置 ffmpeg/ffprobe；frontend SSR 新增 SERVER_API_BASE（默认 http://api:81），浏览器仍用构建期内联 NEXT_PUBLIC_API_BASE。compose-smoke 新增 syntheticStagingConfig（production + public-staging + HTTPS 公开站点源 + 内网 SSR），使合成配置通过 api/config/env.js 真实生产校验。新增 tests/config/deploy-image-runtime.test.cjs 4 契约全过；config 套件 98/98、前端 57 pass 0 fail、API 407 pass 0 fail。",
+      "environment": "Windows 10.0.19045 / Node v24.18.0 / Python 3.12.13 + PyYAML（仅离线结构核对）/ 本机无可用 Docker CLI 与 Engine，未执行真实镜像 build/up/事务。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V104-image-staging-runtime.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V104-red.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V104-green.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V104-config-suite.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V104-frontend-regression.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V104-api-regression.log"
+      ],
+      "testReview": "1) RED 先失败于 context 解析到 deploy/、缺 build 阶段、worker 无 command、合成配置按 development 口径未拦截回环（V104-red.log，EXIT=1）。2) GREEN 后契约覆盖上下文解析、多阶段产物路径、运行期 next.config 依赖、worker 入口与 staging 卷一致性、SSR/浏览器 API 源分离。3) 合成 staging 交给真实 validate() 断言 ok=true，并以反例确认 UPLOAD_BASE/FRONTEND_URL 的 HTTP 回环仍被拒绝（正式 URL 口径保留）。4) compose 结构另用 PyYAML 解析核对合并结果（四个 context=仓库根、worker/api staging 卷一致）。5) 本机无 Docker，真实 runner 证据未产生，已如实标注并移交 L89。"
+    },
+    "L105": {
+      "status": "done",
+      "summary": "compose-smoke 判定与隔离收口：cleanupVerdict 同时验证 down 与两类残留查询（任一失败即不通过）；smokeOutcome 三态 failed=1/blocked=78/passed=0，显式转码受阻不再混入通过；事务脚本改为单事务提交 2 条 + 回滚 1 条并核实 committed=2/rolledBack=0；composeEnvironment 注入合成值抵御 shell 同名变量；合并配置步骤断言有效项目/库/卷/SERVER_API_BASE/worker staging 卷/端口回环；staging 端口显式绑定 127.0.0.1。新增 tests/config/deploy-smoke-results.test.cjs 4 契约全过；config 套件 102/102、前端 57 pass 0 fail、API 407 pass 0 fail。",
+      "environment": "Windows 10.0.19045 / Node v24.18.0 / 本机无可用 Docker CLI 与 Engine：未执行真实 build/up/事务/清理，仅 --check-only 与 blocked(78) JSON 路径实测。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V105-smoke-verdict-isolation.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V105-red.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V105-green.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V105-checkonly.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V105-no-docker-blocked.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V105-no-docker-blocked.json",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V105-config-suite.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V105-frontend-regression.log",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V105-api-regression.log"
+      ],
+      "testReview": "1) RED 先失败于四个纯函数缺失（V105-red.log，EXIT=1）。2) GREEN 后受控复现两类误报的修复：down 非零或查询失败不得判通过；blocked 必须 exit 78/ok false。3) 事务载荷要求单事务提交≥2 且回滚 0，脚本含两次 withTransaction。4) composeEnvironment 用临时 shell MONGO_URI 覆盖验证合成值胜出；staging 三端口均要求 127.0.0.1 绑定。5) monitoring-contract 的端口断言同步为回环形式且保留隔离校验。6) 无 Docker 环境下实测 --json 写出 code=blocked 且退出 78。真实 runner 证据仍归 L89。"
+    },
+    "L106": {
+      "status": "done",
+      "summary": "邮件凭证与账号变更按最终状态提交：最终写入统一校验提交时邮箱、credentialVersion 与账号状态；后台改密把口令哈希、sessionVersion+1、credentialVersion+1 收敛为单次原子更新；跨用途新签发全局撤销更旧未使用凭证；失败区分确定未写入（精确恢复）与结果待确认（不恢复）。新增隔离回归 10 项，产品记录见 runbooks/account-credentials.md。",
+      "environment": "本地隔离环境：Windows 10、Node v24.18.0、MongoDB 7.0（127.0.0.1）；隔离库 lumedrama_test_l106_email_credential_commit，独立端口 18196；合成账号/密钥，无正式 SMTP 与供应商通道。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V106-account-credential-commit.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V106-red.log（RED：MODULE_NOT_FOUND，预期失败）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V106-green.log（10/10 通过，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V106-targeted.log（邮件/会话定向 41/41，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V106-api-regression.log（499 tests / 417 pass / 0 fail / 82 skipped，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V106-frontend-regression.log（62 tests / 57 pass / 0 fail / 5 skipped，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V106-config-suite.log（102/102，EXIT=0）",
+        "复跑命令：node --test api/test/email-credential-commit.test.js；node --test --test-concurrency=1 \"api/test/*.test.js\""
+      ],
+      "testReview": "新增用例命中服务与路由层：跨用途签发全局撤销留痕、restoreToken 完整消费标识、提交助手的 applied/definite-not-written/stale-binding/unknown 分类、客户端过时验证与版本推进重置、后台改密单次日志推进双版本并撤销旧会话/旧凭证、停用拒绝、改邮箱历史默认版本兼容、响应脱敏。首次定向回归暴露两处真实缺口并修复：历史账号缺失 credentialVersion 导致过滤不匹配、资料更新常量重新赋值 500。未覆盖边界：真实外部邮件通道投递与供应商回调（由 L93-L95 等通道任务承接）。"
+    },
+    "L107": {
+      "status": "done",
+      "summary": "邮件索引迁移与历史 outbox 处置：sync-email-indexes 改为默认差异预览（零写入、不建集合，关闭隐式 autoIndex/autoCreate），--apply 定向补齐 EmailToken/RateLimitEntry/EmailOutbox 的 TTL 与唯一索引并保留运维索引，同键冲突先给明确计划、需 --rebuild-conflicts 批准；prune-email-outbox 默认预览、支持 --now 稳定截止，超期/缺日期/明文三类分开盘点，缺日期须 --include-undated、明文须 --scrub-plaintext。两个脚本均核对实际连接库与目标分类，生产目标缺显式开关拒绝（退出码 78）。新增隔离回归 11 项。",
+      "environment": "本地隔离环境：Windows 10、Node v24.18.0、MongoDB 7.0（127.0.0.1）；隔离库 lumedrama_test_l107_email_index_migration，合成数据与合成地址，无正式库、无真实 SMTP/供应商通道。",
+      "evidence": [
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V107-email-index-outbox-disposition.md",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V107-red.log（RED：预期失败，X_EXIT=1）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V107-green.log（11/11 通过，X_EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V107-api-regression.log（510 tests / 428 pass / 0 fail / 82 skipped，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V107-frontend-regression.log（62 tests / 57 pass / 0 fail / 5 skipped，EXIT=0）",
+        "docs/plans/2026-12-09-short-drama-loop/evidence/V107-config-suite.log（102/102，EXIT=0）",
+        "复跑命令：node --test api/test/email-index-migration.test.js；node --test --test-concurrency=1 \"api/test/*.test.js\""
+      ],
+      "testReview": "新增用例命中脚本行为：空库预览不建集合、已建数据预览索引总数不变且保留运维索引、定向执行后 TTL/唯一规格落实并轮询复核、重复 tokenHash 被拒、同键冲突未批准退出 78 且现场不变/批准后重建且运维索引保留、重跑幂等、outbox 固定 --now 截止稳定且预览零删除、缺日期须显式批准、明文脱敏不破坏可核标识、受众范围收窄、参数非法退出 64、两脚本生产目标与 NODE_ENV=production 拒绝、报告不含明文地址。同步更新 mail-isolation.test.js 的旧清理报告契约。未覆盖边界：真实 mongod TTL 后台时序与 Docker 容器内前滚（本机无 Docker runner）。"
+    }
+  }
+}

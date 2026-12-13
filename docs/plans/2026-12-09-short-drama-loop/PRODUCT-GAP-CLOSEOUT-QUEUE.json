@@ -1,0 +1,171 @@
+{
+  "schemaVersion": 1,
+  "suiteId": "PRODUCT-GAP-CLOSEOUT-2026-12-13",
+  "mode": "continuous",
+  "goal": "READY_FOR_CREDENTIALS",
+  "live": false,
+  "readyForCredentials": true,
+  "doNotStopBetweenPhases": true,
+  "doNotMarkLive": true,
+  "status": "READY_FOR_CREDENTIALS",
+  "lastReview": {
+    "reviewedAt": "2026-12-13",
+    "result": "previous P0-P4 report does not satisfy this G0-G8 suite",
+    "dockerVm": {
+      "vboxManage": "D:/VirtualBox/VBoxManage.exe",
+      "vm": "docker-ubuntu",
+      "vmState": "running",
+      "dockerApi": "tcp://127.0.0.1:2375",
+      "sshForward": "127.0.0.1:2222",
+      "engineVersion": "29.1.3",
+      "engineApiReachable": true,
+      "windowsDockerCliOnPath": false,
+      "sshCredentialsConfirmed": false
+    },
+    "requiredAction": "run G0-G8 continuously; use the reachable Docker Engine API or VM CLI for G6"
+  },
+  "phases": [
+    {
+      "id": "G0",
+      "title": "基线扫描和断链清单",
+      "status": "completed",
+      "dependsOn": [],
+      "evidence": "evidence/PRODUCT-GAP-G0.md",
+      "outputs": []
+    },
+    {
+      "id": "G1",
+      "title": "active 凭证运行时投影",
+      "status": "completed",
+      "dependsOn": [
+        "G0"
+      ],
+      "evidence": "evidence/PRODUCT-GAP-G1.md",
+      "outputs": []
+    },
+    {
+      "id": "G2",
+      "title": "Resend/SMTP 真实邮件传输",
+      "status": "completed",
+      "dependsOn": [
+        "G1"
+      ],
+      "evidence": "evidence/PRODUCT-GAP-G2.md",
+      "outputs": []
+    },
+    {
+      "id": "G3",
+      "title": "供应商语义级连接探针",
+      "status": "completed",
+      "dependsOn": [
+        "G1"
+      ],
+      "evidence": "evidence/PRODUCT-GAP-G3.md",
+      "outputs": []
+    },
+    {
+      "id": "G4",
+      "title": "对象存储 CDN 和转码真实接线",
+      "status": "completed",
+      "dependsOn": [
+        "G1",
+        "G3"
+      ],
+      "evidence": "evidence/PRODUCT-GAP-G4.md",
+      "outputs": []
+    },
+    {
+      "id": "G5",
+      "title": "全前后台逐页行为 QC",
+      "status": "completed",
+      "dependsOn": [
+        "G1"
+      ],
+      "evidence": "evidence/PRODUCT-GAP-G5.md",
+      "outputs": [
+        "evidence/PRODUCT-GAP-G8-qc.log（复跑 ok=true EXIT=0）"
+      ]
+    },
+    {
+      "id": "G6",
+      "title": "VirtualBox Docker VM 原始验收",
+      "status": "completed",
+      "dependsOn": [
+        "G0"
+      ],
+      "evidence": "evidence/PRODUCT-GAP-G6.md",
+      "outputs": []
+    },
+    {
+      "id": "G7",
+      "title": "VPS 搬迁和外部通道验收",
+      "status": "completed",
+      "dependsOn": [
+        "G2",
+        "G4",
+        "G5",
+        "G6"
+      ],
+      "evidence": "evidence/PRODUCT-GAP-G7.md",
+      "outputs": []
+    },
+    {
+      "id": "G8",
+      "title": "最终上线门禁和负责人清单",
+      "status": "completed",
+      "dependsOn": [
+        "G2",
+        "G3",
+        "G4",
+        "G5",
+        "G6",
+        "G7"
+      ],
+      "evidence": "evidence/PRODUCT-GAP-G8.md",
+      "outputs": [
+        "evidence/PRODUCT-GAP-G8.md",
+        "evidence/PRODUCT-GAP-LEGACY-TODO-CLOSEOUT.md",
+        "docs/runbooks/runtime-credentials.md",
+        "docs/runbooks/mail-transport.md",
+        "docs/runbooks/object-storage-cdn.md",
+        "docs/runbooks/full-page-qc.md",
+        "docs/runbooks/deploy-rollback.md",
+        "progress.json",
+        "ALL-TASKS.md",
+        "CONTINUE.md"
+      ]
+    }
+  ],
+  "requiredOutputs": [
+    "evidence/PRODUCT-GAP-CLOSEOUT.md",
+    "evidence/PRODUCT-GAP-LEGACY-TODO-CLOSEOUT.md",
+    "docs/runbooks/runtime-credentials.md",
+    "docs/runbooks/mail-transport.md",
+    "docs/runbooks/object-storage-cdn.md",
+    "docs/runbooks/full-page-qc.md",
+    "docs/runbooks/vps-migration.md",
+    "docs/plans/2026-12-09-short-drama-loop/progress.json",
+    "docs/plans/2026-12-09-short-drama-loop/ALL-TASKS.md",
+    "docs/plans/2026-12-09-short-drama-loop/CONTINUE.md"
+  ],
+  "legacyQueuePolicy": {
+    "source": "tasks.json and progress.json",
+    "closeAllEngineeringTodo": true,
+    "defaultOptionalFeatures": "implemented-and-disabled-until-approved",
+    "allowedFinalBlockers": [
+      "owner-input",
+      "supplier-credential-or-account",
+      "vps-ssh",
+      "dns-acme",
+      "copyright-or-market-approval"
+    ],
+    "forbiddenFinalStates": [
+      "unexplained-code-todo",
+      "unmapped-page-api",
+      "runtime-credential-disconnected",
+      "fake-provider-success",
+      "live-without-production-evidence"
+    ]
+  },
+  "summary": "G0–G8 连续收口完成：运行时凭证接线、真实邮件协议链、语义探针、对象存储/CDN/转码批准驱动、27+37 页 QC、VirtualBox Docker VM 与 VPS 本地验收均通过；真实供应商/VPS/DNS/版权/负责人决策项按类登记 blocked，live=false。"
+}

@@ -3,11 +3,25 @@ const ShortVideo = require('../../models/ShortVideo');
 const MovieSeries = require('../../models/MovieSeries');
 const User = require('../../models/User');
 const UserVideoList = require('../../models/UserVideoList');
-const { recordCoin, recordUnlock, formatDate, genUniqueId } = require('../../utils/coin');
+// L20：历史解锁记录与统一播放授权口径
 const UnlockHistory = require('../../models/UnlockHistory');
-const CoinHistory = require('../../models/CoinHistory');
+const { PLAYBACK_STATUS, resolvePlayback, projectVideo } = require('../../services/playback-policy');
+const {
+  unlockPaidVideo,
+  unlockEpisodesAuto,
+  recordUnlockEntry,
+} = require('../../services/ledger');
 const Setting = require('../../models/Setting');
+const { assertAdUnlockAllowed } = require('../../lib/ad-policy');
+const { sendClientError } = require('../../lib/client-errors');
+// L40：详情 / 分享预览取本地化标题，供 SSR 与 OG 使用
+const { pickLocalized, resolveRequestLocale } = require('../../lib/localized');
 const { clientOptionalAuth, clientUserAuth } = require('../../middlewares/auth');
+const { validId } = require('../../lib/read-policy');
+// L68：地区授权唯一口径（显式市场信号 / 部署默认，不从语言推导）
+const { resolveRequestMarketRegion } = require('../../services/market-region');
+// L73：单文档公开可见性（与目录查询同一口径），供 SSR 区分隐藏与故障
+const { resolvePublicAccess } = require('../../lib/catalog-search');
 
 const router = express.Router();
 
@@ -22,10 +36,23 @@ function toInt(v, dflt) {
   return Number.isFinite(n) && n > 0 ? n : dflt;
 }
 
+// L67：随会话变化的投影禁止进入共享缓存；Vary 明确区分登录态。
+const SESSION_SCOPED_CACHE = 'private, no-store';
+function markSessionScoped(res) {
+  res.set('Cache-Control', SESSION_SCOPED_CACHE);
+  res.set('Vary', 'Authorization');
+}
+
+// L67：私有状态只认有效会话；请求里的 userId 一律不参与授权或查询。
+function sessionUserId(req) {
+  return req.user?.id ? String(req.user.id) : null;
+}
+
 // 对齐原版 shortVideo/loadMovieSeriesVideosForUser?movieSeriesId=&userId=
 // 返回：{ status, message, totalVideosCount, data: { _id, movieSeriesName,
 //        movieSeriesDescription, movieSeriesThumbnail, movieSeriesMaxAdsForFreeView, videos } }
 router.get('/loadMovieSeriesVideosForUser', clientOptionalAuth, async (req, res) => {
+  markSessionScoped(res);
   try {
     const { movieSeriesId } = req.query;
     if (!movieSeriesId) {
@@ -53,19 +80,28 @@ router.get('/loadMovieSeriesVideosForUser', clientOptionalAuth, async (req, res)
       .sort({ episodeNumber: 1 })
       .lean();
     const setting = await Setting.findOne();
-    const freeEpisodes = setting?.freeEpisodesForNonVip ?? 2;
     const maxAds = series.maxAdsForFreeView ?? 0;
 
-    const userId = req.query.userId || req.user?.id;
+    // L67：仅有效会话可携带私有状态；显式传入的 userId 被安全忽略。
+    let userId = sessionUserId(req);
+    // L68：与目录 / 凭证 / 分发共用同一地区解析；未知时按权利策略拒绝。
+    const region = resolveRequestMarketRegion(req).region;
+    // L40：详情页 SSR / OG 使用的语言（与目录接口同一口径）
+    const locale = resolveRequestLocale(req);
+    let userDoc = null;
     let unlockedSet = new Set();
     let isVip = false;
     let coin = 0;
     let episodeUnlockAds = 0;
     if (userId) {
-      const user = await User.findById(userId).lean();
-      if (user) {
-        isVip = !!(user.plan && user.planExpiry && new Date(user.planExpiry) > new Date());
-        coin = user.coin ?? user.coins ?? 0;
+      userDoc = await User.findById(userId).lean();
+      if (userDoc) {
+        isVip = !!(
+          userDoc.plan &&
+          userDoc.planExpiry &&
+          new Date(userDoc.planExpiry) > new Date()
+        );
+        coin = userDoc.coin ?? userDoc.coins ?? 0;
         const rows = await UnlockHistory.find({
           user: userId,
           shortVideo: { $in: videos.map((v) => v._id) },
@@ -77,6 +113,9 @@ router.get('/loadMovieSeriesVideosForUser', clientOptionalAuth, async (req, res)
           unlockType: 'ad',
           createdAt: { $gte: startOfToday() },
         });
+      } else {
+        // 会话指向的用户已不存在：按匿名公开投影处理，绝不回退到请求参数
+        userId = null;
       }
     }
 
@@ -89,45 +128,43 @@ router.get('/loadMovieSeriesVideosForUser', clientOptionalAuth, async (req, res)
       isAddedToList = !!added;
     }
 
-    // 线上原版实测（2026-11-14，春和景明 vipUnlock=true / 玫瑰荆棘 vipUnlock=false）：
-    //   1) 整剧 vipUnlock 且当前用户非 VIP → 所有集数 isLocked=true，且 videoUrl 置空（不泄露地址）；
-    //   2) 非 VIP 剧 → episodeNumber <= freeEpisodesForNonVip(线上为 2，即 0/1/2 集) 免费，
-    //      其余集数 isLocked=true 但 videoUrl 照常回传；
-    //   3) 用户已解锁过的集数一律 isLocked=false。
-    const vipGated = !!series.vipUnlock && !isVip;
-    const list = videos.map((v) => {
-      const alreadyUnlocked = unlockedSet.has(String(v._id));
-      const isLocked =
-        !isVip &&
-        !alreadyUnlocked &&
-        (vipGated || v.episodeNumber > freeEpisodes);
-      return {
-        _id: v._id,
-        episodeNumber: v.episodeNumber,
-        videoImage: v.videoImage,
-        videoUrl: vipGated ? '' : v.videoUrl,
-        duration: v.duration,
-        isLocked,
-        coin: v.coin || 0,
-        totalLikes: v.totalLikes || 0,
-      };
-    });
+    // L20：列表统一复用服务端授权投影（发布窗口、地区、试看、已解锁、VIP 到期）。
+    // 锁定态一律清空 videoUrl，避免付费集地址随列表泄露。
+    const playbackCtx = {
+      user: userDoc,
+      series,
+      setting,
+      unlockedVideoIds: [...unlockedSet],
+      region,
+    };
+    const list = videos.map((v) => projectVideo(v, playbackCtx));
 
     res.json({
       status: true,
       message: 'Retrieved videos from a specific movie series for the user.',
       totalVideosCount: list.length,
-      // [推测] 原版在顶层回传广告解锁上限与用户当日信息，供播放页直接使用
+      // [推测] 原版在顶层回传广告解锁上限与用户当日信息，供播放页直接使用。
+      // L67：匿名一律为 null——余额 / VIP / 广告额度不得进入公开 JSON 或 SSR HTML。
       movieSeriesMaxAdsForFreeView: maxAds,
-      userInfo: { coin, episodeUnlockAds, isVip },
+      userInfo: userDoc ? { coin, episodeUnlockAds, isVip } : null,
       data: {
         _id: series._id,
         movieSeriesName: series.name,
         movieSeriesDescription: series.description || '',
         movieSeriesThumbnail: series.thumbnail || '',
+        // L40：新增字段，旧标量键保持不变；SSR / OG 用 localized 输出当前语言
+        localized: {
+          name: pickLocalized(series, 'name', locale).value,
+          description: pickLocalized(series, 'description', locale).value,
+          thumbnail: pickLocalized(series, 'thumbnail', locale).value,
+        },
         movieSeriesMaxAdsForFreeView: maxAds,
         vipUnlock: !!series.vipUnlock,
         isAddedToList,
+        // L73：内容实际可用语言版本（供 SSR hreflang 精确互链）
+        languages: Array.isArray(series.languages) ? series.languages : [],
+        // L73：公开可见性——撤下/未发布不得索引，声明许可地区的内容不进公开目录
+        publicAccess: resolvePublicAccess(series, { now: new Date() }),
         videos: list,
       },
     });
@@ -142,17 +179,12 @@ router.get('/loadMovieSeriesVideosForUser', clientOptionalAuth, async (req, res)
 //   videos: {_id, episodeNumber, videoImage, videoUrl, isLocked, isLike, totalLikes},
 //   totalLockedVideos, totalVideos }] }（原版不返回总数）
 router.get('/getVideosGroupedByMovieSeries', clientOptionalAuth, async (req, res) => {
+  markSessionScoped(res);
   try {
     const start = toInt(req.query.start, 1);
     const limit = toInt(req.query.limit, 5);
-    const userId = req.query.userId || req.user?.id;
-    // 对齐原版：该接口必须带 userId，否则直接返回失败
-    if (!userId) {
-      return res.json({ status: false, message: 'Oops! Invalid details.' });
-    }
-    if (!/^[a-f\d]{24}$/i.test(String(userId))) {
-      return res.json({ status: false, message: 'Oops! Invalid details.' });
-    }
+    // L67：请求 userId 不参与授权；无有效会话时退回公开投影（点赞/片单/解锁态为空）。
+    const userId = sessionUserId(req);
 
     const seriesList = await MovieSeries.find({ isActive: true })
       .sort({ createdAt: -1 })
@@ -160,14 +192,37 @@ router.get('/getVideosGroupedByMovieSeries', clientOptionalAuth, async (req, res
       .limit(limit)
       .lean();
 
+    // L20：推荐分组与详情共用同一授权口径（含付费墙地址隐藏）
+    const setting = await Setting.findOne().lean();
+    // L68：地区来源与目录 / 详情 / 凭证一致，未知时保守拒绝。
+    const region = resolveRequestMarketRegion(req).region;
+    const allVideos = await ShortVideo.find({
+      'movieSeries._id': { $in: seriesList.map((s) => s._id) },
+    })
+      .sort({ episodeNumber: 1 })
+      .lean();
+    const videosBySeries = new Map();
+    for (const v of allVideos) {
+      const key = String(v.movieSeries?._id);
+      if (!videosBySeries.has(key)) videosBySeries.set(key, []);
+      videosBySeries.get(key).push(v);
+    }
+    const unlockRows = userId
+      ? await UnlockHistory.find({
+          user: userId,
+          shortVideo: { $in: allVideos.map((v) => v._id) },
+        }).select('shortVideo')
+      : [];
+    const groupUnlockedSet = new Set(unlockRows.map((r) => String(r.shortVideo)));
+
     // [推测] 原版按用户维度统计：是否已加入列表 / 列表总人数 / 是否点赞
-    const user = await User.findById(userId).lean();
+    const user = userId ? await User.findById(userId).lean() : null;
     const likedVideoIds = new Set(
       (user?.likedVideos || []).map((v) => String(v.shortVideo)).filter(Boolean)
     );
-    const listRows = await UserVideoList.find({ user: userId })
-      .select('movieSeries')
-      .lean();
+    const listRows = userId
+      ? await UserVideoList.find({ user: userId }).select('movieSeries').lean()
+      : [];
     const mySeriesIds = new Set(
       listRows.map((r) => String(r.movieSeries)).filter((s) => s && s !== 'undefined')
     );
@@ -181,10 +236,10 @@ router.get('/getVideosGroupedByMovieSeries', clientOptionalAuth, async (req, res
 
     const data = [];
     for (const series of seriesList) {
-      const videos = await ShortVideo.find({ 'movieSeries._id': series._id })
-        .sort({ episodeNumber: 1 })
-        .lean();
-      const first = videos[0];
+      const seriesVideos = videosBySeries.get(String(series._id)) || [];
+      const first = seriesVideos[0];
+      const ctx = { user, series, setting, unlockedVideoIds: [...groupUnlockedSet], region };
+      const rep = first ? projectVideo(first, ctx) : null;
       data.push({
         _id: series._id,
         movieSeriesName: series.name,
@@ -192,19 +247,24 @@ router.get('/getVideosGroupedByMovieSeries', clientOptionalAuth, async (req, res
         movieSeriesThumbnail: series.thumbnail || '',
         isAddedList: mySeriesIds.has(String(series._id)),
         totalAddedToList: totalAddedMap[String(series._id)] || 0,
-        videos: first
+        videos: rep
           ? {
-              _id: first._id,
-              episodeNumber: first.episodeNumber,
+              _id: rep._id,
+              episodeNumber: rep.episodeNumber,
               videoImage: first.videoImage || series.thumbnail,
-              videoUrl: first.videoUrl,
-              isLocked: !!first.isLocked,
+              videoUrl: rep.videoUrl,
+              isLocked: rep.isLocked,
               isLike: likedVideoIds.has(String(first._id)),
-              totalLikes: first.totalLikes || 0,
+              totalLikes: rep.totalLikes,
+              // L38：推荐页字幕与详情共用同一受控投影（未授权时为空）
+              subtitles: rep.subtitles,
+              subtitleUrls: rep.subtitleUrls,
             }
           : null,
-        totalLockedVideos: videos.filter((v) => v.isLocked).length,
-        totalVideos: videos.length,
+        totalLockedVideos: seriesVideos.filter((v) =>
+          resolvePlayback({ ...ctx, video: v }).isLocked
+        ).length,
+        totalVideos: seriesVideos.length,
       });
     }
 
@@ -222,37 +282,66 @@ router.get('/getVideosGroupedByMovieSeries', clientOptionalAuth, async (req, res
 router.post('/deductCoinForVideoView', clientUserAuth, async (req, res) => {
   try {
     const shortVideoId = req.body?.shortVideoId || req.query.shortVideoId;
+    if (!validId(shortVideoId)) {
+      return res.status(400).json({ status: false, message: 'Oops! Invalid details.' });
+    }
     const video = await ShortVideo.findById(shortVideoId);
     if (!video) return res.status(404).json({ status: false, message: 'Video not found' });
 
     const user = await User.findById(req.user.id);
-    const isVip = !!(user.plan && user.planExpiry && new Date(user.planExpiry) > new Date());
-
-    if (isVip || !video.isLocked) {
+    // L20：付费入口同样走统一授权判断；会员专享/未发布/地区不符不得用金币绕过
+    let seriesDoc = null;
+    if (video.movieSeries?._id) {
+      seriesDoc = await MovieSeries.findById(video.movieSeries._id)
+        .select('vipUnlock regions allowedRegions publishStart publishEnd releaseDate')
+        .lean();
+    }
+    const [setting, unlockRows] = await Promise.all([
+      Setting.findOne().lean(),
+      UnlockHistory.find({ user: req.user.id, shortVideo: video._id }).select('_id').lean(),
+    ]);
+    const policy = resolvePlayback({
+      user,
+      series: seriesDoc,
+      video,
+      setting,
+      unlockedVideoIds: unlockRows.map((r) => r._id),
+      // L68：解锁入口与目录 / 详情 / 媒体共用同一地区口径。
+      region: resolveRequestMarketRegion(req).region,
+    });
+    if (
+      [
+        PLAYBACK_STATUS.VIP_REQUIRED,
+        PLAYBACK_STATUS.UNPUBLISHED,
+        PLAYBACK_STATUS.REGION_BLOCKED,
+      ].includes(policy.status)
+    ) {
+      return res.status(403).json({
+        status: false,
+        code: 'playback_forbidden',
+        playbackStatus: policy.status,
+        message: 'Playback not authorized',
+      });
+    }
+    if (policy.canWatch) {
       return res.json({ status: true, message: 'Free watch', userCoin: user.coin, data: { video } });
     }
-    if (user.coin < video.coin) {
-      return res.status(400).json({ status: false, message: 'Insufficient coins', userCoin: user.coin });
+
+    // L17：扣款 + 流水 + 解锁记录走统一账本（条件余额、幂等键、事务一致）
+    const result = await unlockPaidVideo({
+      userId: req.user.id,
+      shortVideoId: video._id,
+      cost: video.coin,
+    });
+    if (!result.ok && result.code === 'INSUFFICIENT') {
+      return res.status(400).json({
+        status: false,
+        message: 'Insufficient coins',
+        userCoin: user.coin,
+      });
     }
-
-    user.coins -= video.coin;
-    await user.save();
-
-    await recordCoin({
-      userId: user._id,
-      coin: -video.coin,
-      type: CoinHistory.COIN_TYPE.UNLOCK_VIDEO,
-      videoId: video._id,
-      movieSeries: video.movieSeries?._id || null,
-    });
-    await recordUnlock({
-      userId: user._id,
-      shortVideo: video._id,
-      coinSpent: video.coin,
-      unlockType: 'coin',
-    });
-
-    res.json({ status: true, message: 'Unlocked', userCoin: user.coin, data: { video } });
+    const fresh = await User.findById(req.user.id).lean();
+    res.json({ status: true, message: 'Unlocked', userCoin: fresh?.coin ?? 0, data: { video } });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
@@ -262,18 +351,57 @@ router.post('/deductCoinForVideoView', clientUserAuth, async (req, res) => {
 router.post('/viewAdToUnlockVideo', clientUserAuth, async (req, res) => {
   try {
     const shortVideoId = req.body?.shortVideoId || req.query.shortVideoId;
+    if (!validId(shortVideoId)) {
+      return res.status(400).json({ status: false, message: 'Oops! Invalid details.' });
+    }
     const video = await ShortVideo.findById(shortVideoId);
     if (!video) return res.status(404).json({ status: false, message: 'Video not found' });
 
-    const already = await UnlockHistory.findOne({ user: req.user.id, shortVideo: video._id });
-    if (!already) {
-      await recordUnlock({
-        userId: req.user.id,
-        shortVideo: video._id,
-        coinSpent: 0,
-        unlockType: 'ad',
+    // L20：先过统一授权（会员专享/未发布/地区不符不允许广告解锁）
+    let seriesDoc = null;
+    if (video.movieSeries?._id) {
+      seriesDoc = await MovieSeries.findById(video.movieSeries._id)
+        .select('vipUnlock regions allowedRegions publishStart publishEnd releaseDate')
+        .lean();
+    }
+    const authSetting = await Setting.findOne().lean();
+    const adPolicy = resolvePlayback({
+      user: await User.findById(req.user.id).lean(),
+      series: seriesDoc,
+      video,
+      setting: authSetting,
+      unlockedVideoIds: [],
+      // L68：广告解锁同样只认统一地区信号。
+      region: resolveRequestMarketRegion(req).region,
+    });
+    if (
+      [
+        PLAYBACK_STATUS.VIP_REQUIRED,
+        PLAYBACK_STATUS.UNPUBLISHED,
+        PLAYBACK_STATUS.REGION_BLOCKED,
+      ].includes(adPolicy.status)
+    ) {
+      return res.status(403).json({
+        status: false,
+        code: 'playback_forbidden',
+        playbackStatus: adPolicy.status,
+        message: 'Playback not authorized',
       });
     }
+
+    // L19：无可信广告证明时默认关闭看广告解锁
+    const setting = authSetting;
+    const adGate = assertAdUnlockAllowed(setting);
+    if (!adGate.ok) return sendClientError(res, adGate.status, adGate.code, adGate.message);
+
+    // L17：广告解锁记录经统一账本，重复上报不产生第二条
+    await recordUnlockEntry({
+      userId: req.user.id,
+      shortVideo: video._id,
+      coinSpent: 0,
+      unlockType: 'ad',
+      bizKey: `ad-unlock:${req.user.id}:${video._id}`,
+    });
 
     const user = await User.findById(req.user.id);
     res.json({ status: true, message: 'Unlocked by ad', userCoin: user.coin, data: { video } });
@@ -285,40 +413,107 @@ router.post('/viewAdToUnlockVideo', clientUserAuth, async (req, res) => {
 // 对齐原版 shortVideo/unlockEpisodesAutomatically?userId=&shortVideoIds=
 router.post('/unlockEpisodesAutomatically', clientUserAuth, async (req, res) => {
   try {
-    const { shortVideoIds } = req.body;
+    const { shortVideoIds } = req.body || {};
+    if (
+      !Array.isArray(shortVideoIds) ||
+      shortVideoIds.length === 0 ||
+      shortVideoIds.length > 100 ||
+      !shortVideoIds.every((id) => validId(id))
+    ) {
+      return res.status(400).json({
+        status: false,
+        message: 'shortVideoIds 必须为不超过 100 个合法 ID 的数组',
+      });
+    }
     const user = await User.findById(req.user.id);
     const isVip = !!(user.plan && user.planExpiry && new Date(user.planExpiry) > new Date());
+    const videos = await ShortVideo.find({ _id: { $in: shortVideoIds } });
+    const region = req.body?.region || req.query?.region || null;
 
-    if (isVip) {
-      return res.json({ status: true, message: 'VIP free', userCoin: user.coin, data: { unlocked: shortVideoIds } });
+    // L20：批量入口先做统一授权——硬拒绝整单拒绝；试看/已授权集不计费
+    const seriesIds = [
+      ...new Set(
+        videos
+          .map((v) => String(v.movieSeries?._id))
+          .filter((s) => s && s !== 'undefined')
+      ),
+    ];
+    const [setting, unlockRows, seriesDocs] = await Promise.all([
+      Setting.findOne().lean(),
+      UnlockHistory.find({
+        user: req.user.id,
+        shortVideo: { $in: videos.map((v) => v._id) },
+      }).select('shortVideo'),
+      seriesIds.length
+        ? MovieSeries.find({ _id: { $in: seriesIds } })
+            .select('vipUnlock regions allowedRegions publishStart publishEnd releaseDate')
+            .lean()
+        : [],
+    ]);
+    const unlockedSet = new Set(unlockRows.map((r) => String(r.shortVideo)));
+    const seriesMap = new Map(seriesDocs.map((s) => [String(s._id), s]));
+    const hardDeniedIds = [];
+    const payable = [];
+    for (const v of videos) {
+      const p = resolvePlayback({
+        user,
+        series: seriesMap.get(String(v.movieSeries?._id)) || null,
+        video: v,
+        setting,
+        unlockedVideoIds: [...unlockedSet],
+        region,
+      });
+      if (
+        [
+          PLAYBACK_STATUS.VIP_REQUIRED,
+          PLAYBACK_STATUS.UNPUBLISHED,
+          PLAYBACK_STATUS.REGION_BLOCKED,
+        ].includes(p.status)
+      ) {
+        hardDeniedIds.push(String(v._id));
+      } else if (!p.canWatch) {
+        payable.push(v);
+      }
+    }
+    if (hardDeniedIds.length) {
+      return res.status(403).json({
+        status: false,
+        code: 'playback_forbidden',
+        message: 'Playback not authorized',
+        data: { denied: hardDeniedIds },
+      });
+    }
+    if (payable.length === 0) {
+      return res.json({
+        status: true,
+        message: isVip ? 'VIP free' : 'Unlocked',
+        userCoin: user.coin,
+        data: { coins: user.coin, unlocked: shortVideoIds },
+      });
     }
 
-    const videos = await ShortVideo.find({ _id: { $in: shortVideoIds } });
-    const totalCost = videos.reduce((sum, v) => sum + (v.isLocked ? v.coin : 0), 0);
+    const totalCost = payable.reduce((sum, v) => sum + (Number(v.coin) || 0), 0);
     if (user.coin < totalCost) {
       return res.status(400).json({ status: false, message: 'Insufficient coins', userCoin: user.coin, data: { required: totalCost } });
     }
 
-    user.coins -= totalCost;
-    await user.save();
+    // L17：批量解锁走统一账本——汇总扣款 + 逐条幂等解锁记录，同事务
+    const result = await unlockEpisodesAuto({ userId: req.user.id, videos: payable });
+    if (!result.ok && result.code === 'INSUFFICIENT') {
+      return res.status(400).json({
+        status: false,
+        message: 'Insufficient coins',
+        userCoin: user.coin,
+        data: { required: totalCost },
+      });
+    }
 
-    await recordCoin({
-      userId: user._id,
-      coin: -totalCost,
-      type: CoinHistory.COIN_TYPE.AUTO_UNLOCK,
+    res.json({
+      status: true,
+      message: 'Unlocked',
+      userCoin: result.userCoin ?? user.coin,
+      data: { coins: result.userCoin ?? user.coin, unlocked: shortVideoIds },
     });
-    await UnlockHistory.insertMany(
-      videos.map((v) => ({
-        user: user._id,
-        shortVideo: v._id,
-        coinSpent: v.coin,
-        unlockType: 'auto',
-        uniqueId: genUniqueId(),
-        date: formatDate(),
-      }))
-    );
-
-    res.json({ status: true, message: 'Unlocked', userCoin: user.coin, data: { coins: user.coin, unlocked: shortVideoIds } });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
@@ -329,8 +524,17 @@ router.post('/unlockEpisodesAutomatically', clientUserAuth, async (req, res) => 
 router.patch('/unlockEpisodesAuto', clientUserAuth, async (req, res) => {
   try {
     const { userId, movieWebseriesId, shortVideoId, type } = req.query;
-    console.log(`[AutoUnlock] user=${userId} series=${movieWebseriesId} video=${shortVideoId} type=${type}`);
-    res.json({ status: true, message: 'Success', data: { autoUnlock: String(type) === 'true' } });
+    if (type !== 'true' && type !== 'false') {
+      return res.status(400).json({ status: false, message: 'type 必须为 true/false' });
+    }
+    if (movieWebseriesId && !validId(movieWebseriesId)) {
+      return res.status(400).json({ status: false, message: 'Invalid movieWebseriesId !' });
+    }
+    if (shortVideoId && !validId(shortVideoId)) {
+      return res.status(400).json({ status: false, message: 'Invalid shortVideoId !' });
+    }
+    console.log(`[AutoUnlock] user=${req.user.id} series=${movieWebseriesId || ''} video=${shortVideoId || ''} type=${type}`);
+    res.json({ status: true, message: 'Success', data: { autoUnlock: type === 'true' } });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
@@ -340,7 +544,8 @@ router.patch('/unlockEpisodesAuto', clientUserAuth, async (req, res) => {
 // 语义：切换点赞；若显式传入 isLike 则置为指定状态
 router.post('/likeOrDislikeOfVideo', clientUserAuth, async (req, res) => {
   try {
-    const userId = req.query.userId || req.body?.userId || req.user.id;
+    // L15：主体固定为会话用户，忽略请求传入 userId
+    const userId = req.user.id;
     const shortVideoId =
       req.body?.shortVideoId || req.query.videoId || req.query.shortVideoId;
     if (!shortVideoId || !/^[a-f\d]{24}$/i.test(String(shortVideoId))) {

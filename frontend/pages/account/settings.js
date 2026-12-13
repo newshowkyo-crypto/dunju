@@ -7,7 +7,7 @@ import { ChevronRightSmall } from '../../components/Icons';
 
 // 复刻原版模块 6178（设置页）
 export default function SettingsPage() {
-  const { t, settings, isAuth, user } = useApp();
+  const { t, settings, isAuth, user, showToast } = useApp();
   const { openLogout } = useUI();
   const router = useRouter();
 
@@ -24,8 +24,22 @@ export default function SettingsPage() {
     router.push(target);
   };
 
+  // L42：客服入口连接正式邮箱；未配置时如实提示，不给不可用链接
+  const openSupport = () => {
+    const email = String(settings?.contactEmail || '').trim();
+    if (!email) {
+      showToast(t('settings.supportNotConfigured'), 'error');
+      return;
+    }
+    const subject = encodeURIComponent(t('settings.supportSubject'));
+    if (typeof window !== 'undefined') {
+      window.open(`mailto:${encodeURIComponent(email)}?subject=${subject}`, '_blank', 'noopener,noreferrer');
+    }
+  };
+
   const rows = [
     { label: t('navigation.download'), onClick: () => open('', '/mobile') },
+    { label: t('settings.contactSupport'), onClick: openSupport },
     {
       label: t('settings.termsOfService'),
       onClick: () => open(settings?.termsOfUsePolicyLink, '/terms-of-service'),

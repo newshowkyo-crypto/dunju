@@ -1,6 +1,16 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
-import { t as translate, LANGS, DEFAULT_LANG, getLangMeta, getLangDir } from './i18n';
-import { api, getToken, setToken, clearAuth, getCachedUser, fetchProfile, fetchSettings } from './api';
+import { useRouter } from 'next/router';
+import { t as translate, DEFAULT_LANG, getLangMeta, getLangDir } from './i18n';
+import {
+  DEFAULT_LOCALE,
+  LOCALE_COOKIE,
+  LOCALE_STORAGE_KEY,
+  normalizeLocale,
+  getLangCode,
+  getTagForCode,
+  resolveInitialLocale,
+} from './locale';
+import { api, getToken, setToken, clearAuth, getCachedUser, fetchProfile, fetchSettings, logoutUser } from './api';
 import { writeSiteBrand } from './brand';
 
 const AppCtx = createContext(null);
@@ -9,8 +19,43 @@ export function useApp() {
   return useContext(AppCtx);
 }
 
+function readCookie(name) {
+  if (typeof document === 'undefined') return null;
+  const match = document.cookie.match(new RegExp('(?:^|; )' + name + '=([^;]*)'));
+  return match ? decodeURIComponent(match[1]) : null;
+}
+
+function persistLocale(tag) {
+  try {
+    localStorage.setItem(LOCALE_STORAGE_KEY, tag);
+  } catch (e) {
+    /* 隐私模式等场景下写入失败不阻断 */
+  }
+  if (typeof document !== 'undefined') {
+    document.cookie = `${LOCALE_COOKIE}=${encodeURIComponent(tag)}; Path=/; Max-Age=${60 * 60 * 24 * 365}; SameSite=Lax`;
+  }
+}
+
+// L33：显式 URL 前缀才算「URL 语言」；无前缀的默认 URL 不算，留给手选/浏览器回退。
+// 注意：Next 在 hydration 时会把 locale 从 router.asPath 中剥离，
+// 因此这里以 window.location.pathname 判定真实前缀（effect 只在客户端执行）。
+function hasExplicitLocalePath(router) {
+  const locale = router.locale;
+  if (!locale) return false;
+  const defaultLocale = router.defaultLocale || DEFAULT_LOCALE;
+  if (locale !== defaultLocale) return true;
+  if (typeof window === 'undefined') return false;
+  return new RegExp(`^/${defaultLocale}(?=/|$)`).test(window.location.pathname);
+}
+
 export function AppProvider({ children }) {
-  const [lang, setLangState] = useState(DEFAULT_LANG);
+  const router = useRouter();
+  // 首帧语言跟随服务端路由 locale：地区 URL 直接 SSR 成对应语言，
+  // 默认（无前缀）URL 为 defaultLocale，与既有 hydration 行为一致。
+  const [lang, setLangState] = useState(() => getLangCode(router.locale || DEFAULT_LOCALE));
+  // locale 由 lang（内部代码）唯一推导：标准区域标签与内部代码一一对应，
+  // 这样 localStorage 旧值（zht）与新值（zh-Hant）都能归一到同一目录项。
+  const locale = getTagForCode(lang);
   // 首帧一律为未登录：服务端渲染与客户端 hydration 必须一致，
   // 否则 user 相关文本（金币、用户名等）会触发 React hydration 不匹配。
   // 登录态在挂载后的 effect 里恢复（先读本地缓存，再用接口校正）。
@@ -19,17 +64,21 @@ export function AppProvider({ children }) {
   const [toast, setToast] = useState(null);
   // 首帧渲染与服务端一致（登录态尚未恢复），挂载后再展示需要登录的内容，避免 hydration 不匹配
   const [mounted, setMounted] = useState(false);
+  // 语言解析完成后才允许自动改路由，避免首帧把用户正在访问的地区 URL 推回默认语言
+  const [localeReady, setLocaleReady] = useState(false);
   const toastTimer = useRef(null);
 
   const t = useCallback((key, vars) => translate(lang, key, vars), [lang]);
 
-  const setLang = useCallback((code) => {
+  const setLang = useCallback((input) => {
+    const tag = normalizeLocale(input) || DEFAULT_LOCALE;
+    const code = getLangCode(tag);
     setLangState(code);
-    if (typeof window !== 'undefined') localStorage.setItem('app_lang', code);
-    const meta = getLangMeta(code);
+    persistLocale(tag);
+    const meta = getLangMeta(tag);
     if (typeof document !== 'undefined') {
-      document.documentElement.lang = code;
-      document.documentElement.dir = getLangDir(code);
+      document.documentElement.lang = tag;
+      document.documentElement.dir = getLangDir(tag);
       document.title = meta.name + ' · LumeDrama';
     }
   }, []);
@@ -42,20 +91,21 @@ export function AppProvider({ children }) {
 
   // 初始化语言 + 登录态
   useEffect(() => {
-    const saved = localStorage.getItem('app_lang');
-    if (saved && LANGS.some((l) => l.code === saved)) {
-      setLangState(saved);
-      document.documentElement.lang = saved;
-      document.documentElement.dir = getLangDir(saved);
-    } else if (typeof navigator !== 'undefined') {
-      const nav = (navigator.language || 'en').slice(0, 2).toLowerCase();
-      const match = LANGS.find((l) => l.code === nav || l.code.startsWith(nav));
-      if (match) {
-        setLangState(match.code);
-        document.documentElement.lang = match.code;
-        document.documentElement.dir = getLangDir(match.code);
-      }
-    }
+    const rawStored =
+      (() => {
+        try {
+          return localStorage.getItem(LOCALE_STORAGE_KEY);
+        } catch (e) {
+          return null;
+        }
+      })() || readCookie(LOCALE_COOKIE);
+    const resolved = resolveInitialLocale({
+      urlLocale: hasExplicitLocalePath(router) ? router.locale : null,
+      storedLocale: rawStored,
+      acceptLanguage: typeof navigator !== 'undefined' ? navigator.language : undefined,
+    });
+    setLang(resolved.locale);
+    setLocaleReady(true);
     if (getToken()) {
       // 先用本地缓存恢复登录态（首帧后即可交互），再用接口数据校正
       const cached = getCachedUser();
@@ -73,15 +123,30 @@ export function AppProvider({ children }) {
       }
     });
     setMounted(true);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // L33：语言就绪后把 URL 同步到当前语言（可分享链接）。
+  // 显式地区 URL 已经命中时 router.locale === locale，不会产生跳转。
+  useEffect(() => {
+    if (!localeReady || !mounted) return;
+    const current = router.locale || DEFAULT_LOCALE;
+    if (current === locale) return;
+    router.replace(router.asPath, router.asPath, { locale });
+  }, [localeReady, mounted, locale, router]);
+
   const logout = useCallback(() => {
+    // L13：先清本地态再通知服务端撤销会话（best-effort，请求失败也不阻断退出）
     clearAuth();
     setUser(null);
+    try {
+      logoutUser().catch(() => {});
+    } catch (e) {}
   }, []);
 
   const value = {
     lang,
+    locale,
     setLang,
     t,
     user,

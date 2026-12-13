@@ -1,40 +1,17 @@
 import React, { useState } from 'react';
 import { useRouter } from 'next/router';
 import { useApp } from '../lib/store';
-import { authenticateOrRegister, persistAuth } from '../lib/api';
+import {
+  authenticateOrRegister,
+  loginOrSignUp,
+  forgotPassword,
+  persistAuth,
+} from '../lib/api';
+import { errorText } from '../lib/errorCopy';
 import { useSiteBrand } from '../lib/brand';
 
-function GoogleIcon() {
-  return (
-    <svg className="w-5 h-5" viewBox="0 0 24 24" aria-hidden="true">
-      <path
-        fill="#4285F4"
-        d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.1z"
-      />
-      <path
-        fill="#34A853"
-        d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z"
-      />
-      <path
-        fill="#FBBC05"
-        d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l2.85-2.22.81-.62z"
-      />
-      <path
-        fill="#EA4335"
-        d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z"
-      />
-    </svg>
-  );
-}
-
-function AppleIcon() {
-  return (
-    <svg className="w-5 h-5" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-      <path d="M17.05 20.28c-.98.95-2.05.8-3.08.35-1.09-.46-2.09-.48-3.24 0-1.44.62-2.2.44-3.06-.35C2.79 15.25 3.51 7.59 9.05 7.31c1.35.07 2.29.74 3.08.8 1.18-.24 2.31-.93 3.57-.84 1.51.12 2.65.72 3.4 1.8-3.12 1.87-2.38 5.98.48 7.13-.57 1.5-1.31 2.99-2.54 4.09zM12.03 7.25c-.15-2.23 1.66-4.07 3.74-4.25.29 2.58-2.34 4.5-3.74 4.25z" />
-    </svg>
-  );
-}
-
+// L42：Google/Apple 仅为设备身份模拟入口，未接入真实 OAuth，已移除。
+// L81：在真实挂载的登录弹窗内接通邮箱注册/登录与找回入口，同时保留游客路径。
 function deviceId() {
   if (typeof window === 'undefined') return 'web_unknown';
   let id = localStorage.getItem('LumeDrama_device_id');
@@ -45,6 +22,8 @@ function deviceId() {
   return id;
 }
 
+const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+
 // 复刻原版 _app 中的登录弹层 Z
 export default function LoginModal({ open, redirectPath = '/', onClose }) {
   const { t, setUser, showToast, settings } = useApp();
@@ -52,14 +31,28 @@ export default function LoginModal({ open, redirectPath = '/', onClose }) {
   // 品牌名取 settings.siteName（站头同一来源），而非 i18n 里的 appName 文案
   const { name: brandName } = useSiteBrand(settings);
   const router = useRouter();
+  const [mode, setMode] = useState('auth'); // auth | forgot
+  const [name, setName] = useState('');
+  const [email, setEmail] = useState('');
+  const [password, setPassword] = useState('');
   const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
   const [loading, setLoading] = useState(false);
 
   if (!open) return null;
 
   const close = () => {
     setError('');
+    setNotice('');
+    setMode('auth');
     onClose && onClose();
+  };
+
+  const resetFields = () => {
+    setName('');
+    setPassword('');
+    setError('');
+    setNotice('');
   };
 
   const finish = (res) => {
@@ -67,49 +60,83 @@ export default function LoginModal({ open, redirectPath = '/', onClose }) {
       persistAuth(res.data.user, res.data.token);
       setUser(res.data.user);
       setError('');
+      setNotice('');
       close();
       router.push(redirectPath || '/');
       return true;
     }
-    const msg = (res && res.message) || 'Login failed';
+    const msg = errorText(res, t);
     setError(msg);
     showToast(msg, 'error');
     return false;
   };
 
-  // 社交登录在复刻版中以设备身份走统一认证接口（仅到 token/API 层）
-  const social = async (provider) => {
+  const guest = async () => {
     setError('');
+    setNotice('');
     setLoading(true);
     try {
       const id = deviceId();
-      const email = `${id}@${provider}.LumeDrama`;
-      const res = await authenticateOrRegister({
-        name: provider === 'apple' ? 'Apple User' : 'Google User',
-        email,
-        password: id,
-      });
+      const emailAddr = `${id}@guest.LumeDrama`;
+      const res = await authenticateOrRegister({ name: 'Guest', email: emailAddr, password: id });
       finish(res);
     } catch (e) {
-      setError(e?.message || 'Login failed');
+      setError(errorText(e?.response?.data, t) || t('common.tryAgain'));
     } finally {
       setLoading(false);
     }
   };
 
-  const guest = async () => {
+  const submitAuth = async (e) => {
+    e.preventDefault();
     setError('');
+    setNotice('');
+    if (!EMAIL_PATTERN.test(email.trim())) {
+      setError(t('auth.emailLabel') ? t('common.errorInvalidDetails') : t('common.tryAgain'));
+      return;
+    }
+    if (!password) {
+      setError(t('common.errorInvalidDetails'));
+      return;
+    }
     setLoading(true);
     try {
-      const id = deviceId();
-      const email = `${id}@guest.LumeDrama`;
-      const res = await authenticateOrRegister({ name: 'Guest', email, password: id });
+      const res = await loginOrSignUp({
+        name: name || email.split('@')[0],
+        email: email.trim(),
+        password,
+      });
       finish(res);
-    } catch (e) {
-      setError(e?.message || 'Guest login failed');
+    } catch (err) {
+      setError(errorText(err?.response?.data, t) || t('common.tryAgain'));
     } finally {
       setLoading(false);
     }
+  };
+
+  const submitForgot = async (e) => {
+    e.preventDefault();
+    setError('');
+    setNotice('');
+    if (!EMAIL_PATTERN.test(email.trim())) {
+      setError(t('common.errorInvalidDetails'));
+      return;
+    }
+    setLoading(true);
+    try {
+      const res = await forgotPassword(email.trim());
+      // 中性反馈：无论是否存在/是否投递都不泄露差别
+      setNotice((res && res.message) || t('auth.forgotPassword'));
+    } catch (err) {
+      setNotice(t('common.tryAgain'));
+    } finally {
+      setLoading(false);
+    }
+  };
+
+  const switchMode = (next) => {
+    resetFields();
+    setMode(next);
   };
 
   return (
@@ -138,31 +165,91 @@ export default function LoginModal({ open, redirectPath = '/', onClose }) {
         </button>
 
         <div className="flex flex-col items-center justify-center h-full p-6 md:p-8 text-center overflow-y-auto">
-          {/* 线上实测（2026-11-14）：原版登录弹层无 logo 区块，仅标题 + 副标题 + 三个入口 */}
           <h2 className="text-2xl font-bold text-white mb-2">
             {t('auth.welcome', { appName: brandName || t('appName') })}
           </h2>
-          <p className="text-gray-300 text-sm mb-8 max-w-xs">{t('auth.signInDesc')}</p>
+          <p className="text-gray-300 text-sm mb-6 max-w-xs">{t('auth.signInDesc')}</p>
 
-          <div className="w-full space-y-4">
-            <button
-              type="button"
-              onClick={() => social('google')}
-              disabled={loading}
-              className="w-full py-3 px-6 bg-white text-gray-800 rounded-lg flex items-center justify-center gap-3 hover:bg-gray-50 transition-colors font-medium disabled:opacity-60"
-            >
-              <GoogleIcon />
-              <span>{t(loading ? 'auth.signingIn' : 'auth.continueGoogle')}</span>
-            </button>
-            <button
-              type="button"
-              onClick={() => social('apple')}
-              disabled={loading}
-              className="w-full py-3 px-6 bg-black text-white border border-white/20 rounded-lg flex items-center justify-center gap-3 hover:bg-white/10 transition-colors font-medium disabled:opacity-60"
-            >
-              <AppleIcon />
-              <span>{t(loading ? 'auth.signingIn' : 'auth.continueApple')}</span>
-            </button>
+          {mode === 'auth' ? (
+            <form onSubmit={submitAuth} className="w-full space-y-3">
+              <input
+                type="text"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder={t('profile.name')}
+                autoComplete="name"
+                className="w-full bg-white/5 border border-white/15 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-[#ff3f60]/60 placeholder:text-white/40"
+              />
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError('');
+                }}
+                placeholder={t('auth.emailLabel')}
+                autoComplete="email"
+                className="w-full bg-white/5 border border-white/15 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-[#ff3f60]/60 placeholder:text-white/40"
+              />
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setError('');
+                }}
+                placeholder={t('auth.passwordLabel')}
+                autoComplete="current-password"
+                className="w-full bg-white/5 border border-white/15 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-[#ff3f60]/60 placeholder:text-white/40"
+              />
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 px-6 rounded-lg font-medium bg-gradient-to-r from-[#ff5a78] to-[#ff3f60] text-white disabled:opacity-60"
+              >
+                <span>{t(loading ? 'auth.signingIn' : 'auth.signInAction')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('forgot')}
+                className="w-full text-xs text-gray-300 underline"
+              >
+                {t('auth.forgotPassword')}
+              </button>
+            </form>
+          ) : (
+            <form onSubmit={submitForgot} className="w-full space-y-3">
+              <input
+                type="email"
+                value={email}
+                onChange={(e) => {
+                  setEmail(e.target.value);
+                  setError('');
+                  setNotice('');
+                }}
+                placeholder={t('auth.emailLabel')}
+                autoComplete="email"
+                className="w-full bg-white/5 border border-white/15 rounded-lg px-4 py-3 text-white text-sm focus:outline-none focus:border-[#ff3f60]/60 placeholder:text-white/40"
+              />
+              <button
+                type="submit"
+                disabled={loading}
+                className="w-full py-3 px-6 rounded-lg font-medium bg-white/10 text-white border border-white/20 disabled:opacity-60"
+              >
+                <span>{t(loading ? 'common.loading' : 'auth.sendResetLink')}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => switchMode('auth')}
+                className="w-full text-xs text-gray-300 underline"
+              >
+                {t('auth.backToLogin')}
+              </button>
+              {notice && <p className="text-xs text-green-300 break-words">{notice}</p>}
+            </form>
+          )}
+
+          <div className="w-full mt-3">
             <button
               type="button"
               onClick={guest}
@@ -174,7 +261,7 @@ export default function LoginModal({ open, redirectPath = '/', onClose }) {
           </div>
 
           {error && <p className="mt-4 text-sm text-red-400">{error}</p>}
-          <p className="text-xs text-gray-400 mt-8 max-w-xs leading-relaxed">{t('auth.termsNote')}</p>
+          <p className="text-xs text-gray-400 mt-6 max-w-xs leading-relaxed">{t('auth.termsNote')}</p>
         </div>
       </div>
     </div>

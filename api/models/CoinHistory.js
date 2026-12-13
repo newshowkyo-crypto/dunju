@@ -31,6 +31,14 @@ const coinHistorySchema = new mongoose.Schema(
     uniqueId: { type: String, default: '' },
     // 原版展示用格式化时间字符串（如 "11/12/2026, 8:23:24 AM"）
     date: { type: String, default: '' },
+    // L17 账本：业务幂等键（部分唯一索引——仅对字符串值生效，null 不占用键位）
+    bizKey: {
+      type: String,
+      default: null,
+      index: { unique: true, partialFilterExpression: { bizKey: { $type: 'string' } } },
+    },
+    // 修正类流水的可读说明（如 duplicate-repair / ledger-fix）
+    memo: { type: String, default: '' },
   },
   { timestamps: true }
 );

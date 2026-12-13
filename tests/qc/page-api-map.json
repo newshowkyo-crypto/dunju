@@ -1,0 +1,1120 @@
+{
+  "schema": "lumedrama-qc-page-api-map/v1",
+  "generatedAt": "2026-12-13T09:40:54.416Z",
+  "pages": {
+    "admin/pages/AuthCheck.js": {
+      "route": "/AuthCheck",
+      "apis": [],
+      "loading": true,
+      "error": false,
+      "empty": false
+    },
+    "admin/pages/Registration.js": {
+      "route": "/Registration",
+      "apis": [
+        {
+          "api": "/api/admin/admin/create",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": true,
+      "error": true,
+      "empty": false
+    },
+    "admin/pages/ViewShortVideo.js": {
+      "route": "/ViewShortVideo",
+      "apis": [
+        {
+          "api": "/api/admin/shortVideo/retrieveMovieSeriesVideoData",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/movieSeries/getAll",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/file/upload-file",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/shortVideo/updateShortVideo",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/shortVideo/createShortVideo",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/shortVideo/removeShortMedia",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/shortVideo/editShortVideo",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": true,
+      "error": true,
+      "empty": true
+    },
+    "admin/pages/banner.js": {
+      "route": "/banner",
+      "apis": [
+        {
+          "api": "/api/admin/banner/getBanner",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/banner/isActive",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/banner/deleteBanner",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/banner/updateBanner",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/banner/createBanner",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/file/upload-file",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": true,
+      "empty": true
+    },
+    "admin/pages/changePassword.js": {
+      "route": "/changePassword",
+      "apis": [
+        {
+          "api": "/api/admin/admin/updatePassword",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": true,
+      "error": true,
+      "empty": false
+    },
+    "admin/pages/coinPlan.js": {
+      "route": "/coinPlan",
+      "apis": [
+        {
+          "api": "/api/admin/currency/fetchCurrency",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/coinPlan/get",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/coinPlan/handleSwitch",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/coinPlan/delete/${row._id}",
+          "mapped": true,
+          "dynamic": true,
+          "candidates": [
+            "/api/admin/coinPlan/delete/:id"
+          ]
+        },
+        {
+          "api": "/api/admin/coinPlan/update/${editing._id}",
+          "mapped": true,
+          "dynamic": true,
+          "candidates": [
+            "/api/admin/coinPlan/update/:id"
+          ]
+        },
+        {
+          "api": "/api/admin/coinPlan/store",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": true,
+      "empty": true
+    },
+    "admin/pages/coinPlanHistory.js": {
+      "route": "/coinPlanHistory",
+      "apis": [
+        {
+          "api": "/api/admin/coinPlan/fetchCoinplanHistory",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": true,
+      "empty": true
+    },
+    "admin/pages/credentials.js": {
+      "route": "/credentials",
+      "apis": [
+        {
+          "api": "/api/admin/credentials/save",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/credentials/${action}",
+          "mapped": true,
+          "dynamic": true,
+          "candidates": [
+            "/api/admin/credentials",
+            "/api/admin/credentials/audit",
+            "/api/admin/credentials/history",
+            "/api/admin/credentials/meta",
+            "/api/admin/credentials/disable"
+          ]
+        },
+        {
+          "api": "/api/admin/credentials/meta",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/credentials",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/credentials/history",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/credentials/rollback",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": true,
+      "error": true,
+      "empty": true
+    },
+    "admin/pages/dashboard.js": {
+      "route": "/dashboard",
+      "apis": [
+        {
+          "api": "/api/admin/dashboard/dashboardCount",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/dashboard/chartAnalytic",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "admin/pages/episodeList.js": {
+      "route": "/episodeList",
+      "apis": [
+        {
+          "api": "/api/admin/shortVideo/fetchShortVideos",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/movieSeries/getAll",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/file/upload-file",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/shortVideo/updateShortVideo",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/shortVideo/createShortVideo",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/shortVideo/removeShortMedia",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": true,
+      "empty": true
+    },
+    "admin/pages/filmCategory.js": {
+      "route": "/filmCategory",
+      "apis": [
+        {
+          "api": "/api/admin/category/fetchCategory",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/category/previewLocalized",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/category/updateCategory",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/category/createCategory",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/category/modifyActiveState",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/category/deleteCategory",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": true,
+      "empty": true
+    },
+    "admin/pages/filmList.js": {
+      "route": "/filmList",
+      "apis": [
+        {
+          "api": "/api/admin/movieSeries/fetchAllMediaContent",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/category/getFilmCategoryOptions",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/file/upload-file",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/movieSeries/previewLocalized",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/movieSeries/updateContent",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/movieSeries/createContent",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/movieSeries/toggleAutoAnimateBanner",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/movieSeries/toggleTrendingStatus",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/movieSeries/toggleActiveStatus",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/movieSeries/removeMovieSeries",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": true,
+      "empty": true
+    },
+    "admin/pages/forgotPassword.js": {
+      "route": "/forgotPassword",
+      "apis": [
+        {
+          "api": "/api/admin/admin/forgotPassword",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": true,
+      "error": true,
+      "empty": false
+    },
+    "admin/pages/index.js": {
+      "route": "/",
+      "apis": [
+        {
+          "api": "/api/admin/login/fetchLoginOrNot",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": true,
+      "error": true,
+      "empty": false
+    },
+    "admin/pages/login.js": {
+      "route": "/login",
+      "apis": [
+        {
+          "api": "/api/admin/admin/login",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": true,
+      "error": true,
+      "empty": false
+    },
+    "admin/pages/market.js": {
+      "route": "/market",
+      "apis": [
+        {
+          "api": "/api/admin/market/get",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/market/offer/get",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/coinPlan/get",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/vipPlan/retriveVipPlan",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/market/update/${editing._id}",
+          "mapped": true,
+          "dynamic": true,
+          "candidates": [
+            "/api/admin/market/update/:id"
+          ]
+        },
+        {
+          "api": "/api/admin/market/store",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/market/offer/update/${editing._id}",
+          "mapped": true,
+          "dynamic": true,
+          "candidates": [
+            "/api/admin/market/offer/update/:id"
+          ]
+        },
+        {
+          "api": "/api/admin/market/offer/store",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/market/handleSwitch",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/market/delete/${row._id}",
+          "mapped": true,
+          "dynamic": true,
+          "candidates": [
+            "/api/admin/market/delete/:id"
+          ]
+        },
+        {
+          "api": "/api/admin/market/offer/delete/${row._id}",
+          "mapped": true,
+          "dynamic": true,
+          "candidates": [
+            "/api/admin/market/offer/delete/:id"
+          ]
+        }
+      ],
+      "loading": false,
+      "error": true,
+      "empty": true
+    },
+    "admin/pages/orderHistory.js": {
+      "route": "/orderHistory",
+      "apis": [
+        {
+          "api": "/api/admin/coinPlan/fetchCoinplanHistory",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/vipPlan/fetchVipPlanHistory",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": true,
+      "empty": true
+    },
+    "admin/pages/profile.js": {
+      "route": "/profile",
+      "apis": [
+        {
+          "api": "/api/admin/admin/getProfile",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/file/upload-file",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/admin/updateProfile",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/admin/updatePassword",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": true,
+      "empty": false
+    },
+    "admin/pages/reports.js": {
+      "route": "/reports",
+      "apis": [
+        {
+          "api": "/api/admin/admin/reports${qs}",
+          "mapped": true,
+          "dynamic": true,
+          "candidates": [
+            "/api/admin/admin/reports",
+            "/api/admin/admin/reports/:id/assign",
+            "/api/admin/admin/reports/:id/close"
+          ]
+        },
+        {
+          "api": "/api/admin/admin/reports/${action.report._id}/${action.mode}",
+          "mapped": true,
+          "dynamic": true,
+          "candidates": [
+            "/api/admin/admin/reports",
+            "/api/admin/admin/reports/:id/assign",
+            "/api/admin/admin/reports/:id/close"
+          ]
+        }
+      ],
+      "loading": true,
+      "error": true,
+      "empty": true
+    },
+    "admin/pages/reset-password.js": {
+      "route": "/reset-password",
+      "apis": [
+        {
+          "api": "/api/admin/admin/resetPassword",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": true,
+      "error": true,
+      "empty": false
+    },
+    "admin/pages/reward.js": {
+      "route": "/reward",
+      "apis": [
+        {
+          "api": "/api/admin/setting/fetchSettingByAdmin",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/adReward/getAdReward",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/dailyReward/getDailyReward",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/setting/updateSetting",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/adReward/updateAdReward",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/adReward/storeAdReward",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/adReward/deleteAdReward",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/dailyReward/updateDailyReward",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/dailyReward/storeDailyReward",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/dailyReward/deleteDailyReward",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": true,
+      "empty": true
+    },
+    "admin/pages/setting.js": {
+      "route": "/setting",
+      "apis": [
+        {
+          "api": "/api/admin/setting/updateSetting",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/setting/handleStorageSwitch",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/setting/handleSwitch",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/reportReason/update",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/reportReason/store",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/reportReason/delete",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/currency/update",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/currency/create",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/currency/delete",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/currency/setdefault",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/setting/fetchSettingByAdmin",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/reportReason/get",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/currency/fetchCurrency",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": true,
+      "empty": true
+    },
+    "admin/pages/settingPage.js": {
+      "route": "/settingPage",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "admin/pages/user.js": {
+      "route": "/user",
+      "apis": [
+        {
+          "api": "/api/admin/user/getUsersByAdmin",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/user/isBlock",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/user/modifyUserInfo",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": true,
+      "empty": true
+    },
+    "admin/pages/viewProfile.js": {
+      "route": "/viewProfile",
+      "apis": [
+        {
+          "api": "/api/admin/user/retriveUserProfile",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": true,
+      "empty": false
+    },
+    "admin/pages/viewProfileHistory.js": {
+      "route": "/viewProfileHistory",
+      "apis": [
+        {
+          "api": "/api/admin/history/retrieveUserCoinTransactions",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/coinPlan/fetchCoinplanHistory",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/vipPlan/fetchVipPlanHistory",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": true,
+      "empty": true
+    },
+    "admin/pages/vipPlan.js": {
+      "route": "/vipPlan",
+      "apis": [
+        {
+          "api": "/api/admin/currency/fetchCurrency",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/vipPlan/retriveVipPlan",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/vipPlan/isActiveOrNot",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/admin/vipPlan/delete/${row._id}",
+          "mapped": true,
+          "dynamic": true,
+          "candidates": [
+            "/api/admin/vipPlan/delete/:id"
+          ]
+        },
+        {
+          "api": "/api/admin/vipPlan/updateVipPlan/${editing._id}",
+          "mapped": true,
+          "dynamic": true,
+          "candidates": [
+            "/api/admin/vipPlan/updateVipPlan/:id"
+          ]
+        },
+        {
+          "api": "/api/admin/vipPlan/storeVipPlan",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": true,
+      "empty": true
+    },
+    "frontend/pages/index.js": {
+      "route": "/",
+      "apis": [
+        {
+          "api": "/api/client/movieSeries/fetchMoviesSeries",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/client/movieSeries/getTrendingMoviesSeries",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/client/movieSeries/fetchLatestContentForUser",
+          "mapped": true,
+          "methodAgnostic": true
+        },
+        {
+          "api": "/api/client/movieSeries/fetchMoviesGroupedByGenre",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": true,
+      "error": true,
+      "empty": true
+    },
+    "frontend/pages/404.js": {
+      "route": "/404",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/account/index.js": {
+      "route": "/account",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/account/delete.js": {
+      "route": "/account/delete",
+      "apis": [],
+      "loading": true,
+      "error": true,
+      "empty": false
+    },
+    "frontend/pages/account/history.js": {
+      "route": "/account/history",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/account/profile.js": {
+      "route": "/account/profile",
+      "apis": [],
+      "loading": false,
+      "error": true,
+      "empty": false
+    },
+    "frontend/pages/account/settings.js": {
+      "route": "/account/settings",
+      "apis": [],
+      "loading": false,
+      "error": true,
+      "empty": false
+    },
+    "frontend/pages/account/vip.js": {
+      "route": "/account/vip",
+      "apis": [],
+      "loading": true,
+      "error": true,
+      "empty": false
+    },
+    "frontend/pages/account/wallet.js": {
+      "route": "/account/wallet",
+      "apis": [],
+      "loading": true,
+      "error": true,
+      "empty": true
+    },
+    "frontend/pages/cms.js": {
+      "route": "/cms",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/content/[slug].js": {
+      "route": "/content/[slug]",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/dashboard.js": {
+      "route": "/dashboard",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/episodes/[slug].js": {
+      "route": "/episodes/[slug]",
+      "apis": [
+        {
+          "api": "/api/client/shortVideo/loadMovieSeriesVideosForUser",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": true,
+      "error": true,
+      "empty": true
+    },
+    "frontend/pages/fandom.js": {
+      "route": "/fandom",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/fandom-article.js": {
+      "route": "/fandom-article",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/fandom/[slug].js": {
+      "route": "/fandom/[slug]",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/filter.js": {
+      "route": "/filter",
+      "apis": [],
+      "loading": true,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/for-you.js": {
+      "route": "/for-you",
+      "apis": [],
+      "loading": true,
+      "error": true,
+      "empty": true
+    },
+    "frontend/pages/genres.js": {
+      "route": "/genres",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/login.js": {
+      "route": "/login",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/messages.js": {
+      "route": "/messages",
+      "apis": [],
+      "loading": true,
+      "error": true,
+      "empty": true
+    },
+    "frontend/pages/mobile.js": {
+      "route": "/mobile",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/movie-genres/[slug].js": {
+      "route": "/movie-genres/[slug]",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/my-list.js": {
+      "route": "/my-list",
+      "apis": [
+        {
+          "api": "/api/client/movieSeries/fetchMediaCollection",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": true,
+      "error": true,
+      "empty": true
+    },
+    "frontend/pages/new.js": {
+      "route": "/new",
+      "apis": [],
+      "loading": true,
+      "error": true,
+      "empty": true
+    },
+    "frontend/pages/ranking.js": {
+      "route": "/ranking",
+      "apis": [],
+      "loading": true,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/reset-password.js": {
+      "route": "/reset-password",
+      "apis": [],
+      "loading": true,
+      "error": true,
+      "empty": false
+    },
+    "frontend/pages/rewards.js": {
+      "route": "/rewards",
+      "apis": [],
+      "loading": true,
+      "error": true,
+      "empty": true
+    },
+    "frontend/pages/robots.txt.js": {
+      "route": "/robots.txt",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/search.js": {
+      "route": "/search",
+      "apis": [],
+      "loading": true,
+      "error": true,
+      "empty": false
+    },
+    "frontend/pages/series/[id].js": {
+      "route": "/series/[id]",
+      "apis": [
+        {
+          "api": "/api/client/shortVideo/loadMovieSeriesVideosForUser",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": true,
+      "error": true,
+      "empty": true
+    },
+    "frontend/pages/share.js": {
+      "route": "/share",
+      "apis": [],
+      "loading": false,
+      "error": true,
+      "empty": false
+    },
+    "frontend/pages/shopping.js": {
+      "route": "/shopping",
+      "apis": [],
+      "loading": true,
+      "error": true,
+      "empty": false
+    },
+    "frontend/pages/sitemap.xml.js": {
+      "route": "/sitemap.xml",
+      "apis": [
+        {
+          "api": "/api/client/movieSeries/publicCatalog",
+          "mapped": true,
+          "methodAgnostic": true
+        }
+      ],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/terms-of-service.js": {
+      "route": "/terms-of-service",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    },
+    "frontend/pages/verify-email.js": {
+      "route": "/verify-email",
+      "apis": [],
+      "loading": true,
+      "error": true,
+      "empty": false
+    },
+    "frontend/pages/watch.js": {
+      "route": "/watch",
+      "apis": [],
+      "loading": false,
+      "error": false,
+      "empty": false
+    }
+  }
+}

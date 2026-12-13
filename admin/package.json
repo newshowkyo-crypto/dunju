@@ -6,7 +6,12 @@
   "scripts": {
     "dev": "next dev -p 82",
     "build": "next build",
-    "start": "next start -p 82"
+    "start": "next start -p 82",
+    "lint": "next lint"
+  },
+  "engines": {
+    "node": ">=22.0.0 <25.0.0",
+    "npm": ">=10.0.0"
   },
   "dependencies": {
     "@emotion/react": "^11.11.3",
@@ -18,12 +23,19 @@
     "bootstrap-icons": "^1.11.3",
     "bootstrap4-toggle": "^3.6.1",
     "chart.js": "^4.4.3",
-    "next": "^14.2.5",
+    "next": "^15.5.29",
     "react": "^18.3.1",
     "react-bootstrap": "^2.10.4",
     "react-chartjs-2": "^5.2.0",
     "react-dom": "^18.3.1",
     "react-paginate": "^8.2.0",
     "react-toastify": "^9.1.3"
+  },
+  "devDependencies": {
+    "eslint": "^8.57.0",
+    "eslint-config-next": "^15.5.29"
+  },
+  "overrides": {
+    "postcss": "8.5.34"
   }
 }

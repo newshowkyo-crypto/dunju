@@ -1,0 +1,171 @@
+name: verify
+
+# L06 可复现生产构建与 CI：任一关卡失败即整体失败，禁止进入发布。
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+env:
+  # 合成值：仅供 CI 流程校验，不是任何环境的真实密钥
+  MONGO_URI: mongodb://127.0.0.1:27017/lumedrama_ci
+  JWT_SECRET: ci-jwt-secret-0123456789abcdef
+  CLIENT_KEY: ci-client-key-0123456789
+  ADMIN_KEY: ci-admin-key-0123456789
+  NEXT_PUBLIC_API_BASE: http://127.0.0.1:81
+  NEXT_PUBLIC_CLIENT_KEY: ci-client-key-0123456789
+  NEXT_PUBLIC_ADMIN_KEY: ci-admin-key-0123456789
+
+jobs:
+  backend:
+    name: API 依赖/测试
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7.0
+        ports:
+          - '27017:27017'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: api/package-lock.json
+      - run: npm ci
+        working-directory: api
+      # L74：默认全量命令保持可复跑；自举套件（支付/退款/媒体/策略）单独串行执行，
+      # 使「需要隔离库」不再成为关键用例的默认跳过理由。
+      - run: npm test
+        working-directory: api
+      - name: L74 统一自举套件矩阵（13 个套件串行，端口唯一）
+        run: npm run test:selfboot -- --json api-selfboot.json
+        working-directory: api
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: api-selfboot
+          path: api/api-selfboot.json
+
+  web:
+    name: 前后台 lint/build/页面冒烟
+    runs-on: ubuntu-latest
+    services:
+      mongo:
+        image: mongo:7.0
+        ports:
+          - '27017:27017'
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+          cache: npm
+          cache-dependency-path: |
+            admin/package-lock.json
+            frontend/package-lock.json
+      - run: npm ci
+        working-directory: admin
+      - run: npm ci
+        working-directory: frontend
+      # L53：端到端矩阵需要从 api 目录解析 mongoose/stripe 等依赖
+      - run: npm ci
+        working-directory: api
+      # L34：首发语言（en/zh）缺键与变量差异必须为 0，未通过即整体失败。
+      - run: npm run check:locales
+        working-directory: frontend
+      - run: npm run lint
+        working-directory: admin
+      - run: npm run lint
+        working-directory: frontend
+      - run: npm run build
+        working-directory: admin
+      - run: npm run build
+        working-directory: frontend
+      - name: 页面冒烟（隔离库 lumedrama_web_smoke_l01）
+        run: node tests/smoke/web.spec.cjs --boot --json web-smoke.json
+      # L74：语言路由 SSR 集成自举，避免只在本地手动执行。
+      - name: L33 语言路由集成（FRONTEND_LOCALE_SELF_BOOT=1）
+        working-directory: frontend
+        run: FRONTEND_LOCALE_SELF_BOOT=1 node --test test/locale.test.cjs
+      # L53：三应用隔离端到端矩阵（operations + market，独立端口/隔离库）
+      - name: 端到端回归矩阵（隔离库 lumedrama_e2e_demo_l53_*）
+        run: node --test --test-concurrency=1 tests/e2e/operations.spec.cjs tests/e2e/market.spec.cjs
+      # L88：稳定 Playwright/Chromium 安装入口；版本由 tests/e2e/package.json 固定为 1.66.0。
+      - name: 安装浏览器矩阵依赖（Playwright 1.66.0）
+        working-directory: tests/e2e
+        env:
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD: '1'
+        run: npm ci
+      - name: 安装 Chromium 与 ffmpeg
+        working-directory: tests/e2e
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ffmpeg
+          ./node_modules/.bin/playwright install --with-deps chromium
+      - name: L83/L96/L97 归因浏览器矩阵（真实身份 A/B/游客、慢请求撤回）
+        env:
+          E2E_REQUIRE_BROWSER: '1'
+          E2E_PLAYWRIGHT_PATH: ${{ github.workspace }}/tests/e2e/node_modules/playwright
+        run: node --test --test-concurrency=1 tests/e2e/attribution-browser.spec.cjs tests/e2e/attribution-lifecycle.spec.cjs
+      - name: L81/L95 邮件真机矩阵（链接/表单请求体/落地页响应头）
+        env:
+          E2E_REQUIRE_BROWSER: '1'
+          E2E_PLAYWRIGHT_PATH: ${{ github.workspace }}/tests/e2e/node_modules/playwright
+        run: node --test --test-concurrency=1 tests/e2e/email-links.spec.cjs
+      - name: L88 账号举报分派结案 + 归因/付费订单关联真机矩阵
+        env:
+          E2E_REQUIRE_BROWSER: '1'
+          E2E_PLAYWRIGHT_PATH: ${{ github.workspace }}/tests/e2e/node_modules/playwright
+        run: node --test --test-concurrency=1 tests/e2e/support-browser.spec.cjs
+      - name: L103 真实 H5 音视频档位故障回退矩阵
+        env:
+          E2E_REQUIRE_BROWSER: '1'
+          E2E_PLAYWRIGHT_PATH: ${{ github.workspace }}/tests/e2e/node_modules/playwright
+        run: node --test --test-concurrency=1 tests/e2e/rendition-playback.spec.cjs
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: web-smoke
+          path: |
+            web-smoke.json
+            tests/e2e/.artifacts/*.json
+            tests/e2e/.artifacts/*.png
+
+  docker:
+    name: 容器编排校验
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: compose 配置校验
+        run: docker compose -f deploy/compose.yaml config
+      - name: 三个镜像构建
+        run: docker compose -f deploy/compose.yaml build
+      # L89：staging 合并编排真实启动、三服务冒烟、副本集事务与重启恢复；
+      # 隔离项目名/卷与合成密钥，失败即整体失败（发布门禁已依赖 docker 关卡）。
+      - name: staging 编排冒烟（V89）
+        run: node tests/deploy/compose-smoke.cjs --json docker-smoke.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: docker-smoke
+          path: docker-smoke.json
+
+  release-gate:
+    name: 发布门禁
+    runs-on: ubuntu-latest
+    needs: [backend, web, docker]
+    if: always()
+    steps:
+      - name: 汇总各关卡结果
+        run: |
+          echo "backend=${{ needs.backend.result }}"
+          echo "web=${{ needs.web.result }}"
+          echo "docker=${{ needs.docker.result }}"
+      - name: 任一关卡失败即禁止发布
+        run: |
+          [ "${{ needs.backend.result }}" = "success" ] || { echo "backend 未通过，禁止发布"; exit 1; }
+          [ "${{ needs.web.result }}" = "success" ] || { echo "web 未通过，禁止发布"; exit 1; }
+          [ "${{ needs.docker.result }}" = "success" ] || { echo "docker 未通过，禁止发布"; exit 1; }
+          echo "全部关卡通过：允许进入发布流程"

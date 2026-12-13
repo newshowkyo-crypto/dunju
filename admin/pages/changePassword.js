@@ -5,11 +5,12 @@ import { i18n } from '../lib/i18n';
 import { toast } from '../components/Toast';
 import Input from '../components/Input';
 
-// 原版修改密码页（通过 id 查询参数指定 adminId）
+// L92：修改密码必须验证当前口令，走独立 updatePassword 入口；资料更新不再接受口令字段。
 export default function ChangePassword() {
   const router = useRouter();
   const [lang, setLang] = useState('zh');
   const t = i18n[lang];
+  const [oldPassword, setOldPassword] = useState('');
   const [newPassword, setNewPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [error, setError] = useState('');
@@ -17,15 +18,17 @@ export default function ChangePassword() {
 
   const handleSubmit = async (e) => {
     if (e) e.preventDefault();
+    if (!oldPassword) return setError(t.profile.oldPasswordRequired);
     if (!newPassword) return setError(t.profile.newPasswordRequired);
     if (!confirmPassword) return setError(t.profile.confirmPasswordRequired);
     if (newPassword !== confirmPassword) return setError(t.profile.passwordMismatch);
     setError('');
     setLoading(true);
     try {
-      const res = await api.put('/api/admin/admin/updateProfile', {
-        adminId: router.query.id,
-        data: { newPassword, confirmPassword },
+      const res = await api.put('/api/admin/admin/updatePassword', {
+        oldPass: oldPassword,
+        newPass: newPassword,
+        confirmPass: confirmPassword,
       });
       if (res.status) {
         toast.success(res.message || 'Password updated');
@@ -57,6 +60,13 @@ export default function ChangePassword() {
                     <h6>{t.profile.changePassword}</h6>
                     <Input
                       type="password"
+                      id="oldPassword"
+                      label={t.profile.oldPassword}
+                      value={oldPassword}
+                      onChange={(e) => setOldPassword(e.target.value)}
+                    />
+                    <Input
+                      type="password"
                       id="newPassword"
                       label={t.profile.newPassword}
                       value={newPassword}
@@ -70,7 +80,7 @@ export default function ChangePassword() {
                       onChange={(e) => setConfirmPassword(e.target.value)}
                     />
                     <p className="errorMessage">{error}</p>
-                    <div className="d-flex justify-content-center" style={{ width: 400 }}>
+                    <div className="d-flex justify-content-center" style={{ width: '100%', maxWidth: 400 }}>
                       <button
                         className="themeBtn text-center login-btn "
                         onClick={handleSubmit}

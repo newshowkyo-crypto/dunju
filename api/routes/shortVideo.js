@@ -1,10 +1,79 @@
 const express = require('express');
+const fs = require('fs');
 const ShortVideo = require('../models/ShortVideo');
 const MovieSeries = require('../models/MovieSeries');
 const { adminAuth } = require('../middlewares/auth');
+const { resolveUploadsFile } = require('../services/media-storage');
+const {
+  normalizeSubtitleTracks,
+  legacySubtitleMap,
+  subtitleStatusSummary,
+} = require('../lib/subtitles');
 
 const router = express.Router();
 router.use(adminAuth);
+
+/**
+ * L38：字幕录入归一化。显式 subtitles 优先；否则从存量 subtitleUrls 派生。
+ * 输出同时写回旧 Map 与汇总状态，保证存量读取方一致。
+ */
+function applySubtitleInput(body) {
+  const hasExplicit = Object.prototype.hasOwnProperty.call(body, 'subtitles');
+  const hasLegacy = Object.prototype.hasOwnProperty.call(body, 'subtitleUrls');
+  if (!hasExplicit && !hasLegacy) return body;
+  const tracks = normalizeSubtitleTracks(
+    hasExplicit ? body.subtitles : null,
+    hasLegacy ? body.subtitleUrls : undefined
+  );
+  body.subtitles = tracks;
+  body.subtitleUrls = legacySubtitleMap({ subtitles: tracks });
+  body.subtitleStatus = subtitleStatusSummary(tracks);
+  return body;
+}
+
+/**
+ * L101：来源版本优先取本地文件的大小+修改时间（同地址换文件也能识别），
+ * 远程地址回退为 URL 本身。
+ */
+function sourceVersionForMedia(url) {
+  const raw = String(url || '');
+  if (raw.startsWith('/uploads/')) {
+    const abs = resolveUploadsFile(raw.slice('/uploads/'.length));
+    if (abs) {
+      try {
+        const stat = fs.statSync(abs);
+        return `${stat.size}:${stat.mtimeMs}`;
+      } catch {
+        /* 文件不可读时退回 URL 作为来源标识 */
+      }
+    }
+  }
+  return raw;
+}
+
+/**
+ * L85/L101：短剧视频落库/更新后进入转码队列。
+ * videoId 固定为 sv:<docId>；来源变化（url 改变）时 enqueueTranscode 会重排任务，
+ * 旧产物合并进 previousOutputs，不会静默覆盖历史档位。
+ * L101：入队失败必须可见（status=failed + error），不得吞掉已保存内容。
+ */
+async function enqueueShortVideoTranscode(video) {
+  // 原版短剧合约的视频地址字段为 videoUrl；url 作为兼容别名保留
+  const url = video?.videoUrl || video?.url;
+  if (!url) return { status: 'skipped', reason: 'no-video-url' };
+  const worker = require('../workers/transcode');
+  try {
+    const enqueued = await worker.enqueueTranscode({
+      videoId: `sv:${video._id}`,
+      inputKey: String(url),
+      sourceVersion: sourceVersionForMedia(url),
+    });
+    return { videoId: enqueued.job.videoId, status: enqueued.job.status, duplicate: enqueued.duplicate === true };
+  } catch (err) {
+    // 入队失败不抹除已保存的内容，交由 ops 恢复入口重试
+    return { status: 'failed', error: String(err?.message || err) };
+  }
+}
 
 // 列表
 router.get('/get', async (req, res) => {
@@ -57,14 +126,16 @@ router.post('/store', async (req, res) => {
       if (!movie) return res.status(400).json({ status: false, message: 'Movie series not found' });
       body.movieSeries = { _id: movie._id, name: movie.name };
     }
-    const data = await ShortVideo.create(body);
+    applySubtitleInput(body);
+    let data = await ShortVideo.create(body);
+    const payload = { ...data.toObject({ flattenMaps: true }), transcode: await enqueueShortVideoTranscode(data) };
     // 更新剧集数（未关联剧集时跳过，避免读取 undefined._id）
     if (body.movieSeries?._id) {
       await MovieSeries.findByIdAndUpdate(body.movieSeries._id, {
         totalShortVideos: await ShortVideo.countDocuments({ 'movieSeries._id': body.movieSeries._id }),
       });
     }
-    res.json({ status: true, message: 'Short video created', data });
+    res.json({ status: true, message: 'Short video created', data: payload });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
@@ -78,8 +149,10 @@ router.put('/update/:id', async (req, res) => {
       const movie = await MovieSeries.findById(body.movieSeriesId);
       if (movie) body.movieSeries = { _id: movie._id, name: movie.name };
     }
-    const data = await ShortVideo.findByIdAndUpdate(req.params.id, body, { new: true });
-    res.json({ status: true, message: 'Short video updated', data });
+    applySubtitleInput(body);
+    let data = await ShortVideo.findByIdAndUpdate(req.params.id, body, { new: true });
+    const payload = { ...data.toObject({ flattenMaps: true }), transcode: await enqueueShortVideoTranscode(data) };
+    res.json({ status: true, message: 'Short video updated', data: payload });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
@@ -146,13 +219,15 @@ router.post('/createShortVideo', async (req, res) => {
       if (!movie) return res.json({ status: false, message: 'Movie series not found' });
       body.movieSeries = { _id: movie._id, name: movie.name };
     }
-    const data = await ShortVideo.create(body);
+    applySubtitleInput(body);
+    let data = await ShortVideo.create(body);
+    const payload = { ...data.toObject({ flattenMaps: true }), transcode: await enqueueShortVideoTranscode(data) };
     if (body.movieSeries?._id) {
       await MovieSeries.findByIdAndUpdate(body.movieSeries._id, {
         totalShortVideos: await ShortVideo.countDocuments({ 'movieSeries._id': body.movieSeries._id }),
       });
     }
-    res.json({ status: true, message: 'Short video created successfully.', data });
+    res.json({ status: true, message: 'Short video created successfully.', data: payload });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }
@@ -168,8 +243,10 @@ router.put('/updateShortVideo', async (req, res) => {
       const movie = await MovieSeries.findById(body.movieSeriesId);
       if (movie) body.movieSeries = { _id: movie._id, name: movie.name };
     }
-    const data = await ShortVideo.findByIdAndUpdate(id, body, { new: true });
-    res.json({ status: true, message: 'Short video updated successfully.', data });
+    applySubtitleInput(body);
+    let data = await ShortVideo.findByIdAndUpdate(id, body, { new: true });
+    const payload = { ...data.toObject({ flattenMaps: true }), transcode: await enqueueShortVideoTranscode(data) };
+    res.json({ status: true, message: 'Short video updated successfully.', data: payload });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
   }

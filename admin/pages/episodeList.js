@@ -9,6 +9,8 @@ import Input from '../components/Input';
 import Button from '../components/Button';
 import { api, API_BASE_URL } from '../lib/api';
 import { i18n } from '../lib/i18n';
+import SubtitleTrackEditor from '../components/SubtitleTrackEditor';
+import { rowToSubtitleTracks, subtitleSummary } from '../lib/subtitleTracks';
 import useLang from '../lib/useLang';
 import { toast } from '../components/Toast';
 
@@ -81,6 +83,7 @@ const EMPTY_FORM = {
   thumbnailPreview: '',
   videoFile: null,
   videoUrl: '',
+  subtitles: [],
 };
 
 // 原版 episodeList：user-table-top（仅标题）+ primeMain table-custom（10 列）+ 查看视频弹窗
@@ -144,6 +147,7 @@ export default function EpisodeList() {
       thumbnailPreview: '',
       videoFile: null,
       videoUrl: row.video || row.videoUrl || '',
+      subtitles: rowToSubtitleTracks(row),
     });
     setErrors({});
     setOpen(true);
@@ -194,6 +198,15 @@ export default function EpisodeList() {
         }
         video = url;
       }
+      const subtitles = (form.subtitles || [])
+        .filter((track) => track.language && track.url)
+        .map((track, index) => ({
+          language: track.language,
+          url: track.url,
+          label: track.label || '',
+          status: track.status,
+          sortOrder: index,
+        }));
       const body = {
         movieSeriesId: form.movieSeriesId,
         episodeNumber: Number(form.episodeNumber),
@@ -202,6 +215,7 @@ export default function EpisodeList() {
         isLocked: form.isLocked,
         videoImage: thumbnail, // 后端 ShortVideo 字段名为 videoImage（原版合约中的 thumbnail）
         videoUrl: video, // 后端 ShortVideo 字段名为 videoUrl（原版合约中的 video）
+        subtitles, // L38：后端归一化后双写 subtitleUrls 与 subtitleStatus
       };
       const res = editing
         ? await api.put('/api/admin/shortVideo/updateShortVideo', {
@@ -330,6 +344,18 @@ export default function EpisodeList() {
           <span>{row.duration}</span>
         </div>
       ),
+    },
+    {
+      Header: t.film.subtitleTracks,
+      body: 'subtitles',
+      Cell: ({ row }) => {
+        const summary = subtitleSummary(row);
+        return (
+          <div className="userTableImage text-nowrap">
+            <span>{summary || '-'}</span>
+          </div>
+        );
+      },
     },
     {
       Header: t.film.lockStatus,
@@ -588,6 +614,13 @@ export default function EpisodeList() {
                 ) : null}
               </div>
             </div>
+
+            <SubtitleTrackEditor
+              value={form.subtitles}
+              onChange={(next) => set('subtitles', next)}
+              t={t}
+              uploadFile={(file) => uploadFile(file, 'LumeDrama/admin/subtitles')}
+            />
           </div>
         </form>
       </Modal>

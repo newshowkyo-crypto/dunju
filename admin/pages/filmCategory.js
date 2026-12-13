@@ -10,6 +10,7 @@ import Button from '../components/Button';
 import { api } from '../lib/api';
 import { i18n } from '../lib/i18n';
 import useLang from '../lib/useLang';
+import { LOCALE_TAGS, LOCALE_LABELS, DEFAULT_LOCALE } from '../lib/locales';
 import { toast } from '../components/Toast';
 
 // 日期统一 DD/MM/YYYY，空值显示 '-'
@@ -32,6 +33,11 @@ export default function FilmCategory() {
   const [editing, setEditing] = useState(null);
   const [name, setName] = useState('');
   const [error, setError] = useState('');
+  // L36：分类名称也支持按语言录入（默认语言仍走 name）
+  const [locLocale, setLocLocale] = useState('en-US');
+  const [nameLocalized, setNameLocalized] = useState({});
+  const [preview, setPreview] = useState(null);
+  const [previewing, setPreviewing] = useState(false);
 
   const load = () => {
     api.get(`/api/admin/category/fetchCategory?start=${page}&limit=${size}`).then((res) => {
@@ -51,14 +57,33 @@ export default function FilmCategory() {
     setEditing(null);
     setName('');
     setError('');
+    setLocLocale('en-US');
+    setNameLocalized({});
+    setPreview(null);
     setOpen(true);
   };
 
   const openEdit = (row) => {
     setEditing(row);
     setName(row.name || '');
+    setNameLocalized({ ...(row.nameLocalized || {}) });
+    setLocLocale('en-US');
+    setPreview(null);
     setError('');
     setOpen(true);
+  };
+
+  const runPreview = () => {
+    if (!editing?._id) {
+      toast.error(t.film.previewNeedSaved);
+      return;
+    }
+    setPreviewing(true);
+    api
+      .get(`/api/admin/category/previewLocalized?categoryId=${editing._id}&locale=${encodeURIComponent(locLocale)}`)
+      .then((res) => setPreview(res.status ? res.data : { error: res.message || 'preview failed' }))
+      .catch((err) => setPreview({ error: err?.message || 'preview failed' }))
+      .finally(() => setPreviewing(false));
   };
 
   const handleSave = () => {
@@ -66,11 +91,13 @@ export default function FilmCategory() {
       setError(t.film.pleaseEnterName);
       return;
     }
+    const body = { nameLocalized: { ...nameLocalized, [DEFAULT_LOCALE]: name } };
     const req = editing
       ? api.put(
-          `/api/admin/category/updateCategory?categoryId=${editing._id}&name=${encodeURIComponent(name)}`
+          `/api/admin/category/updateCategory?categoryId=${editing._id}&name=${encodeURIComponent(name)}`,
+          body
         )
-      : api.post('/api/admin/category/createCategory', { name });
+      : api.post('/api/admin/category/createCategory', { name, ...body });
     req
       .then((res) => {
         if (res.status) {
@@ -264,6 +291,49 @@ export default function FilmCategory() {
                 setError('');
               }}
             />
+
+            {/* L36：分类本地化名称与预览 */}
+            <div className="mt-2">
+              <label className="m-0">{t.film.contentLocale}</label>
+              <select
+                className="form-select"
+                value={locLocale}
+                onChange={(e) => setLocLocale(e.target.value)}
+              >
+                {LOCALE_TAGS.map((tag) => (
+                  <option key={tag} value={tag}>
+                    {LOCALE_LABELS[tag] || tag}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="mt-2">
+              <Input
+                type="text"
+                label={t.film.localizedName}
+                name="localizedName"
+                value={nameLocalized[locLocale] || ''}
+                onChange={(e) => setNameLocalized((m) => ({ ...m, [locLocale]: e.target.value }))}
+              />
+            </div>
+            <div className="mt-2 d-flex gap-2 align-items-center">
+              <Button
+                btnName={previewing ? t.film.submitting : t.film.previewLocalized}
+                type="button"
+                onClick={runPreview}
+                disabled={previewing}
+              />
+            </div>
+            {preview && !preview.error ? (
+              <div className="mt-1 small border rounded p-2">
+                <strong>{t.film.previewTitle}</strong> — {preview.locale}:{' '}
+                {String(preview.fields?.name?.value ?? '')}
+                <span className="text-muted"> ({t.film.fallbackSource}: {preview.fields?.name?.source})</span>
+              </div>
+            ) : null}
+            {preview && preview.error ? (
+              <div className="mt-1 small text-danger">{preview.error}</div>
+            ) : null}
           </div>
         </form>
       </Modal>

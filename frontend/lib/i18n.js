@@ -1,44 +1,38 @@
 import i18nData from './i18nData.json';
+import {
+  LANGS as LOCALE_LANGS,
+  DEFAULT_LOCALE,
+  FALLBACK_CODE,
+  normalizeLocale,
+  getLangMeta as getLocaleMeta,
+} from './locale';
 
-// 22 语言（顺序与原版一致）
-export const LANGS = [
-  { code: 'en', flag: 'us', name: 'English', rtl: false },
-  { code: 'zh', flag: 'cn', name: '中文', rtl: false },
-  { code: 'zht', flag: 'tw', name: '繁體中文', rtl: false },
-  { code: 'ar', flag: 'sa', name: 'العربية', rtl: true },
-  { code: 'bn', flag: 'bd', name: 'বাংলা', rtl: false },
-  { code: 'fr', flag: 'fr', name: 'Français', rtl: false },
-  { code: 'de', flag: 'de', name: 'Deutsch', rtl: false },
-  { code: 'hi', flag: 'in', name: 'हिन्दी', rtl: false },
-  { code: 'it', flag: 'it', name: 'Italiano', rtl: false },
-  { code: 'id', flag: 'id', name: 'Indonesia', rtl: false },
-  { code: 'ja', flag: 'jp', name: '日本語', rtl: false },
-  { code: 'ko', flag: 'kr', name: '한국어', rtl: false },
-  { code: 'mr', flag: 'in', name: 'मराठी', rtl: false },
-  { code: 'pt', flag: 'pt', name: 'Português', rtl: false },
-  { code: 'ru', flag: 'ru', name: 'Русский', rtl: false },
-  { code: 'es', flag: 'es', name: 'Español', rtl: false },
-  { code: 'sw', flag: 'ke', name: 'Kiswahili', rtl: false },
-  { code: 'tr', flag: 'tr', name: 'Türkçe', rtl: false },
-  { code: 'te', flag: 'in', name: 'తెలుగు', rtl: false },
-  { code: 'ta', flag: 'in', name: 'தமிழ்', rtl: false },
-  { code: 'ur', flag: 'pk', name: 'اردو', rtl: true },
-  { code: 'vi', flag: 'vn', name: 'Tiếng Việt', rtl: false },
-];
+// 22 语言（顺序与原版一致）。LANGS 为对外目录：内部 code + 标准区域 tag。
+export const LANGS = LOCALE_LANGS.map(({ code, tag, flag, name, rtl }) => ({
+  code,
+  tag,
+  flag,
+  name,
+  rtl,
+}));
 
-// 默认语言（无已存语言时使用的语言）
-export const DEFAULT_LANG = 'zh';
+// 默认语言（无已存语言时使用的语言）：zh-CN → 内部代码 zh
+export const DEFAULT_LANG = getLocaleMeta(DEFAULT_LOCALE).code;
 
 // 键缺失时的回退语言（与原版一致：回退英文，而非默认语言）
-export const FALLBACK_LANG = 'en';
+export const FALLBACK_LANG = FALLBACK_CODE;
+
+// lang 可能是内部代码（zh/zht/es）或标准标签（zh-CN/zh-Hant/es-MX），统一归一化。
+function resolveLangCode(lang) {
+  return getLocaleMeta(normalizeLocale(lang) || lang).code;
+}
 
 export function getLangDir(lang) {
-  const l = LANGS.find((x) => x.code === lang);
-  return l && l.rtl ? 'rtl' : 'ltr';
+  return getLocaleMeta(lang).rtl ? 'rtl' : 'ltr';
 }
 
 export function getLangMeta(lang) {
-  return LANGS.find((x) => x.code === lang) || LANGS.find((x) => x.code === DEFAULT_LANG);
+  return getLocaleMeta(lang);
 }
 
 function lookup(dict, key) {
@@ -46,8 +40,10 @@ function lookup(dict, key) {
 }
 
 // 翻译：t(lang, 'home.playNow', { count: 3 })
+// lang 同时接受旧内部代码（zht）与标准区域标签（zh-Hant）。
 export function t(lang, key, vars) {
-  const dict = i18nData[lang] || i18nData[DEFAULT_LANG];
+  const code = resolveLangCode(lang);
+  const dict = i18nData[code] || i18nData[DEFAULT_LANG];
   let text = lookup(dict, key);
   if (text == null) {
     // 回退到英文，再回退到 key
@@ -63,7 +59,7 @@ export function t(lang, key, vars) {
 }
 
 export function flatKeys(lang) {
-  const dict = i18nData[lang] || {};
+  const dict = i18nData[resolveLangCode(lang)] || {};
   const out = {};
   const walk = (obj, prefix) => {
     Object.keys(obj).forEach((k) => {

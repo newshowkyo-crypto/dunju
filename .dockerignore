@@ -1,0 +1,18 @@
+# 构建上下文排除：密钥、依赖与运行时产物一律不进镜像
+**/node_modules
+**/.next
+**/.env
+**/.env.*
+!**/.env.example
+.git
+.github
+docs
+素材采集
+.mongodb
+tools
+tools/**
+backups
+**/.tmp-*
+**/uploads/*
+!**/uploads/.gitkeep
+**/*.log

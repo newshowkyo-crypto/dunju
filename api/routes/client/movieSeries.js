@@ -3,7 +3,20 @@ const mongoose = require('mongoose');
 const MovieSeries = require('../../models/MovieSeries');
 const Category = require('../../models/Category');
 const History = require('../../models/WatchHistory');
-const { clientOptionalAuth } = require('../../middlewares/auth');
+const { clientOptionalAuth, clientUserAuth } = require('../../middlewares/auth');
+// L36：C 端按请求 locale 输出本地化字段，旧标量字段保持不变
+const {
+  pickLocalized,
+  pickLocalizedList,
+  resolveRequestLocale,
+} = require('../../lib/localized');
+// L37：可见性、语言筛选与本地化搜索口径
+const {
+  applyAvailability,
+  resolveCatalogRegion,
+  buildLanguageQuery,
+  buildSearchClause,
+} = require('../../lib/catalog-search');
 
 const router = express.Router();
 
@@ -13,6 +26,13 @@ function toInt(v, dflt) {
 }
 
 const isValidId = (v) => mongoose.Types.ObjectId.isValid(v);
+
+// L67：观看历史等私有投影禁止共享缓存；Vary 明确区分登录态。
+const SESSION_SCOPED_CACHE = 'private, no-store';
+function markSessionScoped(res) {
+  res.set('Cache-Control', SESSION_SCOPED_CACHE);
+  res.set('Vary', 'Authorization');
+}
 
 // 线上原版排序基准（2026-11-13 逐接口复核）：原版所有列表接口都按 MongoDB _id 排序，
 // 而不是 createdAt —— ObjectId 本身含时间戳，原版应是直接用 _id 升/降序。
@@ -25,9 +45,32 @@ const isValidId = (v) => mongoose.Types.ObjectId.isValid(v);
 // 复刻版播种时保留了原版 _id（seed.js: new mongoose.Types.ObjectId(_id)），
 // 因此这里直接按 _id 排序即可与线上逐一对应，无需再做 createdAt 逆序合成。
 
-// 剧集列表项（对齐原版 fetchMoviesSeries / fetchLatestContentForUser 元素结构）
-function listItem(m) {
+// L37：所有 C 端目录接口共用同一条可见性规则（发布窗口 / 撤下 / 地区）。
+// L68：地区未知时保守隐藏声明了许可地区的内容，与播放授权同一口径。
+function availabilityFilter(req) {
+  return applyAvailability({}, {
+    now: new Date(),
+    region: resolveCatalogRegion(req),
+    strictUnknown: true,
+  });
+}
+
+// L36：同一份数据的本地化视图（回退链见 api/lib/localized.js）
+function localizedBlock(m, locale) {
   return {
+    name: pickLocalized(m, 'name', locale).value,
+    description: pickLocalized(m, 'description', locale).value,
+    thumbnail: pickLocalized(m, 'thumbnail', locale).value,
+    banner: pickLocalized(m, 'banner', locale).value,
+    aliases: pickLocalizedList(m.aliasesLocalized, locale),
+  };
+}
+
+// 剧集列表项（对齐原版 fetchMoviesSeries / fetchLatestContentForUser 元素结构）
+function listItem(m, locale) {
+  return {
+    // L36：新增字段，不改变既有键；locale 缺省为站点默认 zh-CN
+    localized: localizedBlock(m, locale),
     _id: m._id,
     name: m.name,
     description: m.description || '',
@@ -41,6 +84,8 @@ function listItem(m) {
     // MovieSeries 冗余字段 category 存的是分类名（原版 admin 列表同样返回该字段）
     category: m.category || '',
     isAddedToList: !!m.isAddedToList,
+    // L37：新增字段，供前端展示可用语言角标；旧键不变
+    languages: Array.isArray(m.languages) ? m.languages : [],
   };
 }
 
@@ -52,7 +97,10 @@ function listItem(m) {
 // 早先复刻版只 select 了 name/banner/thumbnail，导致角标与标签整块缺失。
 router.get('/fetchMoviesSeries', clientOptionalAuth, async (req, res) => {
   try {
-    const data = await MovieSeries.find({ isActive: true, isAutoAnimateBanner: true })
+    const data = await MovieSeries.find({
+      ...availabilityFilter(req),
+      isAutoAnimateBanner: true,
+    })
       .sort({ _id: 1 })
       .select('name banner thumbnail vipUnlock category')
       .lean();
@@ -71,10 +119,55 @@ router.get('/fetchMoviesSeries', clientOptionalAuth, async (req, res) => {
   }
 });
 
+// L40：站点地图 / 分享预览的公开数据源。
+// 口径：isActive + 未撤下 + 已发布（publishAt 或 releaseDate 已到）+ 不限地区。
+// 与列表接口的区别是「不推断请求地区」——凡是声明了 allowedRegions 的剧集，
+// 未经地区授权不得进入面向公网抓取的目录。
+router.get('/publicCatalog', clientOptionalAuth, async (req, res) => {
+  try {
+    const locale = resolveRequestLocale(req);
+    // L73：offset 分页（站点地图按页取全量），limit 上限 1000 不变。
+    const limit = Math.min(toInt(req.query.limit, 200), 1000);
+    const rawOffset = parseInt(req.query.offset ?? req.query.skip ?? '0', 10);
+    const offset = Number.isFinite(rawOffset) && rawOffset > 0 ? rawOffset : 0;
+    const filter = {
+      ...applyAvailability({}, { now: new Date(), region: null }),
+      $or: [{ allowedRegions: null }, { allowedRegions: { $size: 0 } }],
+    };
+    const total = await MovieSeries.countDocuments(filter);
+    const data = await MovieSeries.find(filter)
+      .sort({ _id: -1 })
+      .skip(offset)
+      .limit(limit)
+      .select(
+        'name description thumbnail nameLocalized descriptionLocalized thumbnailLocalized languages updatedAt createdAt'
+      )
+      .lean();
+    res.json({
+      status: true,
+      message: 'Public catalog retrieved successfully.',
+      total,
+      offset,
+      limit,
+      data: data.map((m) => ({
+        _id: m._id,
+        path: `/series/${m._id}`,
+        localized: localizedBlock(m, locale),
+        // L73：内容实际可用语言，供 sitemap/页面输出精确 hreflang
+        languages: Array.isArray(m.languages) ? m.languages : [],
+        lastModified: m.updatedAt || m.createdAt || null,
+      })),
+    });
+  } catch (err) {
+    res.status(500).json({ status: false, message: err.message });
+  }
+});
+
 // 对齐原版 movieSeries/fetchMoviesGroupedByGenre
 // 返回：{ status, message, groupedMovies: [{ categoryName, movies }] }
 router.get('/fetchMoviesGroupedByGenre', clientOptionalAuth, async (req, res) => {
   try {
+    const locale = resolveRequestLocale(req);
 // 线上该接口的分类顺序不稳定：实测 26 次请求中 22 次「成长逆袭」在前、4 次「都市情感」在前，
 // 推测原版内部用并行查询按完成先后 push（竞态）。复刻版不能照搬竞态（会导致每次构建结果不可复现），
 // 故取占绝对多数的「成长逆袭 → 都市情感」作为确定顺序：按 createdAt 降序即可得到该顺序
@@ -83,13 +176,16 @@ router.get('/fetchMoviesGroupedByGenre', clientOptionalAuth, async (req, res) =>
 const categories = await Category.find({ isActive: true }).sort({ createdAt: -1 });
     const groupedMovies = await Promise.all(
       categories.map(async (cat) => {
-        const movies = await MovieSeries.find({ isActive: true, categoryId: cat._id })
+        const movies = await MovieSeries.find({
+          ...availabilityFilter(req),
+          categoryId: cat._id,
+        })
           .sort({ _id: 1 })
           .lean();
         return {
           categoryName: cat.name,
           categoryId: cat._id,
-          movies: movies.map(listItem),
+          movies: movies.map((m) => listItem(m, locale)),
         };
       })
     );
@@ -107,6 +203,7 @@ const categories = await Category.find({ isActive: true }).sort({ createdAt: -1 
 // 返回：{ status, message, videos: [...] }
 router.get('/fetchLatestContentForUser', clientOptionalAuth, async (req, res) => {
   try {
+    const locale = resolveRequestLocale(req);
     const start = toInt(req.query.start, 1);
     const limit = toInt(req.query.limit, 50);
     // 线上原版实测（2026-11-14 复核）：本接口（首页「本周更新」/ /new / /for-you 数据源）
@@ -118,7 +215,7 @@ router.get('/fetchLatestContentForUser', clientOptionalAuth, async (req, res) =>
     //   getTrendingMoviesSeries  = 澳圈财阀, 春和景明, 心悦卿兮, 直播开局, 说好当枭雄, 她有点不乖,
     //                                战神归来, 缅北赌石头, 前夫作死, 玫瑰荆棘
     // 即原版按 _id 降序输出（本接口为“最新在前”）。复刻版保留原版 _id，直接按 _id 降序。
-    const filter = { isActive: true, totalShortVideos: { $gt: 1 } };
+    const filter = { ...availabilityFilter(req), totalShortVideos: { $gt: 1 } };
     const data = await MovieSeries.find(filter)
       .sort({ _id: -1 })
       .skip(start - 1)
@@ -132,7 +229,7 @@ router.get('/fetchLatestContentForUser', clientOptionalAuth, async (req, res) =>
       : [];
     const catMap = new Map(cats.map((c) => [String(c._id), c.name]));
     const videos = data.map((m) => ({
-      ...listItem(m),
+      ...listItem(m, locale),
       category: catMap.get(String(m.categoryId)) || '',
     }));
     res.json({ status: true, message: 'Retrieved the latest new releases.', videos });
@@ -149,6 +246,7 @@ router.get('/fetchLatestContentForUser', clientOptionalAuth, async (req, res) =>
 // 因此 /search 无关键字时前端必须传 'All'（首字母大写），页面才会出现「为你推荐」列表。
 router.get('/getContentBySearch', clientOptionalAuth, async (req, res) => {
   try {
+    const locale = resolveRequestLocale(req);
     // 原版先校验「非空」再 trim：searchString= 直接返回 Invalid details，
     // 而空白串（如 ' '）trim 后为 ''，作为正则匹配所有影片（实测返回全部 12 部）。
     const raw = String(req.query.searchString || req.query.search || '');
@@ -156,19 +254,18 @@ router.get('/getContentBySearch', clientOptionalAuth, async (req, res) => {
       return res.json({ status: false, message: 'Oops ! Invalid details!' });
     }
     const search = raw.trim();
-    // 原版特例：trim 后恰为 'All'（区分大小写）→ 不过滤，返回全部
-    const filter = search === 'All'
-      ? { isActive: true }
-      : {
-          isActive: true,
-          $or: [
-            { name: { $regex: search, $options: 'i' } },
-            { description: { $regex: search, $options: 'i' } },
-          ],
-        };
+    // L37：先过可见性，再匹配归一化关键词索引（本地化标题 / 简介 / 别名）。
+    // 原版特例：trim 后恰为 'All'（区分大小写）→ 不附加关键词条件。
+    const keyword = search === 'All' ? {} : buildSearchClause(search);
+    const filter = { ...availabilityFilter(req), ...keyword };
     // 线上实测按 views 降序、同 views 再按 _id 降序（'演' → 4/3/1/0；' ' → 4/3/1/0）
-    const data = await MovieSeries.find(filter).sort({ views: -1, _id: -1 }).limit(50).lean();
-    const searchData = data.map(listItem);
+    // L37：limit 可选（默认 50、上限 200），用于长结果集；旧调用不传时行为不变。
+    const limit = Math.min(toInt(req.query.limit, 50), 200);
+    const data = await MovieSeries.find(filter)
+      .sort({ views: -1, _id: -1 })
+      .limit(limit)
+      .lean();
+    const searchData = data.map((m) => listItem(m, locale));
     res.json({ status: true, message: 'Success', searchData });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
@@ -179,9 +276,16 @@ router.get('/getContentBySearch', clientOptionalAuth, async (req, res) => {
 // 带 userId 时返回观看历史（顶栏历史面板 / 我的列表入口使用）
 // 不带 userId 时返回推荐影片分页
 router.get('/fetchMediaCollection', clientOptionalAuth, async (req, res) => {
+  markSessionScoped(res);
   try {
-    const userId = req.query.userId;
-    if (userId && isValidId(userId)) {
+    // L67：带 userId 即表示请求观看历史——必须是有效会话且只取会话主体自己。
+    // 请求传入的 userId 一律忽略，杜绝越权读取他人历史。
+    const requestedUserId = req.query.userId;
+    if (requestedUserId) {
+      if (!req.user?.id) {
+        return res.status(401).json({ status: false, message: 'Unauthorized !' });
+      }
+      const userId = String(req.user.id);
       const rows = await History.find({ user: userId })
         .populate('shortVideo', 'episodeNumber videoImage')
         .populate('movieSeries', 'name thumbnail totalShortVideos')
@@ -202,10 +306,11 @@ router.get('/fetchMediaCollection', clientOptionalAuth, async (req, res) => {
       return res.json({ status: true, message: 'Success', videos });
     }
 
+    const locale = resolveRequestLocale(req);
     const start = toInt(req.query.start, 1);
     const limit = toInt(req.query.limit, 10);
     // 线上实测（2026-11-13）：与 getContentBySearch 同序 —— views 降序，同 views 再按 _id 降序
-    const data = await MovieSeries.find({ isActive: true })
+    const data = await MovieSeries.find(availabilityFilter(req))
       .sort({ views: -1, _id: -1 })
       .skip(start - 1)
       .limit(limit)
@@ -218,7 +323,7 @@ router.get('/fetchMediaCollection', clientOptionalAuth, async (req, res) => {
       : [];
     const catMap = new Map(cats.map((c) => [String(c._id), c.name]));
     const videos = data.map((m) => ({
-      ...listItem(m),
+      ...listItem(m, locale),
       category: catMap.get(String(m.categoryId)) || '',
     }));
     res.json({ status: true, message: 'Here are some recommended videos for you!', videos });
@@ -233,9 +338,13 @@ router.get('/fetchMediaCollection', clientOptionalAuth, async (req, res) => {
 // 早先复刻版漏掉该字段，导致榜单里 3 部会员专属剧的角标整块缺失。
 const handleGetTrending = async (req, res) => {
   try {
+    const locale = resolveRequestLocale(req);
     const start = toInt(req.query.start, 1);
     const limit = toInt(req.query.limit, 10);
-    const data = await MovieSeries.find({ isActive: true, isTrending: true })
+    const data = await MovieSeries.find({
+      ...availabilityFilter(req),
+      isTrending: true,
+    })
       .sort({ _id: 1 })
       .skip(start - 1)
       .limit(limit)
@@ -256,6 +365,8 @@ const handleGetTrending = async (req, res) => {
         description: m.description,
         thumbnail: m.thumbnail,
         vipUnlock: !!m.vipUnlock,
+        // L36：新增本地化视图，不改变旧键
+        localized: localizedBlock(m, locale),
       };
     });
     res.json({
@@ -274,21 +385,24 @@ router.get('/getTrendingMoviesSeries', clientOptionalAuth, handleGetTrending);
 router.get('/fetchTrendingMoviesSeries', clientOptionalAuth, handleGetTrending);
 
 // 对齐原版 movieSeries/fetchNewReleasesForUser?userId=
-// 返回：{ status, message, videos: [...] }；未登录时与原版一致返回 Invalid details
-router.get('/fetchNewReleasesForUser', clientOptionalAuth, async (req, res) => {
+// 返回：{ status, message, videos: [...] }
+// L67：用户维度接口必须持有效会话；请求传入的 userId 被安全忽略。
+router.get('/fetchNewReleasesForUser', clientUserAuth, async (req, res) => {
+  markSessionScoped(res);
   try {
-    const userId = req.query.userId || req.user?.id;
-    if (!userId || !isValidId(userId)) {
+    const userId = String(req.user.id);
+    if (!isValidId(userId)) {
       return res.json({ status: false, message: 'Oops! Invalid details.' });
     }
     const start = toInt(req.query.start, 1);
     const limit = toInt(req.query.limit, 20);
-    const data = await MovieSeries.find({ isActive: true })
+    const locale = resolveRequestLocale(req);
+    const data = await MovieSeries.find(availabilityFilter(req))
       .sort({ releaseDate: -1 })
       .skip(start - 1)
       .limit(limit)
       .lean();
-    const videos = data.map(listItem);
+    const videos = data.map((m) => listItem(m, locale));
     res.json({ status: true, message: 'Retrieved the latest new releases.', videos });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
@@ -301,10 +415,12 @@ router.get('/fetchNewReleasesForUser', clientOptionalAuth, async (req, res) => {
 // [推测] 原版排序：默认 createdAt 升序；sortBy=latest -> releaseDate 降序；sortBy=popular -> views 降序
 router.get('/getFilterContent', clientOptionalAuth, async (req, res) => {
   try {
+    const locale = resolveRequestLocale(req);
     const start = toInt(req.query.start, 1);
     const limit = toInt(req.query.limit, 10);
 
-    const filter = { isActive: true };
+    // L37：基础查询即包含发布 / 撤下 / 地区门控。
+    const filter = availabilityFilter(req);
     const and = [];
 
     const catRaw = String(req.query.categories || '').trim();
@@ -324,13 +440,15 @@ router.get('/getFilterContent', clientOptionalAuth, async (req, res) => {
       if (or.length) and.push({ $or: or });
     }
 
+    // L37：语言筛选改查派生 languages（code / tag / 旧别名统一归一化），
+    // 不再查询模型不存在的 languageName / language 字段。
     const langRaw = String(req.query.languages || '').trim();
     if (langRaw && langRaw.toUpperCase() !== 'ALL') {
-      const langs = langRaw.split(',').map((s) => s.trim()).filter(Boolean);
-      if (langs.length) and.push({ $or: [{ languageName: { $in: langs } }, { language: { $in: langs } }] });
+      const languageQuery = buildLanguageQuery(langRaw);
+      if (languageQuery.languages) and.push(languageQuery);
     }
 
-    if (and.length) filter.$and = and;
+    if (and.length) filter.$and = [...(filter.$and || []), ...and];
 
     const sortBy = String(req.query.sortBy || '').trim().toLowerCase();
     let sort = { createdAt: 1 };
@@ -349,9 +467,10 @@ router.get('/getFilterContent', clientOptionalAuth, async (req, res) => {
     const filterData = rows.map((m) => {
       const cat = catMap.get(String(m.categoryId));
       return {
-        ...listItem(m),
+        ...listItem(m, locale),
         categoryName: (cat && cat.name) || m.category || '',
-        languageName: m.languageName || '',
+        // L37：模型无 languageName 字段，保持旧展示键为空字符串兼容。
+        languageName: '',
         isAddedToList: false,
         views: m.views || 0,
       };

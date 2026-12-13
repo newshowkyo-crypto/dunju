@@ -4,6 +4,7 @@ import { useRouter } from 'next/router';
 import { useApp } from '../lib/store';
 import { fetchContentPages, LEGAL_LINKS } from '../lib/api';
 import { contentHref, slugify } from '../lib/cms';
+import ConsentSettings from './ConsentSettings';
 
 // 复刻原版模块 H（Footer）：
 // - 桌面端两栏（关于 / 支持），移动端手风琴折叠
@@ -80,6 +81,7 @@ function MobileFooter() {
   const { t, settings } = useApp();
   const { pathname } = useRouter();
   const [pages, setPages] = useState([]);
+  const [consentOpen, setConsentOpen] = useState(false);
   const show = pathname === '/' || pathname === '/account/profile';
 
   useEffect(() => {
@@ -164,8 +166,16 @@ function MobileFooter() {
           )
         )}
       </nav>
+      <button
+        type="button"
+        onClick={() => setConsentOpen(true)}
+        className="mt-4 text-[#c4c4c0] hover:text-[#ff3d5d] text-sm underline underline-offset-2"
+      >
+        {t('footer.privacyPreferences')}
+      </button>
       {disclaimer ? <p>{disclaimer}</p> : null}
       {copyright ? <p>{copyright}</p> : null}
+      <ConsentSettings open={consentOpen} onClose={() => setConsentOpen(false)} />
     </footer>
   );
 }
@@ -182,6 +192,7 @@ function DesktopFooter() {
   const [pages, setPages] = useState([]);
   const [loading, setLoading] = useState(true);
   const [open, setOpen] = useState(null); // 原版单个 open 状态：'about' | 'support' | null
+  const [consentOpen, setConsentOpen] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -262,6 +273,15 @@ function DesktopFooter() {
                     {t('navigation.download')}
                   </Link>
                 </li>
+                <li>
+                  <button
+                    type="button"
+                    onClick={() => setConsentOpen(true)}
+                    className="text-[#c4c4c0] hover:text-[#ff3d5d] transition-colors text-left"
+                  >
+                    {t('footer.privacyPreferences')}
+                  </button>
+                </li>
               </>
             )}
           </ul>
@@ -316,6 +336,7 @@ function DesktopFooter() {
           </ul>
         </div>
       </div>
+      <ConsentSettings open={consentOpen} onClose={() => setConsentOpen(false)} />
     </footer>
   );
 }

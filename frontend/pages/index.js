@@ -2,7 +2,16 @@ import React, { useEffect, useMemo, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import MovieCard from '../components/MovieCard';
+import SeoHead from '../components/SeoHead';
 import { useApp } from '../lib/store';
+// L40：SSR 元数据与首屏数据预取
+import {
+  resolvePublishPolicy,
+  buildCanonical,
+  buildHreflangAlternates,
+  SITE_NAME,
+} from '../lib/site-meta';
+import { fetchServerJson } from '../lib/server-fetch';
 import {
   fetchTrendingPage,
   fetchMovieSeries,
@@ -50,14 +59,62 @@ function SectionMore({ href, children }) {
   );
 }
 
-export default function HomePage() {
+// L40：服务端预取首屏四个区块，保证 SSR HTML 含真实内容；失败时回退客户端拉取。
+export async function getServerSideProps(context) {
+  const { locale, req } = context;
+  const { siteUrl, indexable } = resolvePublishPolicy({ req });
+
+  // L67：SSR 只做公开投影——不向服务端透传 Authorization，避免任何会话态字段进入 HTML/缓存。
+  const [series, trend, latest, grouped] = await Promise.all([
+    fetchServerJson('/api/client/movieSeries/fetchMoviesSeries', { locale }),
+    fetchServerJson('/api/client/movieSeries/getTrendingMoviesSeries?start=1&limit=10', {
+      locale,
+    }),
+    fetchServerJson('/api/client/movieSeries/fetchLatestContentForUser?start=1&limit=50', {
+      locale,
+    }),
+    fetchServerJson('/api/client/movieSeries/fetchMoviesGroupedByGenre', { locale }),
+  ]);
+
+  const initialBanners = (series && series.data) || [];
+  const initialTrending = (trend && (trend.data || trend.trending)) || [];
+  const initialWeek = (latest && latest.rows) || [];
+  const initialGenres = ((grouped && grouped.groupedMovies) || []).filter(
+    (g) => g && (g.movies || []).length > 0
+  );
+
+  return {
+    props: {
+      initialBanners,
+      initialTrending,
+      initialWeek,
+      initialGenres,
+      seo: {
+        title: 'Short Dramas',
+        description: 'Watch trending short dramas and episodes online.',
+        canonical: buildCanonical(siteUrl, locale, '/'),
+        alternates: buildHreflangAlternates(siteUrl, locale, '/'),
+        image: `${siteUrl}/assets/images/mainLogo.png`,
+        indexable,
+      },
+    },
+  };
+}
+
+export default function HomePage({
+  initialBanners = [],
+  initialTrending = [],
+  initialWeek = [],
+  initialGenres = [],
+  seo = {},
+}) {
   const { t, user, showToast } = useApp();
   const router = useRouter();
-  const [banners, setBanners] = useState([]);
-  const [trending, setTrending] = useState([]);
-  const [week, setWeek] = useState([]);
-  const [genres, setGenres] = useState([]);
-  const [loading, setLoading] = useState(true);
+  const [banners, setBanners] = useState(initialBanners);
+  const [trending, setTrending] = useState(initialTrending);
+  const [week, setWeek] = useState(initialWeek);
+  const [genres, setGenres] = useState(initialGenres);
+  const [loading, setLoading] = useState(!initialBanners.length);
   const [slide, setSlide] = useState(0);
   const heroRef = useRef(null);
 
@@ -174,6 +231,7 @@ export default function HomePage() {
 
   return (
     <div className="min-h-screen">
+      <SeoHead {...seo} />
       <div className="home-mobile-hero relative z-[1] w-full overflow-hidden pt-[118px] pb-2 md:pt-0">
         <div className="absolute inset-0 z-0 overflow-hidden" aria-hidden="true">
           {banners.map((m, i) => (

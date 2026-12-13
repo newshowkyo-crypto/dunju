@@ -1,8 +1,11 @@
 import { Html, Head, Main, NextScript } from 'next/document';
+import { normalizeLocale, getDefaultLocale, getLangDir } from '../lib/locale';
 
-export default function Document() {
+// L33：SSR 的 <html> 语言/方向跟随当前路由 locale（地区 URL 直接命中）。
+export default function Document({ locale }) {
+  const tag = normalizeLocale(locale) || getDefaultLocale();
   return (
-    <Html lang="zh-CN" className="scroll-smooth main-scrollbar">
+    <Html lang={tag} dir={getLangDir(tag)} className="scroll-smooth main-scrollbar">
       <Head>
         {/* 后台/隐藏页面不会触发原生 rAF 与 requestIdleCallback，
             会让 Next.js 的开发引导流程一直等待、客户端永远不水合。

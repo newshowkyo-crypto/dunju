@@ -1,0 +1,12 @@
+{
+  "name": "lumedrama-e2e-browser-matrix",
+  "private": true,
+  "version": "1.0.0",
+  "description": "L88 发布 CI 真机浏览器矩阵（Playwright 1.66.0 + Chromium），仅本地/CI 隔离使用",
+  "scripts": {
+    "test:browser": "node --test --test-concurrency=1 *.spec.cjs"
+  },
+  "dependencies": {
+    "playwright": "1.66.0"
+  }
+}

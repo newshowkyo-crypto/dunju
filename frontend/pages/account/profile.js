@@ -1,7 +1,7 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useApp } from '../../lib/store';
 import { useUI } from '../../lib/ui';
-import { fetchProfile } from '../../lib/api';
+import { fetchProfile, resendVerificationEmail } from '../../lib/api';
 import AccountLayout from '../../components/AccountLayout';
 import StatCard from '../../components/StatCard';
 
@@ -87,8 +87,11 @@ function ChevronRightIcon({ className = 'invitecard__chevron' }) {
 export default function ProfilePage() {
   const { t, user, setUser, isAuth, isAnonymous, logout, showToast } = useApp();
   const { openLogin } = useUI();
+  const [verifyBusy, setVerifyBusy] = useState(false);
 
   const isGuest = !isAuth || isAnonymous || user?.isAnonymouse;
+  // L42：新注册账号默认未验证；仅向本人展示，且按服务端 delivered 如实提示
+  const showVerifyBanner = !isGuest && user?.emailVerified === false;
   const displayName = isGuest ? t('profile.guest') : user?.name || user?.email || t('profile.user');
   const displayId = user?.uniqueId || (user?.uid ? String(user.uid).slice(0, 8) : '') || '—';
   const avatar = user?.profilePic || user?.profileImage || '';
@@ -102,6 +105,26 @@ export default function ProfilePage() {
       });
     }
   }, [user?._id, isAuth]);
+
+  // L42：请求验证邮件。服务端未配置真实通道时 delivered=false，
+  // 这里如实提示“未能发送”，绝不展示虚假成功。
+  const resendVerification = async () => {
+    if (verifyBusy) return;
+    setVerifyBusy(true);
+    try {
+      const res = await resendVerificationEmail();
+      const delivered = !!(res && res.data && res.data.delivered);
+      if (delivered) {
+        showToast(t('profile.verifyEmailSent'), 'success');
+      } else {
+        showToast(t('profile.verifyEmailNotDelivered'), 'error');
+      }
+    } catch (e) {
+      showToast(t('profile.verifyEmailNotDelivered'), 'error');
+    } finally {
+      setVerifyBusy(false);
+    }
+  };
 
   const pushLogin = (path) => openLogin(path);
   const go = (path) => {
@@ -198,6 +221,20 @@ export default function ProfilePage() {
 
         {isGuest && <p className="text-sm text-gray-400 mb-6 -mt-2">{t('auth.signInDesc')}</p>}
 
+        {showVerifyBanner && (
+          <div className="flex items-center justify-between gap-4 bg-amber-500/10 border border-amber-400/30 rounded-xl px-4 py-3 mb-6">
+            <p className="text-sm text-amber-200">{t('profile.emailUnverified')}</p>
+            <button
+              type="button"
+              onClick={resendVerification}
+              disabled={verifyBusy}
+              className="px-4 py-2 rounded-lg bg-amber-400/90 text-black text-sm font-medium hover:bg-amber-300 transition disabled:opacity-60 shrink-0"
+            >
+              {t('profile.resendVerification')}
+            </button>
+          </div>
+        )}
+
         <div className="grid grid-cols-3 gap-6 mb-6">
           <StatCard title={t('profile.totalCoins')} value={user?.coin ?? 0} />
           <StatCard title={t('profile.rewardCoins')} value={user?.rewardCoin ?? 0} />
@@ -241,6 +278,20 @@ export default function ProfilePage() {
             </button>
           )}
         </div>
+
+        {showVerifyBanner && (
+          <div className="flex items-center justify-between gap-3 bg-amber-500/10 border border-amber-400/30 rounded-xl px-3 py-2.5 mb-4">
+            <p className="text-xs text-amber-200 leading-snug">{t('profile.emailUnverified')}</p>
+            <button
+              type="button"
+              onClick={resendVerification}
+              disabled={verifyBusy}
+              className="px-3 py-1.5 rounded-lg bg-amber-400/90 text-black text-xs font-medium hover:bg-amber-300 transition disabled:opacity-60 shrink-0"
+            >
+              {t('profile.resendVerification')}
+            </button>
+          </div>
+        )}
 
         <div className="profile-stats">
           <div className="profile-stat">

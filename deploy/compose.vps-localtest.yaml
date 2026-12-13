@@ -1,0 +1,16 @@
+# 本机 Docker VM 验收覆盖：Windows 客户端经 Engine TCP 操作远端 Linux daemon 时，
+# compose 会把相对 bind 源解析成 Windows 绝对路径，导致 'invalid volume specification'。
+# 该覆盖改为构建内嵌 Caddyfile 的配置镜像，仅用于隔离验收，不影响 Linux VPS 生产路径。
+name: lumedrama
+
+services:
+  caddy:
+    image: lumedrama-caddy-localtest:latest
+    build:
+      context: ./vps
+      dockerfile: Dockerfile.caddy
+      args:
+        CADDY_CONFIG: Caddyfile.localtest
+    volumes: !override
+      - caddy_data:/data
+      - caddy_config:/config

@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { ToastContainer } from 'react-toastify';
 import TablerIcon from './TablerIcon';
+import { i18n } from '../lib/i18n';
 
 // 原版后台侧边栏结构（SSR 实测）：
 // mainContainer > containerLeft(mainSidebar > sideBar.webSidebar) + containerRight(mainNavbar.webNav + mainAdmin.ml-4 > main.comShow)
@@ -20,6 +21,7 @@ const SECTIONS = [
       { href: '/filmCategory', label: '影片分类', icon: 'movie' },
       { href: '/filmList', label: '影片列表', icon: 'clipboard-data' },
       { href: '/episodeList', label: '剧集列表', icon: 'video' },
+      { href: '/banner', label: '横幅管理', icon: 'photo' },
     ],
   },
   {
@@ -27,6 +29,7 @@ const SECTIONS = [
     items: [
       { href: '/coinPlan', label: '金币套餐', icon: 'coins' },
       { href: '/vipPlan', label: 'VIP 套餐', icon: 'vip' },
+      { href: '/market', label: '市场报价', icon: 'globe' },
       { href: '/orderHistory', label: '订单记录', icon: 'history' },
     ],
   },
@@ -34,6 +37,8 @@ const SECTIONS = [
     title: '通用',
     items: [
       { href: '/reward', label: '奖励', icon: 'award' },
+      { href: '/credentials', label: '凭证中心', icon: 'lock' },
+      { href: '/reports', label: '举报处理', icon: 'alert' },
       { href: '/setting', label: '设置', icon: 'settings' },
       { href: '/profile', label: '个人资料', icon: 'user-circle' },
     ],
@@ -186,8 +191,11 @@ export default function Layout({ children, t, lang, setLang }) {
                         value={lang || 'zh'}
                         onChange={(e) => setLang && setLang(e.target.value)}
                       >
-                        <option value="en">EN</option>
-                        <option value="zh">中文</option>
+                        {Object.keys(i18n).map((code) => (
+                          <option key={code} value={code}>
+                            {code === 'zh' ? '中文' : code.toUpperCase()}
+                          </option>
+                        ))}
                       </select>
                       <div
                         className="pe-4 cursor"

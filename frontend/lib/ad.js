@@ -1,45 +1,15 @@
-// 复刻原版模块 4391 / 5261 / 3883：激励视频广告
-// 优先级：TTMinis 激励视频 → Google GPT 激励广告位 → 本地模拟
-// 说明：原版接入了 TikTok 小游戏 SDK（window.TTMinis）与 Google GPT。
-// 复刻环境无对应 SDK 时按原版逻辑回落到“模拟广告”，保持交互一致。
+// 复刻原版模块 5261 / 3883：激励视频广告（L19：关闭模拟广告与默认预加载）
+//
+// 安全口径：
+// - 生产不再存在「本地倒计时假装看完广告」的模拟发奖路径；
+// - 只有配置了真实广告位（NEXT_PUBLIC_GPT_REWARDED_AD_UNIT）时才发起第三方请求；
+// - 缺少用户同意时，连第三方脚本/SDK 都不加载；同意口径统一由 lib/consent.js 管理
+//   （必要/分析/广告用途、版本化记录、最小事件与撤回）；
+// - 移除演示用 TTMinis 广告单元与页面默认预加载（调用点已同步删除）。
 
-const TT_AD_UNIT_ID = 'ad7673408558919600149';
+import { hasAdConsent as adsPurposeGranted, setAdConsent as persistAdConsent } from './consent';
+
 const GPT_SCRIPT_URL = 'https://securepubads.g.doubleclick.net/tag/js/gpt.js';
-
-let adInstance = null;
-let adHandlers = null;
-let adState = 'idle'; // idle | loading | ready | showing | error
-let pending = null; // { resolve, reject }
-let settled = false;
-
-// ---- 模块 4391：TTMinis 探测 ----
-export function getTTMinis() {
-  return typeof window !== 'undefined' ? window.TTMinis || null : null;
-}
-
-export function hasTTMinis() {
-  return !!getTTMinis();
-}
-
-export function ttCanIUse(name) {
-  const tt = getTTMinis();
-  if (!tt || typeof tt.canIUse !== 'function') return false;
-  try {
-    return !!tt.canIUse(name);
-  } catch (e) {
-    return false;
-  }
-}
-
-// ---- 模块 5261：TTMinis 激励视频 ----
-export function canShowAd() {
-  const tt = getTTMinis();
-  return !!(
-    tt &&
-    typeof tt.createRewardedVideoAd === 'function' &&
-    (typeof tt.canIUse !== 'function' || ttCanIUse('createRewardedVideoAd'))
-  );
-}
 
 function log(...args) {
   console.log('[LumeDrama][IAA]', ...args);
@@ -48,124 +18,29 @@ function warn(...args) {
   console.warn('[LumeDrama][IAA]', ...args);
 }
 
-function destroyInstance() {
-  if (adInstance && adHandlers) {
-    try {
-      adInstance.offLoad?.(adHandlers.onLoad);
-    } catch (e) {}
-    try {
-      adInstance.offError?.(adHandlers.onError);
-    } catch (e) {}
-    try {
-      adInstance.offClose?.(adHandlers.onClose);
-    } catch (e) {}
-    try {
-      adInstance.destroy?.();
-    } catch (e) {}
-  }
-  adInstance = null;
-  adHandlers = null;
-  adState = 'idle';
+// ---- 同意门：统一走 L45 consent 记录（默认拒绝，显式授权后才允许第三方请求）----
+export function hasAdConsent(region) {
+  return adsPurposeGranted(region);
 }
 
-function settle(ok, value) {
-  if (settled) return;
-  settled = true;
-  const p = pending;
-  pending = null;
-  destroyInstance();
-  if (p) {
-    if (ok) p.resolve(value);
-    else p.reject(value);
-  }
+export function setAdConsent(granted, options) {
+  const record = persistAdConsent(granted, options);
+  if (!record) warn('persist consent failed');
+  return record;
 }
 
-function createTTAd() {
-  const tt = getTTMinis();
-  const instance = tt.createRewardedVideoAd({ adUnitId: TT_AD_UNIT_ID });
-
-  const onLoad = () => {
-    if (adState === 'loading') adState = 'ready';
-    log('preload onLoad');
-  };
-  const onError = (e) => {
-    warn('onError', e);
-    if (pending && adState === 'showing') {
-      settle(false, new Error('ad_show_failed'));
-      return;
-    }
-    adState = 'error';
-  };
-  const onClose = (e) => {
-    const ended = e === true || e?.isEnded === true;
-    log('onClose', { isEnded: ended, res: e });
-    if (ended) settle(true, 'minis');
-    else settle(false, new Error('ad_closed'));
-  };
-
-  adHandlers = { onLoad, onError, onClose };
-  if (typeof instance.onLoad === 'function') instance.onLoad(onLoad);
-  instance.onError(onError);
-  instance.onClose(onClose);
-  adInstance = instance;
-  return instance;
-}
-
-export function preloadAd() {
-  if (!canShowAd()) return;
-  if (!ttCanIUse('createRewardedVideoAd.return.load')) return;
-  if (pending || adState === 'loading' || adState === 'ready' || adState === 'showing') return;
-  try {
-    if (!adInstance) createTTAd();
-    if (typeof adInstance.load !== 'function') return;
-    adState = 'loading';
-    log('preload load()');
-    const r = adInstance.load();
-    if (r && typeof r.catch === 'function') {
-      r.catch((e) => {
-        warn('preload load() failed; show() can still fall back', e);
-        adState = 'error';
-      });
-    }
-  } catch (e) {
-    warn('preload skipped', e);
-    adState = 'error';
-  }
-}
-
-export function showTTAd() {
-  if (!canShowAd()) return Promise.reject(new Error('no_ad_unit'));
-  return new Promise((resolve, reject) => {
-    settled = false;
-    pending = { resolve, reject };
-    try {
-      if (!adInstance) createTTAd();
-      adState = 'showing';
-      log('show()');
-      const r = adInstance.show();
-      if (r && typeof r.catch === 'function') {
-        r.catch((e) => {
-          warn('show() failed', e);
-          settle(false, e instanceof Error ? e : new Error('ad_show_failed'));
-        });
-      }
-    } catch (e) {
-      settle(false, e instanceof Error ? e : new Error('ad_show_failed'));
-    }
-  });
-}
-
-export function cleanupAd() {
-  if (!pending) destroyInstance();
-}
-
-// ---- 模块 3883：GPT / 模拟 ----
+// ---- 模块 3883：Google GPT 激励广告（唯一保留的真实平台路径）----
 function getGptUnitId() {
   return (process.env.NEXT_PUBLIC_GPT_REWARDED_AD_UNIT || '').trim();
 }
 
 export function isGptMode() {
   return getGptUnitId().startsWith('/');
+}
+
+/** 是否配置了真实广告位（无配置即无广告可展示，更不会有任何第三方请求）。 */
+export function canShowAd() {
+  return isGptMode();
 }
 
 function loadGptScript() {
@@ -214,6 +89,7 @@ function showGptAd() {
           window.googletag.pubads().addEventListener('rewardedSlotGranted', () => finish(true, 'granted'));
           window.googletag.pubads().addEventListener('rewardedSlotClosed', () => finish(false, new Error('ad_closed')));
           window.googletag.pubads().addEventListener('slotRenderEnded', (e) => {
+            // 无填充（isEmpty）不算观看完成，绝不允许据此发奖
             if (e.slot === slot && e.isEmpty) finish(false, new Error('ad_empty'));
           });
           window.googletag.enableServices();
@@ -226,23 +102,15 @@ function showGptAd() {
   });
 }
 
-function simulateAd(seconds = 3) {
-  return new Promise((resolve) => setTimeout(resolve, 1000 * seconds));
+/**
+ * 统一入口：对齐原版 gU。
+ * L19：缺同意或无真实广告位时直接拒绝——不模拟、不发奖、不加载第三方资源。
+ */
+export async function showAd() {
+  if (!hasAdConsent()) throw new Error('ad_consent_missing');
+  if (!isGptMode()) throw new Error('no_ad_unit');
+  await showGptAd();
+  return 'real';
 }
 
-// 统一入口：对齐原版 gU({ simulateSeconds })
-export async function showAd({ simulateSeconds = 3 } = {}) {
-  if (canShowAd()) {
-    await showTTAd();
-    return 'minis';
-  }
-  if (hasTTMinis()) throw new Error('no_ad_unit');
-  if (isGptMode()) {
-    await showGptAd();
-    return 'real';
-  }
-  await simulateAd(simulateSeconds);
-  return 'simulated';
-}
-
-export default { canShowAd, preloadAd, showAd, cleanupAd };
+export default { canShowAd, isGptMode, showAd, hasAdConsent, setAdConsent };

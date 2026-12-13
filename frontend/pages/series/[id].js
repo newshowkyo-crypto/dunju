@@ -2,7 +2,16 @@ import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useRouter } from 'next/router';
 import Link from 'next/link';
 import { useApp } from '../../lib/store';
+import { DEFAULT_LOCALE } from '../../lib/locale';
 import { useUI } from '../../lib/ui';
+import SeoHead from '../../components/SeoHead';
+// L40：SSR 元数据与首屏数据预取
+import {
+  resolvePublishPolicy,
+  buildCanonical,
+  buildHreflangAlternates,
+} from '../../lib/site-meta';
+import { fetchServerJsonResult, absoluteAssetUrl } from '../../lib/server-fetch';
 import {
   assetUrl,
   episodeHref,
@@ -111,14 +120,15 @@ const TABS = [
   { id: 'sim', labelKey: 'seriesDetail.similar' },
 ];
 
-function SeriesDetail({ seriesId, showToast }) {
+function SeriesDetail({ seriesId, showToast, initialSeries }) {
   const router = useRouter();
   const { t, user, isAuth } = useApp();
   const { openLogin } = useUI();
   const videoRef = useRef(null);
 
-  const [series, setSeries] = useState(null);
-  const [loading, setLoading] = useState(true);
+  // L40：服务端预取结果作为首帧数据，避免 SSR HTML 为空、浏览器二次拉取闪烁。
+  const [series, setSeries] = useState(initialSeries || null);
+  const [loading, setLoading] = useState(!initialSeries);
   const [tab, setTab] = useState('eps');
   const [muted, setMuted] = useState(true);
   const [addedToList, setAddedToList] = useState(false);
@@ -126,9 +136,11 @@ function SeriesDetail({ seriesId, showToast }) {
   const [similar, setSimilar] = useState([]);
 
   const videos = series?.videos || [];
-  const seriesName = series?.movieSeriesName || '';
-  const thumbnail = series?.movieSeriesThumbnail || '';
-  const description = series?.movieSeriesDescription || '';
+  // L40：展示层改用本地化字段（回退到旧标量键），SSR HTML 即包含当前语言内容。
+  const seriesName = series?.localized?.name || series?.movieSeriesName || '';
+  const thumbnail = series?.localized?.thumbnail || series?.movieSeriesThumbnail || '';
+  const description =
+    series?.localized?.description || series?.movieSeriesDescription || '';
   // 原版取 category?.name || categoryName 渲染类型行；线上实测两者皆空（接口不回传分类），
   // 故复刻版同样不渲染类型行。
 
@@ -154,25 +166,29 @@ function SeriesDetail({ seriesId, showToast }) {
     [videos, vipGated]
   );
 
-  const loadSeries = useCallback(async () => {
-    if (!seriesId) return;
-    setLoading(true);
-    try {
-      const res = await fetchVideosForSeries(seriesId, user?._id);
-      if (res?.status && res.data) {
-        setSeries(res.data);
-        setAddedToList(!!res.data.isAddedToList);
+  const loadSeries = useCallback(
+    async ({ silent = false } = {}) => {
+      if (!seriesId) return;
+      if (!silent) setLoading(true);
+      try {
+        const res = await fetchVideosForSeries(seriesId, user?._id);
+        if (res?.status && res.data) {
+          setSeries(res.data);
+          setAddedToList(!!res.data.isAddedToList);
+        }
+      } catch (err) {
+        console.error(err);
+      } finally {
+        if (!silent) setLoading(false);
       }
-    } catch (err) {
-      console.error(err);
-    } finally {
-      setLoading(false);
-    }
-  }, [seriesId, user?._id]);
+    },
+    [seriesId, user?._id]
+  );
 
   useEffect(() => {
-    loadSeries();
-  }, [loadSeries]);
+    // 已有 SSR 数据时静默刷新（补充登录态相关的「已加入片单」等字段）
+    loadSeries({ silent: !!initialSeries });
+  }, [loadSeries, initialSeries]);
 
   // 相似推荐：原版取 getTrendingMoviesSeries 第 1 页，剔除本剧后取前 9
   useEffect(() => {
@@ -198,9 +214,9 @@ function SeriesDetail({ seriesId, showToast }) {
   );
 
   const share = useCallback(async () => {
-    // 原版分享地址为 window.location.origin + 语言前缀 + /series/<id>；
-    // 复刻版语言存放在 localStorage（app_lang），不做 URL 语言前缀，故直接用 /series/<id>。
-    const url = window.location.origin + `/series/${seriesId}`;
+    // L33：分享地址跟随当前标准地区前缀（默认 zh-CN 保持无前缀）。
+    const prefix = router.locale && router.locale !== DEFAULT_LOCALE ? `/${router.locale}` : '';
+    const url = window.location.origin + `${prefix}/series/${seriesId}`;
     try {
       if (navigator.share) {
         await navigator.share({ title: seriesName || t('appName'), text: description || seriesName, url });
@@ -211,7 +227,7 @@ function SeriesDetail({ seriesId, showToast }) {
     } catch (err) {
       /* 用户取消分享时原版同样静默 */
     }
-  }, [seriesId, seriesName, description, t, showToast]);
+  }, [router, seriesId, seriesName, description, t, showToast]);
 
   const toggleList = useCallback(async () => {
     if (!isAuth || !user?._id) {
@@ -449,16 +465,81 @@ function SeriesDetail({ seriesId, showToast }) {
   );
 }
 
-export default function SeriesPage() {
+// L40：服务端预取 + 元数据。非法 / 不存在的 id 直接 404，避免 SEO 索引空页。
+export async function getServerSideProps(context) {
+  const { params, locale, req, query, res: httpResponse } = context;
+  const rawId = typeof params?.id === 'string' ? params.id : '';
+  const { siteUrl, indexable } = resolvePublishPolicy({ req });
+  // L68：地区只取显式市场信号（URL / x-region），不再从界面语言推导。
+  const rawRegion = String(query?.region || '').trim().toLowerCase();
+  const region = /^[a-z]{2}$/.test(rawRegion) ? rawRegion : null;
+
+  if (!/^[a-f\d]{24}$/i.test(rawId)) {
+    return { notFound: true };
+  }
+
+  const qs = [`movieSeriesId=${encodeURIComponent(rawId)}`];
+  if (region) qs.push(`region=${encodeURIComponent(region)}`);
+  // L67：SSR/OG 只做公开投影——不透传 Authorization，私有字段由客户端登录后刷新。
+  const result = await fetchServerJsonResult(
+    `/api/client/shortVideo/loadMovieSeriesVideosForUser?${qs.join('&')}`,
+    { locale, region }
+  );
+  // L73：上游暂时故障不得写成永久 404——直接 503 且不产出 HTML。
+  if (!result.ok) {
+    httpResponse.statusCode = 503;
+    httpResponse.setHeader('Content-Type', 'text/plain; charset=utf-8');
+    httpResponse.end('Service Unavailable');
+    return { props: {} };
+  }
+  const res = result.payload;
+  if (!res || !res.status || !res.data) {
+    return { notFound: true };
+  }
+
+  const publicAccess = res.data.publicAccess || {};
+  // L73：撤下 / 未发布按策略反馈为不存在；限地区内容仍可访问但不得被索引。
+  if (publicAccess.published === false) {
+    return { notFound: true };
+  }
+  const pageIndexable = indexable && publicAccess.listed !== false;
+  const availableLanguages = Array.isArray(res.data.languages)
+    ? res.data.languages
+    : undefined;
+
+  const localized = res.data.localized || {};
+  const path = `/series/${rawId}`;
+  return {
+    props: {
+      seriesId: rawId,
+      initialSeries: res.data,
+      locale,
+      siteUrl,
+      indexable: pageIndexable,
+      seo: {
+        indexable: pageIndexable,
+        title: localized.name || res.data.movieSeriesName || '',
+        description: localized.description || res.data.movieSeriesDescription || '',
+        canonical: buildCanonical(siteUrl, locale, path),
+        alternates: buildHreflangAlternates(siteUrl, locale, path, availableLanguages),
+        image:
+          absoluteAssetUrl(localized.thumbnail || res.data.movieSeriesThumbnail, siteUrl) ||
+          `${siteUrl}/assets/images/mainLogo.png`,
+      },
+    },
+  };
+}
+
+export default function SeriesPage({ seriesId, initialSeries, seo }) {
   const router = useRouter();
   const { t, showToast } = useApp();
-  const seriesId = typeof router.query.id === 'string' ? router.query.id : '';
 
   if (!router.isReady) return null;
 
   return (
     <div className="min-h-screen bg-black">
-      <SeriesDetail seriesId={seriesId} showToast={showToast} />
+      <SeoHead {...seo} />
+      <SeriesDetail seriesId={seriesId} showToast={showToast} initialSeries={initialSeries} />
       <div className="hidden lg:flex min-h-screen items-center justify-center px-6">
         <div className="text-center max-w-md">
           <p className="text-white/70 mb-6">{t('seriesDetail.openPlayer')}</p>
