@@ -5,10 +5,10 @@ import { assetUrl, fetchMediaStreamUrlDetailed, isPrivateMediaPath } from './api
  * L103 播放源弹性解析。
  *
  * 档位列表成功但选中档的凭证或媒体流不可用时，按固定顺序尝试：
- *   选中档 → 其余可用档（高度降序）→ 原始媒体 → 原始直链兜底
+ *   选中档 → 其余可用档（高度降序）→ 原始媒体
  * 每一次推进都由「凭证失败」或「播放器 media error」驱动，候选数量有限，
- * 不会在没有可用媒体时反复发请求；授权拒绝（401/403）直接落到原地址兜底，
- * 保持既有播放策略（服务端仍会拒绝未授权媒体）。
+ * 不会在没有可用媒体时反复发请求；已登录用户授权被拒（401/403）立即停止。
+ * 游客仅可访问服务端公开的免费样片。
  */
 
 export const PLAYBACK_STATUS = {
@@ -18,7 +18,7 @@ export const PLAYBACK_STATUS = {
   exhausted: 'exhausted',
 };
 
-/** 构建有序候选：首选地址优先，其余档位按高度降序，最后原始媒体与直链兜底。 */
+/** 构建有序候选：首选地址优先，其余档位按高度降序，最后原始媒体。 */
 export function buildPlaybackCandidates({ renditions = [], preferredUrl = '', videoUrl = '' } = {}) {
   const list = [];
   const seen = new Set();
@@ -42,8 +42,6 @@ export function buildPlaybackCandidates({ renditions = [], preferredUrl = '', vi
 
   const original = String(videoUrl || '').trim();
   if (original) push('original', 'original', original);
-  // 与既有策略一致：私有媒体无凭证时仍尝试一次直链，由服务端 403 拒绝
-  if (original && isPrivateMediaPath(original)) push('direct', 'direct', original);
   return list;
 }
 
@@ -52,6 +50,7 @@ export function buildPlaybackCandidates({ renditions = [], preferredUrl = '', vi
  * @param {string} input.videoId 短剧 id（切集重置解析状态）
  * @param {string} input.videoUrl 原始媒体地址（最终回退目标）
  * @param {boolean} input.locked 锁定/未授权时不发起任何媒体请求
+ * @param {boolean} input.guest 游客仅尝试服务端允许公开访问的原始样片
  * @param {Array} input.renditions 已发布档位列表
  * @param {string} input.preferredUrl 当前选中档地址（用户切档即改选）
  */
@@ -59,6 +58,7 @@ export function usePlaybackSource({
   videoId = '',
   videoUrl = '',
   locked = false,
+  guest = false,
   renditions = [],
   preferredUrl = '',
 }) {
@@ -69,8 +69,10 @@ export function usePlaybackSource({
   const [tick, setTick] = useState(0);
 
   const candidates = useMemo(
-    () => buildPlaybackCandidates({ renditions, preferredUrl, videoUrl }),
-    [renditions, preferredUrl, videoUrl]
+    () => guest
+      ? (videoUrl ? [{ kind: 'direct', name: 'direct', url: videoUrl }] : [])
+      : buildPlaybackCandidates({ renditions, preferredUrl, videoUrl }),
+    [guest, renditions, preferredUrl, videoUrl]
   );
   const candidatesRef = useRef(candidates);
   candidatesRef.current = candidates;
@@ -80,7 +82,7 @@ export function usePlaybackSource({
   const seqRef = useRef(0);
   const selectionKeyRef = useRef('');
 
-  const selectionKey = `${videoId}|${preferredUrl}`;
+  const selectionKey = `${videoId}|${preferredUrl}|${guest}`;
   useEffect(() => {
     if (selectionKeyRef.current === selectionKey) return undefined;
     selectionKeyRef.current = selectionKey;
@@ -111,7 +113,7 @@ export function usePlaybackSource({
         setAttempts(i + 1);
         const candidate = list[i];
         let next = '';
-        if (!isPrivateMediaPath(candidate.url)) {
+        if (candidate.kind === 'direct' || !isPrivateMediaPath(candidate.url)) {
           next = assetUrl(candidate.url);
         } else if (cacheRef.current.has(candidate.url)) {
           next = cacheRef.current.get(candidate.url) || '';
@@ -129,16 +131,7 @@ export function usePlaybackSource({
           } else {
             cacheRef.current.set(candidate.url, '');
             if (result.denied) {
-              // 授权拒绝：不再逐个尝试其它档位的凭证，直接走原地址兜底
-              const directIndex = list.findIndex((item) => item.kind === 'direct');
-              if (directIndex >= 0 && directIndex > i) {
-                indexRef.current = directIndex;
-                setAttempts(directIndex + 1);
-                setSrc(assetUrl(list[directIndex].url));
-                setActiveName(list[directIndex].name);
-                setStatus(PLAYBACK_STATUS.ready);
-                return;
-              }
+              // 服务端明确拒绝后终止，不继续换档或重试原始地址。
               setSrc('');
               setActiveName('');
               setStatus(PLAYBACK_STATUS.exhausted);

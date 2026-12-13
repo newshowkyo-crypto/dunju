@@ -166,7 +166,7 @@ function EpisodeSidebar({ series, videos, current, currentIndex, onSelectEpisode
   return (
     <aside className="hidden lg:flex lg:w-[400px] xl:w-[440px] shrink-0 h-full flex-col bg-[#0b0b0b] border-l border-white/10">
       <div className="flex-1 overflow-y-auto main-scrollbar">
-        <div className="px-5 pt-5 pb-2 flex items-center gap-1.5 text-xs text-white/40 min-w-0">
+        <div className="px-5 pt-5 pb-2 flex items-center gap-1.5 text-xs text-white/60 min-w-0">
           <Link href="/" className="hover:text-white/70 shrink-0 inline-flex items-center min-h-9">
             {t('episode.breadcrumbHome')}
           </Link>
@@ -216,7 +216,7 @@ function EpisodeSidebar({ series, videos, current, currentIndex, onSelectEpisode
             <h2 className="text-sm font-semibold text-white capitalize">
               {t('episode.episodeList')} {seriesName}
             </h2>
-            <span className="text-xs text-white/40">
+            <span className="text-xs text-white/60">
               {t('episode.epProgress', { current: currentEp, total: videos.length })}
             </span>
           </div>
@@ -233,7 +233,7 @@ function EpisodeSidebar({ series, videos, current, currentIndex, onSelectEpisode
                     type="button"
                     onClick={() => setRangeStart(r.start)}
                     className={`text-sm pb-1 transition relative ${
-                      active ? 'text-white font-medium' : 'text-white/40 hover:text-white/70'
+                      active ? 'text-white font-medium' : 'text-white/60 hover:text-white/70'
                     }`}
                   >
                     {t('episode.episodeRange', { start: startEp, end: endEp })}
@@ -244,7 +244,7 @@ function EpisodeSidebar({ series, videos, current, currentIndex, onSelectEpisode
               <button
                 type="button"
                 onClick={() => setRangeStart(0)}
-                className="ml-auto text-xs text-white/40 hover:text-white/70"
+                className="ml-auto text-xs text-white/60 hover:text-white/70"
               >
                 {t('episode.viewAllEpisodes')} &gt;
               </button>
@@ -959,7 +959,7 @@ function EpisodePlayerView({
                   <button
                     type="button"
                     onClick={onShowEpisodes}
-                    className="text-demo-pink text-sm font-medium"
+                    className="text-demo-pink text-sm font-medium min-h-11 px-2"
                   >
                     {t('episode.allEpisodesMobile')}
                   </button>
@@ -1199,6 +1199,7 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
     videoId: mounted ? String(current?._id || '') : '',
     videoUrl: String(current?.videoUrl || ''),
     locked: !!current?.isLocked,
+    guest: !user?._id,
     renditions,
     preferredUrl: preferredRenditionUrl,
   });
@@ -1288,7 +1289,7 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
     let alive = true;
     setRenditionSet(null);
     setRenditionName('');
-    if (!current?._id || current?.isLocked) return () => { alive = false; };
+    if (!user?._id || !current?._id || current?.isLocked) return () => { alive = false; };
     (async () => {
       try {
         const list = await fetchRenditions(current._id);
@@ -1301,7 +1302,7 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
       }
     })();
     return () => { alive = false; };
-  }, [current?._id, current?.isLocked]);
+  }, [user?._id, current?._id, current?.isLocked]);
 
   // L103：自动回退导致换源前同样捕获进度（用户切档由上一段效果负责）
   useEffect(() => {

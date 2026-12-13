@@ -172,7 +172,7 @@ function SeriesDetail({ seriesId, showToast, initialSeries }) {
     if (!canPreview) return;
     const { videoUrl, _id } = heroVideo;
     setPreview({ id: _id, loading: true });
-    const src = isPrivateMediaPath(videoUrl) ? await fetchMediaStreamUrl(videoUrl) : assetUrl(videoUrl);
+    const src = user?._id && isPrivateMediaPath(videoUrl) ? await fetchMediaStreamUrl(videoUrl) : assetUrl(videoUrl);
     if (src) setPreview({ id: _id, url: src });
     else {
       setPreview(null);

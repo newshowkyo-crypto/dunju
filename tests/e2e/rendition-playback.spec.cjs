@@ -301,6 +301,29 @@ async function assertStillAdvancing(page, selector) {
   assert.ok(Number.isFinite(t2) && t2 > t1, `回退后播放未推进：${t1} -> ${t2}`);
 }
 
+test('未登录直达剧集和兼容入口均可播放免费样片，无授权接口请求', async (t) => {
+  if (!seeded || !browser) return t.skip('需要真实转码和浏览器');
+  const context = await browser.newContext({ baseURL: stack.bases.frontend, locale: 'en-US' });
+  try {
+    const page = await context.newPage();
+    const counts = trackMediaRequests(page);
+    const errors = [];
+    page.on('pageerror', (err) => errors.push(err.message));
+    for (const href of [seeded.routeUrl, '/watch?s=episode-1-' + seeded.series._id]) {
+      await page.goto(href);
+      await page.waitForFunction(() => {
+        const v = document.querySelector('video');
+        return v && v.readyState >= 2 && v.currentTime > 0;
+      }, null, { timeout: 12000 });
+      assert.equal(await page.locator('video').first().evaluate((v) => new URL(v.currentSrc).pathname), FIXTURE_REL);
+    }
+    assert.deepEqual(counts, { token: 0, stream: 0, renditions: 0 });
+    assert.deepEqual(errors, []);
+  } finally {
+    await context.close();
+  }
+});
+
 test('L103 剧集页：选中档凭证失败时回退其他可用档并继续播放', async (t) => {
   if (!seeded || !browser) return t.skip('缺少 ffmpeg/ffprobe 或 Playwright，跳过真机场景');
   const context = await browser.newContext({ baseURL: stack.bases.frontend });
@@ -546,6 +569,14 @@ test('自动解锁按账号隔离，锁集不计播放，双击仅扣一次，�
         updatedAt: new Date().toISOString(), events: [],
       }));
     }, String(seeded.series._id));
+    const guestRequests = trackMediaRequests(page);
+    let paidReads = 0;
+    page.on('request', (request) => { if (new URL(request.url()).pathname.endsWith('/paid.mp4')) paidReads++; });
+    await page.goto('/episodes/episode-3-' + seeded.series._id, { waitUntil: 'networkidle' });
+    await page.locator('.episode-stage button.btn-demo').waitFor();
+    assert.equal(await page.locator('video').count(), 0);
+    assert.deepEqual(guestRequests, { token: 0, stream: 0, renditions: 0 });
+    assert.equal(paidReads, 0);
     const toggle = page.locator('dialog button[aria-pressed]');
     const open = async (user) => {
       await page.evaluate(initScript, {

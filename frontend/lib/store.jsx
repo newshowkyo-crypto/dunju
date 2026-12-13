@@ -148,7 +148,7 @@ export function AppProvider({ children }) {
   // L33：语言就绪后把 URL 同步到当前语言（可分享链接）。
   // 显式地区 URL 已经命中时 router.locale === locale，不会产生跳转。
   useEffect(() => {
-    if (!localeReady || !mounted) return;
+    if (!localeReady || !mounted || !router.isReady) return;
     const current = router.locale || DEFAULT_LOCALE;
     if (current === locale) return;
     router.replace(router.asPath, router.asPath, { locale });

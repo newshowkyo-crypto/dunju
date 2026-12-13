@@ -76,7 +76,7 @@ test('L86 For You：读取真实档位并按默认档播放，失败回退', () 
   assert.match(forYouSource, /usePlaybackSource\(\{[\s\S]{0,200}?videoId: String\(video\?\._id \|\| ''\),[\s\S]{0,200}?videoUrl: String\(video\?\.videoUrl \|\| ''\),[\s\S]{0,200}?locked: !isActive \|\| !userId \|\| !!video\?\.isLocked,/);
 });
 
-test('L103 共享回退源：候选有序、媒体错误有界推进、拒绝时直落原始地址兜底', () => {
+test('L103 共享回退源：候选有序、媒体错误有界推进、游客仅试看，拒绝时终止', () => {
   const playbackSource = read('lib/playback-source.js');
   assert.match(playbackSource, /export const PLAYBACK_STATUS = \{[\s\S]*?exhausted: 'exhausted'/);
   assert.match(playbackSource, /export function buildPlaybackCandidates\(\{[\s\S]*?renditions = \[\],[\s\S]*?preferredUrl = '',[\s\S]*?videoUrl = ''/);
@@ -84,8 +84,9 @@ test('L103 共享回退源：候选有序、媒体错误有界推进、拒绝时
   assert.match(playbackSource, /kind: 'preferred'|name: 'preferred'|'preferred'/);
   assert.match(playbackSource, /Number\(b\.height\) \|\| 0\) - \(Number\(a\.height\) \|\| 0\)/);
   assert.match(playbackSource, /push\('original', 'original', original\)/);
-  // 凭证被拒时优先尝试原始地址直连（保持既有授权策略），失败则继续下一候选
-  assert.match(playbackSource, /denied[\s\S]{0,400}?direct/);
+  // 访客仅走样片，已登录但被拒绝时不允许直连绕过授权。
+  assert.match(playbackSource, /guest\s*\? \(videoUrl \? \[\{ kind: 'direct'/);
+  assert.match(playbackSource, /if \(result.denied\) \{\s*\/\/[^\n]+\s*setSrc\(''\);\s*setActiveName\(''\);\s*setStatus\(PLAYBACK_STATUS.exhausted\);\s*return;/);
   // 媒体错误只推进一次并受候选数量约束，耗尽后进入 exhausted 最终反馈
   assert.match(playbackSource, /handleMediaError/);
   assert.match(playbackSource, /nextIndex[\s\S]{0,200}?exhausted/);
