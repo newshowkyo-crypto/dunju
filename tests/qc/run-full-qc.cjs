@@ -172,16 +172,20 @@ function scanFrontend() {
 function scanI18n() {
   const data = JSON.parse(read('frontend/lib/i18nData.json'));
   const languages = Object.keys(data).sort();
-  const counts = Object.fromEntries(languages.map((lang) => [lang, Object.keys(data[lang] || {}).length]));
-  const referenceLang = languages.includes('en-US') ? 'en-US' : languages[0];
-  const reference = Object.keys(data[referenceLang] || {});
+  const { flattenDict, diffLanguage } = require('../../frontend/scripts/check-locales.cjs');
+  const referenceLang = require('../../frontend/lib/locale').FALLBACK_CODE;
+  const reference = flattenDict(data[referenceLang]);
+  const counts = {};
   const missing = {};
+  const variables = {};
   for (const lang of languages) {
-    if (lang === referenceLang) continue;
-    const absent = reference.filter((key) => !(key in (data[lang] || {})));
-    if (absent.length) missing[lang] = absent;
+    const dict = flattenDict(data[lang]);
+    counts[lang] = Object.keys(dict).length;
+    const diff = diffLanguage(reference, dict);
+    if (diff.missing.length) missing[lang] = diff.missing;
+    if (diff.varDiff.length) variables[lang] = diff.varDiff;
   }
-  return { referenceLang, languages, counts, missing };
+  return { referenceLang, languages, counts, missing, variables };
 }
 
 const SKIP_DIRS = new Set(['node_modules', '.next', '.cache', '.turbo', 'dist', 'out', 'coverage']);
@@ -323,15 +327,16 @@ function findInstalledChromium() {
 }
 
 async function loadPlaywright() {
-  const modulePath = path.join(ROOT, 'tests/e2e/_tmp_pw/node_modules/playwright');
-  if (!fs.existsSync(modulePath)) return { error: '未安装 Playwright（tests/e2e/_tmp_pw）' };
+  const modulePath = ['node_modules/playwright', '_tmp_pw/node_modules/playwright']
+    .map((item) => path.join(ROOT, 'tests/e2e', item)).find((item) => fs.existsSync(item));
+  if (!modulePath) return { error: '未安装 Playwright（tests/e2e）' };
   const { chromium } = require(modulePath);
   const explicit = process.env.QC_CHROMIUM_EXECUTABLE;
-  const attempts = [explicit, findInstalledChromium()].filter(Boolean);
+  const attempts = explicit ? [explicit] : [undefined, findInstalledChromium() || undefined];
   let lastError = null;
   for (const executablePath of attempts) {
     try {
-      const browser = await chromium.launch({ headless: true, executablePath });
+      const browser = await chromium.launch({ headless: true, executablePath, args: ['--autoplay-policy=no-user-gesture-required'] });
       return { chromium, browser, executablePath };
     } catch (error) {
       lastError = error;
@@ -343,8 +348,33 @@ async function loadPlaywright() {
 const SCREENSHOTS_ENABLED = String(process.env.QC_SCREENSHOTS || '') === '1';
 
 async function inspectPage(page, url, viewportName) {
+  const problems = new Set();
+  let profileLoaded = false;
+  const onError = (e) => problems.add('pageerror:' + e.name);
+  const onResponse = (r) => {
+    const pathname = new URL(r.url()).pathname;
+    if (pathname.endsWith('/user/fetchProfile') && r.ok()) profileLoaded = true;
+    if (pathname.startsWith('/api/') && r.status() >= 400) problems.add(r.status() + ' ' + pathname);
+  };
+  const onFailure = (req) => {
+    const pathname = new URL(req.url()).pathname;
+    if (pathname.startsWith('/api/') && !req.failure()?.errorText.includes('ERR_ABORTED')) problems.add('network ' + pathname);
+  };
+  page.on('pageerror', onError);
+  page.on('response', onResponse);
+  page.on('requestfailed', onFailure);
   const response = await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 20000 });
+  await page.waitForLoadState('networkidle', { timeout: 6500 });
+  await page.evaluate(() => document.fonts.ready);
   const detail = await page.evaluate(() => ({
+    playing: [...document.querySelectorAll('video')].some((v) => v.readyState >= 2 && v.currentTime > 0),
+    seriesVisible: document.body?.innerText?.includes('QC Series') || false,
+    finalPath: location.pathname,
+    heading: document.querySelector('h1')?.textContent.trim() || '',
+    passwordForm: Boolean(document.querySelector('form #oldPassword') && document.querySelector('form #confirmPassword')),
+    adminVisible: Boolean(document.querySelector('.ops-shell h1')),
+    viewerVisible: Boolean(localStorage.getItem('user_token')) && !document.querySelector('dialog[open] input[type="password"]'),
+    brokenImages: [...document.images].filter((img) => img.clientWidth && img.complete && !img.naturalWidth).length,
     title: document.title,
     lang: document.documentElement.lang,
     dir: document.documentElement.dir,
@@ -353,26 +383,30 @@ async function inspectPage(page, url, viewportName) {
     images: document.querySelectorAll('img').length,
     imagesWithoutAlt: [...document.querySelectorAll('img')].filter((img) => img.getAttribute('alt') === null && img.getAttribute('aria-hidden') !== 'true').length,
     buttons: document.querySelectorAll('button').length,
-    unnamedButtons: [...document.querySelectorAll('button')].filter((btn) => !(btn.textContent?.trim() || btn.getAttribute('aria-label') || btn.getAttribute('title'))).length,
+    unnamedButtons: [...document.querySelectorAll('button')].filter((btn) => !(btn.textContent?.trim() || btn.getAttribute('aria-label') || btn.getAttribute('title') || btn.getAttribute('aria-labelledby') || btn.querySelector('img[alt]:not([alt=""])'))).length,
     inputs: document.querySelectorAll('input').length,
-    unlabeledInputs: [...document.querySelectorAll('input')].filter((input) => input.type !== 'hidden' && !(input.getAttribute('aria-label') || input.getAttribute('placeholder') || (input.id && document.querySelector(`label[for="${input.id}"]`)))).length,
+    unlabeledInputs: [...document.querySelectorAll('input')].filter((input) => input.type !== 'hidden' && !(input.getAttribute('aria-label') || input.labels?.length || input.getAttribute('aria-labelledby') || input.getAttribute('placeholder') || (input.id && document.querySelector(`label[for="${input.id}"]`)))).length,
     a11ySamples: {
       images: [...document.querySelectorAll('img')]
         .filter((img) => img.getAttribute('alt') === null && img.getAttribute('aria-hidden') !== 'true')
         .slice(0, 8)
         .map((img) => ({ src: (img.getAttribute('src') || '').slice(0, 80), ariaHidden: img.getAttribute('aria-hidden') })),
       buttons: [...document.querySelectorAll('button')]
-        .filter((btn) => !(btn.textContent?.trim() || btn.getAttribute('aria-label') || btn.getAttribute('title')))
+        .filter((btn) => !(btn.textContent?.trim() || btn.getAttribute('aria-label') || btn.getAttribute('title') || btn.getAttribute('aria-labelledby') || btn.querySelector('img[alt]:not([alt=""])')))
         .slice(0, 12)
         .map((btn) => ({ text: (btn.textContent || '').trim().slice(0, 40), aria: btn.getAttribute('aria-label'), cls: String(btn.className || '').slice(0, 80) })),
       inputs: [...document.querySelectorAll('input')]
-        .filter((input) => input.type !== 'hidden' && !(input.getAttribute('aria-label') || input.getAttribute('placeholder') || (input.id && document.querySelector(`label[for="${input.id}"]`))))
+        .filter((input) => input.type !== 'hidden' && !(input.getAttribute('aria-label') || input.labels?.length || input.getAttribute('aria-labelledby') || input.getAttribute('placeholder') || (input.id && document.querySelector(`label[for="${input.id}"]`))))
         .slice(0, 12)
         .map((input) => ({ type: input.type, name: input.name, id: input.id, placeholder: input.placeholder, aria: input.getAttribute('aria-label') })),
     },
   }));
+  detail.viewerVisible = detail.viewerVisible && profileLoaded;
+  page.off('pageerror', onError);
+  page.off('response', onResponse);
+  page.off('requestfailed', onFailure);
   const pathPart = url.replace(/^https?:\/\/[^/]+/, '') || '/';
-  const slug = pathPart === '/' ? 'home' : pathPart.replace(/^\/|\/$/g, '').replaceAll('/', '_');
+  const slug = pathPart === '/' ? 'home' : pathPart.replace(/^\/|\/$/g, '').replace(/[^a-zA-Z0-9_-]/g, '_');
   let file = null;
   let screenshot = null;
   if (SCREENSHOTS_ENABLED) {
@@ -388,10 +422,11 @@ async function inspectPage(page, url, viewportName) {
     url,
     status: response?.status() || 0,
     screenshot,
+    problems: [...problems],
     horizontalOverflow: overflow,
     accessibilityIssues,
     detail,
-    ok: (response?.status() || 0) === 200 && !overflow && accessibilityIssues === 0,
+    ok: (response?.status() || 0) === 200 && !problems.size && !overflow && accessibilityIssues === 0 && !detail.brokenImages,
   };
 }
 
@@ -425,7 +460,7 @@ async function browserMatrix(stack) {
     // RTL 语言路由：阿语/乌尔都语必须 dir=rtl。
     const context = await playwright.browser.newContext({ viewport: { width: 390, height: 844 } });
     const page = await context.newPage();
-    for (const locale of ['ar', 'ur']) {
+    for (const locale of ['ar-SA', 'ur-PK']) {
       const url = `${stack.bases.frontend}/${locale}/`;
       try {
         const result = await inspectPage(page, url, `rtl-${locale}`);
@@ -449,7 +484,8 @@ const SECRET_PATTERNS = [
   /whsec_[A-Za-z0-9]{16,}/,
   /-----BEGIN [A-Z ]*PRIVATE KEY-----/,
 ];
-const PROTECTED_FRONTEND = /^\/(account|my-list|rewards|messages|dashboard)(\/|$)/;
+const PROTECTED_FRONTEND = /^\/(account(?!\/vip)|my-list|rewards|dashboard)(\/|$)/;
+const OPERATOR_ACCESS = new Set(['/', '/Registration', '/login', '/forgotPassword', '/reset-password']);
 const TEXT_ENDPOINTS = new Set(['/robots.txt', '/sitemap.xml']);
 // 路由语言标签以 next.config i18n.locales（frontend/lib/locale）为准，
 // 而不是翻译词典的语言代码；默认语种 zh-CN、英语 en-US、阿语 ar-SA（RTL）。
@@ -493,8 +529,47 @@ function worstVerdict(list) {
   }, 'passed');
 }
 
-function sampleRoute(route) {
-  return route.replace(/\[[^\]]+\]/g, '__qc_sample__');
+async function seedPages(stack, apiRequire) {
+  const Setting = apiRequire('./models/Setting');
+  if (!await Setting.exists({})) await Setting.create({ siteName: 'LumeDrama QA' });
+  const series = await apiRequire('./models/MovieSeries').create({
+    name: 'QC Series', isActive: true, description: 'QC published fixture',
+  });
+  const file = 'qc-' + series._id + '.mp4';
+  const dir = path.join(ROOT, 'api', 'uploads', 'LumeDrama', 'test');
+  fs.mkdirSync(dir, { recursive: true });
+  const clip = path.join(dir, file);
+  const ffmpeg = require('node:child_process').spawnSync(process.env.FFMPEG_BIN || 'ffmpeg',
+    ['-n', '-v', 'error', '-f', 'lavfi', '-i', 'testsrc2=size=180x320:rate=12', '-t', '6', '-pix_fmt', 'yuv420p', clip],
+    { windowsHide: true, timeout: 20000 });
+  if (ffmpeg.status !== 0) throw new Error('QC 需要可用的 FFmpeg 生成测试片段');
+  process.once('exit', () => fs.rmSync(clip, { force: true }));
+  await apiRequire('./models/ShortVideo').create({
+    movieSeriesId: series._id, movieSeries: { _id: series._id, name: series.name },
+    episodeNumber: 1, coin: 0, duration: 6, isLocked: false, videoUrl: '/uploads/LumeDrama/test/' + file,
+  });
+  await apiRequire('./models/ContentPage').create(['qc-help', 'fandom-qc-article'].map((name) => ({
+    name, slug: name, title: 'QC ' + name, description: 'Published QA content', isActive: true,
+  })));
+  const login = await stack.client('POST', '/user/loginOrSignUp', {
+    body: { name: 'QC Viewer', email: 'qc-' + series._id + '@example.test', password: PASSWORD },
+  });
+  const viewer = login.json?.data;
+  if (!viewer?.token || !viewer.user?._id) throw new Error('QC viewer login failed');
+  const userId = viewer.user._id;
+  const samples = {
+    '/series/[id]': '/series/' + series._id,
+    '/episodes/[slug]': '/episodes/episode-1-' + series._id,
+    '/watch': '/watch?s=episode-1-' + series._id,
+    '/movie-genres/[slug]': '/movie-genres/All-movies',
+    '/content/[slug]': '/content/qc-help',
+    '/fandom/[slug]': '/fandom/qc-article',
+    '/fandom-article': '/fandom-article?s=qc-article',
+    '/viewProfile': '/viewProfile?userId=' + userId,
+    '/viewProfileHistory': '/viewProfileHistory?userId=' + userId,
+    '/ViewShortVideo': '/ViewShortVideo?movieSeriesId=' + series._id,
+  };
+  return { viewer, samples };
 }
 
 async function httpProbe(url, timeoutMs = 20000, { followRedirects = false } = {}) {
@@ -528,7 +603,7 @@ function classifyHttp(probe, { dynamic = false, notFoundRoute = false }) {
   if (probe.error) return { verdict: 'failed', detail: `请求错误：${probe.error}` };
   if (probe.status >= 500) return { verdict: 'failed', detail: `HTTP ${probe.status}` };
   if (probe.status === 404) {
-    if (dynamic || notFoundRoute) return { verdict: 'passed', detail: `HTTP 404（${dynamic ? '动态路由空对象渲染' : '404 页自身'}）` };
+    if (notFoundRoute) return { verdict: 'passed', detail: 'HTTP 404（404 页自身）' };
     return { verdict: 'failed', detail: 'HTTP 404' };
   }
   if (probe.status >= 200 && probe.status < 300) return { verdict: 'passed', detail: `HTTP ${probe.status}` };
@@ -579,7 +654,8 @@ async function createAdminSession(stack) {
       key: require('../e2e/harness.cjs').KEYS.ADMIN_KEY,
       body: { email, password: PASSWORD },
     });
-    return { token: login.json?.token || '', email };
+    if (!login.json?.token) throw new Error('QC administrator login failed');
+    return { token: login.json.token, ...await seedPages(stack, apiRequire) };
   } finally {
     await mongoose.connection.close().catch(() => {});
   }
@@ -607,38 +683,42 @@ async function pageMatrix(stack, { admin, frontend, i18n }) {
     summary: { frontend: emptySummary(), admin: emptySummary(), total: emptySummary() },
   };
 
-  let adminToken = '';
-  try {
-    const session = await createAdminSession(stack);
-    adminToken = session.token;
-  } catch (error) {
-    matrix.adminSessionError = error.message;
-  }
+  const { token: adminToken, viewer, samples } = await createAdminSession(stack);
 
   // ---- 前台逐页 ----
   for (const page of frontend) {
     const dynamic = /\[[^\]]+\]/.test(page.route);
-    const route = sampleRoute(page.route);
+    const route = samples[page.route] || page.route;
     const url = `${stack.bases.frontend}${route}`;
     const probe = await httpProbe(url);
     const meta = parseHtmlMeta(probe.text);
     const dims = {};
 
     dims.http = classifyHttp(probe, { dynamic, notFoundRoute: page.route === '/404' });
+    if (page.route === '/sitemap.xml' && (!probe.contentType.startsWith('application/xml') ||
+      !probe.text.includes('<urlset') || !probe.text.includes(samples['/series/[id]']))) {
+      dims.http = { verdict: 'failed', detail: '站点地图必须包含本轮已发布剧集' };
+    }
+    if (page.route === '/robots.txt' && (!probe.contentType.startsWith('text/plain') ||
+      !/^Disallow:\s*\/\s*$/mi.test(probe.text))) {
+      dims.http = { verdict: 'failed', detail: '本地测试站点禁止抓取' };
+    }
+    if (['/series/[id]', '/episodes/[slug]'].includes(page.route)) {
+      const missing = await httpProbe(stack.bases.frontend + route.replace(/[a-f0-9]{24}$/, '000000000000000000000000'));
+      if (missing.status !== 404) dims.http = { verdict: 'failed', detail: '失效内容必须返回 404' };
+    }
     dims.ssr = TEXT_ENDPOINTS.has(page.route)
       ? { verdict: 'passed', detail: `文本直出 ${probe.contentType || 'unknown'}` }
       : meta.ssr
         ? { verdict: 'passed', detail: 'SSR/RSC 标记存在' }
         : { verdict: 'skipped', detail: '未检出 SSR 标记（客户端渲染页）' };
 
-if (PROTECTED_FRONTEND.test(page.route)) {
-const htmlGate = (probe.location || '').includes('/login') || /login|sign in|登录|登入/i.test(probe.text);
-const guard = htmlGate ? null : await guestGuardSignal(playwright, url);
-const gate = htmlGate || Boolean(guard && guard.loginSignal);
-dims.permission = gate
-? { verdict: 'passed', detail: `受保护页游客访问出现登录引导（${htmlGate ? 'SSR 输出' : '客户端渲染后'}）` }
-: { verdict: 'skipped', detail: `未观察到登录引导；guestGuard=${JSON.stringify(guard || null)}` };
-} else {
+    if (PROTECTED_FRONTEND.test(page.route)) {
+      const guard = await guestGuardSignal(playwright, url);
+      dims.permission = guard?.loginSignal
+        ? { verdict: 'passed', detail: '游客在浏览器中看到登录入口' }
+        : { verdict: 'failed', detail: '缺少游客登录入口' };
+    } else {
       dims.permission = { verdict: 'passed', detail: '公开页面' };
     }
 
@@ -652,17 +732,11 @@ dims.permission = gate
       ? { verdict: 'passed', detail: '源码含空态处理' }
       : { verdict: 'skipped', detail: '静态启发式未检出空态（仅发现，不判过）' };
 
-    if (FRONTEND_DESTRUCTIVE.has(page.route)) {
-      dims.formSaveReadback = { verdict: 'skipped', detail: '不可逆账号操作，本轮不执行写回' };
-    } else if (/login|reset-password|verify-email/.test(page.route)) {
-      dims.formSaveReadback = {
-        verdict: 'passed',
-        detail: '由会话/邮件自动化回归覆盖写读闭环',
-        evidence: ['api/test/session-policy.test.js', 'api/test/email-link-flows.test.js'],
-      };
-    } else {
-      dims.formSaveReadback = { verdict: 'passed', detail: '只读/展示页，表单维度不适用' };
-    }
+    dims.formSaveReadback = {
+      verdict: 'skipped',
+      detail: FRONTEND_DESTRUCTIVE.has(page.route) ? '页面巡检不提交不可逆操作' : '页面巡检只读，写回结果单独核验浏览器用例',
+      evidence: ['tests/e2e/support-browser.spec.cjs', 'tests/e2e/rendition-playback.spec.cjs'],
+    };
 
     // 语言/地区变体：默认、英语、阿语（RTL）。
     const localeChecks = [];
@@ -675,11 +749,10 @@ dims.permission = gate
     }
     const localeOk = localeChecks.every((item) => {
       if (item.status === 200) return true;
-      if (dynamic && item.status === 404) return true;
       if (page.route === '/404' && item.status === 404) return true;
       return false;
     });
-    const ar = localeChecks.find((item) => item.lang === 'ar');
+    const ar = localeChecks.find((item) => item.lang === 'ar-SA');
     const rtlOk = ar ? ar.status !== 200 || ar.dir === 'rtl' : true;
     dims.locale = localeOk && rtlOk
       ? { verdict: 'passed', detail: `变体 ${localeChecks.map((item) => `${item.lang}:${item.status}${item.dir ? `(${item.dir})` : ''}`).join(', ')}` }
@@ -695,9 +768,25 @@ dims.permission = gate
         try {
           const ctx = await playwright.browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
           const browserPage = await ctx.newPage();
-          const inspected = await inspectPage(browserPage, url, viewport.name);
-          const statusOk = inspected.status === 200 || (dynamic && inspected.status === 404) || (page.route === '/404' && inspected.status === 404);
+          if (PROTECTED_FRONTEND.test(page.route)) {
+            await browserPage.addInitScript(({ user, token, origin }) => {
+              if (location.origin !== origin) return;
+              localStorage.setItem('user_token', token);
+              localStorage.setItem('userId', user._id);
+              localStorage.setItem('user', JSON.stringify(user));
+            }, { user: viewer.user, token: viewer.token, origin: stack.bases.frontend });
+          }
+          const inspected = await inspectPage(browserPage, url, 'h5-' + viewport.name);
+          const expected = page.route === '/404' ? 404 : 200;
+          const title = { '/content/[slug]': 'QC qc-help', '/fandom/[slug]': 'QC fandom-qc-article',
+            '/fandom-article': 'QC fandom-qc-article' }[page.route];
+          const statusOk = inspected.status === expected && !inspected.problems.length && !inspected.detail.brokenImages &&
+            (!PROTECTED_FRONTEND.test(page.route) || inspected.detail.viewerVisible) &&
+            (!['/watch', '/episodes/[slug]'].includes(page.route) || (inspected.detail.playing && inspected.detail.heading.includes('QC Series'))) &&
+            (!title || inspected.detail.heading === title);
           results.push({
+            problems: inspected.problems,
+            finalPath: inspected.detail.finalPath, heading: inspected.detail.heading, screenshot: inspected.screenshot,
             viewport: viewport.name,
             status: inspected.status,
             horizontalOverflow: inspected.horizontalOverflow,
@@ -725,7 +814,7 @@ dims.permission = gate
 
   // ---- 后台逐页 ----
   for (const page of admin.pages) {
-    const url = `${stack.bases.admin}${page.route}`;
+    const url = `${stack.bases.admin}${samples[page.route] || page.route}`;
     const unauth = await httpProbe(url);
     const meta = parseHtmlMeta(unauth.text);
     const dims = {};
@@ -739,19 +828,13 @@ dims.permission = gate
       ? { verdict: 'passed', detail: '未认证响应未泄漏密钥/凭据；接口级门控见 roles.noPermission' }
       : { verdict: 'failed', detail: `未认证 HTML 出现敏感模式：${leaks.join(', ')}` };
 
-    if (ADMIN_FORM_EVIDENCE[page.route]) {
-      dims.formSaveReadback = {
-        verdict: 'passed',
-        detail: '既有自动化回归覆盖写读闭环',
-        evidence: ADMIN_FORM_EVIDENCE[page.route],
-      };
-    } else if (/History|dashboard|reports/i.test(page.route)) {
-      dims.formSaveReadback = { verdict: 'passed', detail: '只读页，表单维度不适用' };
-    } else {
-      dims.formSaveReadback = { verdict: 'skipped', detail: '隔离库无对应业务对象，未执行破坏性写回' };
-    }
+    dims.formSaveReadback = {
+      verdict: 'skipped',
+      detail: '页面巡检只读，关联用例单独执行并核验结果',
+      evidence: ADMIN_FORM_EVIDENCE[page.route] || [],
+    };
 
-    dims.locale = { verdict: 'passed', detail: '后台 zh/en 词典静态一致性由 i18n 扫描覆盖' };
+    dims.locale = { verdict: 'skipped', detail: '后台多语言由独立视觉矩阵检查' };
 
     dims.browser = { verdict: 'skipped', detail: playwright.error || '未执行浏览器视口检查', results: [] };
     if (!playwright.error) {
@@ -763,16 +846,29 @@ dims.permission = gate
         try {
           const ctx = await playwright.browser.newContext({ viewport: { width: viewport.width, height: viewport.height } });
           const browserPage = await ctx.newPage();
-          const headers = adminToken ? { Authorization: `Bearer ${adminToken}` } : {};
-          if (headers.Authorization) await browserPage.setExtraHTTPHeaders(headers);
-          const inspected = await inspectPage(browserPage, url, viewport.name);
+          const accessPage = OPERATOR_ACCESS.has(page.route);
+          if (!accessPage) {
+            await browserPage.addInitScript(({ token, origin }) => {
+              if (location.origin !== origin) return;
+              sessionStorage.setItem('isAuth', 'true');
+              localStorage.setItem('admin_token', token);
+            }, { token: adminToken, origin: stack.bases.admin });
+          }
+          const inspected = await inspectPage(browserPage, url, 'admin-' + viewport.name);
+          const target = { '/AuthCheck': '/dashboard', '/settingPage': '/setting' }[page.route] || page.route;
+          const visible = accessPage ? Boolean(inspected.detail.heading) :
+            page.route === '/changePassword' ? inspected.detail.passwordForm : inspected.detail.adminVisible;
+          const reached = inspected.detail.finalPath === target && visible &&
+            (!['/filmList', '/ViewShortVideo'].includes(page.route) || inspected.detail.seriesVisible);
           results.push({
+            problems: inspected.problems,
+            finalPath: inspected.detail.finalPath, heading: inspected.detail.heading, screenshot: inspected.screenshot,
             viewport: viewport.name,
             status: inspected.status,
             horizontalOverflow: inspected.horizontalOverflow,
             accessibilityIssues: inspected.accessibilityIssues,
             a11ySamples: inspected.detail?.a11ySamples || null,
-            ok: inspected.status === 200 && !inspected.horizontalOverflow && inspected.accessibilityIssues === 0,
+            ok: reached && inspected.ok,
           });
           await ctx.close();
         } catch (error) {
@@ -861,6 +957,12 @@ async function main() {
   const matchEndpoint = (api) => {
     const normalized = normalizeApi(api);
     if (endpointPaths.has(normalized)) return { mapped: true, methodAgnostic: true };
+    // 拼接接口的常量前缀仅能证明存在候选路由。浏览器里另查实际请求的状态。
+    if (normalized.endsWith('/')) {
+      const candidates = [...endpointPaths].filter((candidate) => candidate.startsWith(normalized));
+      if (candidates.length) return { mapped: true, dynamic: true, candidates };
+      return { mapped: false, reason: 'unmatched-concatenated-prefix' };
+    }
     const placeholderIndex = normalized.indexOf('${');
     if (placeholderIndex !== -1) {
       const literalPrefix = normalized.slice(0, placeholderIndex).replace(/\/$/, '');
@@ -886,6 +988,7 @@ async function main() {
     frontendPagesMissingLoading: frontend.filter((p) => !p.loading).map((p) => p.route),
     frontendPagesMissingError: frontend.filter((p) => !p.error).map((p) => p.route),
     i18nMissingKeys: i18n.missing,
+    i18nVariableMismatches: i18n.variables,
   };
 
   const routePageMap = {
@@ -973,9 +1076,10 @@ async function main() {
       admin.deadMenu.length === 0 &&
       orphanAdminPages.length === 0 &&
       findings.unmappedPageApis.length === 0 &&
-      Object.values(i18n.missing).every((list) => list.length === 0) &&
+      Object.keys(i18n.missing).length === 0 && Object.keys(i18n.variables).length === 0 &&
       (STATIC_ONLY || (Boolean(runtime.roles) && roleFailures.length === 0)) &&
-      (STATIC_ONLY || !matrixReport || (pageMatrixFailed === 0 && !pageMatrixLocaleFailed)) &&
+      (STATIC_ONLY || (matrixReport && matrixReport.summary.total.passed === admin.pages.length + frontend.length &&
+        pageMatrixFailed === 0 && !pageMatrixLocaleFailed)) &&
       (STATIC_ONLY || !QC_REQUIRE_BROWSER || (runtime.browser && !runtime.browser.skipped && browserFailures.length === 0)),
   };
 

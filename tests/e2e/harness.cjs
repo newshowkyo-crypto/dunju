@@ -31,6 +31,7 @@ const PROFILES = {
     apiPort: 18161,
     adminPort: 18162,
     webPort: 18163,
+    cors: 'http://127.0.0.1:18162,http://127.0.0.1:18163,http://localhost:18162,http://localhost:18163',
     mongoUri: 'mongodb://127.0.0.1:27017/lumedrama_e2e_demo_l53_ops',
   },
   market: {
