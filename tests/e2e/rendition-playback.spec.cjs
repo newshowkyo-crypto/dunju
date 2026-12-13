@@ -330,6 +330,36 @@ test('未登录直达剧集和兼容入口均可播放免费样片，无授权�
   }
 });
 
+test('兼容播放入口等待、断网提示和键盘重试后恢复播放', async (t) => {
+  if (!seeded || !browser) return t.skip('需要真实转码和浏览器');
+  const context = await browser.newContext({ baseURL: stack.bases.frontend, viewport: { width: 320, height: 640 } });
+  let release;
+  const paused = new Promise((resolve) => { release = resolve; });
+  try {
+    const page = await context.newPage();
+    const url = '**/shortVideo/loadMovieSeriesVideosForUser?*';
+    await page.route(url, async (route) => {
+      await paused;
+      await route.abort('failed');
+    });
+    await page.goto('/watch?s=episode-1-' + seeded.series._id, { waitUntil: 'domcontentloaded' });
+    const frame = page.locator('.ep-frame');
+    assert.ok((await frame.getByRole('status').innerText({ timeout: 8000 })).trim());
+    release();
+    assert.ok((await frame.getByRole('alert').innerText({ timeout: 8000 })).trim());
+    const home = await frame.getByRole('link').getAttribute('href');
+    assert.equal(home, '/');
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth), 0);
+    await page.unroute(url);
+    await frame.getByRole('button').press('Enter');
+    await page.waitForFunction(() => document.querySelector('video')?.currentTime > 0, null, { timeout: 12000 });
+    assert.equal(await frame.getByRole('alert').count(), 0);
+  } finally {
+    release();
+    await context.close();
+  }
+});
+
 test('L103 剧集页：选中档凭证失败时回退其他可用档并继续播放', async (t) => {
   if (!seeded || !browser) return t.skip('缺少 ffmpeg/ffprobe 或 Playwright，跳过真机场景');
   const context = await browser.newContext({ baseURL: stack.bases.frontend });

@@ -696,8 +696,9 @@ function EpisodePlayerView({
           onTouchEnd={onTouchEnd}
         >
           {loading && (
-            <div className="absolute inset-0 flex items-center justify-center z-30">
-              <div className="w-10 h-10 border-2 border-demo-pink border-t-transparent rounded-full animate-spin" />
+            <div role="status" className="absolute inset-0 flex flex-col items-center justify-center gap-4 z-30 text-sm text-white/80">
+              <div aria-hidden="true" className="w-10 h-10 border-2 border-demo-pink border-t-transparent rounded-full motion-safe:animate-spin" />
+              {t('common.loading')}
             </div>
           )}
 
@@ -947,8 +948,14 @@ function EpisodePlayerView({
           )}
 
           {!loading && !current && (
-            <div className="absolute inset-0 flex items-center justify-center text-white/50">
-              {fetchFailed ? <button className="guest-action" type="button" onClick={onRetry}>{t('common.retry')}</button> : t('episode.noEpisodes')}
+            <div className="absolute inset-0 flex flex-col items-center justify-center overflow-y-auto p-5 text-center text-white">
+              <p role={fetchFailed ? 'alert' : 'status'} className="font-medium">
+                {t(fetchFailed ? 'content.loadFailed' : 'episode.noEpisodes')}
+              </p>
+              <div className="flex flex-wrap justify-center">
+                {fetchFailed && <button className="guest-action" type="button" onClick={onRetry}>{t('common.retry')}</button>}
+                <Link href="/" className="guest-action">{t('episode.goHome')}</Link>
+              </div>
             </div>
           )}
         </div>
