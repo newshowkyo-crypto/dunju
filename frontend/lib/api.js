@@ -131,6 +131,16 @@ async function request(method, path, body) {
   } catch (e) {
     data = { status: false, message: 'Network error' };
   }
+  // A delayed response from an old session must not sign out a new user.
+  const revoked = (res.status === 401 && ['UNAUTHORIZED', 'SESSION_REVOKED'].includes(data?.code)) ||
+    (res.status === 403 && data?.code === 'ACCOUNT_BLOCKED');
+  if (revoked && typeof window !== 'undefined' && opts.headers.Authorization &&
+    opts.headers.Authorization === 'Bearer ' + getToken() &&
+    !['/api/client/user/loginOrSignUp', '/api/client/user/authenticateOrRegister', '/api/client/user/resetPassword',
+      '/api/client/user/verifyEmail'].includes(path)) {
+    clearAuth();
+    window.dispatchEvent(new Event('client-session-expired'));
+  }
   return data;
 }
 

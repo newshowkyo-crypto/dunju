@@ -10,7 +10,7 @@ import {
   getTagForCode,
   resolveInitialLocale,
 } from './locale';
-import { api, getToken, setToken, clearAuth, getCachedUser, fetchProfile, fetchSettings, logoutUser } from './api';
+import { api, getToken, persistAuth, clearAuth, getCachedUser, fetchProfile, fetchSettings, logoutUser } from './api';
 import { writeSiteBrand } from './brand';
 
 const AppCtx = createContext(null);
@@ -106,15 +106,26 @@ export function AppProvider({ children }) {
     });
     setLang(resolved.locale);
     setLocaleReady(true);
-    const session = getToken();
-    if (session) {
-      // 先用本地缓存恢复登录态（首帧后即可交互），再用接口数据校正
-      const cached = getCachedUser();
-      if (cached) setUser(cached);
+    const restore = () => {
+      const session = getToken();
+      setUser(session ? getCachedUser() : null);
+      if (!session) return;
       fetchProfile().then((res) => {
-        if (session === getToken() && res?.status && res.data) setUser(res.data);
-      }).catch(() => showToast(translate(resolved.locale, 'content.loadFailed'), 'error'));
-    }
+        if (session !== getToken() || !res?.status || !res.data) return;
+        persistAuth(res.data);
+        setUser(res.data);
+      }).catch(() => {
+        if (session === getToken()) showToast(translate(resolved.locale, 'content.loadFailed'), 'error');
+      });
+    };
+    const storage = (e) => { if (e.key === 'user_token' || e.key === null) restore(); };
+    const expired = () => {
+      setUser(null);
+      showToast(translate(getLangCode(document.documentElement.lang), 'auth.expired'), 'error');
+    };
+    window.addEventListener('storage', storage);
+    window.addEventListener('client-session-expired', expired);
+    restore();
     fetchSettings().then((res) => {
       if (res && res.status && res.setting) {
         setSettings(res.setting);
@@ -124,6 +135,10 @@ export function AppProvider({ children }) {
       }
     }).catch(() => showToast(translate(resolved.locale, 'content.loadFailed'), 'error'));
     setMounted(true);
+    return () => {
+      window.removeEventListener('storage', storage);
+      window.removeEventListener('client-session-expired', expired);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -137,13 +152,14 @@ export function AppProvider({ children }) {
   }, [localeReady, mounted, locale, router]);
 
   const logout = useCallback(() => {
-    // L13：先清本地态再通知服务端撤销会话（best-effort，请求失败也不阻断退出）
+    // Capture the current authorization header before discarding local state.
+    const revoke = getToken() ? logoutUser() : null;
     clearAuth();
     setUser(null);
-    try {
-      logoutUser().catch(() => {});
-    } catch (e) {}
-  }, []);
+    revoke?.then((res) => {
+      if (!res?.status && !getToken()) showToast(t('auth.localOnly'), 'error');
+    }).catch(() => { if (!getToken()) showToast(t('auth.localOnly'), 'error'); });
+  }, [showToast, t]);
 
   const value = {
     lang,

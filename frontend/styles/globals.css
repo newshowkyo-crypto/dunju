@@ -3702,3 +3702,58 @@ video::cue {
   .feed-info a:first-child { font-size: 17px; }
   .feed-watch { padding: 8px 12px; }
 }
+
+/* Account access and recovery */
+.access-page { display: grid; place-items: center; min-height: 100dvh; padding: 16px; color: white; background: radial-gradient(ellipse at 30% 0%, #401c2d66, transparent 65%), #0b0a10; }
+.access-card { width: min(100%, 438px); margin: auto; padding: 0; color: #fff; font-size: 15px; background: linear-gradient(150deg,#281d28,#19171e 42%); border: 1px solid #ffffff1f; border-radius: 22px; overflow-wrap: anywhere; box-shadow: 0 30px 90px #0007; }
+dialog.access-card { width: min(438px, 100% - 24px); max-width: 100%; max-height: calc(100dvh - 24px); overscroll-behavior: contain; overflow: auto; scrollbar-width: thin; }
+dialog.access-card::backdrop { background: #07060ac9; backdrop-filter: blur(7px); }
+.access-card > section { padding: clamp(19px, 5vw, 32px); }
+.access-card h1, .access-card h2 { margin: 22px 0 8px; font-size: 26px; line-height: 1.28; font-weight: 740; }
+.access-card h2 { margin-top: 0; font-size: 22px; }
+.access-card p { margin: 0 0 18px; font-size: 14px; line-height: 1.65; color: #cec8d2; }
+.access-card form { display: flex; flex-direction: column; gap: 15px; margin-top: 20px; }
+.access-card form p { margin: 0; }
+.access-card [role=alert] { color: #ffa2b7; }
+.access-card [role=status] { color: #86e1bc; }
+.access-bar, .access-brand, .access-options, .access-actions { display: flex; gap: 10px; align-items: center; justify-content: space-between; }
+.access-brand { font-size: 18px; font-weight: 720; line-height: 1.25; justify-content: flex-start; }
+.access-brand img { flex-shrink: 0; border-radius: 9px; object-fit: contain; }
+.access-card :is(a,button) { min-height: 44px; display: inline-flex; align-items: center; justify-content: center; border-radius: 10px; font-size: 14px; }
+.access-card .access-close { width: 44px; flex-shrink: 0; margin-block: -5px; margin-inline-end: -8px; color: #e7e2e8; }
+.access-card :is(a,button):hover:enabled { background-color: #ffffff0b; }
+.access-field { display: grid; gap: 7px; }
+.access-field label { font-size: 14px; font-weight: 570; }
+.access-field > div { position: relative; }
+.access-field input { box-sizing: border-box; width: 100%; min-width: 0; min-height: 48px; padding: 10px 13px; font-size: 16px; background: #ffffff08; border: 1px solid #ffffff36; border-radius: 11px; color: white; }
+.access-field input:has(+ button) { padding-inline-end: 48px; }
+.access-field input[aria-invalid=true] { border-color: #fa6c8f; }
+.access-field input::placeholder { color: #a29ca8; }
+.access-field button { position: absolute; inset-inline-end: 2px; top: 2px; width: 44px; color: #d9d4de; }
+.access-field small { color: #c5bfca; font-size: 13px; line-height: 1.5; }
+.access-card :focus-visible { outline: 2px solid #ff7999; outline-offset: 2px; }
+.access-card .access-link { color: #ff92a8; font-weight: 600; }
+.access-card .access-forgot { align-self: flex-end; margin-block: -12px; }
+.access-card .access-primary { width: 100%; min-height: 48px; padding: 8px 18px; color: white; background: #d3214c; font-weight: 680; font-size: 16px; }
+.access-card .access-primary:hover:enabled { background: #e32955; }
+.access-card button:disabled { opacity: .6; }
+.access-options, .access-actions { flex-wrap: wrap; margin-top: 8px; }
+.access-actions button { flex: 1; background: #ffffff0e; }
+.access-card footer { border-top: 1px solid #ffffff17; margin-top: 12px; padding-top: 16px; color: #b7b2be; font-size: 12px; line-height: 1.55; }
+.access-card footer div { display: flex; gap: 18px; flex-wrap: wrap; }
+.access-card footer a { color: #e1d9e5; text-decoration: underline; text-underline-offset: 3px; font-size: 13px; }
+@media (max-height: 710px), (max-width: 390px) {
+  .access-card > section { padding: 19px; }
+  .access-card h1 { margin-top: 14px; font-size: 23px; }
+  .access-card form { gap: 12px; margin-top: 14px; }
+  .access-card footer { margin-top: 7px; padding-top: 12px; }
+}
+.access-card h1:focus { outline: none; }
+@media (max-height: 600px) {
+  .access-card > section { padding-block: 14px; }
+  .access-card h1 { margin-block: 10px 4px; font-size: 22px; }
+  .access-card p { margin-bottom: 10px; }
+  .access-card form { margin-top: 10px; }
+  .access-options { margin-top: 0; }
+  .access-card footer { margin-top: 0; padding-top: 8px; }
+}

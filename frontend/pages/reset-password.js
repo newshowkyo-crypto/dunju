@@ -1,114 +1,87 @@
-import { useEffect, useState } from 'react';
+import { useState } from 'react';
 import Head from 'next/head';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useApp } from '../lib/store';
 import { resetPassword } from '../lib/api';
+import { passwordIssue } from '../lib/authFlow';
+import { AuthBrand, AuthField } from '../components/AuthFields';
 
-// L81：重置密码落地页。令牌只从 URL 读取，不写入存储；提交前显式确认。
-// 页面 no-store + no-referrer，且不参与追踪（analytics 在凭证路径跳过）。
-export default function ResetPassword() {
+function ResetForm({ token }) {
   const { t } = useApp();
-  const router = useRouter();
-  const token = String(router.query.token || '');
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
-  const [error, setError] = useState('');
-  const [ready, setReady] = useState(false);
-  const [done, setDone] = useState(false);
-  const [busy, setBusy] = useState(false);
-
-  useEffect(() => {
-    if (!router.isReady) return;
-    setReady(true);
-    if (!token) setError(t('auth.resetInvalid'));
-  }, [router.isReady, token, t]);
-
+  const [errors, setErrors] = useState({});
+  const [state, setState] = useState(token ? 'ready' : 'invalid');
+  const busy = state === 'busy';
   const submit = async (e) => {
     e.preventDefault();
-    if (!token) {
-      setError(t('auth.resetInvalid'));
+    if (busy) return;
+    const invalid = passwordIssue(password);
+    const issues = {};
+    if (invalid) issues.password = t(invalid);
+    if (!confirm || password !== confirm) issues.confirm = t('auth.passwordMismatch');
+    setErrors(issues);
+    const first = Object.keys(issues)[0];
+    if (first) {
+      e.currentTarget.elements.namedItem(first).focus();
       return;
     }
-    if (password.length < 8) {
-      setError(t('auth.passwordMin'));
-      return;
-    }
-    if (password !== confirm) {
-      setError(t('auth.passwordMismatch'));
-      return;
-    }
-    setError('');
-    setBusy(true);
+    setState('busy');
     try {
       const res = await resetPassword(token, password);
-      if (res && res.status) {
-        setDone(true);
-      } else {
-        setError((res && res.message) || t('auth.resetInvalid'));
+      if (res?.status) {
+        setPassword('');
+        setConfirm('');
+        setState('done');
+      } else if (res?.code === 'INVALID_TOKEN') setState('invalid');
+      else {
+        setErrors({ form: res?.code === 'ACCOUNT_BLOCKED' ? t('common.errorAccountBlocked') : t('common.tryAgain') });
+        setState('ready');
       }
-    } catch (err) {
-      setError(t('common.tryAgain'));
-    } finally {
-      setBusy(false);
+    } catch {
+      setErrors({ form: t('common.noInternet') });
+      setState('ready');
     }
   };
+  return <>
+    {state === 'done' ? <p role="status">{t('auth.resetSuccess')}</p>
+      : state === 'invalid' ? <p role="alert">{t('auth.resetInvalid')}</p>
+      : <form noValidate onSubmit={submit}>
+        <AuthField name="password" type="password" label={t('auth.newPassword')} value={password}
+          autoComplete="new-password" hint={t('auth.passwordMin')} issue={errors.password} disabled={busy} required
+          onChange={(e) => { setPassword(e.target.value); setErrors({}); }} />
+        <AuthField name="confirm" type="password" label={t('auth.confirmPassword')} value={confirm}
+          autoComplete="new-password" issue={errors.confirm} disabled={busy} required
+          onChange={(e) => { setConfirm(e.target.value); setErrors((v) => ({ password: v.password })); }} />
+        {errors.form && <p role="alert">{errors.form}</p>}
+        <button type="submit" className="access-primary" disabled={busy}>{t(busy ? 'common.loading' : 'auth.resetSubmit')}</button>
+      </form>}
+    <div className="access-options">
+      {state === 'invalid' && <Link href="/login?mode=forgot">{t('auth.forgotPassword')}</Link>}
+      <Link className="access-link" href="/login">{t('auth.backToLogin')}</Link>
+    </div>
+  </>;
+}
 
+export default function ResetPassword() {
+  const { t, mounted } = useApp();
+  const router = useRouter();
+  const token = typeof router.query.token === 'string' ? router.query.token : '';
   return (
-    <>
+    <main className="access-page">
       <Head>
         <title>{t('auth.resetTitle')}</title>
         <meta name="robots" content="noindex,nofollow" />
         <meta httpEquiv="Cache-Control" content="no-store, no-cache, must-revalidate" />
         <meta name="referrer" content="no-referrer" />
       </Head>
-      <div className="min-h-screen bg-[#0f0a14] text-white flex items-center justify-center p-6">
-        <div className="w-full max-w-md rounded-2xl border border-white/10 bg-[#17111f] p-8">
-          <h1 className="text-xl font-bold mb-5 text-center">{t('auth.resetTitle')}</h1>
-
-          {done ? (
-            <div className="text-center">
-              <p className="text-sm text-green-400 mb-5">{t('auth.resetSuccess')}</p>
-              <Link href="/login" className="text-sm text-[#ff5a78] underline">
-                {t('auth.backToLogin')}
-              </Link>
-            </div>
-          ) : (
-            <form onSubmit={submit} className="space-y-3">
-              <input
-                type="password"
-                value={password}
-                onChange={(e) => setPassword(e.target.value)}
-                placeholder={t('auth.newPassword')}
-                autoComplete="new-password"
-                className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#ff5a78]/50 placeholder:text-white/40"
-              />
-              <input
-                type="password"
-                value={confirm}
-                onChange={(e) => setConfirm(e.target.value)}
-                placeholder={t('auth.confirmPassword')}
-                autoComplete="new-password"
-                className="w-full bg-black/40 border border-white/10 rounded-xl px-4 py-3 text-white text-sm focus:outline-none focus:border-[#ff5a78]/50 placeholder:text-white/40"
-              />
-              {error && <p className="text-sm text-red-400">{error}</p>}
-              <button
-                type="submit"
-                disabled={busy || !ready}
-                className="w-full py-3 rounded-xl font-semibold bg-gradient-to-r from-[#ff5a78] to-[#ff3f60] text-white disabled:opacity-60"
-              >
-                {busy ? t('common.loading') : t('auth.resetSubmit')}
-              </button>
-              <p className="text-center">
-                <Link href="/login" className="text-xs text-gray-400 underline">
-                  {t('auth.backToLogin')}
-                </Link>
-              </p>
-            </form>
-          )}
-        </div>
-      </div>
-    </>
+      <div className="access-card"><section>
+        <AuthBrand />
+        <h1>{t('auth.resetTitle')}</h1>
+        {mounted && router.isReady ? <ResetForm key={token} token={token} /> : <p role="status">{t('common.loading')}</p>}
+      </section></div>
+    </main>
   );
 }
 

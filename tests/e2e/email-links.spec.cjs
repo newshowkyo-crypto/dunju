@@ -238,10 +238,12 @@ test('L81 浏览器点击流：H5 注册/登录/找回/重置与后台找回/重
 
     await page.goto('/login?redirect=/');
     await page.waitForSelector('#login-modal-overlay', { timeout: 15000 });
-    await page.fill('input[type="text"]', 'L81 Browser');
+    const login = page.getByRole('dialog');
+    await login.getByRole('button', { name: /^Register$|^注册$/ }).click();
+    await login.locator('input[name=name]').fill('L81 Browser');
     await page.fill('input[type="email"]', email);
     await page.fill('input[type="password"]', PASSWORD);
-    await page.click('button:has-text("Sign in"), button:has-text("登录")');
+    await login.getByRole('button', { name: /^Register$|^注册$/ }).click();
     await page.waitForFunction(() => localStorage.getItem('user_token'), null, { timeout: 20000 });
     await page.screenshot({ path: path.join(artifactDir, 'l81-h5-logged-in.png'), fullPage: false });
 
@@ -286,6 +288,13 @@ test('L81 浏览器点击流：H5 注册/登录/找回/重置与后台找回/重
     await page.click('button:has-text("Reset password"), button:has-text("重置密码")');
     await page.waitForSelector('text=/Password reset successfully|密码已重置/', { timeout: 15000 });
     await page.screenshot({ path: path.join(artifactDir, 'l81-h5-reset-done.png') });
+
+    const former = await stack.client('POST', '/user/loginOrSignUp', {
+      body: { intent: 'login', email, password: PASSWORD },
+    });
+    assert.equal(former.json.code, 'INVALID_CREDENTIALS', '重置完成后旧密码必须失效');
+    const revoked = await stack.client('GET', '/user/fetchProfile', { token: storedToken });
+    assert.equal(revoked.status, 401, '重置完成后旧会话必须失效');
 
     // 新密码登录
     await page.goto('/login?redirect=/');

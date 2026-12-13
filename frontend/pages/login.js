@@ -1,18 +1,19 @@
-import { useEffect } from 'react';
+import Head from 'next/head';
 import { useRouter } from 'next/router';
-import { useUI } from '../lib/ui';
+import { useApp } from '../lib/store';
+import LoginModal from '../components/LoginModal';
 
-// 复刻原版模块 1632：/login?redirect=xxx → 打开登录框后回首页
 export default function LoginPage() {
   const router = useRouter();
-  const { openLogin } = useUI();
-
-  useEffect(() => {
-    if (!router.isReady) return;
-    const redirect = router.query.redirect || '/';
-    openLogin(redirect);
-    router.replace('/');
-  }, [router.isReady, router.query.redirect, openLogin, router]);
-
-  return null;
+  const { t, mounted } = useApp();
+  return <main className="access-page">
+    <Head>
+      <title>{t('auth.signInAction')}</title>
+      <meta name="robots" content="noindex,nofollow" />
+    </Head>
+    {mounted && router.isReady && <LoginModal open standalone redirectPath={router.query.redirect}
+      onClose={() => router.replace('/')} />}
+  </main>;
 }
+
+LoginPage.noLayout = true;

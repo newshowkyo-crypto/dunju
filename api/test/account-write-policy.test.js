@@ -316,6 +316,33 @@ test('集成：匿名访问全部写接口一律 401', async () => {
   }
 });
 
+test('显式登录不创建账号，显式注册不覆盖账号，新密码与找回规则一致', async (t) => {
+  t.after(async () => {
+    const record = await conn.db.collection('users').findOne({ email: 'intent@example.test' });
+    if (!record) return;
+    await conn.db.collection('coinhistories').deleteMany({ userId: record._id });
+    await conn.db.collection('users').deleteOne({ _id: record._id });
+  });
+  const account = async (intent, password, path = 'loginOrSignUp') => {
+    const res = await fetch(BASE + '/api/client/user/' + path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', key: CLIENT_KEY },
+      body: JSON.stringify({ name: 'Viewer', email: 'intent@example.test', password, intent }),
+    });
+    return res.json();
+  };
+  assert.equal((await account('login', PASSWORD)).code, 'INVALID_CREDENTIALS');
+  for (const path of ['loginOrSignUp', 'authenticateOrRegister']) {
+    assert.equal((await account('register', 'short', path)).code, 'INVALID_DETAILS');
+    assert.equal((await account('register', '字'.repeat(25), path)).code, 'INVALID_DETAILS');
+  }
+  const first = await account('register', PASSWORD);
+  assert.equal(first.status, true);
+  assert.equal((await account('register', PASSWORD)).code, 'INVALID_CREDENTIALS');
+  const again = await account('login', PASSWORD);
+  assert.equal(again.data.user._id, first.data.user._id);
+  assert.equal(again.data.user.coins, first.data.user.coins);
+});
+
 test('集成：登录/注册原有功能与凭据校验', async () => {
   const tokenA = await clientLogin('writer-a@example.test');
   assert.ok(tokenA);

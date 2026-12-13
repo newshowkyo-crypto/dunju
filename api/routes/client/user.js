@@ -35,7 +35,7 @@ const { neutralForgotResponse } = require('../../lib/public-responses');
 const { hashIdentifier } = require('../../lib/privacy');
 const { logger } = require('../../lib/logger');
 // L92：新口令统一按 bcrypt 72 字节上限校验（登录比较不受限，存量超长口令仍可登录）
-const { byteLength, MAX_BYTES, validateNewClientPassword } = require('../../lib/password-policy');
+const { validateNewClientPassword } = require('../../lib/password-policy');
 
 const router = express.Router();
 
@@ -111,7 +111,10 @@ const publicUser = (u) => ({
 // 返回：{ status, message, data: { token, user } }
 router.post('/loginOrSignUp', clientAuth, async (req, res) => {
   try {
-    const { name, email, password } = req.body || {};
+    const { name, email, password, intent } = req.body || {};
+    if (intent !== undefined && !['login', 'register'].includes(intent)) {
+      return sendClientError(res, 400, CODES.INVALID_DETAILS, 'Invalid intent');
+    }
     const inputError = validateCredentials({ name, email, password });
     if (inputError) {
       return sendClientError(res, 400, inputError.code, inputError.message);
@@ -119,13 +122,17 @@ router.post('/loginOrSignUp', clientAuth, async (req, res) => {
 
     let user = await User.findOne({ email });
     const isNew = !user;
+    // Existing clients omit intent. Explicit login must never create an account.
+    if ((intent === 'login' && isNew) || (intent === 'register' && !isNew)) {
+      return sendClientError(res, 400, CODES.INVALID_CREDENTIALS, 'Oops ! Invalid details!');
+    }
 
     if (isNew) {
       if (typeof name !== 'string' || !name.trim() || name.length > 60) {
         return sendClientError(res, 400, CODES.NAME_REQUIRED, 'Name is required');
       }
       const referralCode = 'REF' + Math.random().toString(36).slice(2, 10).toUpperCase();
-      if (byteLength(password) > MAX_BYTES) {
+      if (!validateNewClientPassword(password).ok) {
         return sendClientError(res, 400, CODES.INVALID_DETAILS, 'Please provide a valid password');
       }
       user = await User.create({
@@ -176,7 +183,7 @@ router.post('/authenticateOrRegister', clientAuth, async (req, res) => {
     let user = await User.findOne({ email });
     if (!user) {
       const referralCode = 'REF' + Math.random().toString(36).slice(2, 10).toUpperCase();
-      if (byteLength(password) > MAX_BYTES) {
+      if (!validateNewClientPassword(password).ok) {
         return sendClientError(res, 400, CODES.INVALID_DETAILS, 'Please provide a valid password');
       }
       user = await User.create({
