@@ -216,6 +216,20 @@ test('集成：地区 URL 的 SSR HTML lang 与目录一致', { skip: !SELF_BOOT
   assert.match(en.body, /"locale":"en-US"/);
 });
 
+test('集成：各地区首屏只携带当前语言和英文回退', { skip: !SELF_BOOT }, async () => {
+  const catalog = require('../lib/i18nData.json');
+  for (const { code, tag } of LANGS) {
+    const res = await fetchHtml('/' + tag + '/shopping');
+    assert.equal(res.status, 200, tag);
+    const match = res.body.match(/<script id="site-messages" type="application\/json">([^<]+)<\/script>/);
+    assert.ok(match, tag);
+    const data = JSON.parse(match[1]);
+    assert.deepEqual(Object.keys(data).sort(), [...new Set([code, 'en'])].sort());
+    assert.deepEqual(data[code], catalog[code], tag);
+    assert.deepEqual(data.en, catalog.en, tag);
+  }
+});
+
 test('集成：RTL 语言的 SSR HTML 同步 dir=rtl', { skip: !SELF_BOOT }, async () => {
   const res = await fetchHtml('/ar-SA/shopping');
   assert.equal(res.status, 200);

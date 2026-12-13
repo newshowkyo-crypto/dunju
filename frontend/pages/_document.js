@@ -1,9 +1,13 @@
 import { Html, Head, Main, NextScript } from 'next/document';
-import { normalizeLocale, getDefaultLocale, getLangDir } from '../lib/locale';
+import { normalizeLocale, getDefaultLocale, getLangDir, getLangCode, FALLBACK_CODE } from '../lib/locale';
+import catalog from '../lib/i18nData.json';
 
 // L33：SSR 的 <html> 语言/方向跟随当前路由 locale（地区 URL 直接命中）。
 export default function Document({ locale }) {
   const tag = normalizeLocale(locale) || getDefaultLocale();
+  const code = getLangCode(tag);
+  const messages = JSON.stringify({ [code]: catalog[code], [FALLBACK_CODE]: catalog[FALLBACK_CODE] })
+    .replace(/</g, '\\u003c');
   return (
     <Html lang={tag} dir={getLangDir(tag)} className="scroll-smooth main-scrollbar">
       <Head>
@@ -20,6 +24,7 @@ export default function Document({ locale }) {
       </Head>
       <body className="antialiased bg-surface">
         <Main />
+        <script id="site-messages" type="application/json" dangerouslySetInnerHTML={{ __html: messages }} />
         <NextScript />
       </body>
     </Html>

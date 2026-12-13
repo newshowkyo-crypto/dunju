@@ -1,6 +1,6 @@
 import React, { createContext, useContext, useEffect, useState, useCallback, useRef } from 'react';
 import { useRouter } from 'next/router';
-import { t as translate, DEFAULT_LANG, getLangDir } from './i18n';
+import { t as translate, DEFAULT_LANG, ensureLanguage, getLangDir } from './i18n';
 import {
   DEFAULT_LOCALE,
   LOCALE_COOKIE,
@@ -82,22 +82,31 @@ export function AppProvider({ children }) {
 
   const t = useCallback((key, vars) => translate(lang, key, vars), [lang]);
 
-  const setLang = useCallback((input) => {
+  const showToast = useCallback((message, type = 'success') => {
+    setToast({ message, type });
+    if (toastTimer.current) clearTimeout(toastTimer.current);
+    toastTimer.current = setTimeout(() => setToast(null), 2600);
+  }, []);
+
+  const languageRequest = useRef(0);
+  const setLang = useCallback(async (input) => {
+    const request = ++languageRequest.current;
     const tag = normalizeLocale(input) || DEFAULT_LOCALE;
     const code = getLangCode(tag);
+    try {
+      await ensureLanguage(code);
+    } catch {
+      if (request === languageRequest.current) showToast(t('content.loadFailed'), 'error');
+      return;
+    }
+    if (request !== languageRequest.current) return;
     setLangState(code);
     persistLocale(tag);
     if (typeof document !== 'undefined') {
       document.documentElement.lang = tag;
       document.documentElement.dir = getLangDir(tag);
     }
-  }, []);
-
-  const showToast = useCallback((message, type = 'success') => {
-    setToast({ message, type });
-    if (toastTimer.current) clearTimeout(toastTimer.current);
-    toastTimer.current = setTimeout(() => setToast(null), 2600);
-  }, []);
+  }, [showToast, t]);
 
   // 初始化语言 + 登录态
   useEffect(() => {
@@ -114,8 +123,7 @@ export function AppProvider({ children }) {
       storedLocale: rawStored,
       acceptLanguage: typeof navigator !== 'undefined' ? navigator.language : undefined,
     });
-    setLang(resolved.locale);
-    setLocaleReady(true);
+    setLang(resolved.locale).then(() => setLocaleReady(true));
     const restore = () => {
       const session = getToken();
       setUser(session ? getCachedUser() : null);

@@ -1,4 +1,3 @@
-import i18nData from './i18nData.json';
 import {
   LANGS as LOCALE_LANGS,
   DEFAULT_LOCALE,
@@ -6,6 +5,16 @@ import {
   normalizeLocale,
   getLangMeta as getLocaleMeta,
 } from './locale';
+
+// The first document carries the current language and its fallback. Only a
+// client-side switch to a third language needs the rest of the catalog.
+let i18nData = typeof window === 'undefined'
+  ? require('./i18nData.json')
+  : JSON.parse(document.getElementById('site-messages')?.textContent || '{}');
+
+export async function ensureLanguage(code) {
+  if (!i18nData[code]) i18nData = (await import('./i18nData.json')).default;
+}
 
 // 22 语言（顺序与原版一致）。LANGS 为对外目录：内部 code + 标准区域 tag。
 export const LANGS = LOCALE_LANGS.map(({ code, tag, flag, name, rtl }) => ({
