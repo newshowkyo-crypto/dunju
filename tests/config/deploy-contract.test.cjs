@@ -77,3 +77,15 @@ test('Autoprefixer 警告源已修复：CSS 不再使用 justify-content:end', (
   const css = read('admin/styles/orig-admin.css');
   assert.doesNotMatch(css, /justify-content:\s*end\b/, 'justify-content:end 会触发 Autoprefixer 兼容性告警，应改为 flex-end');
 });
+
+
+test('后台首屏无需第三方字体和原始大图', () => {
+  for (const file of ['orig-admin.css', 'globals.css', 'operations.css']) {
+    assert.doesNotMatch(read('admin/styles/' + file), /fonts\.(googleapis|gstatic)\.com/);
+  }
+  for (const name of ['Layout', 'OperatorAccess']) {
+    const image = read('admin/components/' + name + '.js').match(/<img src="(\/media\/[^"]+)"/);
+    assert.ok(image, '品牌图使用本地资源');
+    assert.ok(fs.statSync(path.join(ROOT, 'admin/public', image[1])).size < 32 * 1024, '品牌图不超过 32 KiB');
+  }
+});

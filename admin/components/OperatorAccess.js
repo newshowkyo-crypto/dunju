@@ -145,7 +145,7 @@ export default function OperatorAccess({ mode }) {
       </Head>
       <form onSubmit={handleSubmit} noValidate onInput={() => setError(null)}>
         <div className="ops-brand">
-          <img src="/media/mainLogo.9b0103f3.png" width="38" height="38" alt="" />
+          <img src="/media/brand-152.webp" width="38" height="38" alt="" />
           LumeDrama
           <select aria-label={tr('界面语言', 'Language')} value={lang} onChange={(e) => { setLang(e.target.value); setError(null); }}>
             <option value="zh">中文</option>

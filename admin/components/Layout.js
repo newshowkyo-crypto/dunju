@@ -81,7 +81,7 @@ export default function Layout({ children, t = i18n.zh, lang = 'zh', setLang }) 
   const navigation = (
     <div className="ops-nav">
       <div className="ops-brand">
-        <img src="/media/mainLogo.9b0103f3.png" width="32" height="32" alt="" />
+        <img src="/media/brand-152.webp" width="32" height="32" alt="" />
         LumeDrama
         <button type="button" className="ops-icon d-lg-none" onClick={close} aria-label={t.common.close}>
           <TablerIcon name="close" />
@@ -92,7 +92,7 @@ export default function Layout({ children, t = i18n.zh, lang = 'zh', setLang }) 
           <section key={title}>
             <h2>{labels[title]}</h2>
             {items.map(({ href, icon }) => (
-              <Link href={href} key={href} onClick={close}
+              <Link href={href} key={href} prefetch={false} onClick={close}
                 aria-current={href === current ? (router.pathname === href ? 'page' : 'location') : undefined}>
                 <TablerIcon name={icon} size={19} />
                 {labels[href.slice(1)]}
