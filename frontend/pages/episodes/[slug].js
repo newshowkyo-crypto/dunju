@@ -167,7 +167,7 @@ function EpisodeSidebar({ series, videos, current, currentIndex, onSelectEpisode
     <aside className="hidden lg:flex lg:w-[400px] xl:w-[440px] shrink-0 h-full flex-col bg-[#0b0b0b] border-l border-white/10">
       <div className="flex-1 overflow-y-auto main-scrollbar">
         <div className="px-5 pt-5 pb-2 flex items-center gap-1.5 text-xs text-white/60 min-w-0">
-          <Link href="/" className="hover:text-white/70 shrink-0 inline-flex items-center min-h-9">
+          <Link href="/" className="hover:text-white/70 shrink-0 inline-flex items-center min-h-9 min-w-8">
             {t('episode.breadcrumbHome')}
           </Link>
           <span className="shrink-0">/</span>

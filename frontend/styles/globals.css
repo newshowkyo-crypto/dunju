@@ -3242,7 +3242,8 @@ video::cue {
 .site-brand img {border-radius:9px;object-fit:contain;width:34px;height:34px}
 .site-brand span {max-width:10vw;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 #site-header nav:not(.site-header-mobile-tabs) {min-width:0;overflow:auto;white-space:nowrap;scrollbar-width:none;gap:clamp(14px,1.65vw,32px);margin-inline-end:14px}
-#site-header nav:not(.site-header-mobile-tabs) a {font-size:clamp(14px,1.2vw,18px);font-weight:550}
+#site-header nav:not(.site-header-mobile-tabs) a {display:inline-flex;align-items:center;justify-content:center;min-height:44px;min-width:32px;flex-shrink:0;font-size:clamp(14px,1.2vw,18px);font-weight:550}
+#site-header nav:not(.site-header-mobile-tabs) .nav-gradient-active:after {bottom:1px;left:20%;height:3px}
 #site-header > div:nth-child(2) {padding-inline:4vw}
 .film-card {position:relative;min-width:0;color:#fafafa}
 .film-link {display:block;border-radius:10px}
@@ -3558,7 +3559,7 @@ video::cue {
 .checkin-pending {color:#c6c1cc;padding:6px 0 48px}
 .checkin-pending .checkin-days span {min-height:120px;background:#ffffff09;border-radius:12px}
 .benefit-topup {text-align:center}
-.benefit-topup a {padding:0 24px;min-height:44px;font-size:15px;color:#ff91aa;justify-content:center}
+.benefit-topup a {display:inline-flex;align-items:center;justify-content:center;max-width:100%;overflow-wrap:anywhere;padding:0 24px;min-height:44px;font-size:15px;color:#ff91aa}
 .benefit-topup a:hover {text-decoration:underline}
 .checkin-days li {position:relative;display:grid;align-content:center;justify-items:center;gap:10px;padding:14px 2px;border-radius:12px;background:#ffffff08;border:1px solid #ffffff0a;color:#c1bdc6;text-align:center;font-size:14px;overflow-wrap:anywhere}
 .checkin-days strong {color:#ffdb96;font-size:18px;font-variant-numeric:tabular-nums}
@@ -3826,7 +3827,7 @@ dialog.access-card::backdrop { background: #07060ac9; backdrop-filter: blur(7px)
 .terms-page {min-height:100svh}
 .reader-page nav,.reader-actions {display:flex;gap:14px;align-items:center;flex-wrap:wrap}
 .reader-page nav {margin-bottom:20px;color:#bfbacb;font-size:14px}
-.reader-page nav a,.reader-retry {display:inline-flex;align-items:center;min-height:44px;color:#ff96a9}
+.reader-page nav a,.reader-retry {display:inline-flex;align-items:center;min-height:44px;min-width:32px;color:#ff96a9}
 .reader-page h1 {font-size:clamp(27px,3.1vw,42px);font-weight:740;line-height:1.35;text-wrap:pretty;margin:0 0 20px}
 .reader-page .content-html {margin:32px 0;color:#dcd9df;font-size:17px;line-height:1.9;white-space:pre-line}
 .reader-page .content-html img {border-radius:12px;max-width:100%;height:auto;margin:18px auto}
@@ -3914,8 +3915,8 @@ dialog.access-card::backdrop { background: #07060ac9; backdrop-filter: blur(7px)
 }
 
 
-.catalog-search .homeClass a,.benefits-page a[href="/shopping"],.v-note a {display:inline-flex;align-items:center;min-height:36px;max-width:100%;overflow-wrap:anywhere}
-@media(pointer:coarse) {.catalog-search .homeClass a,.benefits-page a[href="/shopping"],.v-note a {min-height:44px}}
+.catalog-search .homeClass a,.v-note a {display:inline-flex;align-items:center;min-height:36px;min-width:32px;max-width:100%;overflow-wrap:anywhere}
+@media(pointer:coarse) {.catalog-search .homeClass a,.v-note a {min-height:44px}}
 
 .site-language { position: relative; }
 .site-language > button { display: flex; align-items: center; justify-content: center; gap: 7px; min-width: 42px; min-height: 44px; color: white; font-size: 14px; }
