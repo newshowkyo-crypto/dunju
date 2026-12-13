@@ -1,206 +1,197 @@
 import { useEffect, useState } from 'react';
+import Link from 'next/link';
+import { useRouter } from 'next/router';
 import Layout from '../components/Layout';
-import Table from '../components/Table';
+import Pagination from '../components/Pagination';
 import Modal from '../components/Modal';
 import { api } from '../lib/api';
 import { i18n } from '../lib/i18n';
 import useLang from '../lib/useLang';
 import { toast } from '../components/Toast';
 
-// L42 举报处理：列表 → 分派 → 结案，timeline 可审计。
-const STATUS_LABEL = { open: '待处理', assigned: '已分派', closed: '已结案' };
-const FILTERS = [
-  { key: '', label: '全部' },
-  { key: 'open', label: '待处理' },
-  { key: 'assigned', label: '已分派' },
-  { key: 'closed', label: '已结案' },
-];
-
-function fmtDate(d) {
-  if (!d) return '-';
-  const dt = new Date(d);
-  if (isNaN(dt.getTime())) return '-';
-  return dt.toLocaleString();
-}
+const copy = {
+  zh: {
+    title: '举报处理', all: '全部', open: '待处理', assigned: '已分派', closed: '已结案',
+    search: '搜索', placeholder: '理由、处理人或完整 ID', reset: '清空筛选', refresh: '刷新列表',
+    video: '单集', series: '剧目', detail: '详情', assign: '分派', close: '结案', submit: '提交举报',
+    failed: '暂时无法读取举报，请检查网络和访问权限。', retry: '重试', loading: '正在读取举报…',
+    empty: '暂无举报', noMatch: '没有符合条件的举报', history: '处理记录', profile: '查看举报人',
+    assignTitle: '分派给当前管理员', closeTitle: '确认结案', note: '处理备注（可选）',
+    warning: '本次结案仅结束举报处理，不会自动下架内容。', confirm: '确认', cancel: '取消',
+    changed: '未能确认操作结果。请关闭弹窗并刷新列表，核对处理记录。', busy: '提交中…',
+    report: '举报编号', subject: '内容编号', owner: '处理人', done: '完成', none: '暂无处理记录',
+  },
+  en: {
+    title: 'Reports', all: 'All', open: 'Open', assigned: 'Assigned', closed: 'Closed',
+    search: 'Search', placeholder: 'Reason, assignee or exact ID', reset: 'Clear filters', refresh: 'Refresh reports',
+    video: 'Episode', series: 'Series', detail: 'Details', assign: 'Assign', close: 'Close', submit: 'Reported',
+    failed: 'Could not load reports. Check your connection and access.', retry: 'Retry', loading: 'Loading reports…',
+    empty: 'No reports yet', noMatch: 'No matching reports', history: 'Activity', profile: 'View reporter',
+    assignTitle: 'Assign this report to me', closeTitle: 'Close report', note: 'Note (optional)',
+    warning: 'Closing this report will leave the content online if published.', confirm: 'Confirm', cancel: 'Cancel',
+    changed: 'Unable to confirm. Close this window and refresh the list to check activity.', busy: 'Saving…',
+    report: 'Report ID', subject: 'Content ID', owner: 'Assigned to', done: 'Done', none: 'No activity yet',
+  },
+};
+const statuses = ['all', 'open', 'assigned', 'closed'];
 
 export default function Reports() {
   const [lang, setLang] = useLang('zh');
-  const t = i18n[lang];
-  const [rows, setRows] = useState([]);
-  const [filter, setFilter] = useState('');
-  const [loading, setLoading] = useState(false);
+  const c = copy[lang] || copy.en;
+  const router = useRouter();
+  const status = statuses.includes(router.query.status) ? router.query.status : 'all';
+  const q = typeof router.query.q === 'string' ? router.query.q.slice(0, 80) : '';
+  const page = Math.max(1, parseInt(router.query.page, 10) || 1);
+  const size = [5, 10, 15, 20].includes(Number(router.query.size)) ? Number(router.query.size) : 20;
+  const [term, setTerm] = useState(q);
+  const [result, setResult] = useState(null);
+  const [revision, refresh] = useState(0);
   const [busy, setBusy] = useState(false);
-
-  const [action, setAction] = useState(null); // { report, mode: 'assign'|'close' }
+  const [action, setAction] = useState(null);
   const [note, setNote] = useState('');
+  const [failedAction, setFailedAction] = useState(false);
   const [detail, setDetail] = useState(null);
-
-  const load = () => {
-    setLoading(true);
-    const qs = filter ? `?status=${encodeURIComponent(filter)}` : '';
-    api
-      .get(`/api/admin/admin/reports${qs}`)
-      .then((res) => {
-        if (res && res.status) setRows(res.data || []);
-        else toast.error(res?.message || '加载失败');
-      })
-      .catch(() => toast.error('网络错误'))
-      .finally(() => setLoading(false));
+  const params = new URLSearchParams({ start: page, limit: size, status: status === 'all' ? '' : status, q });
+  const url = '/api/admin/admin/reports?' + params;
+  const key = url + '#' + revision;
+  const loaded = result?.key === key;
+  const data = loaded ? result : null;
+  const filtered = !!q || status !== 'all';
+  const reload = () => refresh((n) => n + 1);
+  const date = (value) => value ? new Date(value).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US') : '—';
+  const navigate = (changes) => {
+    const query = { status, q, size, page: 1, ...changes };
+    if (query.status === 'all') delete query.status;
+    if (!query.q) delete query.q;
+    router.push({ pathname: '/reports', query }, undefined, { shallow: true });
   };
 
-  useEffect(load, [filter]);
+  useEffect(() => { setTerm(q); }, [q]);
+  useEffect(() => {
+    if (!router.isReady) return;
+    let active = true;
+    api.get(url).then((res) => {
+      if (!active) return;
+      if (!res?.status || !Array.isArray(res.data) || !res.counts) throw new Error();
+      const last = Math.max(1, Math.ceil(res.total / size));
+      if (last < page) {
+        router.replace({ pathname: '/reports', query: { ...router.query, page: last } }, undefined, { shallow: true });
+        return;
+      }
+      const { open, assigned, closed } = res.counts;
+      setResult({ key, rows: res.data, total: res.total, counts: { ...res.counts, all: open + assigned + closed } });
+    }).catch(() => { if (active) setResult({ key, failed: true }); });
+    return () => { active = false; };
+  }, [router.isReady, url, key, page, size]);
 
-  const submitAction = async () => {
-    if (!action) return;
+  const begin = (report, mode) => {
+    setNote('');
+    setFailedAction(false);
+    setAction({ report, mode });
+  };
+  const cancel = () => {
+    if (busy) return;
+    setAction(null);
+    if (failedAction) reload();
+  };
+  const submit = async () => {
+    if (!action || busy || failedAction) return;
     setBusy(true);
     try {
-      const res = await api.post(
-        `/api/admin/admin/reports/${action.report._id}/${action.mode}`,
-        { note }
-      );
-      if (res && res.status) {
-        toast.success(action.mode === 'assign' ? '已分派' : '已结案');
-        setAction(null);
-        setNote('');
-        load();
-      } else {
-        toast.error(res?.message || '操作失败');
-      }
-    } catch (err) {
-      toast.error(err?.message || '网络错误');
+      const res = await api.post('/api/admin/admin/reports/' + action.report._id + '/' + action.mode,
+        { note: note.trim(), expectedStatus: action.report.status });
+      if (!res?.status) throw new Error();
+      toast.success(c[res.data.status]);
+      setAction(null);
+      reload();
+    } catch {
+      setFailedAction(true);
     } finally {
       setBusy(false);
     }
   };
 
-  const columns = [
-    { Header: '提交时间', body: 'createdAt', Cell: ({ row }) => fmtDate(row.createdAt) },
-    { Header: '类型', body: 'type' },
-    { Header: '理由', body: 'reason' },
-    { Header: '视频', body: 'videoId' },
-    {
-      Header: '状态',
-      body: 'status',
-      Cell: ({ row }) => (
-        <span className={`badge bg-${row.status === 'closed' ? 'secondary' : row.status === 'assigned' ? 'info' : 'warning'}`}>
-          {STATUS_LABEL[row.status] || row.status}
-        </span>
-      ),
-    },
-    { Header: '分派给', body: 'assignee' },
-    {
-      Header: '操作',
-      Cell: ({ row }) => (
-        <div className="d-flex gap-2 justify-content-center">
-          <button type="button" className="btn btn-sm btn-outline-light" onClick={() => setDetail(row)}>
-            详情
-          </button>
-          {row.status !== 'closed' && (
-            <>
-              {row.status !== 'assigned' && (
-                <button
-                  type="button"
-                  className="btn btn-sm btn-outline-info"
-                  onClick={() => {
-                    setAction({ report: row, mode: 'assign' });
-                    setNote('');
-                  }}
-                >
-                  分派
-                </button>
-              )}
-              <button
-                type="button"
-                className="btn btn-sm btn-outline-success"
-                onClick={() => {
-                  setAction({ report: row, mode: 'close' });
-                  setNote('');
-                }}
-              >
-                结案
-              </button>
-            </>
-          )}
-        </div>
-      ),
-    },
-  ];
-
   return (
-    <Layout t={t} lang={lang} setLang={setLang}>
-      <div className="main ml-4">
-        <div className="mainAdmin ml-4">
-          <div className="d-flex align-items-center justify-content-between mb-3">
-            <h5 className="m-0 text-white">{t.sidebar?.reports || '举报处理'}</h5>
-            <div className="d-flex gap-2">
-              {FILTERS.map((f) => (
-                <button
-                  key={f.key}
-                  type="button"
-                  className={`btn btn-sm ${filter === f.key ? 'btn-light' : 'btn-outline-light'}`}
-                  onClick={() => setFilter(f.key)}
-                >
-                  {f.label}
-                </button>
-              ))}
-            </div>
+    <Layout t={i18n[lang]} lang={lang} setLang={setLang}>
+      <header className="ops-heading">
+        <h1>{c.title}</h1>
+        <button className="ops-period" type="button" onClick={reload} disabled={!loaded} aria-label={c.refresh}>
+          <i className="bi bi-arrow-clockwise" />
+        </button>
+      </header>
+      <section className="report-queue">
+        <div className="report-tools">
+          <div className="report-filters">
+            {statuses.map((id) => <button type="button" key={id} aria-pressed={status === id}
+              onClick={() => navigate({ status: id })}>
+              {c[id]} <span>{data?.counts?.[id] ?? '–'}</span>
+            </button>)}
           </div>
-
-          {loading ? (
-            <p className="text-white p-3">加载中…</p>
-          ) : (
-            <Table columns={columns} rows={rows} rowKey="_id" emptyText="暂无举报" />
-          )}
+          <form role="search" onSubmit={(e) => { e.preventDefault(); navigate({ q: term.trim() }); }}>
+            <input type="search" value={term} maxLength={80} aria-label={c.placeholder} placeholder={c.placeholder}
+              onChange={(e) => setTerm(e.target.value)} />
+            <button type="submit" className="report-primary">{c.search}</button>
+          </form>
         </div>
-      </div>
-
-      <Modal
-        open={!!action}
-        onClose={() => setAction(null)}
-        title={action?.mode === 'assign' ? '分派举报' : '结案'}
-        footer={
-          <div className="d-flex justify-content-end gap-2">
-            <button type="button" className="btn btn-outline-light" onClick={() => setAction(null)}>
-              取消
-            </button>
-            <button type="button" className="btn btn-light" onClick={submitAction} disabled={busy}>
-              {busy ? '提交中…' : '确认'}
-            </button>
-          </div>
-        }
-      >
-        <p className="text-muted">
-          举报 #{action?.report?._id}（{STATUS_LABEL[action?.report?.status] || action?.report?.status}）
-        </p>
-        <textarea
-          className="form-control"
-          rows={3}
-          placeholder="处理备注（可选，最长 500 字符）"
-          value={note}
-          maxLength={500}
-          onChange={(e) => setNote(e.target.value)}
-        />
+        {filtered && <button className="report-reset" type="button" onClick={() => navigate({ status: 'all', q: '' })}>{c.reset}</button>}
+        {!loaded ? <div role="status" className="ops-feedback">{c.loading}</div>
+          : data.failed ? <div role="alert" className="ops-feedback">{c.failed}<button onClick={reload}>{c.retry}</button></div>
+          : !data.rows.length ? <div role="status" className="ops-feedback">{filtered ? c.noMatch : c.empty}</div>
+          : <>
+            {data.rows.map((row) => <article key={row._id}>
+              <div className="report-info">
+                <header>
+                  <strong className={'report-state ' + row.status}>{c[row.status]}</strong>
+                  <span>{c[row.type]}</span><time>{date(row.createdAt)}</time>
+                  {row.assignee && <span>{c.owner} · {row.assignee}</span>}
+                </header>
+                <p>{row.reason}</p>
+                <small>{c.subject} · {row.videoId || '—'}</small>
+              </div>
+              <div className="report-actions">
+                <button onClick={() => setDetail(row)}>{c.detail}</button>
+                {row.status === 'open' && <button className="report-primary" onClick={() => begin(row, 'assign')}>{c.assign}</button>}
+                {row.status !== 'closed' && <button className={row.status === 'assigned' ? 'report-primary' : ''}
+                  onClick={() => begin(row, 'close')}>{c.close}</button>}
+              </div>
+            </article>)}
+            <Pagination total={data.total} rowsPerPage={size} activePage={page} lang={lang}
+              onPageChange={(n) => navigate({ page: n })} onRowsPerPageChange={(n) => navigate({ size: n })} />
+          </>}
+      </section>
+      <Modal open={!!action} onClose={cancel} title={action?.mode === 'assign' ? c.assignTitle : c.closeTitle}
+        footer={<div className="report-actions">
+          <button onClick={cancel} disabled={busy}>{c.cancel}</button>
+          <button className="report-primary" onClick={submit} disabled={busy || failedAction}>{busy ? c.busy : c.confirm}</button>
+        </div>}>
+        <div className="report-detail">
+          <small>{c.report} · {action?.report._id}</small>
+          <p>{action?.report.reason}</p>
+          {action?.mode === 'close' && <p className="report-warning">{c.warning}</p>}
+          <label>{c.note}
+            <textarea rows={4} maxLength={500} value={note} disabled={busy} onChange={(e) => setNote(e.target.value)} />
+          </label>
+          <small>{note.length} / 500</small>
+          {failedAction && <p role="alert">{c.changed}</p>}
+        </div>
       </Modal>
-
-      <Modal open={!!detail} onClose={() => setDetail(null)} title="举报详情">
-        {detail && (
-          <div>
-            <p className="mb-1"><strong>理由：</strong>{detail.reason}</p>
-            <p className="mb-1"><strong>类型：</strong>{detail.type}</p>
-            <p className="mb-1"><strong>视频 ID：</strong>{detail.videoId || '-'}</p>
-            <p className="mb-3"><strong>状态：</strong>{STATUS_LABEL[detail.status] || detail.status}</p>
-            <h6>审计时间线</h6>
-            <ul className="list-unstyled small text-muted">
-              {(detail.timeline || []).map((e, i) => (
-                <li key={i}>
-                  [{fmtDate(e.at)}] {e.action}
-                  {e.note ? ` — ${e.note}` : ''}
-                  {e.by ? `（${e.by}）` : ''}
-                </li>
-              ))}
-            </ul>
-          </div>
-        )}
+      <Modal open={!!detail} onClose={() => setDetail(null)} title={c.detail}
+        footer={<div className="report-actions"><button onClick={() => setDetail(null)}>{c.done}</button></div>}>
+        {detail && <div className="report-detail">
+          <small>{c.report} · {detail._id}</small>
+          <p>{detail.reason}</p>
+          <p>{c[detail.type]} · {detail.videoId || '—'}</p>
+          <p>{c[detail.status]} {detail.assignee}</p>
+          {detail.userId && <Link href={{ pathname: '/viewProfile', query: { userId: detail.userId } }}>
+            {c.profile} <i className="bi bi-arrow-right" /></Link>}
+          <h3>{c.history}</h3>
+          {!detail.timeline?.length && <small>{c.none}</small>}
+          {detail.timeline?.map((entry) => <section key={entry._id || entry.at}>
+            <strong>{c[entry.action]}</strong> · {date(entry.at)}
+            {entry.by && <small>{entry.by}</small>}
+            {entry.note && <p>{entry.note}</p>}
+          </section>)}
+        </div>}
       </Modal>
     </Layout>
   );

@@ -1,8 +1,5 @@
 import ReactPaginate from 'react-paginate';
-import { translate } from '../lib/i18n';
 
-// 原版分页：custom-pagination + react-paginate
-// type: 'server' | 'client'
 export default function Pagination({
   type = 'server',
   total,
@@ -12,49 +9,38 @@ export default function Pagination({
   onRowsPerPageChange,
   lang = 'zh',
 }) {
-  const t = (key, def, params) => {
-    const v = translate(lang, key, params);
-    return v === key ? def : v;
-  };
-  const pageCount = Math.ceil(total / rowsPerPage);
-  if (total <= 0) return null;
+  const count = Math.ceil(total / rowsPerPage);
+  if (!total || !Number.isFinite(count) || count < 1) return null;
+  const zh = lang === 'zh';
+  const page = Math.min(count, Math.max(1, activePage));
+  const sizes = new Set([5, 10, 15, 20, rowsPerPage]);
+  // 仅客户端列表已持有全量数据，服务端列表遵循接口的分页上限。
+  if (type === 'client') sizes.add(total);
   return (
-    <div className="row gx-0 custom-pagination m-0 w-100 p-3 align-items-center">
-      <div className="d-flex align-items-center w-50">
-        <p className="text-muted mb-0">{t('common.rowsPerPage', 'Row Per Page:')}</p>
-        <select
-          className="form-select mx-2 pageOption"
-          value={rowsPerPage}
-          onChange={(e) => onRowsPerPageChange(Number(e.target.value))}
-          style={{ width: '80px' }}
-        >
-          <option value={5}>5</option>
-          <option value={10}>10</option>
-          <option value={15}>15</option>
-          <option value={20}>20</option>
-          <option value={total}>{t('common.all', 'All')}</option>
+    <nav className="ops-pagination" aria-label={zh ? '列表分页' : 'Pagination'}>
+      <label>
+        {zh ? '每页' : 'Rows'}
+        <select value={rowsPerPage} onChange={(e) => onRowsPerPageChange(Number(e.target.value))}>
+          {[...sizes].sort((a, b) => a - b).map((n) => (
+            <option value={n} key={n}>{type === 'client' && n === total ? (zh ? '全部' : 'All') : n}</option>
+          ))}
         </select>
-      </div>
-      <div className="col pagination d-flex gap-2 justify-content-end align-items-center">
-        <p
-          style={{
-            marginBottom: '0px',
-            color: '1F1F1F',
-            fontSize: type === 'server' ? '15px' : '16px',
-            fontWeight: '500',
-          }}
-        >
-          {t('common.showingPages', 'Showing {x} out of {y} pages', { x: activePage, y: pageCount })}
-        </p>
-        <ReactPaginate
-          activePage={activePage}
-          itemsCountPerPage={rowsPerPage}
-          totalItemsCount={total}
-          pageRangeDisplayed={3}
-          onChange={(e) => onPageChange(e.selected + 1)}
-          itemClass="page-item"
-        />
-      </div>
-    </div>
+      </label>
+      <span aria-live="polite">{(page - 1) * rowsPerPage + 1}–{Math.min(page * rowsPerPage, total)} / {total}</span>
+      {count > 1 && <ReactPaginate
+        pageCount={count}
+        forcePage={page - 1}
+        disableInitialCallback
+        marginPagesDisplayed={1}
+        pageRangeDisplayed={2}
+        previousLabel="‹"
+        nextLabel="›"
+        previousAriaLabel={zh ? '上一页' : 'Previous page'}
+        nextAriaLabel={zh ? '下一页' : 'Next page'}
+        breakAriaLabels={{ forward: zh ? '向后翻页' : 'Skip ahead', backward: zh ? '向前翻页' : 'Skip back' }}
+        ariaLabelBuilder={(n) => zh ? '第 ' + n + ' 页' : 'Page ' + n}
+        onPageChange={({ selected }) => onPageChange(selected + 1)}
+      />}
+    </nav>
   );
 }

@@ -675,6 +675,32 @@ test('L88 后台真机分派 → 结案 → HTTP 复核', async (t) => {
     assert.ok(listed, '后台 HTTP 列表必须能查到已结案举报');
     assert.equal(listed.status, 'closed');
 
+    // 同一队列新增 201 条，窄屏从末页查看举报人并回到原筛选。
+    await conn.collection('reports').insertMany(Array.from({ length: 201 }, (_, i) => ({
+      userId: closed.userId, type: 'video', videoId: seeded.videoId, reason: '队列回归 ' + i,
+      status: 'open', createdAt: new Date(1_700_000_000_000 + i), timeline: [],
+    })));
+    await page.setViewportSize({ width: 360, height: 844 });
+    await page.goto('/reports?status=open&q=队列回归', { waitUntil: 'networkidle' });
+    const queue = page.locator('.report-queue');
+    await queue.locator('.ops-pagination a').filter({ hasText: /^11$/ }).click();
+    await page.waitForURL(/page=11/);
+    await page.reload({ waitUntil: 'networkidle' });
+    assert.equal(await queue.locator('article').count(), 1);
+    await queue.getByText('队列回归 0', { exact: true }).waitFor();
+    await queue.getByRole('button', { name: '详情' }).click();
+    await page.getByRole('link', { name: '查看举报人' }).click();
+    await page.waitForURL(/viewProfile/);
+    await page.getByRole('button', { name: '返回' }).click();
+    await page.waitForURL(/page=11/);
+    await queue.getByText('队列回归 0', { exact: true }).waitFor();
+    await page.route('**/admin/admin/reports?*', (route) => route.abort(), { times: 1 });
+    await queue.getByRole('button', { name: /已结案/ }).click();
+    await queue.getByRole('alert').waitFor();
+    assert.equal(await queue.locator('article').count(), 0);
+    await queue.getByRole('button', { name: '重试' }).click();
+    await queue.getByText('没有符合条件的举报').waitFor();
+
     assert.deepEqual(pageErrors, [], `后台页面运行错误：${JSON.stringify(pageErrors)}`);
     await recordEvidence('l88-admin-assign-close', {
       reportId: String(closed._id),
