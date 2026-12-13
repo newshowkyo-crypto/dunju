@@ -594,9 +594,10 @@ export async function fetchWatchHistory(userId = '', start = 1, limit = 20) {
 
 // ===== 模块：contentpage =====
 // L41：携带当前地区标签，服务端按 x-locale 解析本地化标题/正文（政策按地区可达）
-export async function fetchContentPages(locale) {
-  const qs = locale ? `?locale=${encodeURIComponent(locale)}` : '';
-  return api.get(`/api/client/contentpage/retrieveContentPages${qs}`);
+export async function fetchContentPages(locale, slug) {
+  const query = new URLSearchParams(slug ? { slug } : { view: 'summary' });
+  if (locale) query.set('locale', locale);
+  return api.get('/api/client/contentpage/retrieveContentPages?' + query);
 }
 
 // ===== 模块：report =====

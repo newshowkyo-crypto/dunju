@@ -31,6 +31,8 @@ const PUBLIC_SETTING_PATHS = [
   'isGoogle',
   'freeEpisodesForNonVip',
   'contactEmail',
+  'appStoreUrl',
+  'googlePlayUrl',
   'termsUpdatedAt',
   'policyVersion',
   'baiduSubtitleSwitch',

@@ -220,3 +220,20 @@ test('集成：客户端公开下发为严格布尔且默认关闭项存在', as
   assert.equal(body.setting.featureFlags.subscriptions, true);
   assert.equal(body.setting.featureFlags.additionalMarkets, false);
 });
+
+
+test('下载配置校验官方商店域名，可独立清空，外部客服地址仅接受 HTTPS', () => {
+  const links = {
+    appStoreUrl: 'https://apps.apple.com/app/id123',
+    googlePlayUrl: 'https://play.google.com/store/apps/details?id=example.test',
+  };
+  const result = pickSettingUpdate(links);
+  assert.equal(result.ok, true);
+  assert.deepEqual(require('../lib/public-settings').toPublicSetting(result.update, {}), links);
+  assert.equal(pickSettingUpdate({ appStoreUrl: '', tgChannelUrl: '' }).ok, true);
+  for (const appStoreUrl of ['http://apps.apple.com/app/id123', 'https://apps.apple.com.example.org/a', 'https://apps.apple.com/', links.googlePlayUrl]) {
+    assert.equal(pickSettingUpdate({ appStoreUrl }).ok, false);
+  }
+  assert.equal(pickSettingUpdate({ tgSupportUrl: 'javascript:void(0)' }).ok, false);
+  assert.equal(pickSettingUpdate({ waSupportUrl: 'https://wa.me/123' }).ok, true);
+});

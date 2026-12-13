@@ -1,3 +1,4 @@
+import { downloadLinks } from '../../lib/download';
 import { useState } from 'react';
 import Link from 'next/link';
 import AccountLayout from '../../components/AccountLayout';
@@ -136,7 +137,7 @@ export default function ProfilePage() {
       </Link>}
       <div className="viewer-row">
         <Link href="/messages">{t('messages.title')}</Link>
-        <Link href="/mobile">{t('navigation.download')}</Link>
+        {downloadLinks(settings).available && <Link href="/mobile">{t('navigation.download')}</Link>}
         <Link href="/my-list?tab=history">{t('dashboard.history')}</Link>
       </div>
     </div>

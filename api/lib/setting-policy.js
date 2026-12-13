@@ -17,6 +17,8 @@ const SETTING_EDITABLE_FIELDS = new Set([
   'privacyPolicyLink',
   'termsOfUsePolicyLink',
   'contactEmail',
+  'appStoreUrl',
+  'googlePlayUrl',
   'resendApiKey',
   'storage',
   'currency',
@@ -148,7 +150,23 @@ function reject(message) {
   return { ok: false, message };
 }
 
+const STORE_HOSTS = { appStoreUrl: 'apps.apple.com', googlePlayUrl: 'play.google.com' };
+
 function validateValue(field, value) {
+  if (Object.hasOwn(STORE_HOSTS, field) || ['tgChannelUrl', 'tgSupportUrl', 'waSupportUrl'].includes(field)) {
+    if (value === '') return { ok: true, value };
+    if (typeof value !== 'string' || value.length > 2000) return reject(field + ' URL invalid');
+    try {
+      const url = new URL(value);
+      if (url.protocol !== 'https:' || url.username || url.password ||
+        (STORE_HOSTS[field] && (url.host !== STORE_HOSTS[field] || url.pathname === '/'))) {
+        return reject(field + ' HTTPS URL invalid');
+      }
+    } catch {
+      return reject(field + ' URL invalid');
+    }
+    return { ok: true, value: value.trim() };
+  }
   if (NUMBER_RULES[field]) {
     const n = Number(value);
     if (!Number.isFinite(n)) return reject(`${field} 必须为数字`);

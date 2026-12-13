@@ -58,6 +58,8 @@ const settingSchema = new mongoose.Schema(
     adUnlockSwitch: { type: Boolean, default: false },
     privateKey: { type: mongoose.Schema.Types.Mixed, default: {} },
     freeEpisodesForNonVip: { type: Number, default: 2 },
+    appStoreUrl: { type: String, default: '' },
+    googlePlayUrl: { type: String, default: '' },
     contactEmail: { type: String, default: '' },
     // L41：条款页「最后更新」日期（如 2026-12-01）；空则前端不渲染，避免不可追溯的硬编码日期
     termsUpdatedAt: { type: String, default: '' },

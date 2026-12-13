@@ -965,3 +965,74 @@ test('昵称持久化、501 条跨页导出、取消注销和注销后按回执�
     await browser.close();
   }
 });
+
+test('后台预览、发布与下架专题，下载开关与 H5 配置同步', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  const slug = 'journal-' + Date.now();
+  try {
+    const page = await browser.newPage({ baseURL: stack.bases.admin, viewport: { width: 360, height: 820 } });
+    const reader = await browser.newPage({ baseURL: stack.bases.frontend, viewport: { width: 320, height: 740 } });
+    page.setDefaultTimeout(10000);
+    reader.setDefaultTimeout(10000);
+    await page.goto('/login');
+    await page.locator('#loginEmail').fill(seeded.adminEmail);
+    await page.getByLabel('密码', { exact: true }).fill(PASSWORD);
+    await page.getByLabel('密码', { exact: true }).press('Enter');
+    await page.waitForURL('**/dashboard');
+    await page.goto('/setting?tab=content');
+    const form = page.locator('.cms-manage');
+    const row = form.locator('.cms-entry').filter({ hasText: slug });
+    const action = (name) => form.getByRole('button', { name, exact: true });
+    await form.locator('header button').first().click();
+    await form.locator('.cms-info select').first().selectOption('fandom-');
+    await form.locator('[name=slug]').fill(slug);
+    await form.locator('[name=title]').fill('幕后故事');
+    await form.locator('textarea').fill('<p>阅读幕后故事</p>');
+    await action('生成预览').click();
+    await form.frameLocator('iframe').getByText('阅读幕后故事').waitFor();
+    await action('存为草稿').click();
+    await row.waitFor();
+    await reader.goto('/zh-CN/fandom/' + slug);
+    await reader.locator('.reader-notice').waitFor();
+    const change = async (status, label) => {
+      await row.getByRole('button').click();
+      await form.locator('[name=status]').selectOption(status);
+      page.once('dialog', (dialog) => dialog.accept());
+      await action(label).click();
+      await row.waitFor();
+      await reader.reload();
+    };
+    await change('on', '保存并发布');
+    await reader.locator('article').getByText('阅读幕后故事').waitFor();
+    const gap = await reader.evaluate(() => document.querySelector('.reader-page nav a').getBoundingClientRect().top
+      - document.getElementById('site-header').getBoundingClientRect().bottom);
+    assert.ok(gap >= 0);
+    await change('off', '保存并下架');
+    await reader.locator('.reader-notice').waitFor();
+    await page.locator('.cfg-nav select').selectOption('channels');
+    const storeUrl = 'https://apps.apple.com/app/id123';
+    await page.locator('[name=appStoreUrl]').fill(storeUrl);
+    await page.getByRole('button', { name: '保存更改', exact: true }).click();
+    await page.getByText('已保存并重新读取').waitFor();
+    await reader.goto('/zh-CN/mobile');
+    await reader.getByText(/应用暂未开放/).waitFor();
+    const toggle = page.locator('[name="featureFlags.nativeApps"]');
+    const switchApp = async () => {
+      page.once('dialog', (dialog) => dialog.accept());
+      await toggle.click();
+      await page.getByRole('status').filter({ hasText: '已保存并重新读取' }).waitFor();
+      await toggle.waitFor();
+      await reader.reload();
+    };
+    await switchApp();
+    const storeLinks = reader.locator('.mobile-stores a');
+    await storeLinks.first().waitFor();
+    assert.equal(await storeLinks.count(), 1);
+    assert.equal(await storeLinks.first().getAttribute('href'), storeUrl);
+    await switchApp();
+    await reader.getByText(/应用暂未开放/).waitFor();
+    assert.equal(await storeLinks.count(), 0);
+  } finally {
+    await browser.close();
+  }
+});

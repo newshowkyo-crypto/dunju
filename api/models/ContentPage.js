@@ -5,6 +5,8 @@ const mongoose = require('mongoose');
 const contentPageSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true }, // 路由 slug，如 terms_of_service
+    // Existing seed rows retain their historical name. New pages reserve a canonical URL.
+    slug: { type: String, unique: true, sparse: true, immutable: true },
     title: { type: String, required: true, trim: true },
     titleLocalized: { type: Map, of: String, default: {} },
     icon: { type: String, default: '' },

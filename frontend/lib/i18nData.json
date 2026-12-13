@@ -44,7 +44,9 @@
       "downloadOnIOSOrAndroid": "Download on iOS or Android"
     },
     "download": {
-      "majorPlatforms": "Available on major platforms"
+      "majorPlatforms": "Available on major platforms",
+      "webOnly": "The app is not available to download yet. You can watch in your browser.",
+      "continue": "Watch on the web"
     },
     "home": {
       "seeAll": "See all",
@@ -644,7 +646,8 @@
       "teamIntro": "Team",
       "playbackIssues": "Playback Issues",
       "membershipBenefits": "Membership Benefits",
-      "siteStatement": "Site Notice"
+      "siteStatement": "Site Notice",
+      "channel": "Channel"
     },
     "privacy": {
       "title": "Privacy Preferences",
@@ -665,13 +668,13 @@
       "policyLine": "Policy version {policyVersion}"
     },
     "fandom": {
-      "title": "Fandom",
+      "title": "Drama journal",
       "subtitle": "News, updates & community",
       "categoryLabel": "Movie Cast List",
-      "empty": "No articles yet",
+      "empty": "No articles yet. Explore the latest dramas on the home page.",
       "notFound": "Article not found",
       "backHome": "Back to home",
-      "backToList": "Back to Fandom",
+      "backToList": "Back to the journal",
       "byAuthor": "By {author}"
     },
     "shopping": {
@@ -749,7 +752,8 @@
       "notFoundDesc": "The page you're looking for doesn't exist or has been moved.",
       "goHome": "Go Back Home",
       "loadFailed": "Failed to load content",
-      "noContent": "No content."
+      "noContent": "No content.",
+      "help": "Help center"
     },
     "newHot": {
       "comingSoon": "Coming soon",
@@ -834,7 +838,9 @@
       "downloadOnIOSOrAndroid": "在 iOS 或 Android 上下载"
     },
     "download": {
-      "majorPlatforms": "支持主流平台"
+      "majorPlatforms": "支持主流平台",
+      "webOnly": "应用暂未开放下载，可以直接在浏览器里观看。",
+      "continue": "继续网页版观看"
     },
     "home": {
       "seeAll": "查看全部",
@@ -1434,7 +1440,8 @@
       "teamIntro": "团队介绍",
       "playbackIssues": "播放问题",
       "membershipBenefits": "会员权益说明",
-      "siteStatement": "本站声明"
+      "siteStatement": "本站声明",
+      "channel": "频道"
     },
     "privacy": {
       "title": "隐私偏好",
@@ -1455,13 +1462,13 @@
       "policyLine": "政策版本 {policyVersion}"
     },
     "fandom": {
-      "title": "粉丝社区",
+      "title": "短剧专题",
       "subtitle": "新闻、动态与社区",
       "categoryLabel": "演员阵容",
-      "empty": "暂无文章",
+      "empty": "还没有发布专题，先去看看热播短剧吧。",
       "notFound": "未找到文章",
       "backHome": "返回首页",
-      "backToList": "返回粉丝社区",
+      "backToList": "返回专题列表",
       "byAuthor": "作者：{author}"
     },
     "shopping": {
@@ -1539,7 +1546,8 @@
       "notFoundDesc": "您访问的页面不存在或已被移动。",
       "goHome": "返回首页",
       "loadFailed": "内容加载失败",
-      "noContent": "暂无内容。"
+      "noContent": "暂无内容。",
+      "help": "帮助中心"
     },
     "newHot": {
       "comingSoon": "即将上线",

@@ -32,6 +32,7 @@ let base;
 async function startRouter() {
   const app = express();
   app.use(express.json());
+  app.use('/api/admin/contentpage', require('../routes/contentpage'));
   app.use('/api/client/contentpage', require('../routes/client/contentpage'));
   server = app.listen(0);
   base = `http://127.0.0.1:${server.address().port}/api/client/contentpage`;
@@ -130,4 +131,55 @@ test('写入端静态契约：seed 与 init-db 落库前引用统一净化器', 
       `${rel} 应实际调用净化函数`
     );
   }
+});
+
+
+test('后台编辑、净化预览、跨语言上架、冲突防覆盖、下架后摘要与正文一致', async () => {
+  process.env.ADMIN_KEY = require('node:crypto').randomBytes(32).toString('hex');
+  process.env.JWT_SECRET = require('node:crypto').randomBytes(32).toString('hex');
+  const admin = await require('../models/Admin').create({
+    name: 'CMS', email: 'cms@example.test', password: require('node:crypto').randomUUID(),
+  });
+  const token = require('../lib/session').signAdminToken(admin, process.env);
+  const url = base.replace('/client/', '/admin/');
+  const edit = (method, suffix, draft) => fetch(url + suffix, {
+    method, headers: { Authorization: token, key: process.env.ADMIN_KEY, 'Content-Type': 'application/json' },
+    body: JSON.stringify(draft),
+  });
+  const read = async (summary = false) => {
+    const res = await fetch(base + '/retrieveContentPages?locale=en-US' + (summary ? '&view=summary' : ''), { headers: headers() });
+    assert.equal(res.status, 200);
+    return (await res.json()).data.find((p) => p.slug === 'fandom-spring');
+  };
+  assert.equal((await fetch(url, { headers: headers() })).status, 401);
+  const draft = {
+    slug: 'fandom-spring', isActive: false, sortOrder: 1, locale: 'en-US',
+    titleLocalized: { 'zh-CN': '春天', 'en-US': 'Spring' },
+    descriptionLocalized: { 'zh-CN': '三月', 'en-US': '<b>March</b><script>bad()</script>' },
+  };
+  const preview = await (await edit('POST', '/preview', draft)).json();
+  assert.equal(preview.data.html, '<b>March</b>');
+  assert.equal(preview.data.title, 'Spring');
+  assert.equal(await ContentPage.countDocuments({ slug: draft.slug }), 0);
+  assert.equal((await edit('POST', '', { ...draft, slug: 'contact' })).status, 409);
+  assert.equal((await edit('POST', '', { ...draft, slug: 'bad/name' })).status, 400);
+  assert.equal((await edit('POST', '', { ...draft, descriptionLocalized: {} })).status, 400);
+  const created = await (await edit('POST', '', draft)).json();
+  assert.equal(created.data.isActive, false);
+  assert.equal(created.data.descriptionLocalized['en-US'], preview.data.html);
+  assert.equal((await edit('POST', '', draft)).status, 409);
+  assert.equal(await read(), undefined);
+  const path = '/' + created.data._id;
+  const published = { ...draft, isActive: true, updatedAt: created.data.updatedAt };
+  const updated = await (await edit('PUT', path, published)).json();
+  assert.equal(updated.data.isActive, true);
+  assert.equal((await edit('PUT', path, published)).status, 409);
+  const summary = await read(true);
+  assert.equal(summary.title, 'Spring');
+  assert.equal(summary.descriptionLocalized, undefined);
+  assert.equal(summary.description, undefined);
+  assert.equal((await read()).localized.description, preview.data.html);
+  assert.equal((await edit('PUT', path, { ...draft, updatedAt: updated.data.updatedAt })).status, 200);
+  assert.equal(await read(), undefined);
+  assert.equal(await read(true), undefined);
 });

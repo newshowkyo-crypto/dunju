@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import Link from 'next/link';
 import Layout from '../components/Layout';
+import ContentEditor from '../components/ContentEditor';
 import Table from '../components/Table';
 import Pagination from '../components/Pagination';
 import Modal from '../components/Modal';
@@ -92,7 +93,7 @@ const SECTIONS = [
   ['generalSetting', 'sliders'], ['storageSetting', 'hdd-stack'],
   ['subtitleSetting', 'translate'], ['paymentSetting', 'credit-card'],
   ['adsSetting', 'badge-ad'], ['featureFlagsSetting', 'toggles'],
-  ['reportReason', 'flag'], ['currency', 'currency-exchange'],
+  ['channels', 'link-45deg'], ['content', 'file-earmark-text'], ['reportReason', 'flag'], ['currency', 'currency-exchange'],
 ];
 const STORAGE = ['local', 'awsS3', 'digitalOcean'];
 const SETTINGS_URL = '/api/admin/setting/';
@@ -149,6 +150,7 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
       written = true;
       const fresh = await readSettings();
       if (field && field.split('.').reduce((obj, key) => obj?.[key], fresh) !== value) throw new Error();
+      if (tab === 'channels' && !field && Object.keys(values).some((key) => fresh[key] !== values[key])) throw new Error();
       setSetting(fresh);
       setDraft({});
       setResult({ message: zh ? '已保存并重新读取' : 'Saved and reloaded' });
@@ -205,6 +207,10 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
   const langs = draft.subtitleTargetLanguages ?? setting.subtitleTargetLanguages ?? [];
   const driver = draft.storage ?? setting.storage;
   const website = { type: 'url', pattern: 'https?://.+' };
+  const channel = (key) => draft[key] ?? setting[key] ?? '';
+  const stores = [['appStoreUrl', 'App Store', 'apps.apple.com'], ['googlePlayUrl', 'Google Play', 'play.google.com']];
+  const contacts = [['tgChannel', 'Telegram · ' + (zh ? '频道' : 'Channel')],
+    ['tgSupport', 'Telegram · ' + (zh ? '客服' : 'Support')], ['waSupport', 'WhatsApp']];
   const instant = tab === 'featureFlagsSetting';
   return (
     <form className="cfg-form" onSubmit={(e) => { e.preventDefault(); if (dirty) persist(); }}>
@@ -236,6 +242,34 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
             {input('privateKey', 'Firebase · ' + copy.privateKeyJson)}
             {input('resendApiKey', 'Resend API Key')}
           </>, zh ? '仅显示配置状态。留空不会替换已有密钥。' : 'Only the status is shown. Blank fields keep existing secrets.')}
+        </>}
+        {tab === 'channels' && <>
+          {group(zh ? '应用下载' : 'App downloads', <>
+            {stores.map(([key, title, host]) => input(key, title, {
+              type: 'url', maxLength: 2000, pattern: 'https://' + host.replaceAll('.', '[.]') + '/.+', placeholder: 'https://' + host + '/…',
+            }))}
+            {toggle('featureFlags.nativeApps', zh ? '显示下载入口' : 'Show download links')}
+          </>, zh ? '先保存商店地址，再启用下载。只接受官方应用详情页的 HTTPS 链接。地址留空时会尝试使用构建时配置。'
+            : 'Save the store URLs before enabling downloads. Use official HTTPS listings. Empty URLs fall back to build settings.')}
+          <section className="cfg-group channel-preview">
+            <h2>{zh ? '手机页脚预览' : 'Mobile footer preview'}</h2>
+            <p>{dirty ? (zh ? '含未保存的更改' : 'Includes unsaved edits') : (zh ? '当前后台配置' : 'Saved settings')}</p>
+            <div>
+              {contacts.map(([key, label]) => channel(key + 'Url') && <strong key={key}>
+                {channel(key + 'Title') || label}<small>{channel(key + 'Subtitle')}</small>
+              </strong>)}
+              {setting.featureFlags?.nativeApps && stores.map(([key, name]) => channel(key) && <span key={key}>{name}</span>)}
+              <span>{zh ? '服务条款' : 'Terms'}</span><span>{zh ? '隐私政策' : 'Privacy'}</span>
+              {channel('footerDisclaimer') && <small>{channel('footerDisclaimer')}</small>}
+              {setting.footerCopyright && <small>{setting.footerCopyright}</small>}
+            </div>
+          </section>
+          {contacts.map(([key, label]) => <div key={key}>{group(label, <>
+            {input(key + 'Url', zh ? '链接' : 'URL', { type: 'url', maxLength: 2000, pattern: 'https://.+', placeholder: 'https://…' })}
+            {input(key + 'Title', zh ? '按钮标题' : 'Button label', { maxLength: 80, placeholder: label })}
+            {input(key + 'Subtitle', zh ? '说明' : 'Subtitle', { maxLength: 120 })}
+          </>, zh ? '留空链接即可隐藏入口。' : 'Clear the URL to hide this link.')}</div>)}
+          {group(zh ? '页脚说明' : 'Footer note', input('footerDisclaimer', zh ? '说明文字' : 'Note', { maxLength: 500 }))}
         </>}
         {tab === 'storageSetting' && <>
           {group(zh ? '文件存储位置' : 'File storage', <div className="cfg-options">
@@ -517,9 +551,11 @@ export default function Setting() {
   const [rows, setRows] = useState(null);
   const [revision, setRevision] = useState(0);
   const reload = () => setRevision((n) => n + 1);
-  const list = tab === 'reportReason' || tab === 'currency';
+  const list = tab === 'content' || tab === 'reportReason' || tab === 'currency';
   const dirty = Object.keys(draft).length > 0;
-  const label = (key) => key === 'featureFlagsSetting' ? (zh ? '功能开关' : 'Features') : t.setting[key];
+  const label = (key) => key === 'channels' ? (zh ? '下载与页脚' : 'Apps & footer')
+    : key === 'content' ? (zh ? '帮助与专题' : 'Help & articles')
+    : key === 'featureFlagsSetting' ? (zh ? '功能开关' : 'Features') : t.setting[key];
   const discard = () => !dirty || window.confirm(zh ? '放弃未保存的更改？' : 'Discard unsaved changes?');
   function select(key) {
     if (key === tab || busy || !discard()) return;
@@ -529,6 +565,11 @@ export default function Setting() {
     setRows(null);
     setSetting(null);
     localStorage.setItem(STORAGE_KEY, key);
+    const url = new URL(window.location.href);
+    if (url.searchParams.has('tab')) {
+      url.searchParams.set('tab', key);
+      window.history.replaceState(window.history.state, '', url);
+    }
   }
   useEffect(() => {
     const previous = new URLSearchParams(window.location.search).get('tab') || localStorage.getItem(STORAGE_KEY);
@@ -545,10 +586,12 @@ export default function Setting() {
     setFailed(false);
     async function load() {
       if (list) {
-        const res = await api.get(tab === 'currency' ? '/api/admin/currency/fetchCurrency' : '/api/admin/reportReason/get');
+        const res = await api.get(tab === 'content' ? '/api/admin/contentpage'
+          : tab === 'currency' ? '/api/admin/currency/fetchCurrency' : '/api/admin/reportReason/get');
         if (!res.status) throw new Error();
         if (active) {
           setRows(res.data || []);
+          if (tab === 'content') setSetting({ defaultLocale: res.defaultLocale });
           if (tab === 'currency') setSetting(res.site || null);
         }
       } else {
@@ -584,6 +627,8 @@ export default function Setting() {
         {zh ? '无法读取设置，请检查访问权限和网络。' : 'Could not load settings. Check your access and connection.'}
         <button onClick={reload}>{zh ? '重试' : 'Retry'}</button>
       </div> : !(list ? rows : setting) ? <div className="ops-feedback" role="status">{zh ? '读取设置中…' : 'Loading…'}</div>
+        : tab === 'content' ? <ContentEditor {...{ zh, busy, setBusy, rows, setRows, draft, setDraft, discard, reload }}
+          primary={setting.defaultLocale} />
         : tab === 'reportReason' ? <ReportReasonTab {...{ t, lang, busy, setBusy }} reasons={rows} loadReasons={reload} />
         : tab === 'currency' ? <CurrencyTab t={t} lang={lang} currencies={rows} site={setting} loadCurrencies={reload} busy={busy} setBusy={setBusy} />
         : <SettingsForm key={tab} {...{ t, lang, tab, setting, setSetting, draft, setDraft, busy, setBusy }} />}

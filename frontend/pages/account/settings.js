@@ -1,3 +1,4 @@
+import { downloadLinks } from '../../lib/download';
 import { useState } from 'react';
 import Link from 'next/link';
 import AccountLayout from '../../components/AccountLayout';
@@ -82,11 +83,11 @@ export default function SettingsPage() {
         </section>
         <section>
           <h2>{t('settings.contactUs')}</h2>
-          {support ? <a href={'mailto:' + support + '?subject=' + encodeURIComponent(t('settings.supportSubject'))}>
+          {support ? <a href={'mailto:' + encodeURIComponent(support) + '?subject=' + encodeURIComponent(t('settings.supportSubject'))}>
             {t('settings.contactSupport')}<span dir="ltr">{support}</span>
           </a> : settingsFailed ? <button onClick={reloadSettings}>{t('content.loadFailed')}<span>{t('common.retry')}</span></button>
           : <p>{settings ? t('settings.supportNotConfigured') : t('common.loading')}</p>}
-          <Link href="/mobile">{t('navigation.download')}<ChevronRightSmall /></Link>
+          {downloadLinks(settings).available && <Link href="/mobile">{t('navigation.download')}<ChevronRightSmall /></Link>}
           {links.map(([label, url, fallback]) => <a key={label} target="_blank" rel="noopener noreferrer"
             href={/^https?:\/\//i.test(url || '') ? url : fallback}>{label}<span aria-hidden="true">↗</span></a>)}
         </section>

@@ -39,7 +39,7 @@ export default function Layout({ children }) {
     router.pathname === '/genres' ||
     router.pathname.startsWith('/movie-genres');
   const isMyList = router.pathname === '/my-list';
-  const isContent = router.pathname.startsWith('/content/') || router.pathname === '/cms';
+  const isContent = router.pathname.startsWith('/content/') || ['/cms', '/terms-of-service', '/404'].includes(router.pathname);
   const isAccount =
     router.pathname === '/account' ||
     router.pathname === '/dashboard' ||

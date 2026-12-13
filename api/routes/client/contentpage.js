@@ -28,12 +28,22 @@ async function loadContactEmail() {
 router.get('/retrieveContentPages', clientAuth, async (req, res) => {
   try {
     const locale = resolveRequestLocale(req);
-    const contactEmail = await loadContactEmail();
-    const rows = await ContentPage.find({ isActive: true })
+    const summary = req.query.view === 'summary';
+    const contactEmail = summary ? '' : await loadContactEmail();
+    const slug = typeof req.query.slug === 'string' ? req.query.slug : '';
+    const query = { isActive: true };
+    if (slug) query.$or = [{ slug }, { slug: { $exists: false } }];
+    const rows = await ContentPage.find(query)
+      .select(summary ? 'name slug title titleLocalized icon updatedAt' : '')
       .sort({ sortOrder: 1, createdAt: -1 })
       .lean();
     // L41：输出前统一净化 + 注入正式联系方式占位符；localized.description 取净化后的本地化值
-    const data = rows.map((p) => {
+    const data = rows.filter((p) => !slug || (p.slug ||
+      p.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '')) === slug).map((p) => {
+      if (summary) {
+        const { _id, name, slug, icon, updatedAt } = p;
+        return { _id, name, slug, icon, updatedAt, title: pickLocalized(p, 'title', locale).value };
+      }
       const safe = sanitizeContentPageFields(p);
       safe.description = resolveContactPlaceholders(safe.description, contactEmail);
       if (safe.descriptionLocalized && typeof safe.descriptionLocalized === 'object') {

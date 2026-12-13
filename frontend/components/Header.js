@@ -1,3 +1,4 @@
+import { downloadLinks } from '../lib/download';
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -289,57 +290,14 @@ function SearchBox() {
   );
 }
 
-// 原版 S：下载（hover 弹出 QR 二维码卡片）
 function DownloadButton() {
-  const { push } = useRouter();
-  const { t } = useApp();
-  const [open, setOpen] = useState(false);
-  const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const qr = `https://api.qrserver.com/v1/create-qr-code/?size=100x100&data=${encodeURIComponent(
-    origin || 'https://storyweb.codderlab.com'
-  )}`;
-
-  return (
-    <div
-      className="relative hidden md:inline-block text-left"
-      onMouseEnter={() => setOpen(true)}
-      onMouseLeave={() => setOpen(false)}
-    >
-      <button
-        type="button"
-        aria-label={t('navigation.download')}
-        onClick={() => push('/mobile')}
-        className="text-white hover:text-gray-300 flex flex-col items-center"
-      >
-        <PhoneIcon />
-        <span className="hidden xl:block text-sm font-normal">{t('navigation.download')}</span>
-      </button>
-      {open && (
-        <div
-          className="absolute right-1/2 left-1/2 -translate-x-1/2 z-50 mt-2 w-[350px] bg-black text-white p-4 rounded-xl shadow-lg flex items-center gap-4"
-          onMouseEnter={() => setOpen(true)}
-          onMouseLeave={() => setOpen(false)}
-        >
-          <div className="flex flex-col justify-center">
-            <p className="font-semibold text-sm">
-              {t('qrDownload.scanQRCodeToDownloadApp', { appName: t('appName') })}
-            </p>
-            <span className="text-xs text-white/70 mt-2">{t('qrDownload.downloadOnIOSOrAndroid')}</span>
-          </div>
-          <div className="relative p-[6px] bg-white rounded-lg shrink-0">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img src={qr} alt="" width="100" height="100" className="rounded" />
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={ASSETS.logo}
-              alt=""
-              className="absolute top-1/2 left-1/2 w-6 h-6 -translate-x-1/2 -translate-y-1/2 rounded"
-            />
-          </div>
-        </div>
-      )}
-    </div>
-  );
+  const { t, settings } = useApp();
+  if (!downloadLinks(settings).available) return null;
+  return <Link href="/mobile" aria-label={t('navigation.download')}
+    className="hidden md:flex flex-col items-center text-white hover:text-gray-300">
+    <PhoneIcon />
+    <span className="hidden xl:block text-sm font-normal">{t('navigation.download')}</span>
+  </Link>;
 }
 
 function HistoryContent({ close }) {
@@ -772,9 +730,9 @@ export default function Header() {
   const [profileOpen, setProfileOpen] = useState(false);
 
   const pathname = router.pathname;
-  const showMobileTabs = !pathname.includes('/episodes/') && !pathname.startsWith('/account');
+  const showMobileTabs = ['/', '/new', '/ranking', '/search', '/genres', '/filter', '/my-list', '/movie-genres/[slug]'].includes(pathname);
   // 线上实测：/account/* 路由的站头不渲染筛选、历史与头像入口（只剩消息/搜索/金币/语言）
-  const isAccountRoute = pathname.startsWith('/account');
+  const isAccountRoute = pathname.startsWith('/account') || pathname === '/dashboard';
   // 线上实测：仅 /movie-genres/All-movies 使用另一套站头（探索/新剧/分类/排行榜 + 奖励/为你入口）
   const isAllMovies =
     pathname === '/movie-genres/[slug]' && router.query.slug === 'All-movies';

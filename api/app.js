@@ -185,6 +185,7 @@ app.use('/api/admin/vipPlan', require('./routes/vipPlan'));
 app.use('/api/admin/user', require('./routes/user'));
 app.use('/api/admin/adReward', require('./routes/adReward'));
 app.use('/api/admin/dailyReward', require('./routes/dailyReward'));
+app.use('/api/admin/contentpage', require('./routes/contentpage'));
 app.use('/api/admin/reportReason', require('./routes/reportReason'));
 app.use('/api/admin/currency', require('./routes/currency'));
 // L69：市场与版本化报价维护（报价币种必须等于市场 quoteCurrencyCode）
