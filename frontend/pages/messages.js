@@ -1,4 +1,5 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useApp } from '../lib/store';
 import { fetchInboxMessages } from '../lib/api';
@@ -37,6 +38,18 @@ function formatTime(value, lang) {
 
 function MessageItem({ item, lang, t }) {
   const unread = !!item.isUnread;
+  const body = useRef(null);
+  const [expanded, setExpanded] = useState(false);
+  const [long, setLong] = useState(false);
+  useEffect(() => {
+    const node = body.current;
+    if (expanded) return;
+    const measure = () => setLong(node.scrollHeight > node.clientHeight + 1);
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [expanded, item.description]);
   return (
     <li>
       <article
@@ -49,7 +62,7 @@ function MessageItem({ item, lang, t }) {
       >
         {unread && (
           <span
-            className="absolute left-0 top-4 bottom-4 w-1 rounded-r-full bg-[#ff3f60]"
+            className="absolute start-0 top-4 bottom-4 w-1 rounded-e-full bg-[#ff3f60]"
             aria-hidden="true"
           />
         )}
@@ -63,7 +76,7 @@ function MessageItem({ item, lang, t }) {
             />
           </div>
           <div className="min-w-0 flex-1">
-            <div className="flex items-start justify-between gap-3">
+            <div className="flex flex-wrap items-start justify-between gap-1">
               <div className="min-w-0 flex items-center gap-2">
                 {unread && (
                   <span
@@ -71,7 +84,7 @@ function MessageItem({ item, lang, t }) {
                     aria-label={t('messages.unread')}
                   />
                 )}
-                <h2 className="font-semibold text-[15px] md:text-base leading-snug truncate">
+                <h2 className="font-semibold text-[15px] md:text-base leading-snug break-words min-w-0">
                   {item.title}
                 </h2>
               </div>
@@ -82,9 +95,14 @@ function MessageItem({ item, lang, t }) {
                 {formatTime(item.createdAt, lang)}
               </time>
             </div>
-            <p className="mt-2 text-sm text-[#c4c4c4] leading-relaxed whitespace-pre-wrap break-words line-clamp-3 md:line-clamp-4">
+            <p ref={body} className={'mt-2 text-sm text-[#c4c4c4] leading-relaxed whitespace-pre-wrap break-words ' +
+              (expanded ? '' : 'line-clamp-3 md:line-clamp-4')}>
               {item.description}
             </p>
+            {long && <button type="button" aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+              className="min-h-11 text-sm font-medium text-[#ff829a]">
+              {t(expanded ? 'messages.collapse' : 'messages.expand')}
+            </button>}
           </div>
         </div>
       </article>
@@ -92,15 +110,14 @@ function MessageItem({ item, lang, t }) {
   );
 }
 
-// [推测] 空态与加载失败态的 DOM 无法观测（线上两条通知均存在且接口正常），
-// 按站内既有空态风格（nothing.webp + 标题 + 描述）实现。
 function EmptyState({ t }) {
   return (
     <div className="flex flex-col items-center justify-center text-center py-16 gap-3">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src="/assets/images/nothing.webp" alt="" className="w-24 h-24 opacity-70" />
+      <img src="/assets/images/message.svg" alt="" className="w-16 h-16 rounded-2xl p-4 bg-white/10" />
       <p className="text-base font-semibold text-white">{t('messages.empty')}</p>
       <p className="text-sm text-[#a3a3a3]">{t('messages.emptyDesc')}</p>
+      <Link className="guest-action" href="/">{t('common.backHome')}</Link>
     </div>
   );
 }
@@ -111,9 +128,12 @@ export default function Messages() {
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
 
   useEffect(() => {
     let alive = true;
+    setFailed(false);
+    setLoading(true);
     // 与原版一致：先读 lume_inbox_last_read_at 作为 lastReadAt 传给接口
     let lastReadAt = '';
     try {
@@ -149,7 +169,7 @@ export default function Messages() {
     return () => {
       alive = false;
     };
-  }, []);
+  }, [revision]);
 
   return (
     <div className="h-[100dvh] md:h-auto md:min-h-screen bg-[#0b0b0f] text-[#f5f5f5] flex flex-col overflow-hidden md:overflow-visible overscroll-none">
@@ -157,7 +177,7 @@ export default function Messages() {
         <div className="h-14 px-3 flex items-center gap-2">
           <button
             type="button"
-            onClick={() => router.back()}
+            onClick={() => window.history.state?.idx > 0 ? router.back() : router.replace('/')}
             aria-label={t('common.back')}
             className="min-h-11 min-w-11 inline-flex items-center justify-center rounded-xl text-[#f5f5f5] hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#ff3f60] transition duration-150 ease-out"
           >
@@ -183,10 +203,11 @@ export default function Messages() {
 
         <div className="md:rounded-3xl md:border md:border-white/10 md:bg-[#141418]/80 md:p-6 md:shadow-[0_20px_60px_rgba(0,0,0,0.35)]">
           {loading ? (
-            <div className="py-16 text-center text-sm text-[#a3a3a3]">{t('common.loading')}</div>
+            <div role="status" className="py-16 text-center text-sm text-[#a3a3a3]">{t('common.loading')}</div>
           ) : failed ? (
-            <div className="py-16 text-center text-sm text-[#a3a3a3]">
-              {t('messages.loadFailed')}
+            <div role="alert" className="py-16 text-center text-sm text-[#d0d0d0]">
+              <p>{t('messages.loadFailed')}</p>
+              <button type="button" className="guest-action" onClick={() => setRevision((n) => n + 1)}>{t('common.retry')}</button>
             </div>
           ) : items.length === 0 ? (
             <EmptyState t={t} />

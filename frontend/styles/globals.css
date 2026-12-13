@@ -4140,3 +4140,63 @@ video::cue {
   color: rgba(255, 255, 255, 0.5);
   font-size: 11px;
 }
+
+/* 购买状态与会员方案 */
+.guest-action {
+  display:inline-flex; align-items:center; justify-content:center; gap:6px;
+  font-size:14px; min-height:44px; padding:10px 17px; border-radius:12px;
+  color:#f9f8fc; font-weight:600; margin:12px 4px 0; border:1px solid #ffffff2b; background:#ffffff0a;
+}
+.guest-action:hover { background:#ffffff18; }
+.offer-notice, .payment-notice {
+  display:block; margin:20px auto; max-width:min(560px,calc(100% - 32px)); text-align:center;
+  background:#19191e; border:1px solid #ffffff1c; padding:32px 18px; border-radius:22px; color:#faf9fc;
+}
+.offer-notice > svg { margin:0 auto 14px; color:#e8bd75; }
+.offer-notice h2, .payment-notice strong { font:700 19px/1.4 system-ui,sans-serif; letter-spacing:0; }
+.offer-notice p, .payment-notice p { max-width:34ch; margin:10px auto; font:400 14px/1.65 system-ui,sans-serif; color:#babac6; }
+.offer-notice .guest-action:first-child, .payment-notice button:first-of-type { background:#f8d192; color:#352410; }
+.payment-notice { padding:18px; scroll-margin-block:110px; display:flex; justify-content:center; flex-wrap:wrap; }
+.payment-notice strong, .payment-notice p { width:100%; }
+.payment-notice.pending strong { color:#ffda94; }
+.payment-notice.error strong { color:#ff96a8; }
+.payment-notice.success strong { color:#7decbe; }
+.payment-notice button:disabled { opacity:.65; }
+.mpage:has(.membership-emblem), .shop-page { background:#0c0c10; }
+.mbhero--m { gap:10px; padding:24px 18px 10px; }
+.mbhero--m h1 { font-family:system-ui,sans-serif; font-weight:750; }
+.mbhero--m p { color:#c4c4ce; font-size:14px; }
+.membership-emblem { width:42px; height:42px; color:#f8cb7d; filter:drop-shadow(0 4px 18px #ffbf4b55); }
+.mpage:has(.membership-emblem) .mbar, .shop-page .shop-bar { background:#101015; align-items:center; }
+.mpage:has(.membership-emblem) .mbar__back, .shop-page .shop-bar__back, .mbar__bal { min-height:44px; min-width:44px; }
+.shop-page { --shop-bar-h:68px; }
+.shop-body .offer-notice { margin:18px auto; width:100%; max-width:100%; }
+:is(.shop-page,.mpage) button:focus-visible, .guest-action:focus-visible { outline:3px solid #ffcf81; outline-offset:3px; }
+:is(.shop-page,.mpage) button { scroll-margin-block:100px; }
+:is(.shop-page,.mpage) .paybtn:disabled { opacity:.55; cursor:not-allowed; }
+[dir=rtl] :is(.mbar__back,.shop-bar__back) svg { transform:scaleX(-1); }
+@media(min-width:768px) {
+  .mpage:has(.membership-emblem) { max-width:920px; margin-inline:auto; background:transparent; }
+  .mpage:has(.membership-emblem) .mbar { max-width:872px; margin:auto; border-radius:0 0 16px 16px; }
+  .mpage:has(.membership-emblem) .faq { max-width:740px; margin:auto; }
+  .shop-page { background:transparent; }
+  .shop-body:has(.offer-notice) { background:transparent; }
+}
+
+.shop-body .paymem__plans { grid-template-columns:repeat(auto-fit,minmax(min(94px,100%),1fr)); row-gap:16px; }
+.shop-body .paymem__plan { min-width:0; overflow-wrap:anywhere; }
+.shop-body .paymem__plan > span:not(.paymem__flag) { white-space:normal; }
+.shop-body .paymem__plan .paymem__price { font-size:clamp(14px,4vw,18px); }
+.shop-page .paymem__more, .payrefund summary { min-height:44px; align-content:center; }
+.mpage .mplan__price small { white-space:nowrap; }
+.mpage .mplan__price, .mpage .mplan__name { overflow-wrap:anywhere; }
+.mpage .mplan__name { padding-inline-end:22px; }
+:is(.shop-page,.mpage) .pkrow { grid-template-columns:repeat(auto-fit,minmax(min(96px,100%),1fr)); }
+:is(.shop-page,.mpage) .pk__coins { overflow-wrap:anywhere; }
+:is(.shop-page,.mpage) .mplan__day, .paychannel__meta { color:#b9b9c4; }
+:is(.shop-page,.mpage) .pk--best .pk__coins { flex-wrap:wrap; }
+@media(min-width:768px) {
+  .shop-page .shop-bar, .shop-page .shop-body { max-width:680px; }
+  .shop-page .shop-body { padding:24px 32px 32px; }
+  .shop-body .paymem__plans { grid-template-columns:repeat(auto-fit,minmax(120px,1fr)); }
+}

@@ -106,13 +106,14 @@ export function AppProvider({ children }) {
     });
     setLang(resolved.locale);
     setLocaleReady(true);
-    if (getToken()) {
+    const session = getToken();
+    if (session) {
       // 先用本地缓存恢复登录态（首帧后即可交互），再用接口数据校正
       const cached = getCachedUser();
       if (cached) setUser(cached);
       fetchProfile().then((res) => {
-        if (res && res.status && res.data) setUser(res.data);
-      });
+        if (session === getToken() && res?.status && res.data) setUser(res.data);
+      }).catch(() => showToast(translate(resolved.locale, 'content.loadFailed'), 'error'));
     }
     fetchSettings().then((res) => {
       if (res && res.status && res.setting) {
@@ -121,7 +122,7 @@ export function AppProvider({ children }) {
         // 站头/页脚在 settings 尚未加载完成时用它兜底（与原版一致）
         writeSiteBrand(res.setting);
       }
-    });
+    }).catch(() => showToast(translate(resolved.locale, 'content.loadFailed'), 'error'));
     setMounted(true);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);

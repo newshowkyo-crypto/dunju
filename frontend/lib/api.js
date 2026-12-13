@@ -448,7 +448,10 @@ export async function processStripePayment(payload) {
 }
 
 // L25：按订单独立查询支付状态（下单返回后仍可刷新，供支付成功页/3DS 回跳使用）
-export async function fetchPaymentStatus(orderId) {
+export async function fetchPaymentStatus(orderId, checkoutAttempt) {
+  if (checkoutAttempt) return api.get(
+    `/api/client/coinplan/fetchPaymentStatus?checkoutAttempt=${encodeURIComponent(checkoutAttempt)}`
+  );
   if (!orderId) return null;
   return api.get(
     `/api/client/coinplan/fetchPaymentStatus?orderId=${encodeURIComponent(orderId)}`

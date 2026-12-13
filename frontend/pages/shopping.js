@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { useApp } from '../lib/store';
@@ -6,41 +6,18 @@ import { useUI } from '../lib/ui';
 import {
   fetchCoinPlans,
   fetchVipPlans,
-  fetchProfile,
   processStripePayment,
   processStripeVipPayment,
-  fetchPaymentStatus,
 } from '../lib/api';
-import StripeCard from '../components/StripeCard';
+import useCheckout from '../lib/useCheckout';
+import StripeCard, { OfferNotice, PaymentNotice } from '../components/StripeCard';
 // L30：支付渠道状态目录（可用/待联调/关闭）
 import PaymentChannels from '../components/PaymentChannels';
 // L42：退款/退订入口连接正式客服邮箱（未配置时如实说明）
 import SupportContact from '../components/SupportContact';
 import { formatMoney, displayCurrencyFromSetting } from '../lib/money';
-// L35：结算错误提示按服务端稳定错误码取词库文案
-import { errorText } from '../lib/errorCopy';
 // L46：下单归因（服务端成功转化按订单去重，浏览器重试不重复计）
 import { trackOrderEvent } from '../lib/analytics';
-
-// 复刻原版模块 4570（/shopping：会员 + 储值金币合并页）
-// 结构、字段、取值与文案全部按原版打包产物 pages/shopping-2ab75d4ba85f1096.js 逆向对齐：
-//   planList()    —— 会员卡三格选取（月卡=推荐 / 季卡或按天卡 / 年卡=省 n%）
-//   savePct()     —— 由 validity+validityType 折算天数得出折扣角标
-//   fmtPrice()    —— 统一走 lib/money：显式币种、零小数位与未知旧记录口径
-//   planName()    —— 有 tags 时去掉前缀 VIP 作为卡名，否则按时长回落 i18n
-//   totalCoins()  —— coin + bonusCoin
-//   sub()         —— 年卡折月均价，按天卡=一次性付款，其余按时长单位
-
-// L25：下单返回后按订单号刷新支付状态（3DS 回跳/异步成功都以此为准）
-async function refreshPaymentStatus(orderId) {
-  if (!orderId) return null;
-  try {
-    const res = await fetchPaymentStatus(orderId);
-    return res?.data || null;
-  } catch (e) {
-    return null;
-  }
-}
 
 function BackIcon({ className = 'w-5 h-5' }) {
   return (
@@ -169,49 +146,14 @@ const planSub = (plan, t, fmt = fmtPrice) => {
   return t('vip.unitMonths', { n: validity });
 };
 
-// 与原版 days()/savePct() 一致：年=365*n、周=7*n、天=n、其余=30*n
-const planDays = (plan) => {
-  const validity = Number(plan.validity) || 1;
-  const type = String(plan.validityType || 'month').toLowerCase();
-  if (type.startsWith('year')) return 365 * validity;
-  if (type.startsWith('week')) return 7 * validity;
-  if (type.startsWith('day')) return validity;
-  return 30 * validity;
-};
-
 const savePct = (plan) => {
-  const days = planDays(plan);
-  if (days >= 360) return 17;
-  if (days >= 150) return 22;
-  if (days >= 80) return 12;
-  return 0;
-};
-
-// 与原版 planList() 一致
-const buildPlanList = (plans) => {
-  if (!plans.length) return [];
-  const month = plans.find(
-    (p) => String(p.validityType).toLowerCase().startsWith('month') && Number(p.validity) === 1
-  );
-  const year = plans.find((p) => String(p.validityType).toLowerCase().startsWith('year'));
-  const mid =
-    plans.find(
-      (p) =>
-        p._id !== month?._id &&
-        p._id !== year?._id &&
-        (Number(p.validity) === 3 || String(p.validityType).toLowerCase().startsWith('day'))
-    ) ||
-    plans.find((p) => p._id !== month?._id && p._id !== year?._id);
-  const out = [];
-  if (month) out.push({ plan: month, flag: 'rec' });
-  if (mid) out.push({ plan: mid, flag: null });
-  if (year) out.push({ plan: year, flag: 'save' });
-  if (out.length) return out.slice(0, 3);
-  return plans.slice(0, 3).map((p, i) => ({ plan: p, flag: i === 0 ? 'rec' : null }));
+  const list = Number(plan.amountMinor ?? plan.price);
+  const price = effMinor(plan) ?? effPrice(plan);
+  return price > 0 && list > price ? Math.round(((list - price) / list) * 100) : 0;
 };
 
 export default function Shopping() {
-  const { t, user, isAuth, settings, setUser } = useApp();
+  const { t, user, isAuth, settings, isAnonymous } = useApp();
   // L24：站点报价币种（服务端 setting.currency），金额显示与结算/钱包同口径
   const siteCur = displayCurrencyFromSetting(settings);
   const { openLogin } = useUI();
@@ -223,15 +165,18 @@ export default function Shopping() {
   const [selectedVipId, setSelectedVipId] = useState(null);
   const [selectedCoinId, setSelectedCoinId] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [failed, setFailed] = useState(false);
+  const [revision, setRevision] = useState(0);
+  const checkout = useCheckout();
+  const submitting = checkout.busy;
+  const blocked = submitting || !!checkout.pending;
+  const reload = () => setRevision((n) => n + 1);
   const [showStripe, setShowStripe] = useState(false);
-
-  const [submitting, setSubmitting] = useState(false);
-  const [cardElement, setCardElement] = useState(null);
-  const [stripeError, setStripeError] = useState('');
-  const [stripeSuccess, setStripeSuccess] = useState('');
 
   useEffect(() => {
     let alive = true;
+    setLoading(true);
+    setFailed(false);
     Promise.all([
       fetchVipPlans().catch(() => ({})),
       fetchCoinPlans().catch(() => ({})),
@@ -239,35 +184,24 @@ export default function Shopping() {
       if (!alive) return;
       // L69：缺报价/已撤销市场由服务端标 available=false，前端不渲染这些方案，
       // 避免回退站点主单位价格伪造本区金额。
-      const vips = ((vipRes?.status && vipRes.vipPlan) || []).filter((p) => p.available !== false);
-      const coins = ((coinRes?.status && coinRes.data) || []).filter((p) => p.available !== false);
+      const vipOK = vipRes?.status && Array.isArray(vipRes.vipPlan);
+      const coinOK = coinRes?.status && Array.isArray(coinRes.data);
+      setFailed(!vipOK || !coinOK);
+      const vips = (vipOK ? vipRes.vipPlan : []).filter((p) => p.available !== false);
+      const coins = (coinOK ? coinRes.data : []).filter((p) => p.available !== false);
       setVipPlans(vips);
       setCoinPlans(coins);
-      if (coins.length) {
-        const sorted = coins.slice().sort((a, b) => totalCoins(b) - totalCoins(a));
-        setSelectedCoinId((sorted.length >= 2 ? sorted[1] : sorted[0])._id);
-        setMode('coin');
-      } else if (vips.length) {
-        setSelectedVipId(vips[0]._id);
-        setMode('vip');
-      }
+      const sorted = coins.slice().sort((a, b) => totalCoins(b) - totalCoins(a));
+      setSelectedCoinId((id) => coins.some((p) => p._id === id) ? id : (sorted[1] || sorted[0])?._id);
+      setSelectedVipId((id) => vips.some((p) => p._id === id) ? id : vips[0]?._id);
+      setMode((previous) => !coins.length ? 'vip' : !vips.length ? 'coin' : previous);
+      setShowStripe(false);
       setLoading(false);
     });
     return () => {
       alive = false;
     };
-  }, []);
-
-  const planList = useMemo(() => buildPlanList(vipPlans), [vipPlans]);
-
-  // 金CTA主推：优先按天卡，其次月卡，最后任一
-  const featured =
-    vipPlans.find((p) => String(p.validityType).toLowerCase().startsWith('day')) ||
-    vipPlans.find(
-      (p) => Number(p.validity) === 1 && String(p.validityType).toLowerCase().startsWith('month')
-    ) ||
-    vipPlans[0] ||
-    null;
+  }, [revision, user?._id]);
 
   // 储值金币：最多币的一张独占整行（pk--best），其余进 pkrow
   const bestCoin = coinPlans.length
@@ -280,10 +214,7 @@ export default function Shopping() {
   const selectedVip = vipPlans.find((p) => p._id === selectedVipId) || null;
   const selectedCoin = coinPlans.find((p) => p._id === selectedCoinId) || null;
 
-  // 线上原版实测（2026-11-14，模块 4570）：n = 选中会员方案的 bonusCoin，为 0 时整行不渲染；
-  // 回落到第一个会员方案（与原版 G?.bonusCoin || Q[0]?.plan?.bonusCoin 一致）。
-  const perkCoins =
-    Number(selectedVip?.bonusCoin) || Number(vipPlans[0]?.bonusCoin) || 0;
+  const perkCoins = mode === 'vip' ? Number(selectedVip?.bonusCoin) || 0 : 0;
 
   const stripeKey = settings?.stripePublishableKey || '';
   const hasStripeKey = typeof stripeKey === 'string' && stripeKey.startsWith('pk_');
@@ -301,121 +232,49 @@ export default function Shopping() {
       ? t('vip.agreePay', { price: fmtPlan(selectedVip, siteCur) })
       : t('shopping.agreePay', { price: fmtPlan(selectedCoin, siteCur) });
 
-  const balance = user?.coin ?? 0;
+  const balance = user?.coins ?? user?.coin ?? 0;
 
   // 与原版 ee() 一致：未登录/匿名 -> 跳登录并中断
   const requireUser = () => {
-    if (isAuth && !user?.isAnonymouse) return true;
+    if (isAuth && !isAnonymous) return true;
     openLogin('/shopping');
     return false;
   };
 
   const pickVip = (id) => {
+    if (blocked) return;
+    checkout.reset();
     setSelectedVipId(id);
     setMode('vip');
     setShowStripe(false);
   };
 
   const pickCoin = (id) => {
+    if (blocked) return;
+    checkout.reset();
     setSelectedCoinId(id);
     setMode('coin');
     setShowStripe(false);
   };
 
-  const submitStripe = async () => {
-    if (submitting || !canCheckout) return;
-    if (!selectedVip && !selectedCoin) return;
-    setSubmitting(true);
-    setStripeError('');
-    setStripeSuccess('');
-    const syncProfile = async () => {
-      const profile = await fetchProfile(user._id);
-      if (profile?.status && profile?.data) setUser(profile.data);
-    };
-    try {
-      let paymentMethodId = '';
-      if (cardElement) {
-        const stripe = window.Stripe && window.Stripe(stripeKey);
-        if (stripe) {
-          const res = await stripe.createPaymentMethod({
-            type: 'card',
-            card: cardElement,
-            billing_details: {
-              name: user?.name || user?.email || 'Customer',
-              email: user?.email,
-              address: { line1: mode === 'vip' ? 'Web VIP' : 'Web purchase', country: 'US' },
-            },
+  const submitStripe = () => {
+    if (!canCheckout || !requireUser() || !(mode === 'vip' ? selectedVip : selectedCoin)) return;
+    checkout.pay(mode, async (payment) => {
+      const res = mode === 'vip'
+        ? await processStripeVipPayment({
+            vipPlanId: selectedVip._id,
+            currency: planCurrencyCode(selectedVip, siteCur),
+            ...payment,
+          })
+        : await processStripePayment({
+            coinPlanId: selectedCoin._id,
+            currency: planCurrencyCode(selectedCoin, siteCur),
+            ...payment,
           });
-          if (res?.error) {
-            setStripeError(res.error.message);
-            setSubmitting(false);
-            return;
-          }
-          paymentMethodId = res?.paymentMethod?.id || '';
-        }
-      }
-
-      const billing = {
-        name: user?.name || user?.email,
-        email: user?.email,
-        address: { line1: mode === 'vip' ? 'Web VIP' : 'Web purchase', country: 'US' },
-      };
-
-      const res =
-        mode === 'vip'
-          ? await processStripeVipPayment({
-              vipPlanId: selectedVip._id,
-              currency: planCurrencyCode(selectedVip, siteCur),
-              paymentGateway: 'stripe',
-              payment_method_id: paymentMethodId,
-              billing_details: billing,
-            })
-          : await processStripePayment({
-              coinPlanId: selectedCoin._id,
-              currency: planCurrencyCode(selectedCoin, siteCur),
-              paymentGateway: 'stripe',
-              payment_method_id: paymentMethodId,
-              billing_details: billing,
-            });
-
-      const orderId = res?.data?.orderId || '';
+      const orderId = res?.data?.orderId;
       if (orderId) void trackOrderEvent(orderId);
-      if (res?.requires_action && res?.payment_intent_client_secret) {
-        const stripe = window.Stripe && window.Stripe(stripeKey);
-        const confirmResult = stripe
-          ? await stripe.confirmCardPayment(res.payment_intent_client_secret)
-          : { error: { message: t('common.stripeNotConfigured') } };
-        if (confirmResult?.error) {
-          setStripeError(confirmResult.error.message);
-        } else {
-          // 以服务端订单状态为准，避免 3DS 完成后本地误报
-          const status = await refreshPaymentStatus(orderId);
-          const state = status?.state || confirmResult?.paymentIntent?.status || '';
-          if (state === 'succeeded') {
-            setStripeSuccess(mode === 'vip' ? t('vip.activated') : t('wallet.paymentSuccess'));
-            await syncProfile();
-          } else if (['processing', 'pending', 'requires_action'].includes(state)) {
-            setStripeSuccess(t('wallet.processing'));
-          } else {
-            setStripeError(status?.message || t('wallet.paymentFailed'));
-          }
-        }
-      } else if (res?.status && res?.data?.payment_state === 'succeeded') {
-        setStripeSuccess(mode === 'vip' ? t('vip.activated') : t('wallet.paymentSuccess'));
-        await syncProfile();
-      } else if (
-        res?.status &&
-        ['processing', 'pending', 'requires_action'].includes(res?.data?.payment_state)
-      ) {
-        setStripeSuccess(t('wallet.processing'));
-      } else {
-        setStripeError(errorText(res, t) || t('wallet.paymentFailed'));
-      }
-    } catch (e) {
-      setStripeError(errorText(e?.response?.data, t) || t('wallet.paymentFailed'));
-    } finally {
-      setSubmitting(false);
-    }
+      return res;
+    });
   };
 
   return (
@@ -424,7 +283,7 @@ export default function Shopping() {
         <button
           type="button"
           className="shop-bar__back"
-          onClick={() => (typeof router.back === 'function' ? router.back() : router.push('/'))}
+          onClick={() => window.history.state?.idx > 0 ? router.back() : router.replace('/')}
           aria-label={t('common.back')}
         >
           <BackIcon />
@@ -436,44 +295,33 @@ export default function Shopping() {
       </header>
 
       <div className="shop-body">
-        {featured && (
-          <button type="button" className="shop-goldcta" onClick={() => pickVip(featured._id)}>
-            <span className="shop-goldcta__t">
-              {planName(featured, t)} · {fmtPlan(featured, siteCur)}
-            </span>
-            <span className="shop-goldcta__s">
-              {String(featured.validityType).toLowerCase().startsWith('day')
-                ? t('shopping.featuredVipOnce')
-                : t('shopping.featuredVipSub')}
-            </span>
-          </button>
-        )}
-
-        {planList.length > 0 && (
+        <PaymentNotice checkout={checkout} />
+        {loading && <p className="shop-loading" role="status">{t('common.loading')}</p>}
+        {!loading && (failed || (!coinPlans.length && !vipPlans.length)) &&
+          <OfferNotice failed={failed} onRetry={reload} />}
+        {!loading && vipPlans.length > 0 && (
           <section className={`paymem${mode === 'vip' ? ' paymem--on' : ''}`}>
             <p className="paymem__t">
               <CrownIcon className="w-4 h-4" />
               <span>{t('vip.pageTitle')}</span>
               <span className="mftag mftag--pack">
                 <SparkleIcon />
-                {t('home.vipExclusiveTag')}
+                {t('vip.unitOnce')}
               </span>
             </p>
-            <div className="paymem__plans" role="radiogroup" aria-label={t('vip.pageTitle')}>
-              {planList.map(({ plan, flag }) => {
+            <div className="paymem__plans" role="group" aria-label={t('vip.pageTitle')}>
+              {vipPlans.map((plan) => {
                 const on = mode === 'vip' && selectedVipId === plan._id;
                 const save = savePct(plan);
                 return (
                   <button
                     key={plan._id}
                     type="button"
-                    role="radio"
-                    aria-checked={on}
+                    aria-pressed={on}
                     className={`paymem__plan${on ? ' is-on' : ''}`}
-                    onClick={() => pickVip(plan._id)}
+                    disabled={blocked} onClick={() => pickVip(plan._id)}
                   >
-                    {flag === 'rec' && <span className="paymem__flag">{t('shopping.recommend')}</span>}
-                    {flag === 'save' && save > 0 && (
+                    {save > 0 && (
                       <span className="paymem__flag paymem__flag--save">
                         {t('vip.savePct', { n: save })}
                       </span>
@@ -505,9 +353,7 @@ export default function Shopping() {
           </section>
         )}
 
-        {coinPlans.length > 0 && <p className="v-pack__or">{t('shopping.orCoins')}</p>}
-
-        {loading && <p className="shop-loading">{t('common.loading')}</p>}
+        {!loading && coinPlans.length > 0 && <p className="v-pack__or">{t(vipPlans.length ? 'shopping.orCoins' : 'shopping.coinPackages')}</p>}
 
         {!loading && coinPlans.length > 0 && (
           <div className="pkgrid shop-packs">
@@ -515,7 +361,7 @@ export default function Shopping() {
               <button
                 type="button"
                 className={`pk pk--best${mode === 'coin' && selectedCoinId === bestCoin._id ? ' is-on' : ''}`}
-                onClick={() => pickCoin(bestCoin._id)}
+                disabled={blocked} onClick={() => pickCoin(bestCoin._id)}
                 aria-pressed={mode === 'coin' && selectedCoinId === bestCoin._id}
               >
                 {bestCoin.bonusCoin > 0 && (
@@ -533,28 +379,24 @@ export default function Shopping() {
                       <span className="pk__bonus">{t('vip.bonusTag', { n: bestCoin.bonusCoin })}</span>
                     )}
                   </span>
-                  <span className="pk__per">
-                    {t('vip.approxEps', { n: Math.max(1, Math.floor(totalCoins(bestCoin) / 5)) })}
-                  </span>
                 </span>
                 <span className="pk__price">{fmtPlan(bestCoin, siteCur)}</span>
               </button>
             )}
             {restCoins.length > 0 && (
               <div className="pkrow">
-                {restCoins.map((plan, i) => {
+                {restCoins.map((plan) => {
                   const on = mode === 'coin' && selectedCoinId === plan._id;
-                  const hot = i === 0;
+
                   const coins = totalCoins(plan);
                   return (
                     <button
                       key={plan._id}
                       type="button"
-                      className={`pk${on ? ' is-on' : ''}${hot ? ' pk--hot' : ''}`}
-                      onClick={() => pickCoin(plan._id)}
+                      className={`pk${on ? ' is-on' : ''}`}
+                      disabled={blocked} onClick={() => pickCoin(plan._id)}
                       aria-pressed={on}
                     >
-                      {hot && <span className="pk__flag pk__flag--hot">{t('vip.hot')}</span>}
                       <span className="pk__coins">
                         <CoinIcon />
                         {coins}
@@ -564,9 +406,6 @@ export default function Shopping() {
                       ) : (
                         <span className="pk__bonus pk__bonus--none" />
                       )}
-                      <span className="pk__per">
-                        {t('vip.approxEps', { n: Math.max(1, Math.floor(coins / 5)) })}
-                      </span>
                       <span className="pk__price">{fmtPlan(plan, siteCur)}</span>
                     </button>
                   );
@@ -576,16 +415,13 @@ export default function Shopping() {
           </div>
         )}
 
-        {!loading && coinPlans.length === 0 && vipPlans.length === 0 && (
-          <p className="shop-loading">{t('common.noPackages')}</p>
-        )}
-
-        {(selectedCoin || selectedVip) && (
+        {!loading && (selectedCoin || selectedVip) && (
           <>
             {!showStripe && (
               <button
                 type="button"
                 className="paybtn shop-pay"
+                disabled={!canCheckout || blocked || checkout.notice?.tone === 'success'}
                 onClick={() => {
                   if (mode === 'vip' && !selectedVip) return;
                   if (mode === 'coin' && !selectedCoin) return;
@@ -607,14 +443,12 @@ export default function Shopping() {
                     })}
                   </h3>
                   <div className="bg-black/40 rounded-lg p-3 mb-4 border border-white/10">
-                    <StripeCard stripeKey={stripeKey} onReady={setCardElement} />
+                    <StripeCard stripeKey={stripeKey} onReady={checkout.setCard} />
                   </div>
-                  {stripeError && <p className="text-red-400 text-sm mb-3">{stripeError}</p>}
-                  {stripeSuccess && <p className="text-green-400 text-sm mb-3">{stripeSuccess}</p>}
                   <button
                     type="button"
                     onClick={submitStripe}
-                    disabled={submitting}
+                    disabled={blocked || !checkout.card || checkout.notice?.tone === 'success'}
                     className="btn-primary w-full disabled:opacity-60"
                   >
                     {submitting
@@ -638,14 +472,12 @@ export default function Shopping() {
                     <p className="text-sm text-white/50 mb-4">{selectedVip.tags}</p>
                   )}
                   <div className="bg-black/40 rounded-lg p-3 mb-4 border border-white/10">
-                    <StripeCard stripeKey={stripeKey} onReady={setCardElement} />
+                    <StripeCard stripeKey={stripeKey} onReady={checkout.setCard} />
                   </div>
-                  {stripeError && <p className="text-red-400 text-sm mb-3">{stripeError}</p>}
-                  {stripeSuccess && <p className="text-green-400 text-sm mb-3">{stripeSuccess}</p>}
                   <button
                     type="button"
                     onClick={submitStripe}
-                    disabled={submitting}
+                    disabled={blocked || !checkout.card || checkout.notice?.tone === 'success'}
                     className="btn-demo w-full py-3 disabled:opacity-60"
                   >
                     {submitting ? t('common.loading') : t('vip.subscribe')}
@@ -661,11 +493,10 @@ export default function Shopping() {
             )}
             <PaymentChannels providers={paymentProviders} t={t} />
 
-            <p className="v-note paynote paynote--card">{t('shopping.cardHint')}</p>
             <p className="v-note paynote paynote--stmt">{t('vip.billingNote')}</p>
             <p className="v-note paynote paynote--after">
-              {t('vip.agreeTerms')}{' '}
-              <Link href="/cms">{t('settings.termsOfService')}</Link>
+              {t('vip.paymentTerms')}{' '}
+              <Link href="/terms-of-service">{t('settings.termsOfService')}</Link>
             </p>
             <details className="payrefund">
               <summary>{t('vip.faqRefundQ')}</summary>

@@ -311,6 +311,110 @@ test('L88 H5 真机举报提交 → 隔离库落账', async (t) => {
   }
 });
 
+
+// 浏览器在本地模拟支付表单和异步确认，真实订单与幂等性由 payment-intent.test.js 独立校验。
+async function checkoutFlow(page) {
+  page.setDefaultTimeout(8000);
+  const plans = [1, 3, 12].map((n) => ({
+    _id: 'vip' + n, validity: n, validityType: 'month', currencyCode: 'USD', price: 10 * n,
+    amountMinor: 1000 * n, offerAmountMinor: n === 3 ? 2600 : 0, bonusCoin: n * 10,
+  }));
+  const coins = [100, 250, 500, 1000].map((n) => ({
+    _id: 'coin' + n, coin: n, bonusCoin: n / 10, currencyCode: 'USD', amountMinor: 2 * n, price: n / 50,
+  }));
+  let missing = true;
+  let submitted = 0;
+  let pending = true;
+  let attempt;
+  let lastReadAt = '';
+  await page.route(/js\.stripe\.com/, (route) => route.abort());
+  await page.route(/retrieveSettingsForUser/, (route) => route.fulfill({ json: {
+    status: true, setting: { currency: { currencyCode: 'USD', symbol: '$' },
+      payments: { stripe: { enabled: true } }, stripePublishableKey: 'pk_test_offline' },
+  } }));
+  await page.route(/fetchCoinplanByUser/, (route) => route.fulfill({ json: { status: true, data: coins } }));
+  await page.route(/fetchVipPlanByUser/, (route) => missing
+    ? route.abort() : route.fulfill({ json: { status: true, vipPlan: plans } }));
+  await page.route(/processStripe(Vip)?Payment/, (route) => {
+    submitted++;
+    const payload = route.request().postDataJSON();
+    assert.equal(payload.token, 'pm_offline');
+    assert.match(payload.checkoutAttempt, /^[0-9a-f]{32}$/);
+    attempt = payload.checkoutAttempt;
+    return route.fulfill({ json: { status: true, requires_action: true,
+      payment_intent_client_secret: 'demo', data: { orderId: '123456789012345678901234', payment_state: 'requires_action' } } });
+  });
+  await page.route(/fetchPaymentStatus/, (route) => {
+    assert.equal(new URL(route.request().url()).searchParams.get('checkoutAttempt'), attempt);
+    return route.fulfill({ json: { status: true, data: { state: pending ? 'processing' : 'succeeded', productType: 'coin' } } });
+  });
+  await page.goto('/shopping', { waitUntil: 'networkidle' });
+  await page.locator('.offer-notice[role=alert]').waitFor();
+  missing = false;
+  await page.locator('.offer-notice button').click();
+  await page.locator('.paymem__plan').first().waitFor();
+  assert.equal(await page.locator('.paymem__plan').count(), plans.length);
+  await page.locator('.shop-pay').click();
+  await page.locator('.shop-stripe [role=alert]').waitFor();
+  const pay = page.locator('.shop-stripe .btn-primary');
+  assert.ok(await pay.isDisabled());
+  await page.evaluate(() => {
+    window.Stripe = () => ({
+      elements: () => ({ create: () => {
+        const handlers = {};
+        return { on: (name, handler) => { handlers[name] = handler; }, mount: () => handlers.ready(), destroy() {} };
+      } }),
+      createPaymentMethod: async () => ({ paymentMethod: { id: 'pm_offline' } }),
+      confirmCardPayment: async () => ({ paymentIntent: { status: 'succeeded' } }),
+    });
+  });
+  await page.locator('.shop-stripe [role=alert] button').click();
+  await page.waitForFunction(() => document.querySelector('.shop-stripe .btn-primary')?.disabled === false);
+  await pay.evaluate((node) => { node.click(); node.click(); });
+  await page.locator('.payment-notice.pending').waitFor();
+  assert.equal(submitted, 1);
+  assert.ok(await pay.isDisabled());
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.locator('.payment-notice.pending').waitFor();
+  pending = false;
+  await page.locator('.payment-notice button').first().click();
+  await page.locator('.payment-notice.success').waitFor();
+  assert.equal(submitted, 1);
+  await page.goto('/account/vip', { waitUntil: 'networkidle' });
+  await page.locator('.mplan--hero').waitFor();
+  assert.equal(await page.locator('.mplan--hero .mplan__save').count(), 0);
+  const createdAt = '2026-12-11T02:00:00.000Z';
+  let inboxFailed = true;
+  await page.route(/getInboxMessages/, (route) => {
+    lastReadAt = new URL(route.request().url()).searchParams.get('lastReadAt');
+    return inboxFailed ? route.abort() : route.fulfill({ json: { status: true, data: [{
+      _id: 'message1', title: '本周更新', description: '欢迎查看本周剧集更新。'.repeat(30), createdAt, isUnread: !lastReadAt,
+    }] } });
+  });
+  await page.goto('/messages', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: /重新加载|Reload/ }).waitFor();
+  inboxFailed = false;
+  await page.getByRole('button', { name: /重新加载|Reload/ }).click();
+  await page.locator('article button[aria-expanded=false]').waitFor();
+  await page.locator('article button').click();
+  await page.locator('article button[aria-expanded=true]').waitFor();
+  await page.reload({ waitUntil: 'networkidle' });
+  assert.equal(lastReadAt, createdAt);
+}
+
+test('购买失败恢复、重复点击、延迟确认查单与公告已读', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    const context = await browser.newContext({
+      baseURL: stack.bases.frontend, locale: 'zh-CN', viewport: { width: 390, height: 844 },
+    });
+    await context.addInitScript(initScript, { token: seeded.userToken, userId: seeded.userId });
+    await checkoutFlow(await context.newPage());
+  } finally {
+    await browser.close();
+  }
+});
+
 test('手机后台登录、菜单焦点与设置入口', async () => {
   const browser = await launchChromium(loadPlaywright());
   try {
