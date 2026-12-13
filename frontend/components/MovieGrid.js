@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { catalogReturnCount } from '../lib/catalogReturn';
 import MovieCard from './MovieCard';
 import { useApp } from '../lib/store';
 
@@ -57,6 +58,7 @@ export default function MovieGrid({
 
   const gridClass = isRanking
     ? 'grid-cols-1 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7'
+    : variant === 'series' ? 'grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7'
     : 'grid-cols-2 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-7';
 
   return (
@@ -64,7 +66,7 @@ export default function MovieGrid({
       {title && <h2 className={titleClassName}>{title}</h2>}
       <div className={`grid ${gridClass} ${gridGap} px-[4vw]`}>
         {cards.map((m, i) => (
-          <MovieCard key={m._id} movie={m} variant={isRanking ? 'rank' : 'poster'} rank={isRanking ? i + 1 : null} />
+          <MovieCard key={m._id} movie={m} variant={isRanking ? 'rank' : variant} rank={isRanking ? i + 1 : null} />
         ))}
       </div>
       {failed && <div className="catalog-alert" role="alert">{t('content.loadFailed')}<button onClick={onLoadMore}>{t('common.retry')}</button></div>}
@@ -110,6 +112,12 @@ export function PagedCatalog({ fetchPage, title, variant }) {
       .finally(() => { if (alive) setLoading(false); });
     return () => { alive = false; };
   }, [page, retry, fetchPage]);
+
+  useEffect(() => {
+    if (!loading && !failed && hasMore && items.length < catalogReturnCount()) {
+      setPage((n) => n + 1);
+    }
+  }, [loading, failed, hasMore, items.length]);
 
   return <MovieGrid title={title} variant={variant} items={items}
     loading={loading && page === 1} loadingMore={loading} hasMore={hasMore} failed={failed}

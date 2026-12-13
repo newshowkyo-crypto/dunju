@@ -3,6 +3,7 @@ import { useEffect } from 'react';
 import { AppProvider } from '../lib/store';
 import { UIProvider } from '../lib/ui';
 import { CollectionProvider } from '../lib/collection';
+import { useCatalogReturn } from '../lib/catalogReturn';
 import Layout from '../components/Layout';
 // L46：归因事件统一入口（仅客户端执行，未授权分析用途时不上报）
 import { initAnalytics } from '../lib/analytics';
@@ -11,6 +12,7 @@ import { initAnalytics } from '../lib/analytics';
 // 原版通过页面组件的静态属性 noLayout 控制是否套外壳
 export default function App({ Component, pageProps }) {
   const noLayout = Component.noLayout;
+  useCatalogReturn();
 
   useEffect(() => {
     initAnalytics();

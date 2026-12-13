@@ -436,6 +436,7 @@ router.get('/getFilterContent', clientOptionalAuth, async (req, res) => {
     // L37：基础查询即包含发布 / 撤下 / 地区门控。
     const filter = availabilityFilter(req);
     const and = [];
+    if (req.query.memberOnly === '1') and.push({ vipUnlock: true });
 
     const catRaw = String(req.query.categories || '').trim();
     if (catRaw && catRaw.toUpperCase() !== 'ALL') {
@@ -465,9 +466,9 @@ router.get('/getFilterContent', clientOptionalAuth, async (req, res) => {
     if (and.length) filter.$and = [...(filter.$and || []), ...and];
 
     const sortBy = String(req.query.sortBy || '').trim().toLowerCase();
-    let sort = { createdAt: 1 };
-    if (sortBy === 'latest') sort = { releaseDate: -1 };
-    else if (sortBy === 'popular') sort = { views: -1, createdAt: -1 };
+    let sort = { createdAt: 1, _id: 1 };
+    if (sortBy === 'latest') sort = { releaseDate: -1, _id: -1 };
+    else if (sortBy === 'popular') sort = { views: -1, createdAt: -1, _id: -1 };
 
     const total = await MovieSeries.countDocuments(filter);
     const rows = await MovieSeries.find(filter).sort(sort).skip(start - 1).limit(limit).lean();

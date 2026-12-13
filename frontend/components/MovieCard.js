@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useApp } from '../lib/store';
 import { useCollection } from '../lib/collection';
 import { assetUrl, episodeHref } from '../lib/api';
+import { rememberCatalog } from '../lib/catalogReturn';
 import { PlayIcon } from './Icons';
 import MemberBadge, { isVipSeries } from './MemberBadge';
 
@@ -66,8 +67,8 @@ export default function MovieCard({ movie, variant = 'grid', rank }) {
   const row = variant === 'row' || variant === 'continue';
   return (
     <article className={`film-card film-card--${variant}`}>
-      <Link prefetch={false} href={episodeHref(film, 1)} className="film-link"
-        aria-label={`${rank ? rank + '. ' : ''}${film.name} · ${t('movieDetails.play')}`}>
+      <Link prefetch={false} href={variant === 'series' ? '/series/' + film._id : episodeHref(film, 1)} className="film-link" onClick={rememberCatalog}
+        aria-label={variant === 'series' ? film.name : `${rank ? rank + '. ' : ''}${film.name} · ${t('movieDetails.play')}`}>
         <div className="film-art">
           <Cover movie={film} />
           <MemberBadge show={isVipSeries(movie)} />

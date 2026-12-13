@@ -19,11 +19,10 @@ function toInt(v, dflt) {
 
 // 对齐原版 category/listCategory
 // 返回：{ status, message, data: [{ _id, name }] }
-// 原版不过滤 isActive（停用分类同样返回，如「古装奇幻」），按 _id 升序，仅回 _id/name
 router.get('/listCategory', clientOptionalAuth, async (req, res) => {
   try {
     const locale = resolveRequestLocale(req);
-    const rows = await Category.find().sort({ _id: 1 }).select('_id name nameLocalized').lean();
+    const rows = await Category.find({ isActive: true }).sort({ _id: 1 }).select('_id name nameLocalized').lean();
     // 旧合约 _id/name 不变；新增 localized.name 供本地化视图使用
     const data = rows.map((c) => ({
       ...c,
@@ -43,9 +42,8 @@ router.get('/fetchGenreBasedMediaContent', clientOptionalAuth, async (req, res) 
     if (!categoryId || !/^[a-f\d]{24}$/i.test(String(categoryId))) {
       return res.json({ status: false, message: 'Invalid categoryId format. It must be a valid ObjectId.' });
     }
-    // 线上实测（2026-11-13）：只校验分类是否存在，不看 isActive ——
-    // 停用的「古装奇幻」返回 { status:true, videos: [] } 而不是 Category not found.
     const category = await Category.findOne({ _id: categoryId }).lean();
+    if (category?.isActive === false) return res.json({ status: true, videos: [] });
     if (!category) {
       return res.json({ status: false, message: 'Category not found.' });
     }

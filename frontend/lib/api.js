@@ -336,9 +336,10 @@ export async function searchContentPage({ query, userId } = {}) {
 }
 
 // 对齐原版 movieSeries/getFilterContent?start=&limit=&categories=&sortBy=
-export async function fetchFilterContent({ page = 1, categories = [], languages = [], sortBy = '' }) {
+export async function fetchFilterContent({ page = 1, categories = [], languages = [], sortBy = '', memberOnly = false }) {
   const start = (page - 1) * 10 + 1;
   const qs = new URLSearchParams({ start: String(start), limit: '10' });
+  if (memberOnly) qs.set('memberOnly', '1');
   if (categories.length) qs.set('categories', categories.join(','));
   if (languages.length) qs.set('languages', languages.join(','));
   if (sortBy) qs.set('sortBy', sortBy);

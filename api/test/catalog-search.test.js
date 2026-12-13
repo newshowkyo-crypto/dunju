@@ -60,6 +60,7 @@ before(async () => {
       _id: S1,
       name: '玫瑰荆棘',
       isAutoAnimateBanner: true,
+      vipUnlock: true,
       description: '旧简介',
       nameLocalized: { 'zh-CN': '玫瑰荆棘', 'en-US': 'Rose & Thorns' },
       aliasesLocalized: { 'zh-CN': ['爱情', '带刺的玫瑰'], en: ['romance'] },
@@ -579,4 +580,15 @@ test('热搜接口不公开用户搜索历史和账号信息', async () => {
   assert.equal(body.totalResults, 1);
   assert.equal(body.data[0].keyword, 'public');
   assert.equal(Object.hasOwn(body.data[0], 'user'), false);
+});
+
+
+test('分类仅显示启用的入口，会员在分页前过滤', async () => {
+  const Category = require('../models/Category');
+  const inactive = await Category.create({ name: '停用', isActive: false, uniqueId: '#CAT37X' });
+  const { body } = await get('/api/client/category/listCategory');
+  assert.equal(ids(body.data).includes(String(inactive._id)), false);
+  const vip = await get('/api/client/movieSeries/getFilterContent?memberOnly=1&limit=1');
+  assert.equal(vip.body.totalCount, 1);
+  assert.deepEqual(ids(vip.body.filterData), [String(S1)]);
 });

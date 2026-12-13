@@ -6,7 +6,7 @@ import { useApp } from '../lib/store';
 import { fetchFilterContent } from '../lib/api';
 
 export default function FilterPage() {
-  const { t, locale } = useApp();
+  const { t, locale, mounted } = useApp();
   const { query, isReady } = useRouter();
   const categories = String(query.categories || '');
   const languages = String(query.languages || '');
@@ -24,7 +24,7 @@ export default function FilterPage() {
         {filtered && <Link href="/filter">{t('filter.reset')}</Link>}
       </div>
       {!filtered && <p className="filter-subtitle">{t('filter.discoverSubtitle')}</p>}
-      {isReady && <PagedCatalog key={JSON.stringify([categories, languages, sortBy, locale])}
+      {mounted && isReady && <PagedCatalog key={JSON.stringify([categories, languages, sortBy, locale])}
         fetchPage={fetchPage} variant="poster" />}
     </div>
   );

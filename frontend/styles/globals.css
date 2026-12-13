@@ -3488,3 +3488,10 @@ video::cue {
   .discovery-filter-panel>div {padding:15px}
   .discovery-filter-panel>div:last-child button {padding-inline:12px}
 }
+
+.series-page .series-chip[aria-current] {background:#d5234c;border-color:#ec345d;color:white}
+.series-page .series-chip--member[aria-current] {background:#e5bd7e;border-color:#e5bd7e;color:#271a08}
+.series-page .series-page__title {margin-bottom:20px}
+.series-page .movies-grid-section>.grid {row-gap:22px}
+@media(min-width:768px) {.series-page .movies-grid-section>.grid {padding-inline:0}}
+@media(max-width:767px) {.series-page .movies-grid-section>.grid {column-gap:10px;row-gap:16px}}
