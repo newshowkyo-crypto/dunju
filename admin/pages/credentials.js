@@ -12,10 +12,10 @@ const copy = {
   zh: {
     all: '全部配置', active: '已启用', review: '待处理', failed: '测试异常', missing: '未填写',
     draft: '草稿', disabled: '已停用', ok: '测试通过', skipped: '已跳过', untested: '未测试',
-    format: '校验格式', test: '测试', enable: '启用', disable: '停用', rotate: '轮换', save: '保存草稿',
+    format: '校验格式', test: '测试连接', enable: '启用', disable: '停用', rotate: '轮换', save: '保存草稿',
     rollback: '回滚', history: '变更历史', close: '关闭', edit: '管理', add: '填写', audit: '操作审计',
     loading: '处理中…', error: '操作未完成，请检查网络或管理员权限后重试。', retry: '重试',
-    value: '新值', search: '搜索配置名称或字段', provider: '全部分组', empty: '没有符合条件的配置', reset: '清除筛选',
+    newValue: '新值', search: '搜索配置名称或字段', provider: '全部分组', empty: '没有符合条件的配置', reset: '清除筛选',
     export: '导出脱敏配置', import: '导入配置', noHistory: '暂无记录', view: '查看',
     noTest: '此项没有自动测试，不能直接启用。', testFirst: '请先测试当前版本，通过后才能启用。',
     change: '将停用当前值并生成新草稿，需要重新测试和启用。确认继续？',
@@ -30,7 +30,7 @@ const copy = {
     format: 'Check format', test: 'Test', enable: 'Enable', disable: 'Disable', rotate: 'Rotate', save: 'Save draft',
     rollback: 'Roll back', history: 'History', close: 'Close', edit: 'Manage', add: 'Set up', audit: 'Audit log',
     loading: 'Working…', error: 'Action failed. Check your connection and admin permissions.', retry: 'Retry',
-    value: 'New value', search: 'Search name or field key', provider: 'All groups', empty: 'No matching fields', reset: 'Clear filters',
+    newValue: 'New value', search: 'Search name or field key', provider: 'All groups', empty: 'No matching fields', reset: 'Clear filters',
     export: 'Export masked data', import: 'Import settings', noHistory: 'No entries', view: 'View',
     noTest: 'No automated test available. This field cannot be enabled directly.', testFirst: 'Test this version before enabling it.',
     change: 'This replaces the current value with a draft. You must test and enable it again. Continue?',
@@ -148,7 +148,7 @@ function CredentialEditor({ field, close, c, refresh, zh }) {
     <Modal.Body>
       <div className="vault-meta"><Status field={field} c={c} /> {provider}.{key} {present && '· v' + field.version}</div>
       <label className="cfg-input">
-        <span>{c.value} {field.secret && <small>{c.sensitive}</small>}</span>
+        <span>{c.newValue} {field.secret && <small>{c.sensitive}</small>}</span>
         <input type={field.secret ? 'password' : 'text'} value={value} autoComplete="new-password"
           onChange={(e) => { setValue(e.target.value); setFeedback(null); }} disabled={busy} />
       </label>

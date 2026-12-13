@@ -53,7 +53,10 @@ const REQUIRED_FIELDS = [
 
 test('P1 后台侧边菜单提供凭证中心入口', () => {
   assert.match(layout, /href:\s*'\/credentials'/, 'Layout 缺少 /credentials 菜单项');
-  assert.match(layout, /label:\s*'凭证中心'/, '菜单项文案应为凭证中心');
+  assert.match(layout, /labels\[href\.slice\(1\)\]/, '侧边菜单按路由读取多语言文案');
+  const dictionary = read('admin/lib/i18n.js');
+  assert.match(dictionary, /credentials:\s*'凭证中心'/);
+  assert.match(dictionary, /credentials:\s*'Credentials'/);
 });
 
 test('P1 凭证中心覆盖十组供应商字段', () => {
@@ -74,10 +77,12 @@ test('P1 凭证中心提供保存、测试、启用、停用、轮换、回滚�
     assert.ok(page.includes(label), `凭证中心缺少「${label}」操作`);
   }
   assert.match(page, /rollback/, '缺少回滚动作调用');
-  assert.match(page, /setHistoryFor/, '缺少历史弹窗状态');
-  assert.match(page, /onHistory/, '字段行未接入历史入口');
+  assert.match(page, /aria-expanded=\{history\}.*setHistory\(!history\)/, '缺少历史展开按钮');
+  assert.match(page, /<History target=\{field\}/, '字段编辑器未接入历史入口');
+  assert.match(page, /disabled=\{busy \|\| !!value \|\| !tested\}/, '未测试版本不得启用');
   assert.match(page, /导出脱敏配置/, '缺少脱敏导出入口');
-  assert.match(page, /导入部署配置/, '缺少部署配置导入入口');
+  assert.match(page, /导入配置/, '缺少部署配置导入入口');
+  assert.match(page, /onChange=\{\(e\) => importConfig\(e.target.files/, '未接入配置文件导入');
   assert.match(page, /credentials\.sanitized\.json/, '导出文件名应明确为脱敏配置');
 });
 
