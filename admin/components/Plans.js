@@ -1,3 +1,4 @@
+import PageHeader from './PageHeader';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Layout from './Layout';
@@ -168,12 +169,8 @@ export default function Plans({ kind }) {
 
   return (
     <Layout t={t} lang={lang} setLang={setLang}>
-      <div className="ops-heading">
-        <h1>{title}{current && ' · ' + current.total}</h1>
-        <button type="button" className="ops-primary plans-add" onClick={() => open('save')} disabled={!current || currencyMissing}>
-          <TablerIcon name="plus" size={18} />{add}
-        </button>
-      </div>
+      <PageHeader title={<>{title}{current && ' · ' + current.total}</>} action={add} actionClass="plans-add"
+        onAction={() => open('save')} disabled={!current || currencyMissing} />
       <section className="cfg-group plan-context">
         <div className="reward-line">
           <h2>{tr('站点报价币种', 'Site currency')} · {!current ? '—' : code || tr('未配置', 'Not configured')}</h2>

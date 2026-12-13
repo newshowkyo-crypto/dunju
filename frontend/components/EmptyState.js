@@ -1,11 +1,13 @@
-import React from 'react';
+import { useState } from 'react';
 
-export default function EmptyState({ text, image = '/assets/images/nothing.webp', maxW = '240px' }) {
+export default function EmptyState({ text, image, maxW = '240px', children }) {
+  const [failed, setFailed] = useState('');
   return (
-    <div className="flex flex-col items-center justify-center py-16">
-      {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={image} alt="" className="w-full" style={{ maxWidth: maxW }} />
-      <h2 className="mt-4 text-white/70 font-normal">{text}</h2>
+    <div className="catalog-empty">
+      {image && image !== failed && <img src={image} alt="" style={{ maxWidth: maxW, width: '100%' }}
+        onError={() => setFailed(image)} />}
+      <h2>{text}</h2>
+      {children}
     </div>
   );
 }

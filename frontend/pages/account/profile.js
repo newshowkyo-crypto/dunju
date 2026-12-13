@@ -1,10 +1,11 @@
+import UserBar from '../../components/UserBar';
 import { downloadLinks } from '../../lib/download';
 import { useState } from 'react';
 import Link from 'next/link';
 import AccountLayout from '../../components/AccountLayout';
 import { useApp } from '../../lib/store';
 import { useUI } from '../../lib/ui';
-import { api, assetUrl, getToken, persistAuth, resendVerificationEmail } from '../../lib/api';
+import { api, getToken, persistAuth, resendVerificationEmail } from '../../lib/api';
 import { AuthField } from '../../components/AuthFields';
 import { ChevronRightSmall, GearIcon, WalletIcon, RewardStarIcon, ListIcon, InviteIcon } from '../../components/Icons';
 
@@ -13,11 +14,8 @@ function Identity({ user }) {
   const { openLogin } = useUI();
   const [draft, setDraft] = useState(null);
   const [busy, setBusy] = useState(false);
-  const [failed, setFailed] = useState(false);
   const [error, setError] = useState('');
   const [message, setMessage] = useState('');
-  const name = user?.name || user?.email || t('profile.guest');
-  const image = assetUrl(user?.image || user?.profileImage || user?.profilePic);
   const edit = (value) => { setError(''); setMessage(''); setDraft(value); };
   const save = async (e) => {
     e.preventDefault();
@@ -58,20 +56,10 @@ function Identity({ user }) {
   };
 
   return <section className="viewer-id">
-    <div className="viewer-head">
-      <span className="viewer-avatar" aria-hidden="true">
-        {image && !failed ? <img src={image} alt="" onError={() => setFailed(true)} /> : Array.from(name.trim())[0]}
-      </span>
-      <div>
-        <h1 dir="auto">{name}</h1>
-        <p>{user ? user.email : t('account.signInPrompt')}</p>
-        {user && <small dir="ltr">ID · {user.uniqueId || user._id}</small>}
-      </div>
-      {!user ? <button className="viewer-primary" onClick={() => openLogin('/account/profile')}>{t('nav.signIn')}</button>
+    <UserBar right={!user ? <button className="viewer-primary" onClick={() => openLogin('/account/profile')}>{t('nav.signIn')}</button>
         : draft === null && <button className="viewer-secondary" disabled={busy} onClick={() => edit(user.name || '')}>
           {t('profile.editName')}
-        </button>}
-    </div>
+        </button>} />
     {draft !== null && <form className="viewer-edit" onSubmit={save}>
       <AuthField label={t('profile.name')} name="nickname" autoFocus maxLength={60} autoComplete="nickname"
         value={draft} dir="auto" onChange={(e) => edit(e.target.value)} disabled={busy} />

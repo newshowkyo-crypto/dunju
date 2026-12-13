@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { PlayIcon } from '../components/Icons';
 import MemberBadge from '../components/MemberBadge';
+import MovieSlider, { Arrow } from '../components/MovieSlider';
 import MovieCard, { Cover, displayMovie, SaveMovie } from '../components/MovieCard';
 import SeoHead from '../components/SeoHead';
 import { useApp } from '../lib/store';
@@ -65,12 +66,6 @@ export async function getServerSideProps(context) {
       },
     },
   };
-}
-
-function Arrow({ back }) {
-  return <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-    <path d={back ? 'm15 5-7 7 7 7' : 'm9 5 7 7-7 7'} />
-  </svg>;
 }
 
 function Spotlight({ movies }) {
@@ -148,31 +143,6 @@ function Spotlight({ movies }) {
   );
 }
 
-function Shelf({ title, items, href, rank = false, more }) {
-  const { t } = useApp();
-  const rail = useRef(null);
-  if (!items.length) return null;
-  const move = (step) => rail.current.scrollBy({
-    left: step * rail.current.clientWidth * .88,
-    behavior: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-  });
-  return (
-    <section className="shelf" aria-label={title}>
-      <div className="shelf-head">
-        <h2>{title}</h2>
-        <Link href={href} prefetch={false}>{more || t('home.seeAll')}<Arrow /></Link>
-        {items.length > 6 && <div dir="ltr">
-          <button type="button" aria-label={t('home.previous') + ' · ' + title} onClick={() => move(-1)}><Arrow back /></button>
-          <button type="button" aria-label={t('home.next') + ' · ' + title} onClick={() => move(1)}><Arrow /></button>
-        </div>}
-      </div>
-      <div ref={rail} className="shelf-rail no-scrollbar">
-        {items.map((movie, i) => <MovieCard key={movie._id} movie={movie} rank={rank ? i + 1 : null} />)}
-      </div>
-    </section>
-  );
-}
-
 export default function HomePage({ initialBanners, initialTrending, initialWeek, initialGenres, initialOK, initialLocale, seo }) {
   const { t, locale } = useApp();
   const router = useRouter();
@@ -241,13 +211,13 @@ export default function HomePage({ initialBanners, initialTrending, initialWeek,
         <h1>{t(loading ? 'home.loading' : 'home.emptyTitle')}</h1>
         {!loading && <p>{t('home.emptySubtitle')}</p>}
       </div>}
-      <Shelf title={t('home.recommended')} items={other.slice(0, 12)} href="/for-you" />
-      <Shelf title={t('home.popular')} items={trending} href="/ranking" rank />
-      <Shelf title={t('home.recent')} items={week.slice(0, 12)} href="/new" />
-      <Shelf title={t('home.vipExclusive')} items={vip.slice(0, 12)} href="/account/vip" more={t('home.viewPlans')} />
+      <MovieSlider title={t('home.recommended')} movies={other.slice(0, 12)} moreHref="/for-you" />
+      <MovieSlider title={t('home.popular')} movies={trending} moreHref="/ranking" rank />
+      <MovieSlider title={t('home.recent')} movies={week.slice(0, 12)} moreHref="/new" />
+      <MovieSlider title={t('home.vipExclusive')} movies={vip.slice(0, 12)} moreHref="/account/vip" moreText={t('home.viewPlans')} />
       {genres.map((g) => (
-        <Shelf key={g.categoryId || g.categoryName} title={g.localized?.categoryName || g.categoryName} items={g.movies.slice(0, 12)}
-          href={`/genres?s=${encodeURIComponent(g.categoryName + '-movies')}`} />
+        <MovieSlider key={g.categoryId || g.categoryName} title={g.localized?.categoryName || g.categoryName} movies={g.movies.slice(0, 12)}
+          moreHref={`/genres?s=${encodeURIComponent(g.categoryName + '-movies')}`} />
       ))}
       {!!catalog.length && <section className="catalog-all">
         <h2>{t('home.allMovies')}</h2>

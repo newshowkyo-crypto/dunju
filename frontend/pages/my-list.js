@@ -1,3 +1,4 @@
+import EmptyState from '../components/EmptyState';
 import React from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/router';
@@ -41,11 +42,10 @@ export default function MyListPage() {
         </div>}
         {(!mounted || loading) && !rows.length ? <p role="status" className="catalog-empty">{t('common.loading')}</p>
           : !rows.length && !failed ? (
-            <div className="catalog-empty">
-              <h2>{t(recent ? 'myList.noHistory' : guest ? 'myList.signInHint' : 'myList.noSaved')}</h2>
+            <EmptyState text={t(recent ? 'myList.noHistory' : guest ? 'myList.signInHint' : 'myList.noSaved')}>
               {!recent && guest && <button onClick={() => openLogin(router.asPath)}>{t('myList.signIn')}</button>}
               <Link href="/genres">{t('myList.browse')}</Link>
-            </div>
+            </EmptyState>
           ) : (
             <div className="library-grid">
               {rows.map((entry) => {

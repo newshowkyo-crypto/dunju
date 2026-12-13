@@ -3912,3 +3912,9 @@ dialog.access-card::backdrop { background: #07060ac9; backdrop-filter: blur(7px)
 .site-language-menu button[aria-pressed=true] { color: #ff9eac; background: #ff567322; }
 .site-language button:focus-visible { outline: 2px solid #ff859b; outline-offset: -2px; border-radius: 8px; }
 @media (max-width: 1099px) { .site-language > button span { display: none; } }
+
+.shelf-head button { width: 44px; height: 44px; }
+.shelf-head button:disabled { opacity: .38; cursor: default; background: transparent; }
+.shelf-head a { min-height: 44px; }
+.shelf-head h2 { min-width: 0; overflow-wrap: anywhere; }
+.shelf-head > div { flex-shrink: 0; }
