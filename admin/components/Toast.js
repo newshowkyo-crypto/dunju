@@ -1,11 +1,20 @@
 import { toast as rtoast } from 'react-toastify';
 
-// 统一 toast 出口（原版使用 react-toastify，容器 div.Toastify）
+// Repeated responses from a single interaction share one notification.
+function notify(type, message) {
+  if (!message) return;
+  return rtoast(message, {
+    type, toastId: type + ':' + message,
+    role: type === 'error' ? 'alert' : 'status',
+    autoClose: type === 'error' ? 6000 : 2600,
+  });
+}
+
 export const toast = {
-  success: (msg) => rtoast.success(msg),
-  error: (msg) => rtoast.error(msg),
-  info: (msg) => rtoast.info(msg),
-  warning: (msg) => rtoast.warning(msg),
+  success: (msg) => notify('success', msg),
+  error: (msg) => notify('error', msg),
+  info: (msg) => notify('info', msg),
+  warning: (msg) => notify('warning', msg),
 };
 
 export default toast;

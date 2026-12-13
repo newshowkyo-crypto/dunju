@@ -130,7 +130,7 @@ export default function Layout({ children, t = i18n.zh, lang = 'zh', setLang }) 
           </Link>
         </header>
         <main className="ops-main">
-          <ToastContainer />
+          <ToastContainer limit={2} position="bottom-right" hideProgressBar />
           {children}
         </main>
       </div>

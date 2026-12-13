@@ -402,3 +402,56 @@ test('后台：撤销市场后展示显式不可售且不回退伪造金额', as
   assert.equal(revokedRow.amountMinor, null);
   assert.equal(revokedRow.offerAmountMinor, null);
 });
+
+test('站点报价币种切换同步套餐，优惠价可为零，错误配置不改生效值', async (t) => {
+  guard(t);
+  const request = async (method, path, values) => {
+    const res = await fetch(`http://127.0.0.1:${PORT}/api/admin/${path}`, {
+      method, headers: adminHeaders(), body: JSON.stringify(values),
+    });
+    return { status: res.status, body: await res.json() };
+  };
+  const jpy = await request('POST', 'currency/create', {
+    name: 'JPY', symbol: '¥', currencyCode: 'jpy', countryCode: 'JP',
+  });
+  const id = jpy.body.data._id;
+  assert.equal((await request('PUT', 'currency/setdefault?currencyId=' + id)).status, 200);
+  assert.equal((await request('PUT', 'currency/setdefault/' + new mongoose.Types.ObjectId())).status, 400);
+  const active = await request('GET', 'currency/fetchCurrency');
+  assert.equal(active.body.site.currencyCode, 'JPY');
+  assert.equal(active.body.scale, 0);
+  assert.equal(active.body.data.find((v) => v._id === id).isDefault, true);
+  assert.equal((await request('DELETE', 'currency/delete/' + id)).status, 409);
+  const plan = { price: 500, offerPrice: 0, coin: 100, bonusCoin: 0, priceCurrency: 'JPY' };
+  for (const change of [{ price: 1.2 }, { coin: -1 }, { bonusCoin: 1.5 }, { offerPrice: 501 }]) {
+    assert.equal((await request('POST', 'coinPlan/store', { ...plan, ...change })).status, 400);
+  }
+  assert.equal((await request('POST', 'coinPlan/store', { ...plan, priceCurrency: 'USD' })).status, 409);
+  const created = await request('POST', 'coinPlan/store', plan);
+  assert.equal(created.status, 200);
+  const planId = created.body.data._id;
+  const display = async () => {
+    const res = await fetch(`http://127.0.0.1:${PORT}/api/client/coinplan/fetchCoinplanByUser`, {
+      headers: { key: 'l69-market-client-key' },
+    });
+    return (await res.json()).data.find((v) => v._id === planId);
+  };
+  const visible = await display();
+  assert.equal(visible.currencyCode, 'JPY');
+  assert.equal(visible.offerAmountMinor, 500);
+  for (let i = 0; i < 2; i += 1) {
+    const disabled = await request('PUT', 'coinPlan/update/' + planId, { isActive: false });
+    assert.equal(disabled.body.data.isActive, false);
+  }
+  assert.equal(await display(), undefined);
+  const vip = { price: 800, offerPrice: 700, validity: 1, validityType: 'month' };
+  assert.equal((await request('POST', 'vipPlan/storeVipPlan', { ...vip, validity: 0 })).status, 400);
+  const createdVip = await request('POST', 'vipPlan/storeVipPlan', { ...vip, bonusCoin: 30 });
+  assert.equal(createdVip.status, 200);
+  const publicVip = await fetch(`http://127.0.0.1:${PORT}/api/client/vipPlan/fetchVipPlanByUser`, {
+    headers: { key: 'l69-market-client-key' },
+  });
+  const published = (await publicVip.json()).vipPlan.find((v) => v._id === createdVip.body.data._id);
+  assert.equal(published.validity, 1);
+  assert.equal(published.bonusCoin, undefined, '只发会员时长时不对外承诺额外金币');
+});

@@ -13,7 +13,7 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { execFileSync } = require('node:child_process');
+const { chromium } = require('playwright');
 
 // 隔离进程内也启用受控沙箱适配器，用于真实策略分支断言（非生产）
 process.env.PAYMENT_ADAPTER = 'sandbox';
@@ -82,51 +82,29 @@ async function enableStripe() {
   assert.equal(res.json.status, true, `开启沙箱支付失败：${res.text}`);
 }
 
-function browserCli() {
-  try {
-    execFileSync('agent-browser', ['--version'], { stdio: 'ignore', timeout: 10000 });
-    return 'agent-browser';
-  } catch {
-    return null;
-  }
-}
-
-function browserEval(cli, expression, session) {
-  const out = execFileSync(
-    cli,
-    ['eval', expression, '--session', session, '--json'],
-    { encoding: 'utf8', timeout: 30000 }
-  );
-  const text = out.trim();
-  const start = text.indexOf('[');
-  if (start === -1) throw new Error(`浏览器返回无法解析：${text.slice(0, 200)}`);
-  return JSON.parse(text.slice(start));
-}
-
 async function measureViewport({ width, height, locale, path }) {
-  const cli = browserCli();
-  if (!cli) return null;
-  const session = `l53-market-${locale}-${width}`;
-  const url = `${stack.bases.frontend}/${locale}${path}`;
-  execFileSync(cli, ['open', url, '--session', session], { stdio: 'ignore', timeout: 30000 });
-  execFileSync(cli, ['set', 'viewport', String(width), String(height), '--session', session], {
-    stdio: 'ignore',
-    timeout: 30000,
+  const browser = await chromium.launch({
+    headless: true,
+    executablePath: process.env.E2E_CHROMIUM_EXECUTABLE || undefined,
   });
-  const values = browserEval(
-    cli,
-    '[location.href,document.documentElement.lang,document.documentElement.dir,innerWidth,scrollWidth,document.body.innerText.length,(document.body.innerText.match(/[\\u4e00-\\u9fff]/g)||[]).length]',
-    session
-  );
-  return {
-    url: values[0],
-    lang: values[1],
-    dir: values[2],
-    innerWidth: values[3],
-    scrollWidth: values[4],
-    textLength: values[5],
-    cjkCount: values[6],
-  };
+  try {
+    const page = await browser.newPage({ locale, viewport: { width, height } });
+    const response = await page.goto(stack.bases.frontend + '/' + locale + path, { waitUntil: 'networkidle' });
+    assert.equal(response.status(), 200);
+    assert.equal(new URL(page.url()).pathname, '/' + locale + path);
+    await page.evaluate(() => document.fonts.ready);
+    return await page.evaluate(() => ({
+      url: location.href,
+      lang: document.documentElement.lang,
+      dir: document.documentElement.dir,
+      innerWidth: window.innerWidth,
+      scrollWidth: document.documentElement.scrollWidth,
+      textLength: document.body.innerText.length,
+      cjkCount: (document.body.innerText.match(/[\u4e00-\u9fff]/g) || []).length,
+    }));
+  } finally {
+    await browser.close();
+  }
 }
 
 test.before(async () => {
@@ -303,17 +281,14 @@ test('市场目录约束：国家代码唯一（真实模型索引）', async ()
   void mongoose;
 });
 
-test('移动端与 RTL 页面外壳', { timeout: 120000 }, async (t) => {
-  if (!browserCli()) {
-    t.skip('未提供 agent-browser CLI，跳过真机视口检查（服务端 lang/dir 合约仍由 operations 矩阵覆盖）');
-    return;
-  }
+test('移动端与 RTL 页面外壳', { timeout: 120000 }, async () => {
   const mobile = await measureViewport({
     width: 390,
     height: 844,
     locale: 'en-US',
     path: '/account/vip',
   });
+  assert.ok(mobile.textLength > 0);
   assert.equal(mobile.lang, 'en-US');
   assert.equal(mobile.dir, 'ltr');
   assert.equal(mobile.innerWidth, 390);
@@ -326,6 +301,7 @@ test('移动端与 RTL 页面外壳', { timeout: 120000 }, async (t) => {
     locale: 'ar-SA',
     path: '/account/vip',
   });
+  assert.ok(rtl.textLength > 0);
   assert.equal(rtl.lang, 'ar-SA');
   assert.equal(rtl.dir, 'rtl');
   assert.equal(rtl.innerWidth, 1280);

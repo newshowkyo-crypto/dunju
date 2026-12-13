@@ -2,6 +2,9 @@ const express = require('express');
 const VipPlan = require('../models/VipPlan');
 const { adminAuth } = require('../middlewares/auth');
 
+const { planActions } = require('../lib/admin-plan');
+const actions = planActions(VipPlan, 'vip');
+
 const router = express.Router();
 router.use(adminAuth);
 
@@ -30,36 +33,10 @@ router.get('/getById/:id', async (req, res) => {
 });
 
 // 新增
-router.post('/storeVipPlan', async (req, res) => {
-  try {
-    const data = await VipPlan.create(req.body);
-    res.json({ status: true, message: 'VipPlan created', data });
-  } catch (err) {
-    res.status(500).json({ status: false, message: err.message });
-  }
-});
+router.post('/storeVipPlan', actions.save);
+router.put('/updateVipPlan/:id', actions.save);
+router.delete('/delete/:id', actions.remove);
 
-// 更新
-router.put('/updateVipPlan/:id', async (req, res) => {
-  try {
-    const data = await VipPlan.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    res.json({ status: true, message: 'VipPlan updated', data });
-  } catch (err) {
-    res.status(500).json({ status: false, message: err.message });
-  }
-});
-
-// 删除
-router.delete('/delete/:id', async (req, res) => {
-  try {
-    await VipPlan.findByIdAndDelete(req.params.id);
-    res.json({ status: true, message: 'VipPlan deleted' });
-  } catch (err) {
-    res.status(500).json({ status: false, message: err.message });
-  }
-});
-
-// 启用开关（兼容路径参数与 vipPlanId 查询参数）
 router.put('/isActiveOrNot/:id', async (req, res) => {
   try {
     const plan = await VipPlan.findById(req.params.id);

@@ -30,7 +30,8 @@ router.get('/fetchVipPlanByUser', clientOptionalAuth, async (req, res) => {
   try {
     const setting = await loadSetting();
     const [vipPlan, ctx] = await Promise.all([
-      VipPlan.find({ isActive: true }).sort({ price: 1 }).lean(),
+      // Membership fulfillment grants time only. Legacy bonusCoin is not a granted benefit.
+      VipPlan.find({ isActive: true }).select('-bonusCoin').sort({ price: 1 }).lean(),
       resolveDisplayMarket({ req, setting }),
     ]);
     let offers = new Map();

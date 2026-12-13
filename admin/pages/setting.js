@@ -7,7 +7,6 @@ import Modal from '../components/Modal';
 import Input from '../components/Input';
 import Button from '../components/Button';
 import TablerIcon from '../components/TablerIcon';
-import Switch from '../components/Switch';
 import { toast } from '../components/Toast';
 import { api } from '../lib/api';
 import { i18n } from '../lib/i18n';
@@ -446,246 +445,116 @@ function ReportReasonTab({ t, reasons, loadReasons }) {
 }
 
 // ===================== 货币 =====================
-function CurrencyTab({ t, lang, currencies, loadCurrencies }) {
+function CurrencyTab({ t, lang, currencies, site, loadCurrencies, busy, setBusy }) {
+  const zh = lang === 'zh';
+  const tr = (cn, en) => zh ? cn : en;
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
   const [modal, setModal] = useState(null);
-  const [form, setForm] = useState({ name: '', symbol: '', currencyCode: '', countryCode: '' });
-  const [errors, setErrors] = useState({});
-
-  const openModal = (row) => {
-    setForm(
-      row
-        ? {
-            name: row.name || '',
-            symbol: row.symbol || '',
-            currencyCode: row.currencyCode || '',
-            countryCode: row.countryCode || '',
-          }
-        : { name: '', symbol: '', currencyCode: '', countryCode: '' }
-    );
-    setErrors({});
-    setModal({ mode: row ? 'edit' : 'add', row });
-  };
-
-  const submit = () => {
-    const e = {};
-    if (!form.name) e.name = t.currency.nameRequired;
-    if (!form.symbol) e.symbol = t.currency.symbolRequired;
-    if (!form.currencyCode) e.currencyCode = t.currency.currencyCodeRequired;
-    if (!form.countryCode) e.countryCode = t.currency.countryCodeRequired;
-    setErrors(e);
-    if (Object.keys(e).length) return;
-    const body = { ...form, currencyId: modal.row?._id };
-    const req =
-      modal.mode === 'edit'
-        ? api.put('/api/admin/currency/update', body)
-        : api.post('/api/admin/currency/create', form);
-    req
-      .then((res) => {
-        if (res.status) {
-          toast.success(res.message);
-          setModal(null);
-          loadCurrencies();
-        } else toast.error(res.message);
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  const remove = (row) => {
-    if (!window.confirm(t.common.areYouSure)) return;
-    api
-      .del(`/api/admin/currency/delete?currencyId=${row._id}`)
-      .then((res) => {
-        if (res.status) {
-          toast.success(res.message);
-          loadCurrencies();
-        } else toast.error(res.message);
-      })
-      .catch(() => toast.error(t.setting.failedToDeleteReward));
-  };
-
-  const setDefault = (row) => {
-    if (row.isDefault) return;
-    api
-      .put(`/api/admin/currency/setdefault?currencyId=${row._id}`)
-      .then((res) => {
-        if (res.status) {
-          toast.success(res.message);
-          setTimeout(() => loadCurrencies(), 1000);
-        } else toast.error(res.message);
-      })
-      .catch((err) => toast.error(err.message));
-  };
-
-  // 原版为 server 分页（API 返回全量，前端切片）
-  const rows = currencies.slice((page - 1) * size, page * size);
-
+  const [error, setError] = useState('');
+  const [notice, setNotice] = useState('');
+  const current = Math.min(page, Math.max(1, Math.ceil(currencies.length / size)));
+  const { row, action } = modal || {};
+  const active = tr('当前站点币种', 'Current site currency');
+  const apply = tr('设为站点币种', 'Use for site prices');
+  const effect = tr('影响未单独配置地区报价的套餐。价格数字保持原值，不会自动换汇。已有订单不变。',
+    'Plans without regional pricing keep their numeric prices. No automatic conversion. Existing orders stay unchanged.');
+  const edit = (action, row = {}) => { setError(''); setNotice(''); setModal({ action, row }); };
+  const name = (v) => [v.currencyCode, v.name].join(' · ');
+  const op = { apply, remove: t.common.delete, add: tr('新增货币', 'Add currency'), edit: t.common.edit };
   const columns = [
-    { Header: t.common.no, Cell: ({ index }) => <span>{index + 1}</span> },
-    {
-      Header: t.setting.name,
-      Cell: ({ row }) => <span className="text-capitalize">{row.name}</span>,
-    },
-    {
-      Header: t.setting.symbol,
-      Cell: ({ row }) => <span className="text-capitalize">{row.symbol}</span>,
-    },
-    {
-      Header: t.setting.currencyCode,
-      Cell: ({ row }) => <span className="text-capitalize">{row.currencyCode}</span>,
-    },
-    {
-      Header: t.setting.countryCode,
-      Cell: ({ row }) => <span className="text-capitalize">{row.countryCode}</span>,
-    },
-    {
-      Header: t.setting.default,
-      Cell: ({ row }) => (
-        <Switch label={t.setting.default + ' · ' + row.currencyCode} value={row.isDefault} onChange={() => setDefault(row)} disabled={row.isDefault} />
-      ),
-    },
-    {
-      Header: t.setting.createdDate,
-      Cell: ({ row }) => (
-        <span className="text-capitalize">{fmtLongDate(row.createdAt)}</span>
-      ),
-    },
-    {
-      Header: t.common.action,
-      Cell: ({ row }) => (
-        <div className="action-button">
-          <Button
-            label={t.common.edit + ' · ' + (row.name || row.title || row.productKey || row.code || row._id)}
-            btnIcon={<TablerIcon name="pencil" size={18} className="text-secondary" />}
-            onClick={() => openModal(row)}
-          />
-          <Button
-            label={t.common.delete + ' · ' + (row.name || row.title || row.productKey || row.code || row._id)}
-            btnIcon={<TablerIcon name="trash" size={18} className="text-secondary" />}
-            onClick={() => remove(row)}
-          />
-        </div>
-      ),
-    },
-  ];
-
-  return (
-    <>
-      <div className="user-table real-user mb-3">
-        <div className="user-table-top">
-          <div style={{ width: '100%' }}>
-            <h5
-              style={{
-                fontWeight: '500',
-                fontSize: '20px',
-                marginTop: '5px',
-                marginBottom: '4px',
-              }}
-            >
-              {t.setting.currency}
-            </h5>
-          </div>
-          <div className="col-6 d-flex justify-content-end">
-            <div className="ms-auto ">
-              <div className="new-fake-btn d-flex ">
-                <Button
-                  btnIcon={<TablerIcon name="plus" size={20} className="" />}
-                  btnName={t.setting.new}
-                  onClick={() => openModal(null)}
-                />
-              </div>
-            </div>
-          </div>
-        </div>
-        <Table
-          columns={columns}
-          rows={rows}
-          rowKey="_id"
-          colSpan={8}
-          emptyText={t.common.noDataFound}
-        />
-        <Pagination
-          type="server"
-          total={currencies.length}
-          rowsPerPage={size}
-          activePage={page}
-          onPageChange={setPage}
-          onRowsPerPageChange={(n) => {
-            setSize(n);
-            setPage(1);
-          }}
-          lang={lang}
-        />
+    { Header: tr('货币', 'Currency'), Cell: ({ row }) => <strong>{row.currencyCode} · {row.symbol}</strong> },
+    { Header: tr('名称', 'Name'), body: 'name' },
+    { Header: tr('国家或地区', 'Region'), body: 'countryCode' },
+    { Header: tr('站点报价', 'Site pricing'), Cell: ({ row }) => row.isDefault
+      ? <strong className="txn-credit">{tr('已生效', 'Active')}</strong>
+      : <button className="reward-action" onClick={() => edit('apply', row)}>{apply}</button> },
+    { Header: t.common.action, Cell: ({ row }) => (
+      <div className="action-button">
+        <Button label={op.edit + ' · ' + name(row)} btnIcon={<TablerIcon name="pencil" size={18} />} onClick={() => edit('edit', row)} />
+        <Button label={op.remove + ' · ' + name(row)} btnIcon={<TablerIcon name="trash" size={18} />}
+          disabled={row.isDefault} onClick={() => edit('remove', row)} />
       </div>
+    ) },
+  ];
+  async function save(e) {
+    e.preventDefault();
+    if (busy) return;
+    const body = Object.fromEntries(new FormData(e.currentTarget));
+    if (body.currencyCode) body.currencyCode = body.currencyCode.toUpperCase();
+    const base = '/api/admin/currency/';
+    setBusy(true);
+    setError('');
+    try {
+      const result = await ({
+        add: () => api.post(base + 'create', body),
+        edit: () => api.put(base + 'update/' + row._id, body),
+        remove: () => api.del(base + 'delete/' + row._id),
+        apply: () => api.put(base + 'setdefault/' + row._id, {}),
+      }[action])();
+      if (!result.status) {
+        setError(tr('未能保存，请核对货币代码和当前默认货币。', 'Check the code and current default currency.'));
+        return;
+      }
+      const fresh = await api.get(base + 'fetchCurrency');
+      const candidate = fresh.data?.find((v) => v._id === result.data?._id);
+      if (!fresh.status || (action === 'remove' ? !!candidate : !candidate)
+        || (action === 'apply' && (!candidate.isDefault || fresh.site?.currencyCode !== row.currencyCode))) throw new Error();
+      setModal(null);
+      if (action === 'add') setPage(1);
+      loadCurrencies();
+      setNotice((candidate?.currencyCode || row.currencyCode) + ' · ' + tr('已保存并核对', 'Saved and verified'));
+    } catch {
+      setModal(null);
+      loadCurrencies();
+      toast.error(tr('未收到保存确认，请重新核对列表。', 'No confirmation. Check the list before retrying.'));
+    } finally { setBusy(false); }
+  }
 
-      <Modal
-        open={!!modal}
-        onClose={() => setModal(null)}
-        title={modal?.mode === 'edit' ? t.currency.editCurrency : t.currency.addCurrency}
-        footer={
-          <div className="m-3 d-flex justify-content-end">
-            <Button btnName={t.common.close} newClass="close-model-btn" onClick={() => setModal(null)} />
-            <Button
-              btnName={t.common.submit}
-              type="button"
-              newClass="submit-btn"
-              style={{ borderRadius: '0.5rem', width: '80px', marginLeft: '10px' }}
-              onClick={submit}
-            />
-          </div>
-        }
-      >
-        <form>
-          <div className="row sound-add-box" style={{ overflowX: 'hidden' }}>
-            <Input
-              type="text"
-              label={t.currency.name}
-              name="name"
-              value={form.name}
-              errorMessage={errors.name}
-              onChange={(e) => {
-                setForm({ ...form, name: e.target.value });
-                setErrors({ ...errors, name: '' });
-              }}
-            />
-            <Input
-              label={t.currency.symbol}
-              name="symbol"
-              value={form.symbol}
-              errorMessage={errors.symbol}
-              onChange={(e) => {
-                setForm({ ...form, symbol: e.target.value });
-                setErrors({ ...errors, symbol: '' });
-              }}
-            />
-            <Input
-              label={t.currency.currencyCode}
-              name="currencyCode"
-              value={form.currencyCode}
-              errorMessage={errors.currencyCode}
-              onChange={(e) => {
-                setForm({ ...form, currencyCode: e.target.value });
-                setErrors({ ...errors, currencyCode: '' });
-              }}
-            />
-            <Input
-              label={t.currency.countryCode}
-              name="countryCode"
-              value={form.countryCode}
-              errorMessage={errors.countryCode}
-              onChange={(e) => {
-                setForm({ ...form, countryCode: e.target.value });
-                setErrors({ ...errors, countryCode: '' });
-              }}
-            />
-          </div>
-        </form>
-      </Modal>
-    </>
-  );
+  return <>
+    <section className="cfg-group">
+      <div className="reward-line">
+        <h2>{active} · {site?.currencyCode || '—'} {site?.symbol}</h2>
+        <button className="reward-action" onClick={() => edit('add')}>{op.add}</button>
+      </div>
+      <p>{effect}</p>
+      {site && !currencies.some((v) => v.isDefault) && <p className="txn-note">
+        {tr('站点当前使用独立保存的币种。下方列表尚未匹配。', 'The site uses a saved currency outside this list.')}
+      </p>}
+    </section>
+    {notice && <p className="ops-result" role="status">{notice}</p>}
+    <div className="user-table">
+      <Table rows={currencies.slice((current - 1) * size, current * size)} columns={columns}
+        emptyText={tr('暂无其他货币，可新增后切换。', 'Add a currency to switch site pricing.')} />
+      <Pagination lang={lang} total={currencies.length} type="client" activePage={current} rowsPerPage={size}
+        onPageChange={setPage} onRowsPerPageChange={(value) => { setPage(1); setSize(value); }} />
+    </div>
+    <Modal open={!!modal} title={op[action]} width={480} onClose={() => !busy && setModal(null)}>
+      {modal && <form onSubmit={save} className="reward-editor">
+        {action === 'apply' ? <>
+          <strong>{site?.currencyCode || '—'} → {name(row)}</strong>
+          <p>{effect}</p>
+        </> : action === 'remove' ? <p>{tr('确认删除', 'Delete')} {name(row)}?</p> : <>
+          <label>{tr('货币名称', 'Currency name')}<input autoFocus name="name" required maxLength={64} defaultValue={row.name} /></label>
+          <label>{tr('货币符号', 'Symbol')}<input name="symbol" required maxLength={64} defaultValue={row.symbol} /></label>
+          <label>{tr('三位货币代码', 'Three-letter code')}
+            <input name="currencyCode" required maxLength={3} pattern="[a-zA-Z]{3}" placeholder="USD"
+              readOnly={row.isDefault} defaultValue={row.currencyCode} />
+          </label>
+          <label>{tr('国家或地区代码', 'Region code')}<input name="countryCode" maxLength={64} defaultValue={row.countryCode} /></label>
+          {row.isDefault && <p>{tr('更改代码前，请先切换到其他站点币种。', 'Switch the site currency before changing this code.')}</p>}
+        </>}
+        {error && <p role="alert">{error}</p>}
+        <div className="reward-line">
+          <button type="button" disabled={busy} onClick={() => setModal(null)}>{t.common.close}</button>
+          <button type="submit" disabled={busy} className={action === 'remove' ? 'reward-delete' : 'reward-submit'}>
+            {action === 'apply' || action === 'remove' ? op[action] : t.common.submit}
+          </button>
+        </div>
+      </form>}
+    </Modal>
+  </>;
 }
-
 
 export default function Setting() {
   const [lang, setLang] = useLang('zh');
@@ -713,7 +582,7 @@ export default function Setting() {
     localStorage.setItem(STORAGE_KEY, key);
   }
   useEffect(() => {
-    const previous = localStorage.getItem(STORAGE_KEY);
+    const previous = new URLSearchParams(window.location.search).get('tab') || localStorage.getItem(STORAGE_KEY);
     if (SECTIONS.some(([key]) => key === previous)) setTab(previous);
   }, []);
   useEffect(() => {
@@ -729,7 +598,10 @@ export default function Setting() {
       if (list) {
         const res = await api.get(tab === 'currency' ? '/api/admin/currency/fetchCurrency' : '/api/admin/reportReason/get');
         if (!res.status) throw new Error();
-        if (active) setRows(res.data || []);
+        if (active) {
+          setRows(res.data || []);
+          if (tab === 'currency') setSetting(res.site || null);
+        }
       } else {
         const data = await readSettings();
         if (active) setSetting(data);
@@ -764,7 +636,7 @@ export default function Setting() {
         <button onClick={reload}>{zh ? '重试' : 'Retry'}</button>
       </div> : !(list ? rows : setting) ? <div className="ops-feedback" role="status">{zh ? '读取设置中…' : 'Loading…'}</div>
         : tab === 'reportReason' ? <ReportReasonTab t={t} reasons={rows} loadReasons={reload} />
-        : tab === 'currency' ? <CurrencyTab t={t} lang={lang} currencies={rows} loadCurrencies={reload} />
+        : tab === 'currency' ? <CurrencyTab t={t} lang={lang} currencies={rows} site={setting} loadCurrencies={reload} busy={busy} setBusy={setBusy} />
         : <SettingsForm key={tab} {...{ t, lang, tab, setting, setSetting, draft, setDraft, busy, setBusy }} />}
     </Layout>
   );

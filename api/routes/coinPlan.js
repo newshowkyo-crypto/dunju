@@ -2,6 +2,9 @@ const express = require('express');
 const CoinPlan = require('../models/CoinPlan');
 const { adminAuth } = require('../middlewares/auth');
 
+const { planActions } = require('../lib/admin-plan');
+const actions = planActions(CoinPlan, 'coin');
+
 const router = express.Router();
 router.use(adminAuth);
 
@@ -30,36 +33,10 @@ router.get('/getById/:id', async (req, res) => {
 });
 
 // 新增
-router.post('/store', async (req, res) => {
-  try {
-    const data = await CoinPlan.create(req.body);
-    res.json({ status: true, message: 'CoinPlan created', data });
-  } catch (err) {
-    res.status(500).json({ status: false, message: err.message });
-  }
-});
+router.post('/store', actions.save);
+router.put('/update/:id', actions.save);
+router.delete('/delete/:id', actions.remove);
 
-// 更新
-router.put('/update/:id', async (req, res) => {
-  try {
-    const data = await CoinPlan.findByIdAndUpdate(req.params.id, req.body, { new: true });
-    res.json({ status: true, message: 'CoinPlan updated', data });
-  } catch (err) {
-    res.status(500).json({ status: false, message: err.message });
-  }
-});
-
-// 删除
-router.delete('/delete/:id', async (req, res) => {
-  try {
-    await CoinPlan.findByIdAndDelete(req.params.id);
-    res.json({ status: true, message: 'CoinPlan deleted' });
-  } catch (err) {
-    res.status(500).json({ status: false, message: err.message });
-  }
-});
-
-// 启用开关（兼容路径参数与 coinPlanId 查询参数）
 router.put('/handleSwitch/:id', async (req, res) => {
   try {
     const plan = await CoinPlan.findById(req.params.id);
