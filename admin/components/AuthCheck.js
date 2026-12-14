@@ -1,10 +1,12 @@
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/router';
+import useLang from '../lib/useLang';
 
 const PUBLIC_PATHS = ['/', '/login', '/forgotPassword', '/reset-password', '/Registration'];
 
 export default function AuthCheck({ children }) {
   const router = useRouter();
+  const [, , restoringLanguage] = useLang();
   const isPublic = PUBLIC_PATHS.includes(router.pathname);
   const [active, setActive] = useState(false);
 
@@ -36,6 +38,6 @@ export default function AuthCheck({ children }) {
     };
   }, [router.isReady, isPublic, router.pathname, router.asPath]);
 
-  if (isPublic || active) return children;
+  if (isPublic || (active && !restoringLanguage)) return children;
   return <main className="ops-login" role="status">LumeDrama…</main>;
 }

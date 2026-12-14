@@ -173,7 +173,8 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
   .ops-shell { display: block; }
   .ops-rail, .ops-location > span { display: none; }
   .ops-top { padding: 0 8px; min-height: 58px; gap: 6px; }
-  .ops-top select { padding: 0 3px; font-size: 13px; }
+  .ops-top select { field-sizing: content; min-width: 76px; padding: 0 3px; font-size: 13px; }
+  .ops-location { text-wrap: balance; }
   .ops-nav a { min-height: 44px; }
   .ops-main { padding: 16px 12px 44px; }
 }
