@@ -70,7 +70,7 @@ function Identity({ user }) {
         </button>
       </div>
     </form>}
-    {user?.emailVerified === false && draft === null && <div className="viewer-verify">
+    {user?.emailVerified === false && !user.operatorLogin && draft === null && <div className="viewer-verify">
       <span>{t('profile.emailUnverified')}</span>
       <button onClick={verify} disabled={busy}>{t('profile.resendVerification')}</button>
     </div>}
@@ -94,6 +94,15 @@ export default function ProfilePage() {
   return <AccountLayout active="profile">
     <div className="viewer-profile">
       <Identity user={user} key={user?._id || 'guest'} />
+      {user?.operatorLogin && <a className="viewer-invite" href={user.operatorLogin} target="_blank" rel="noopener noreferrer">
+        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
+          strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 2 3.5 5.5V11c0 5.5 4.5 9.2 8.5 11 4-1.8 8.5-5.5 8.5-11V5.5Z" />
+          <path d="m8.5 12 2.3 2.3 4.7-5" />
+        </svg>
+        <div><strong>{t('profile.operatorLogin')}</strong><p>{t('profile.operatorHint')}</p></div>
+        <ChevronRightSmall />
+      </a>}
       <div className="viewer-balance">
         <section>
           <h2>{t('dashboard.wallet')}</h2>

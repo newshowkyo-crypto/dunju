@@ -17,13 +17,14 @@ function tokenTtl(env = process.env) {
   return env.JWT_EXPIRE || '24h';
 }
 
-function signClientToken(user, env = process.env) {
+function signClientToken(user, env = process.env, operatorVersion) {
   return jwt.sign(
     {
       id: user._id,
       role: 'user',
       aud: CLIENT_AUDIENCE,
       sv: Number(user.sessionVersion ?? 0),
+      ...(operatorVersion != null ? { ov: operatorVersion } : {}),
     },
     env.JWT_SECRET,
     { expiresIn: tokenTtl(env) }

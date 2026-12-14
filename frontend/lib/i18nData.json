@@ -182,6 +182,8 @@
       "permanent": "Delete permanently"
     },
     "profile": {
+      "operatorLogin": "Open admin panel",
+      "operatorHint": "Sign in again to verify your administrator access.",
       "forYou": "For You",
       "rewards": "Rewards",
       "myAccount": "My Account",
@@ -980,6 +982,8 @@
       "permanent": "永久删除"
     },
     "profile": {
+      "operatorLogin": "进入后台",
+      "operatorHint": "需再次登录，验证管理员身份。",
       "forYou": "推荐",
       "rewards": "奖励",
       "myAccount": "我的账户",
@@ -1778,6 +1782,8 @@
       "permanent": "永久刪除"
     },
     "profile": {
+      "operatorLogin": "進入後台",
+      "operatorHint": "請重新登入以驗證管理員身分。",
       "forYou": "推薦",
       "rewards": "獎勵",
       "myAccount": "我的帳戶",
@@ -2576,6 +2582,8 @@
       "permanent": "حذف نهائي"
     },
     "profile": {
+      "operatorLogin": "فتح لوحة الإدارة",
+      "operatorHint": "سجّل الدخول مجددًا للتحقق من صلاحيات الإدارة.",
       "forYou": "لك",
       "rewards": "المكافآت",
       "myAccount": "حسابي",
@@ -3374,6 +3382,8 @@
       "permanent": "স্থায়ীভাবে মুছুন"
     },
     "profile": {
+      "operatorLogin": "অ্যাডমিন প্যানেলে যান",
+      "operatorHint": "অ্যাডমিন হিসেবে আবার সাইন ইন করুন।",
       "forYou": "আপনার জন্য",
       "rewards": "পুরস্কার",
       "myAccount": "আমার অ্যাকাউন্ট",
@@ -4172,6 +4182,8 @@
       "permanent": "Supprimer définitivement"
     },
     "profile": {
+      "operatorLogin": "Accéder à l’administration",
+      "operatorHint": "Reconnectez-vous pour confirmer vos droits.",
       "forYou": "Pour vous",
       "rewards": "Récompenses",
       "myAccount": "Mon compte",
@@ -4970,6 +4982,8 @@
       "permanent": "Dauerhaft löschen"
     },
     "profile": {
+      "operatorLogin": "Verwaltung öffnen",
+      "operatorHint": "Zur Bestätigung bitte erneut als Administrator anmelden.",
       "forYou": "Für dich",
       "rewards": "Belohnungen",
       "myAccount": "Mein Konto",
@@ -5768,6 +5782,8 @@
       "permanent": "हमेशा के लिए हटाएँ"
     },
     "profile": {
+      "operatorLogin": "एडमिन पैनल खोलें",
+      "operatorHint": "पुष्टि करने के लिए एडमिन के रूप में फिर से साइन इन करें।",
       "forYou": "आपके लिए",
       "rewards": "पुरस्कार",
       "myAccount": "मेरा खाता",
@@ -6566,6 +6582,8 @@
       "permanent": "Elimina definitivamente"
     },
     "profile": {
+      "operatorLogin": "Apri il pannello di gestione",
+      "operatorHint": "Accedi di nuovo per confermare i permessi di amministratore.",
       "forYou": "Per te",
       "rewards": "Premi",
       "myAccount": "Il mio account",
@@ -7364,6 +7382,8 @@
       "permanent": "Hapus permanen"
     },
     "profile": {
+      "operatorLogin": "Buka panel admin",
+      "operatorHint": "Masuk lagi untuk memverifikasi akses admin.",
       "forYou": "Untuk Anda",
       "rewards": "Hadiah",
       "myAccount": "Akun Saya",
@@ -8162,6 +8182,8 @@
       "permanent": "完全に削除"
     },
     "profile": {
+      "operatorLogin": "管理画面を開く",
+      "operatorHint": "管理者権限を確認するため、再度ログインしてください。",
       "forYou": "おすすめ",
       "rewards": "リワード",
       "myAccount": "マイアカウント",
@@ -8960,6 +8982,8 @@
       "permanent": "영구 삭제"
     },
     "profile": {
+      "operatorLogin": "관리자 페이지 열기",
+      "operatorHint": "관리자 권한을 확인하려면 다시 로그인하세요.",
       "forYou": "추천",
       "rewards": "리워드",
       "myAccount": "내 계정",
@@ -9758,6 +9782,8 @@
       "permanent": "कायमचे हटवा"
     },
     "profile": {
+      "operatorLogin": "प्रशासन पॅनल उघडा",
+      "operatorHint": "प्रशासक म्हणून पुन्हा साइन इन करा.",
       "forYou": "तुमच्यासाठी",
       "rewards": "बक्षिसे",
       "myAccount": "माझे खाते",
@@ -10556,6 +10582,8 @@
       "permanent": "Excluir permanentemente"
     },
     "profile": {
+      "operatorLogin": "Acessar o painel administrativo",
+      "operatorHint": "Entre de novo para confirmar seu acesso de administrador.",
       "forYou": "Para você",
       "rewards": "Recompensas",
       "myAccount": "Minha conta",
@@ -11354,6 +11382,8 @@
       "permanent": "Удалить навсегда"
     },
     "profile": {
+      "operatorLogin": "Открыть панель управления",
+      "operatorHint": "Войдите ещё раз, чтобы подтвердить права администратора.",
       "forYou": "Для вас",
       "rewards": "Награды",
       "myAccount": "Мой аккаунт",
@@ -12152,6 +12182,8 @@
       "permanent": "Eliminar definitivamente"
     },
     "profile": {
+      "operatorLogin": "Ir al panel de administración",
+      "operatorHint": "Vuelve a iniciar sesión para confirmar tu acceso de administrador.",
       "forYou": "Para ti",
       "rewards": "Recompensas",
       "myAccount": "Mi cuenta",
@@ -12950,6 +12982,8 @@
       "permanent": "Futa kabisa"
     },
     "profile": {
+      "operatorLogin": "Fungua paneli ya usimamizi",
+      "operatorHint": "Ingia tena ili kuthibitisha ruhusa za msimamizi.",
       "forYou": "Kwako",
       "rewards": "Zawadi",
       "myAccount": "Akaunti yangu",
@@ -13748,6 +13782,8 @@
       "permanent": "Kalıcı olarak sil"
     },
     "profile": {
+      "operatorLogin": "Yönetim paneline git",
+      "operatorHint": "Yönetici yetkini doğrulamak için tekrar giriş yap.",
       "forYou": "Sana özel",
       "rewards": "Ödüller",
       "myAccount": "Hesabım",
@@ -14546,6 +14582,8 @@
       "permanent": "శాశ్వతంగా తొలగించండి"
     },
     "profile": {
+      "operatorLogin": "అడ్మిన్ ప్యానెల్ తెరవండి",
+      "operatorHint": "అడ్మిన్ అనుమతిని నిర్ధారించడానికి మళ్లీ సైన్ ఇన్ చేయండి.",
       "forYou": "మీ కోసం",
       "rewards": "రివార్డ్‌లు",
       "myAccount": "నా ఖాతా",
@@ -15344,6 +15382,8 @@
       "permanent": "நிரந்தரமாக நீக்கு"
     },
     "profile": {
+      "operatorLogin": "நிர்வாகப் பலகையைத் திற",
+      "operatorHint": "நிர்வாக அணுகலைச் சரிபார்க்க மீண்டும் உள்நுழையவும்.",
       "forYou": "உங்களுக்காக",
       "rewards": "வெகுமதிகள்",
       "myAccount": "என் கணக்கு",
@@ -16142,6 +16182,8 @@
       "permanent": "ہمیشہ کے لیے حذف کریں"
     },
     "profile": {
+      "operatorLogin": "ایڈمن پینل کھولیں",
+      "operatorHint": "منتظم کی حیثیت کی تصدیق کے لیے دوبارہ سائن ان کریں۔",
       "forYou": "آپ کے لیے",
       "rewards": "انعامات",
       "myAccount": "میرا اکاؤنٹ",
@@ -16977,6 +17019,8 @@
       "permanent": "Xóa vĩnh viễn"
     },
     "profile": {
+      "operatorLogin": "Vào trang quản trị",
+      "operatorHint": "Đăng nhập lại để xác minh quyền quản trị.",
       "forYou": "Đề xuất",
       "rewards": "Phần thưởng",
       "myAccount": "Tài khoản của tôi",

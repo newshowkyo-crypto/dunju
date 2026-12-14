@@ -48,6 +48,14 @@ const clientAuth = (req, res, next) => {
   next();
 };
 
+async function currentViewer(user, decoded) {
+  if ((user.sessionVersion ?? 0) !== decoded.sv) return false;
+  if (!user.operatorId) return decoded.ov === undefined;
+  const operator = await Admin.findById(user.operatorId).select('isActive email sessionVersion').lean();
+  return operator && operator.isActive !== false && operator.email === user.email &&
+    (operator.sessionVersion ?? 0) === decoded.ov;
+}
+
 // 2) key + 可选 token —— 用于需要识别用户但未登录也可访问的接口
 const clientOptionalAuth = async (req, res, next) => {
   const key = req.headers['key'];
@@ -61,7 +69,7 @@ const clientOptionalAuth = async (req, res, next) => {
     try {
       const decoded = verify(String(raw).replace(/^Bearer\s+/i, '').trim(), CLIENT_AUDIENCE);
       const user = await User.findById(decoded.id).lean();
-      if (user && !user.isBlocked && (user.sessionVersion ?? 0) === decoded.sv) {
+      if (user && !user.isBlocked && await currentViewer(user, decoded)) {
         req.user = { id: user._id, role: 'user', blocked: false };
       }
     } catch (e) {
@@ -88,7 +96,7 @@ const clientUserAuth = async (req, res, next) => {
     if (user.isBlocked) {
       return sendClientError(res, 403, CODES.ACCOUNT_BLOCKED, 'Account blocked');
     }
-    if ((user.sessionVersion ?? 0) !== decoded.sv) {
+    if (!await currentViewer(user, decoded)) {
       return sendClientError(res, 401, CODES.SESSION_REVOKED, 'Session revoked !');
     }
     req.user = { id: user._id, role: 'user', blocked: false };

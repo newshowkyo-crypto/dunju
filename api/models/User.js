@@ -5,7 +5,9 @@ const userSchema = new mongoose.Schema(
   {
     name: { type: String, required: true, trim: true },
     email: { type: String, required: true, unique: true, lowercase: true, trim: true },
-    password: { type: String, required: true },
+    // Only the deployment tool can create a linked viewer. It has no second password.
+    operatorId: { type: mongoose.Schema.Types.ObjectId, ref: 'Admin', immutable: true, unique: true, sparse: true },
+    password: { type: String, required() { return !this.operatorId; } },
     image: { type: String, default: '' },
     coins: { type: Number, default: 0 },
     // 对齐原版用户合约的展示字段

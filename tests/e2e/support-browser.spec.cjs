@@ -492,6 +492,43 @@ test('购买失败恢复、重复点击、延迟确认查单与公告已读', as
   }
 });
 
+test('个人中心仅显示已绑定管理员的入口，新窗口仍需后台登录', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    const operator = await conn.collection('admins').findOne({ email: seeded.adminEmail });
+    await conn.collection('users').insertOne({
+      operatorId: operator._id, name: 'Operator', email: operator.email,
+      emailVerified: false, coins: 0, sessionVersion: 0,
+    });
+    const context = await browser.newContext({ baseURL: stack.bases.frontend, viewport: { width: 360, height: 800 } });
+    const viewer = await context.newPage();
+    const link = viewer.getByRole('link', { name: /进入后台/ });
+    await viewer.goto('/zh-CN/account', { waitUntil: 'networkidle' });
+    assert.equal(await link.count(), 0);
+    await viewer.goto('/zh-CN/login?redirect=/account', { waitUntil: 'networkidle' });
+    await viewer.locator('input[name=email]').fill(seeded.adminEmail);
+    await viewer.locator('input[name=password]').fill(PASSWORD);
+    await viewer.locator('input[name=password]').press('Enter');
+    await link.waitFor();
+    assert.equal(await link.getAttribute('href'), stack.bases.admin + '/login');
+    assert.ok(await viewer.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    const pending = context.waitForEvent('page');
+    await link.click();
+    const panel = await pending;
+    await panel.waitForURL(stack.bases.admin + '/login');
+    assert.equal(await panel.evaluate(() => localStorage.getItem('admin_token')), null);
+    await panel.locator('#loginEmail').fill(seeded.adminEmail);
+    await panel.locator('#loginPassword').fill(PASSWORD);
+    await panel.locator('#loginPassword').press('Enter');
+    await panel.waitForURL(stack.bases.admin + '/dashboard');
+    assert.equal(await viewer.evaluate(() => localStorage.getItem('admin_token')), null);
+    await viewer.reload({ waitUntil: 'networkidle' });
+    await link.waitFor();
+  } finally {
+    await browser.close();
+  }
+});
+
 test('后台八种界面语言能切换、刷新保留，切换不改变前台配置', async () => {
   const browser = await launchChromium(loadPlaywright());
   try {

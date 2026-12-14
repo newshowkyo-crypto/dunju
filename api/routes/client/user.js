@@ -1,6 +1,7 @@
 const { isVipActive } = require('../../services/playback-policy');
 const express = require('express');
 const User = require('../../models/User');
+const Admin = require('../../models/Admin');
 const Setting = require('../../models/Setting');
 const CoinHistory = require('../../models/CoinHistory');
 const ledger = require('../../services/ledger');
@@ -105,6 +106,7 @@ const publicUser = (u) => ({
   uniqueId: u.uniqueId || '',
   isAnonymouse: !!u.isAnonymouse,
   emailVerified: u.emailVerified !== false,
+  ...(u.operatorId ? { operatorLogin: mailOrigin('admin') + '/login' } : {}),
 });
 
 // 对齐原版 user/loginOrSignUp
@@ -121,6 +123,7 @@ router.post('/loginOrSignUp', clientAuth, async (req, res) => {
     }
 
     let user = await User.findOne({ email });
+    let operatorVersion;
     const isNew = !user;
     // Existing clients omit intent. Explicit login must never create an account.
     if ((intent === 'login' && isNew) || (intent === 'register' && !isNew)) {
@@ -146,6 +149,16 @@ router.post('/loginOrSignUp', clientAuth, async (req, res) => {
         emailVerified: false,
       });
       await grantRegisterReward(user);
+    } else if (user.operatorId) {
+      // A viewer session can never authorize an admin request. Only explicit
+      // sign-in may use the credential of a provisioned, active operator.
+      const operator = intent === 'login' && !user.isBlocked && await Admin.findOne({
+        _id: user.operatorId, email: user.email, isActive: { $ne: false },
+      });
+      if (!operator || !await operator.comparePassword(password)) {
+        return sendClientError(res, 400, CODES.INVALID_CREDENTIALS, 'Oops ! Invalid details!');
+      }
+      operatorVersion = operator.sessionVersion ?? 0;
     } else {
       const isMatch = await user.comparePassword(password);
       if (!isMatch) return sendClientError(res, 400, CODES.INVALID_CREDENTIALS, 'Oops ! Invalid details!');
@@ -155,7 +168,7 @@ router.post('/loginOrSignUp', clientAuth, async (req, res) => {
     res.json({
       status: true,
       message: isNew ? 'Registered successfully' : 'Login successful',
-      data: { token: signClientToken(user), user: publicUser(user) },
+      data: { token: signClientToken(user, process.env, operatorVersion), user: publicUser(user) },
     });
   } catch (err) {
     sendClientError(res, 500, CODES.INTERNAL_ERROR, err.message);
@@ -181,6 +194,7 @@ router.post('/authenticateOrRegister', clientAuth, async (req, res) => {
       return sendClientError(res, 400, inputError.code, inputError.message);
     }
     let user = await User.findOne({ email });
+    if (user?.operatorId) return sendClientError(res, 400, CODES.INVALID_CREDENTIALS, 'Oops ! Invalid details!');
     if (!user) {
       const referralCode = 'REF' + Math.random().toString(36).slice(2, 10).toUpperCase();
       if (!validateNewClientPassword(password).ok) {
@@ -637,7 +651,7 @@ router.post('/forgotPassword', clientAuth, async (req, res) => {
       // L93：节流键按 HMAC 最小化，不落原始邮箱
       const verdict = await rateLimitHit({ key: `client:forgot:${hashIdentifier(email)}` });
       const user = await User.findOne({ email }).lean();
-      if (verdict.allowed && user && !user.isBlocked) {
+      if (verdict.allowed && user && !user.isBlocked && !user.operatorId) {
         // L93-C：凭证签发、outbox 写入或投递故障不得改变公开合同；
         // 只记录受控诊断字段（阶段 + 错误码），不回显邮箱、令牌或供应商原始错误。
         try {
@@ -686,7 +700,7 @@ router.post('/resetPassword', clientAuth, async (req, res) => {
       return sendClientError(res, 400, CODES.INVALID_TOKEN, '重置链接无效或已过期');
     }
     const user = await User.findById(hint.doc.targetId).lean();
-    if (!user) return sendClientError(res, 400, CODES.INVALID_TOKEN, '重置链接无效或已过期');
+    if (!user || user.operatorId) return sendClientError(res, 400, CODES.INVALID_TOKEN, '重置链接无效或已过期');
     if (user.isBlocked) {
       // L92：与验证一致——先校验账号条件，封禁不消费令牌
       return sendClientError(res, 403, CODES.ACCOUNT_BLOCKED, 'Account blocked');

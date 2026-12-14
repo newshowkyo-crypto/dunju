@@ -186,6 +186,7 @@ before(async () => {
       JWT_SECRET: 'l13-integration-secret-0123456789',
       RATE_LIMIT_MAX: '100000',
       AUTH_RATE_LIMIT_MAX: '10000',
+      ADMIN_URL: 'http://127.0.0.1:18212',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
@@ -243,6 +244,63 @@ async function clientLoginOrSignUp(email, password) {
   });
   return { status: res.status, body: await res.json() };
 }
+
+test('绑定管理员仅共享登录凭据，前台会话受改密和停用约束', async () => {
+  const email = 'linked@example.test';
+  const { provisionViewer } = require('../scripts/provision-operator-viewer');
+  const User = require('../models/User');
+  const Admin = require('../models/Admin');
+  const login = async (password, intent = 'login', path = 'loginOrSignUp') => {
+    const res = await fetch(BASE + '/api/client/user/' + path, {
+      method: 'POST', headers: { 'Content-Type': 'application/json', key: CLIENT_KEY },
+      body: JSON.stringify({ email, password, intent }),
+    });
+    return res.json();
+  };
+  const profile = (token) => fetch(BASE + '/api/client/user/fetchProfile', {
+    headers: { key: CLIENT_KEY, Authorization: 'Bearer ' + token },
+  });
+  await mongoose.connect(MONGO_URI);
+  try {
+    const admin = await Admin.create({ email, name: 'Managed', password: ADMIN_P0 });
+    await Admin.create({ email: USER_A_EMAIL, name: 'Independent', password: ADMIN_P0 });
+    await assert.rejects(provisionViewer(USER_A_EMAIL), /Existing viewer/);
+    const independent = await clientLoginOrSignUp(USER_A_EMAIL, USER_PASSWORD);
+    assert.equal(independent.body.data.user.operatorLogin, undefined);
+    assert.equal(await provisionViewer(email), 'created');
+    assert.equal(await provisionViewer(email), 'already linked');
+    const viewer = await User.findOne({ email }).lean();
+    assert.equal(viewer.password, undefined);
+    assert.equal(viewer.coins, 0);
+    assert.equal((await login(USER_PASSWORD)).status, false);
+    assert.equal((await login(ADMIN_P0, 'register')).status, false);
+    assert.equal((await login(ADMIN_P0, 'login', 'authenticateOrRegister')).status, false);
+    const { data } = await login(ADMIN_P0);
+    assert.equal(data.user.operatorLogin, 'http://127.0.0.1:18212/login');
+    assert.equal(data.user.operatorId, undefined);
+    assert.equal(jwt.decode(data.token).aud, CLIENT_AUDIENCE);
+    assert.equal((await profile(data.token)).status, 200);
+    const denied = await fetch(BASE + '/api/admin/admin/getProfile', {
+      headers: { key: ADMIN_KEY, Authorization: data.token },
+    });
+    assert.equal(denied.status, 401);
+    const operator = await adminLogin(email, ADMIN_P0);
+    const change = await fetch(BASE + '/api/admin/admin/updatePassword', {
+      method: 'PUT', headers: { key: ADMIN_KEY, Authorization: operator.token, 'Content-Type': 'application/json' },
+      body: JSON.stringify({ oldPass: ADMIN_P0, newPass: ADMIN_P1, confirmPass: ADMIN_P1 }),
+    });
+    assert.equal((await change.json()).status, true);
+    assert.equal((await profile(data.token)).status, 401);
+    assert.equal((await login(ADMIN_P0)).status, false);
+    const fresh = await login(ADMIN_P1);
+    assert.equal(fresh.status, true);
+    await Admin.updateOne({ _id: admin._id }, { $set: { isActive: false } });
+    assert.equal((await profile(fresh.data.token)).status, 401);
+    assert.equal((await login(ADMIN_P1)).status, false);
+  } finally {
+    await mongoose.disconnect();
+  }
+});
 
 test('集成：客户端/管理端登录签发各自受众 token', async () => {
   const client = await clientLoginOrSignUp(USER_A_EMAIL, USER_PASSWORD);

@@ -1,6 +1,7 @@
 const express = require('express');
 const mongoose = require('mongoose');
 const Admin = require('../models/Admin');
+const User = require('../models/User');
 const Report = require('../models/Report');
 const { adminAuth } = require('../middlewares/auth');
 const { validateAdminPassword } = require('../lib/password-policy');
@@ -111,14 +112,26 @@ router.put('/updateProfile', adminAuth, async (req, res) => {
       // L106：邮箱变更与凭证版本推进一次原子完成，条件含提交时邮箱与版本；
       // 随后全局撤销更旧的未使用凭证（跨用途），避免「邮箱已改但旧链接仍留存活窗口」。
       const expectedVersion = Number(admin.credentialVersion ?? 0);
-      const updated = await Admin.findOneAndUpdate(
+      const changeEmail = (session) => Admin.findOneAndUpdate(
         { _id: admin._id, email: admin.email, ...credentialVersionFilter(expectedVersion) },
         {
           $set: { name: admin.name, image: admin.image, email: nextEmail },
           $inc: { credentialVersion: 1 },
         },
-        { returnDocument: 'after' }
+        { returnDocument: 'after', session }
       );
+      const linked = await User.exists({ operatorId: admin._id });
+      const updated = linked ? await mongoose.connection.transaction(async (session) => {
+        const account = await changeEmail(session);
+        if (!account) return null;
+        const viewer = await User.updateOne(
+          { _id: linked._id, operatorId: admin._id, email: admin.email },
+          { $set: { email: nextEmail, emailVerified: false }, $inc: { sessionVersion: 1, credentialVersion: 1 } },
+          { session }
+        );
+        if (!viewer.matchedCount) throw new Error('Linked viewer changed');
+        return account;
+      }) : await changeEmail();
       if (!updated) {
         logger.error('admin_update_profile.conflict', '后台资料提交时账号状态已变化', {
           stage: 'profile-email-conflict',
@@ -136,6 +149,7 @@ router.put('/updateProfile', adminAuth, async (req, res) => {
     }
     res.json({ status: true, message: 'Admin profile has been updated.', data: toPayload(admin) });
   } catch (err) {
+    if (err.code === 11000) return res.json({ status: false, message: '邮箱已被使用' });
     logger.error('admin_update_profile.failed', '后台资料更新失败', {
       error: String((err && err.message) || err),
     });

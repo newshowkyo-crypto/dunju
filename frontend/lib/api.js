@@ -75,7 +75,10 @@ export function getCachedUser() {
   const raw = localStorage.getItem('user');
   if (!raw || raw === 'null' || raw === 'undefined') return null;
   try {
-    return JSON.parse(raw);
+    const user = JSON.parse(raw);
+    // Only a live profile response may supply a management destination.
+    if (user) delete user.operatorLogin;
+    return user;
   } catch (e) {
     return null;
   }
