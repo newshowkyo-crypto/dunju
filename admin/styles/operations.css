@@ -483,6 +483,7 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
 .catalog-toolbar form { flex: 1; max-width: 480px; }
 .catalog-toolbar input { min-width: 0; flex: 1; }
 .catalog-actions { flex-wrap: wrap; }
+.ops-heading .catalog-actions button:has(> .bi-arrow-clockwise:only-child) { width: 44px; }
 .catalog-actions :is(button,a), .catalog-toolbar :is(button,input,select) {
   background: #fff; border: 1px solid #d9dce8; color: #363954; border-radius: 9px; min-height: 42px;
   padding: 8px 13px; font-size: 14px; font-weight: 500; text-decoration: none;
@@ -838,6 +839,7 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
 
 .ops-main .plans-add { display: inline-flex; gap: 5px; align-items: center; padding: 10px 15px; border-radius: 10px; border: 0; font-size: 14px; font-weight: 600; }
 .ops-main .plans-add:disabled { opacity: .6; }
+.plan-count { display: inline-block; min-width: 1ch; font-variant-numeric: tabular-nums; }
 .plan-context .reward-line > div { display: flex; gap: 18px; flex-wrap: wrap; }
 .plan-context .reward-line a { font-weight: 600; font-size: 14px; color: #4e3d9f; padding-block: 6px; }
 .plan-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; min-width: 0; }

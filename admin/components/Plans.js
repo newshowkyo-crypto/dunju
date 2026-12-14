@@ -170,7 +170,7 @@ export default function Plans({ kind }) {
 
   return (
     <Layout t={t} lang={lang} setLang={setLang}>
-      <PageHeader title={<>{title}{current && ' · ' + current.total}</>} action={add} actionClass="plans-add"
+      <PageHeader title={<>{title} · <span className="plan-count">{current?.total ?? '–'}</span></>} action={add} actionClass="plans-add"
         onAction={() => open('save')} disabled={!current || currencyMissing} />
       <section className="cfg-group plan-context">
         <div className="reward-line">

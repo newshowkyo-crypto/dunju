@@ -264,7 +264,9 @@ export default function Market() {
         setValue={(tab) => changeQuery({ tab, market: '', state: '' })} />
       <section className="cfg-group plan-context">
         <div className="reward-line">
-          <h2>{data ? markets.length : '—'} {tr('个市场', 'markets')} · {current} {data ? prices.filter((v) => v.state === 'live').length : '—'}</h2>
+          <h2><span className="plan-count">{data ? markets.length : '–'}</span> {tr('个市场', 'markets')} · {current}{' '}
+            <span className="plan-count">{data ? prices.filter((v) => v.state === 'live').length : '–'}</span>
+          </h2>
           <div>
             <Link href="/coinPlan">{t.plan.coinPlan}</Link>
             <Link href="/vipPlan">{t.plan.vipPlan}</Link>
