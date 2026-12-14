@@ -212,6 +212,7 @@ before(async () => {
     seriesId: seriesRes.json.data._id,
     videoId: String(videoId),
     userId: register.json.data.user._id || register.json.data.userId,
+    userEmail: email,
     userToken: register.json.data.token,
     adminEmail: admin.email,
   };
@@ -495,11 +496,12 @@ test('购买失败恢复、重复点击、延迟确认查单与公告已读', as
 test('个人中心仅显示已绑定管理员的入口，新窗口仍需后台登录', async () => {
   const browser = await launchChromium(loadPlaywright());
   try {
-    const operator = await conn.collection('admins').findOne({ email: seeded.adminEmail });
-    await conn.collection('users').insertOne({
-      operatorId: operator._id, name: 'Operator', email: operator.email,
-      emailVerified: false, coins: 0, sessionVersion: 0,
+    const provision = require('node:child_process').spawnSync(process.execPath, ['scripts/provision-operator-viewer.js'], {
+      cwd: API_DIR, env: { ...process.env, MONGO_URI: stack.mongoUri, OPERATOR_EMAIL: seeded.adminEmail },
+      encoding: 'utf8', windowsHide: true,
     });
+    assert.equal(provision.status, 0, provision.stderr);
+    assert.match(provision.stdout, /viewer: created/);
     const context = await browser.newContext({ baseURL: stack.bases.frontend, viewport: { width: 360, height: 800 } });
     const viewer = await context.newPage();
     const link = viewer.getByRole('link', { name: /进入后台/ });
@@ -521,9 +523,21 @@ test('个人中心仅显示已绑定管理员的入口，新窗口仍需后台�
     await panel.locator('#loginPassword').fill(PASSWORD);
     await panel.locator('#loginPassword').press('Enter');
     await panel.waitForURL(stack.bases.admin + '/dashboard');
+    await panel.getByRole('button', { name: '菜单' }).waitFor();
     assert.equal(await viewer.evaluate(() => localStorage.getItem('admin_token')), null);
     await viewer.reload({ waitUntil: 'networkidle' });
     await link.waitFor();
+    const change = (email) => adminFetch('PUT', '/admin/updateProfile', { body: { email } });
+    assert.equal((await change(seeded.userEmail)).json.status, false);
+    const nextEmail = 'changed-operator@example.test';
+    assert.equal((await change(nextEmail)).json.status, true);
+    try {
+      const login = (email) => stack.client('POST', '/user/loginOrSignUp', { body: { email, password: PASSWORD, intent: 'login' } });
+      assert.equal((await login(seeded.adminEmail)).json.status, false);
+      assert.equal((await login(nextEmail)).json.data.user.operatorLogin, stack.bases.admin + '/login');
+    } finally {
+      assert.equal((await change(seeded.adminEmail)).json.status, true);
+    }
   } finally {
     await browser.close();
   }
