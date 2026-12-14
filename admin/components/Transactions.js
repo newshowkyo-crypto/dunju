@@ -8,7 +8,7 @@ import MultiButton from './MultiButton';
 import Modal from './Modal';
 import TablerIcon from './TablerIcon';
 import { api } from '../lib/api';
-import { i18n } from '../lib/i18n';
+import { i18n, uiText, operatorLocale } from '../lib/i18n';
 import useLang from '../lib/useLang';
 
 const tabs = ['orders', 'payments', 'coins'];
@@ -19,10 +19,9 @@ const clean = (s) => typeof s === 'string' ? s.trim() : '';
 export default function Transactions({ accountOnly = false, coinOnly = false }) {
   const router = useRouter();
   const [lang, setLang] = useLang('zh');
-  const zh = lang === 'zh';
-  const tr = (cn, en) => zh ? cn : en;
+  const tr = (cn, en) => uiText(lang, cn, en);
   const t = i18n[lang];
-  const locale = zh ? 'zh-CN' : 'en-US';
+  const locale = operatorLocale(lang);
   const [mounted, setMounted] = useState(false);
   useEffect(() => { setMounted(true); }, []);
   const [attempt, setAttempt] = useState(0);
@@ -57,14 +56,12 @@ export default function Transactions({ accountOnly = false, coinOnly = false }) 
   const url = '/api/admin/' + (orders ? 'finance/orders?' : 'history/entries?') + params;
   const data = result?.url === url ? result.data : null;
   const failed = result?.url === url && !data;
-  const stateNames = zh ? ['已支付', '已退款', '待支付', '处理中', '失败', '已取消']
-    : ['Paid', 'Refunded', 'Pending', 'Processing', 'Failed', 'Canceled'];
+  const stateNames = uiText(lang, ['已支付', '已退款', '待支付', '处理中', '失败', '已取消'], ['Paid', 'Refunded', 'Pending', 'Processing', 'Failed', 'Canceled']);
   const title = tr('订单记录', 'Orders');
   const paymentsTitle = tr('权益发放流水', 'Benefit entries');
   const coinTitle = tr('金币流水', 'Coin ledger');
   const productLabel = (type) => type === 'coin' ? t.plan.coinPlan : type === 'vip' ? t.plan.vipPlan : '—';
-  const eventNames = zh ? ['签到奖励', '广告奖励', '注册奖励', '邀请奖励', '金币套餐', '单集解锁', '自动解锁', '观看扣费']
-    : ['Check-in', 'Ad', 'Registration', 'Referral', 'Coin plan', 'Episode', 'Auto-unlock', 'Video'];
+  const eventNames = uiText(lang, ['签到奖励', '广告奖励', '注册奖励', '邀请奖励', '金币套餐', '单集解锁', '自动解锁', '观看扣费'], ['Check-in', 'Ad', 'Registration', 'Referral', 'Coin plan', 'Episode', 'Auto-unlock', 'Video']);
   const currency = (row, key) => {
     if (!Number.isInteger(row.scale) || row[key] == null) return '—';
     return (row[key] / 10 ** row.scale).toLocaleString(locale, {
@@ -225,7 +222,7 @@ export default function Transactions({ accountOnly = false, coinOnly = false }) 
           </div>
           <p className="txn-note">
             {tr('按订单创建时间统计筛选范围内的已支付和已退款订单。净额为实收扣除退款与拒付。', 'Totals include paid and refunded orders by creation time. Net excludes refunds and disputes.')}
-            {data.unverified > 0 && <strong>{tr('另有 ' + data.unverified + ' 笔币种待核实，未计入汇总。', data.unverified + ' unverified orders excluded.')}</strong>}
+            {data.unverified > 0 && <strong>{tr('另有 {n} 笔币种待核实，未计入汇总。', '{n} unverified orders excluded.').replace('{n}', data.unverified)}</strong>}
           </p>
         </>}
         {kind === 'payments' && <p className="txn-note">

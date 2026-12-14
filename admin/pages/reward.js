@@ -5,7 +5,7 @@ import Layout from '../components/Layout';
 import Modal from '../components/Modal';
 import TablerIcon from '../components/TablerIcon';
 import { api } from '../lib/api';
-import { i18n } from '../lib/i18n';
+import { i18n, uiText, operatorLocale } from '../lib/i18n';
 import useLang from '../lib/useLang';
 
 const days = [1, 2, 3, 4, 5, 6, 7];
@@ -18,8 +18,7 @@ const resources = {
 export default function Reward() {
   const [lang, setLang] = useLang('zh');
   const t = i18n[lang];
-  const zh = lang === 'zh';
-  const tr = (cn, en) => zh ? cn : en;
+  const tr = (cn, en) => uiText(lang, cn, en);
   const router = useRouter();
   const tabs = {
     daily: tr('每日签到', 'Daily check-in'),
@@ -78,8 +77,8 @@ export default function Reward() {
       return next;
     });
   };
-  const num = (n) => Number(n || 0).toLocaleString(zh ? 'zh-CN' : 'en-US');
-  const dayLabel = (day) => tr('第 ' + day + ' 天', 'Day ' + day);
+  const num = (n) => Number(n || 0).toLocaleString(operatorLocale(lang));
+  const dayLabel = (day) => tr('第 {n} 天', 'Day {n}').replace('{n}', day);
   const edit = (kind, row, remove = false) => {
     setFormError('');
     setEditor({ kind, row, remove });
@@ -232,8 +231,7 @@ export default function Reward() {
                     </button>;
                   })}
                 </div>
-                {missing.length > 0 && <p className="reward-note">{tr('缺少第 ' + missing.join('、') + ' 天规则。缺少规则的当天无法签到。',
-                  'Missing days ' + missing.join(', ') + '. Check-in stops on an unconfigured day.')}</p>}
+                {missing.length > 0 && <p className="reward-note">{tr('缺少第 {days} 天规则。缺少规则的当天无法签到。', 'Missing days {days}. Check-in stops on an unconfigured day.').replace('{days}', missing.join(uiText(lang, '、', ', ')))}</p>}
               </section>
               <section className="cfg-group">
                 <h2>{tr('每日重置', 'Daily reset')}</h2>

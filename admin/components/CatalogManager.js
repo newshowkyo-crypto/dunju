@@ -7,7 +7,7 @@ import Pagination from './Pagination';
 import Modal from './Modal';
 import Switch from './Switch';
 import { api, API_BASE_URL } from '../lib/api';
-import { i18n } from '../lib/i18n';
+import { i18n, uiText, operatorLocale } from '../lib/i18n';
 import useLang from '../lib/useLang';
 import { LOCALE_TAGS, LOCALE_LABELS, DEFAULT_LOCALE } from '../lib/locales';
 
@@ -57,7 +57,7 @@ function Translations({ draft, set, base, tr }) {
 export default function CatalogManager({ banner = false }) {
   const [lang, setLang] = useLang('zh');
   const t = i18n[lang];
-  const tr = (zh, en) => lang === 'zh' ? zh : en;
+  const tr = (zh, en) => uiText(lang, zh, en);
   const title = banner ? t.sidebar.banner : t.sidebar.filmCategory;
   const add = banner ? tr('新增横幅', 'Add banner') : t.film.addFilmCategory;
   const [list, setList] = useState(null);
@@ -184,7 +184,7 @@ export default function CatalogManager({ banner = false }) {
       { Header: tr('已翻译', 'Translations'), Cell: ({ row }) => Object.keys(row.nameLocalized || {}).filter((v) => v !== base).length },
     ]),
     { Header: tr('更新时间', 'Updated'), Cell: ({ row }) => row.updatedAt ?
-      new Date(row.updatedAt).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-GB', { dateStyle: 'medium', timeStyle: 'short' }) : '—' },
+      new Date(row.updatedAt).toLocaleString(operatorLocale(lang), { dateStyle: 'medium', timeStyle: 'short' }) : '—' },
     { Header: t.common.active, Cell: ({ row }) =>
       <Switch label={t.common.active + ' · ' + identifier(row)} value={row.isActive} onChange={() => open('toggle', row)} /> },
     { Header: t.common.action, Cell: ({ row }) => <div className="action-button">

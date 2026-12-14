@@ -8,6 +8,7 @@ import '../styles/orig-admin.css';
 import '../styles/globals.css';
 import '../styles/operations.css';
 import AuthCheck from '../components/AuthCheck';
+import { LanguageProvider } from '../lib/useLang';
 
 export default function App({ Component, pageProps }) {
   return (
@@ -16,9 +17,11 @@ export default function App({ Component, pageProps }) {
         <title>LumeDrama</title>
         <meta name="robots" content="noindex,nofollow" />
       </Head>
-      <AuthCheck>
-        <Component {...pageProps} />
-      </AuthCheck>
+      <LanguageProvider>
+        <AuthCheck>
+          <Component {...pageProps} />
+        </AuthCheck>
+      </LanguageProvider>
     </>
   );
 }

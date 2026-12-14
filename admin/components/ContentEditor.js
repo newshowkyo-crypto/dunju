@@ -1,3 +1,4 @@
+import { uiText } from '../lib/i18n';
 import { useState } from 'react';
 import { api } from '../lib/api';
 import { LOCALE_TAGS, LOCALE_LABELS } from '../lib/locales';
@@ -6,8 +7,8 @@ const endpoint = '/api/admin/contentpage';
 const slugFor = (row) => row.slug || row.name.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
 const pathFor = (slug) => slug.startsWith('fandom-') ? '/fandom/' + slug.slice(7) : '/content/' + slug;
 
-export default function ContentEditor({ zh, busy, setBusy, rows, setRows, draft, setDraft, discard, reload, primary }) {
-  const tr = (cn, en) => zh ? cn : en;
+export default function ContentEditor({ lang, busy, setBusy, rows, setRows, draft, setDraft, discard, reload, primary }) {
+  const tr = (cn, en) => uiText(lang, cn, en);
   const [prefix, setPrefix] = useState('');
   const [editing, setEditing] = useState(null);
   const [locale, setLocale] = useState(primary);

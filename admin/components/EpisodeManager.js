@@ -9,7 +9,7 @@ import Switch from './Switch';
 import Input from './Input';
 import Button from './Button';
 import { api, API_BASE_URL } from '../lib/api';
-import { i18n } from '../lib/i18n';
+import { i18n, uiText, uiCopy, operatorLocale } from '../lib/i18n';
 import SubtitleTrackEditor from './SubtitleTrackEditor';
 import { rowToSubtitleTracks, subtitleSummary } from '../lib/subtitleTracks';
 import useLang from '../lib/useLang';
@@ -91,7 +91,7 @@ export default function EpisodeManager({ seriesOnly = false }) {
   const seriesId = seriesOnly ? router.query.movieSeriesId || '' : '';
   const [lang, setLang] = useLang('zh');
   const t = i18n[lang];
-  const c = labels[lang] || labels.en;
+  const c = uiCopy(lang, labels);
   const [term, setTerm] = useState('');
   const [version, refresh] = useState(0);
   const [result, setResult] = useState(null);
@@ -346,7 +346,7 @@ export default function EpisodeManager({ seriesOnly = false }) {
           </Link>}</h2>
           <p>{row.duration || 0} {c.duration} · {row.isLocked ? c.locked : c.free} · {row.coin || 0} {t.film.coin}</p>
           {summary && <p><i className="bi bi-badge-cc" /> {summary}</p>}
-          <time>{new Date(row.createdAt || row.releaseDate).toLocaleDateString(lang === 'zh' ? 'zh-CN' : 'en-US')}</time>
+          <time>{new Date(row.createdAt || row.releaseDate).toLocaleDateString(operatorLocale(lang))}</time>
         </div>
         <div className="episode-job">
           <strong className={'job-' + job.status}>{c[job.status] || c.untracked}</strong>
@@ -393,7 +393,7 @@ export default function EpisodeManager({ seriesOnly = false }) {
           {!seriesOnly && <button className="episode-fail-filter" type="button" aria-pressed={failedOnly}
             onClick={() => navigate({ transcode: !failedOnly })}>
             <i className={'bi bi-' + (failedOnly ? 'check-square' : 'square')} aria-hidden="true" />
-            {lang === 'zh' ? '只看转码失败' : 'Failed transcodes only'}
+            {uiText(lang, '只看转码失败', 'Failed transcodes only')}
           </button>}
           {current && !current.failed && <span>{t.film.totalEpisodesCount.replace('{count}', total)}</span>}
         </div>
@@ -401,8 +401,8 @@ export default function EpisodeManager({ seriesOnly = false }) {
           : !current ? <p role="status" className="ops-feedback">{c.loading}</p>
           : current.failed ? <div role="alert" className="ops-feedback">{c.error}<button onClick={load}>{c.retry}</button></div>
           : !rows.length ? <p role="status" className="ops-feedback">
-            {search ? (lang === 'zh' ? '没有符合筛选条件的剧集' : 'No episodes match your filters')
-              : failedOnly ? (lang === 'zh' ? '当前没有转码失败的剧集' : 'No failed transcodes') : t.common.noDataFound}
+            {search ? (uiText(lang, '没有符合筛选条件的剧集', 'No episodes match your filters'))
+              : failedOnly ? (uiText(lang, '当前没有转码失败的剧集', 'No failed transcodes')) : t.common.noDataFound}
           </p>
           : !seriesOnly ? rows.map((row) => item(row))
           : <DragDropContext onDragEnd={onDragEnd}>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { Modal } from 'react-bootstrap';
 import Layout from '../components/Layout';
 import { api } from '../lib/api';
-import { i18n } from '../lib/i18n';
+import { i18n, uiCopy, operatorLocale } from '../lib/i18n';
 import useLang from '../lib/useLang';
 
 const BASE = '/api/admin/credentials';
@@ -58,18 +58,20 @@ function Status({ field, c }) {
 }
 
 function TestResult({ field, c }) {
+  const [lang] = useLang();
   if (!field.present) return null;
   const result = field.lastTestResult;
   return <div className="vault-test">
     <span className={matches(field, 'failed') ? 'vault-warn' : result === 'ok' ? 'vault-ok' : ''}>
       {result ? c[result] || c.failed : c.untested}
     </span>
-    {field.lastTestAt && <time dateTime={field.lastTestAt}>{new Date(field.lastTestAt).toLocaleString()}</time>}
+    {field.lastTestAt && <time dateTime={field.lastTestAt}>{new Date(field.lastTestAt).toLocaleString(operatorLocale(lang))}</time>}
     {field.lastTestMessage && <small>{field.lastTestMessage}</small>}
   </div>;
 }
 
 function History({ target, c, rollback, busy, revision }) {
+  const [lang] = useLang();
   const [rows, setRows] = useState(null);
   const [failed, setFailed] = useState(false);
   const [retry, setRetry] = useState(0);
@@ -93,7 +95,7 @@ function History({ target, c, rollback, busy, revision }) {
       <div>
         <strong>{row.version && 'v' + row.version + ' · '}{c[row.action] || row.action}</strong>
         {row.key && !key && <span> · {row.provider}.{row.key}</span>}
-        <small>{row.actorName} · {new Date(row.createdAt).toLocaleString()}</small>
+        <small>{row.actorName} · {new Date(row.createdAt).toLocaleString(operatorLocale(lang))}</small>
         {row.message && <small>{row.message}</small>}
       </div>
       {key && row.version < target.version && rows[index - 1]?.version !== row.version &&
@@ -176,7 +178,7 @@ function CredentialEditor({ field, close, c, refresh, zh }) {
 export default function CredentialsPage() {
   const [lang, setLang] = useLang('zh');
   const zh = lang === 'zh';
-  const c = copy[lang] || copy.zh;
+  const c = uiCopy(lang, copy);
   const [groups, setGroups] = useState([]);
   const [loading, setLoading] = useState(true);
   const [failed, setFailed] = useState(false);

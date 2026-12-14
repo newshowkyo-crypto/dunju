@@ -4,7 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/router';
 import { ToastContainer } from 'react-toastify';
 import TablerIcon from './TablerIcon';
-import { i18n } from '../lib/i18n';
+import { i18n, uiText, operatorLocale, operatorLanguages } from '../lib/i18n';
 
 const SECTIONS = [
   {
@@ -59,10 +59,10 @@ export default function Layout({ children, t = i18n.zh, lang = 'zh', setLang, ca
   const section = SECTIONS.find(({ items }) => items.some(({ href }) => href === current));
   const labels = t.sidebar;
   const detailTitle = {
-    '/viewProfile': lang === 'zh' ? '用户资料' : 'User profile',
-    '/viewProfileHistory': lang === 'zh' ? '用户流水' : 'Account history',
-    '/ViewShortVideo': lang === 'zh' ? '剧集详情' : 'Episodes',
-    '/coinPlanHistory': lang === 'zh' ? '套餐记录' : 'Plan history',
+    '/viewProfile': uiText(lang, '用户资料', 'User profile'),
+    '/viewProfileHistory': uiText(lang, '用户流水', 'Account history'),
+    '/ViewShortVideo': uiText(lang, '剧集详情', 'Episodes'),
+    '/coinPlanHistory': uiText(lang, '套餐记录', 'Plan history'),
   }[router.pathname];
   const close = () => drawer.current?.close();
 
@@ -114,7 +114,7 @@ export default function Layout({ children, t = i18n.zh, lang = 'zh', setLang, ca
   );
 
   return (
-    <div className="ops-shell" lang={lang}>
+    <div className="ops-shell" lang={operatorLocale(lang)}>
       <Head><title>{(detailTitle || labels[current.slice(1)] || labels.menu) + ' · LumeDrama'}</title></Head>
       <aside className="ops-rail">{navigation}</aside>
       <dialog className="ops-drawer" ref={drawer} aria-label={labels.menu}
@@ -132,11 +132,9 @@ export default function Layout({ children, t = i18n.zh, lang = 'zh', setLang, ca
             {labels[current.slice(1)]}
           </span>}
           {setLang && (
-            <select aria-label={lang === 'zh' ? '界面语言' : 'Language'} value={lang}
+            <select aria-label={uiText(lang, '界面语言', 'Language')} value={lang}
               onChange={(e) => setLang(e.target.value)}>
-              {Object.keys(i18n).map((code) => (
-                <option key={code} value={code}>{new Intl.DisplayNames([code], { type: 'language' }).of(code)}</option>
-              ))}
+              {operatorLanguages.map(({ code, tag, name }) => <option key={code} value={code} lang={tag}>{name}</option>)}
             </select>
           )}
           <Link href="/profile" onClick={navigate} className="ops-icon" aria-label={labels.profile}>

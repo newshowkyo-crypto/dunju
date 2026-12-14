@@ -9,7 +9,7 @@ import Switch from '../components/Switch';
 import Input from '../components/Input';
 import Button from '../components/Button';
 import { api, API_BASE_URL } from '../lib/api';
-import { i18n } from '../lib/i18n';
+import { i18n, uiText, uiCopy, operatorLocale } from '../lib/i18n';
 import useLang from '../lib/useLang';
 import { LOCALE_TAGS, LOCALE_LABELS, DEFAULT_LOCALE } from '../lib/locales';
 import { toast } from '../components/Toast';
@@ -107,7 +107,7 @@ export default function FilmList() {
   const [busy, setBusy] = useState('');
   const [categoryFailed, setCategoryFailed] = useState(false);
   const [result, setResult] = useState(null);
-  const c = copy[lang] || copy.en;
+  const c = uiCopy(lang, copy);
   const search = typeof router.query.search === 'string' ? router.query.search.slice(0, 80) : '';
   const state = states.includes(router.query.state) ? router.query.state : 'all';
   const page = Math.max(1, parseInt(router.query.page, 10) || 1);
@@ -383,7 +383,7 @@ export default function FilmList() {
                 </div>
                 <h2><Link href={episodes}>{row.name}</Link></h2>
                 <p>{row.totalShortVideos ? t.film.totalEpisodes + ' ' + row.totalShortVideos : c.noEpisodes}
-                  {row.publishAt && <> · <time>{new Date(row.publishAt).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US')}</time></>}</p>
+                  {row.publishAt && <> · <time>{new Date(row.publishAt).toLocaleString(operatorLocale(lang))}</time></>}</p>
                 <details>
                   <summary>{c.summary}</summary>
                   <p>{row.description || '—'}</p>
@@ -448,7 +448,7 @@ export default function FilmList() {
           {categoryFailed && <div role="alert" className="ops-feedback">{c.categories}
             <button type="button" onClick={loadCategories}>{c.retry}</button></div>}
           <div className="row sound-add-box">
-            <h3>{lang === 'zh' ? '影片信息' : 'Title details'}</h3>
+            <h3>{uiText(lang, '影片信息', 'Title details')}</h3>
             <div className="mt-3">
               <label className="form-label type-label">{t.film.type}</label>
               <div className="type-radio-group gap-3 d-flex">
@@ -505,7 +505,7 @@ export default function FilmList() {
                         {t.film.selectCategory}
                       </option>
                       {form.categoryId && !categories.some((c) => c._id === form.categoryId) &&
-                        <option disabled value={form.categoryId}>{lang === 'zh' ? '原分类不可用' : 'Previous category unavailable'}</option>}
+                        <option disabled value={form.categoryId}>{uiText(lang, '原分类不可用', 'Previous category unavailable')}</option>}
                       {categories.map((c) => (
                         <option key={c._id} value={c.value || c._id}>
                           {c.label || c.name}
@@ -611,7 +611,7 @@ export default function FilmList() {
               </div>
             </div>
 
-            <h3>{lang === 'zh' ? '多语言内容' : 'Translations'}</h3>
+            <h3>{uiText(lang, '多语言内容', 'Translations')}</h3>
             <div className="mt-2">
               <label className="m-0" htmlFor="locLocale">{t.film.contentLocale}</label>
               <select id="locLocale" disabled={previewing}
@@ -664,7 +664,7 @@ export default function FilmList() {
               />
             </div>
 
-            <h3>{lang === 'zh' ? '发布与地区' : 'Publishing and regions'}</h3>
+            <h3>{uiText(lang, '发布与地区', 'Publishing and regions')}</h3>
             <div className="row mt-2">
               <div className="col-6">
                 <Input

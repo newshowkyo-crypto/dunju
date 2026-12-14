@@ -1,3 +1,5 @@
+import { FEATURED_LOCALES, getLangMeta } from '../../frontend/lib/locale.js';
+
 // 后台多语言词典
 // zh 来源于原版后台 i18n 采集（admin_i18n_raw.txt），逐字对齐；
 // en 依据原版代码中的英文兜底文案（t("key","Default")）与界面文案翻译。
@@ -1304,6 +1306,37 @@ const en = {
 };
 
 export const i18n = { zh, en };
+export const operatorLanguages = FEATURED_LOCALES.map(getLangMeta);
+export const operatorLocale = (code) => getLangMeta(code).tag;
+
+// Only fetch the selected translation. The English source text identifies UI
+// messages, never values entered by an operator or returned by the API.
+const messages = {};
+function localized(lang, value) {
+  if (typeof value === 'string') return messages[lang]?.[value] ?? value;
+  if (Array.isArray(value)) return value.map((item) => localized(lang, item));
+  if (value && typeof value === 'object') {
+    return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, localized(lang, item)]));
+  }
+  return value;
+}
+
+export function uiText(lang, chinese, english) {
+  return lang === 'zh' ? chinese : localized(lang, english);
+}
+
+export function uiCopy(lang, source) {
+  return source[lang] || localized(lang, source.en);
+}
+
+export async function loadLanguage(lang) {
+  if (!operatorLanguages.some((item) => item.code === lang)) return false;
+  if (!Object.hasOwn(i18n, lang)) {
+    messages[lang] = (await import(`./messages/${lang}.json`, { with: { type: 'json' } })).default;
+    i18n[lang] = localized(lang, en);
+  }
+  return true;
+}
 
 // 兼容占位符替换：t('key', {x:1,y:2})
 export function translate(lang, key, params) {

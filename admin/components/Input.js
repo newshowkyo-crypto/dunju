@@ -1,3 +1,4 @@
+import { uiText } from '../lib/i18n';
 import { useId, useState } from 'react';
 import Visibility from '@mui/icons-material/Visibility';
 import VisibilityOff from '@mui/icons-material/VisibilityOff';
@@ -73,7 +74,7 @@ export default function Input({
       {type === 'password' && (
         <button
           type="button"
-          aria-label={lang === 'zh' ? '显示密码' : 'Show password'}
+          aria-label={uiText(lang, '显示密码', 'Show password')}
           aria-pressed={visible}
           disabled={disabled}
           className="passHideShow"

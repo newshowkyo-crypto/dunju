@@ -247,10 +247,46 @@ test('后台 zh/en 词典键集一致且非空', async () => {
   assert.deepEqual(Object.keys(en).filter((k) => !(k in zh)), []);
 });
 
-test('后台语言切换项由实际启用的词典派生', () => {
-  const layout = read('../admin/components/Layout.js');
-  assert.match(layout, /Object\.keys\(i18n\)/, '语言选项仍是硬编码列表');
-  assert.doesNotMatch(layout, /<option value="en">EN<\/option>/, '语言选项应从词典生成');
+test('登录和后台从同一目录生成语言菜单，每个可选语言都能加载真实词典', async () => {
+  const { pathToFileURL } = require('node:url');
+  const mod = await import(pathToFileURL(path.resolve(ROOT, '../admin/lib/i18n.js')).href);
+  for (const file of ['Layout', 'OperatorAccess']) {
+    const layout = read('../admin/components/' + file + '.js');
+    assert.match(layout, /operatorLanguages\.map\(/);
+    assert.doesNotMatch(layout, /<option value="en">EN<\/option>/);
+  }
+  assert.equal(await mod.loadLanguage('unknown'), false);
+  const tags = require('../lib/locale').FEATURED_LOCALES;
+  assert.deepEqual(mod.operatorLanguages.map((item) => item.tag), tags);
+  for (const { code } of mod.operatorLanguages) {
+    assert.equal(await mod.loadLanguage(code), true);
+    const actual = flattenDict(mod.i18n[code]);
+    assert.deepEqual(Object.keys(actual).sort(), Object.keys(flattenDict(mod.i18n.en)).sort());
+    if (code !== 'en') {
+      assert.notEqual(actual['sidebar.dashboard'], mod.i18n.en.sidebar.dashboard);
+      assert.notEqual(mod.uiText(code, '登录运营后台', 'Operator sign in'), 'Operator sign in');
+    }
+  }
+});
+
+test('重点市场的登录、取消、播放、确认付款文案与实际动作一致', () => {
+  const actions = {
+    zh: ['登录', '取消', '立即播放', '确认付款'],
+    en: ['Sign in', 'Cancel', 'Play Now', 'Confirm payment'],
+    ja: ['ログイン', 'キャンセル', '今すぐ再生', '支払いを確定'],
+    ko: ['로그인', '취소', '지금 재생', '결제 확인'],
+    id: ['Masuk', 'Batal', 'Putar sekarang', 'Konfirmasi pembayaran'],
+    vi: ['Đăng nhập', 'Hủy', 'Phát ngay', 'Xác nhận thanh toán'],
+    pt: ['Entrar', 'Cancelar', 'Assistir agora', 'Confirmar pagamento'],
+    es: ['Iniciar sesión', 'Cancelar', 'Ver ahora', 'Confirmar pago'],
+  };
+  for (const [lang, expected] of Object.entries(actions)) {
+    const d = i18nData[lang];
+    assert.deepEqual([d.nav.signIn, d.common.cancel, d.home.playNow, d.vip.subscribe], expected, lang);
+  }
+  for (const [k, value] of Object.entries(i18nData.ja.seriesDetail)) {
+    assert.notEqual(value, i18nData.en.seriesDetail[k], k);
+  }
 });
 
 

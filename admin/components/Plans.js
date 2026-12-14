@@ -9,7 +9,7 @@ import TablerIcon from './TablerIcon';
 import Button from './Button';
 import Modal from './Modal';
 import useLang from '../lib/useLang';
-import { i18n } from '../lib/i18n';
+import { i18n, uiText, operatorLocale } from '../lib/i18n';
 import { api } from '../lib/api';
 import { toast } from './Toast';
 
@@ -19,8 +19,7 @@ const unit = (s) => String(s || 'month').toLowerCase().replace(/s$/, '');
 export default function Plans({ kind }) {
   const vip = kind === 'vip';
   const [lang, setLang] = useLang();
-  const zh = lang === 'zh';
-  const tr = (cn, en) => zh ? cn : en;
+  const tr = (cn, en) => uiText(lang, cn, en);
   const t = i18n[lang];
   const [result, setResult] = useState(null);
   const [failed, setFailed] = useState(false);
@@ -44,13 +43,15 @@ export default function Plans({ kind }) {
   const code = current?.site?.currencyCode || '';
   const scale = current?.scale;
   const step = scale === 0 ? '1' : '0.01';
-  const format = (v) => Number(v || 0).toLocaleString(zh ? 'zh-CN' : 'en-US', {
+  const format = (v) => Number(v || 0).toLocaleString(operatorLocale(lang), {
     minimumFractionDigits: scale ?? 0, maximumFractionDigits: scale ?? 2,
   });
   const duration = (v) => {
     const n = Number(v.validity || 0);
     const key = unit(v.validityType);
-    return n + (zh ? ({ day: ' 天', month: ' 个月', year: ' 年' }[key] || '') : ' ' + key + (n === 1 ? '' : 's'));
+    return units.includes(key)
+      ? new Intl.NumberFormat(operatorLocale(lang), { style: 'unit', unit: key, unitDisplay: 'long' }).format(n)
+      : String(n);
   };
   const benefit = (v) => vip ? duration(v) : (Number(v.coin || 0) + Number(v.bonusCoin || 0)) + tr(' 金币', ' coins');
   const price = (v) => Number(v.offerPrice) || Number(v.price || 0);
@@ -206,7 +207,7 @@ export default function Plans({ kind }) {
                 {field('validity', tr('会员时长', 'Duration'), 1)}
                 <label>{tr('单位', 'Unit')}
                   <select name="validityType" value={draft.validityType} onChange={(e) => change('validityType', e.target.value)}>
-                    {units.map((u, i) => <option key={u} value={u}>{zh ? ['天', '月', '年'][i] : u}</option>)}
+                    {units.map((u, i) => <option key={u} value={u}>{[tr('天', 'day'), tr('月', 'month'), tr('年', 'year')][i]}</option>)}
                   </select>
                 </label>
               </div>

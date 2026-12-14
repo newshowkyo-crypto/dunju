@@ -23,7 +23,7 @@ const LANGS = [
   { code: 'de', tag: 'de-DE', flag: 'de', name: 'Deutsch', rtl: false },
   { code: 'hi', tag: 'hi-IN', flag: 'in', name: 'हिन्दी', rtl: false },
   { code: 'it', tag: 'it-IT', flag: 'it', name: 'Italiano', rtl: false },
-  { code: 'id', tag: 'id-ID', flag: 'id', name: 'Indonesia', rtl: false },
+  { code: 'id', tag: 'id-ID', flag: 'id', name: 'Bahasa Indonesia', rtl: false },
   { code: 'ja', tag: 'ja-JP', flag: 'jp', name: '日本語', rtl: false },
   { code: 'ko', tag: 'ko-KR', flag: 'kr', name: '한국어', rtl: false },
   { code: 'mr', tag: 'mr-IN', flag: 'in', name: 'मराठी', rtl: false },
@@ -39,6 +39,7 @@ const LANGS = [
 ];
 
 const DEFAULT_LOCALE = 'zh-CN';
+const FEATURED_LOCALES = ['zh-CN', 'en-US', 'ja-JP', 'ko-KR', 'id-ID', 'vi-VN', 'pt-BR', 'es-MX'];
 const FALLBACK_CODE = 'en';
 const LOCALE_COOKIE = 'app_locale';
 const LOCALE_STORAGE_KEY = 'app_lang'; // 兼容既有 localStorage 键
@@ -91,6 +92,15 @@ function getMenuLanguages(tags) {
   const allowed = new Set(tags.map(normalizeLocale));
   const options = LANGS.filter((item) => allowed.has(item.tag));
   return options.length ? options : LANGS;
+}
+
+// Presentation order only. Keep the stored selection, locale routes and media filters independent.
+function getLanguageChoices(tags) {
+  const options = getMenuLanguages(tags);
+  return [
+    ...FEATURED_LOCALES.map((tag) => TAG_TO_LANG.get(tag)).filter((item) => options.includes(item)),
+    ...options.filter((item) => !FEATURED_LOCALES.includes(item.tag)),
+  ];
 }
 
 function getLangMeta(locale) {
@@ -236,6 +246,8 @@ function getLegacyLocaleRedirects() {
 
 module.exports = {
   LANGS,
+  FEATURED_LOCALES,
+  getLanguageChoices,
   DEFAULT_LOCALE,
   FALLBACK_CODE,
   LOCALE_COOKIE,

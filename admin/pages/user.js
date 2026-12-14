@@ -9,7 +9,7 @@ import Switch from '../components/Switch';
 import Input from '../components/Input';
 import Button from '../components/Button';
 import { api, API_BASE_URL } from '../lib/api';
-import { i18n } from '../lib/i18n';
+import { i18n, uiText, operatorLocale } from '../lib/i18n';
 import useLang from '../lib/useLang';
 import { toast } from '../components/Toast';
 
@@ -22,7 +22,6 @@ export default function User() {
   const router = useRouter();
   const [lang, setLang] = useLang('zh');
   const t = i18n[lang];
-  const zh = lang === 'zh';
   const [data, setData] = useState(null);
   const [query, setQuery] = useState(null);
   const [searchInput, setSearchInput] = useState('');
@@ -72,7 +71,7 @@ export default function User() {
     setError('');
   };
   const close = () => { if (!saving.current) setEditor(null); };
-  const blockText = (row) => row.isBlock ? (zh ? '解除封禁' : 'Unblock') : (zh ? '封禁账号' : 'Block account');
+  const blockText = (row) => row.isBlock ? (uiText(lang, '解除封禁', 'Unblock')) : (uiText(lang, '封禁账号', 'Block account'));
 
   async function save(e) {
     e.preventDefault();
@@ -87,14 +86,14 @@ export default function User() {
         ? await api.put('/api/admin/user/isBlock?userId=' + row._id, { isBlocked: !row.isBlock })
         : await api.put('/api/admin/user/modifyUserInfo', { name: name.trim(), userId: row._id });
       if (!result?.status) {
-        setError(zh ? '保存失败，请检查账号状态。' : 'Could not save. Check the account status.');
+        setError(uiText(lang, '保存失败，请检查账号状态。', 'Could not save. Check the account status.'));
         return;
       }
-      toast.success(zh ? '账号已更新' : 'Account updated');
+      toast.success(uiText(lang, '账号已更新', 'Account updated'));
       setEditor(null);
       reload();
     } catch {
-      setError(zh ? '未收到确认，请重新读取账号状态。' : 'No confirmation. Reload to check the account.');
+      setError(uiText(lang, '未收到确认，请重新读取账号状态。', 'No confirmation. Reload to check the account.'));
       reload();
     } finally {
       saving.current = false;
@@ -117,11 +116,11 @@ export default function User() {
       ),
     },
     { Header: t.user.uniqueId, Cell: ({ row }) => <span className="ops-user-id">{row.uniqueId || row._id}</span> },
-    { Header: t.user.coins, Cell: ({ row }) => Number(row.coin).toLocaleString(zh ? 'zh-CN' : 'en-US') },
+    { Header: t.user.coins, Cell: ({ row }) => Number(row.coin).toLocaleString(operatorLocale(lang)) },
     { Header: t.user.plan, Cell: ({ row }) => row.isVip ? t.user.vip : t.user.free },
     {
-      Header: zh ? '注册日期' : 'Joined',
-      Cell: ({ row }) => row.date ? new Date(row.date).toLocaleDateString(zh ? 'zh-CN' : 'en-GB') : '—',
+      Header: uiText(lang, '注册日期', 'Joined'),
+      Cell: ({ row }) => row.date ? new Date(row.date).toLocaleDateString(operatorLocale(lang)) : '—',
     },
     {
       Header: t.user.block,
@@ -135,7 +134,7 @@ export default function User() {
         <div className="action-button">
           <Button label={t.common.edit + ' · ' + row.name} btnIcon={<TablerIcon name="pencil" size={18} />} onClick={() => edit(row, false)} />
           <Button label={t.user.view + ' · ' + row.name} btnIcon={<TablerIcon name="eye" size={18} />} onClick={() => profile(row)} />
-          <Button label={(zh ? '交易记录' : 'History') + ' · ' + row.name} btnIcon={<TablerIcon name="history" size={18} />}
+          <Button label={(uiText(lang, '交易记录', 'History')) + ' · ' + row.name} btnIcon={<TablerIcon name="history" size={18} />}
             onClick={() => profile(row, '/viewProfileHistory')} />
         </div>
       ),
@@ -149,21 +148,21 @@ export default function User() {
           <h1>{t.user.userTable}{data && <span> · {data.totalUsers}</span>}</h1>
           <form className="ops-user-search" role="search" onSubmit={(e) => { e.preventDefault(); apply(searchInput); }}>
             <input type="search" maxLength={100} aria-label={t.user.searchLabel}
-              placeholder={zh ? '用户名、邮箱或 ID' : 'Name, email or ID'}
+              placeholder={uiText(lang, '用户名、邮箱或 ID', 'Name, email or ID')}
               value={searchInput} onChange={(e) => {
                 setSearchInput(e.target.value);
                 if (!e.target.value && search) apply('');
               }} />
-            <button className="ops-primary">{zh ? '搜索' : 'Search'}</button>
+            <button className="ops-primary">{uiText(lang, '搜索', 'Search')}</button>
           </form>
         </div>
         {search && <div className="ops-filter-note">
-          <span>{zh ? '搜索结果' : 'Results for'} · {search}</span>
-          <button type="button" onClick={() => apply('')}>{zh ? '清除' : 'Clear'}</button>
+          <span>{uiText(lang, '搜索结果', 'Results for')} · {search}</span>
+          <button type="button" onClick={() => apply('')}>{uiText(lang, '清除', 'Clear')}</button>
         </div>}
         <Table columns={columns} rows={data?.user} lang={lang} loading={!data && !failed}
-          error={failed && (zh ? '用户列表读取失败' : 'Could not load users')} onRetry={reload}
-          emptyText={search ? (zh ? '没有匹配的账号' : 'No matching accounts') : t.common.noDataFound} />
+          error={failed && (uiText(lang, '用户列表读取失败', 'Could not load users'))} onRetry={reload}
+          emptyText={search ? (uiText(lang, '没有匹配的账号', 'No matching accounts')) : t.common.noDataFound} />
         {data && <Pagination type="server" total={data.totalUsers} rowsPerPage={size} activePage={page}
           onPageChange={(next) => setQuery({ ...query, page: next })}
           onRowsPerPageChange={(n) => setQuery({ ...query, size: n, page: 1 })} lang={lang} />}
@@ -173,8 +172,8 @@ export default function User() {
           {editor.block ? <>
             <div><strong>{editor.row.name}</strong><br /><span className="ops-user-id">{editor.row._id}</span></div>
             <p>{editor.row.isBlock
-              ? (zh ? '解除后，该账号将可以重新登录。' : 'This account will be able to sign in again.')
-              : (zh ? '封禁后，该账号将无法登录或使用账户功能。' : 'This account will lose access to sign-in and account features.')}</p>
+              ? (uiText(lang, '解除后，该账号将可以重新登录。', 'This account will be able to sign in again.'))
+              : (uiText(lang, '封禁后，该账号将无法登录或使用账户功能。', 'This account will lose access to sign-in and account features.'))}</p>
           </> : <Input label={t.user.userName} name="name" value={name} maxLength={60} errorMessage={error}
             onChange={(e) => { setName(e.target.value); setError(''); }} />}
           {editor.block && error && <p role="alert">{error}</p>}

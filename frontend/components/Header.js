@@ -5,7 +5,7 @@ import { useRouter } from 'next/router';
 import { useApp } from '../lib/store';
 import { useMediaQuery, useUI } from '../lib/ui';
 import { LANGS } from '../lib/i18n';
-import { getLangMeta, getMenuLanguages } from '../lib/locale';
+import { getLangMeta, getLanguageChoices } from '../lib/locale';
 import { Cover, displayMovie } from './MovieCard';
 import { useCollection, useRecentTitles } from '../lib/collection';
 import { assetUrl, episodeHref, listCategory, searchContent, fetchInboxUnreadCount } from '../lib/api';
@@ -450,7 +450,7 @@ function LanguageSwitcher({ className = '' }) {
   const ref = useRef(null);
   const trigger = useRef(null);
   const current = getLangMeta(lang);
-  const options = getMenuLanguages(settings?.enabledLocales);
+  const options = getLanguageChoices(settings?.enabledLocales);
 
   useEffect(() => {
     if (!open) return;

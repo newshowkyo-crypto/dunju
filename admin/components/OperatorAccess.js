@@ -1,3 +1,4 @@
+import { uiText, operatorLocale, operatorLanguages } from '../lib/i18n';
 import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Head from 'next/head';
@@ -6,9 +7,9 @@ import TablerIcon from './TablerIcon';
 import { api, clearAdminSession } from '../lib/api';
 import useLang from '../lib/useLang';
 
-function SecretField({ id, name, label, zh, error, current }) {
+function SecretField({ id, name, label, lang, error, current }) {
   const [show, setShow] = useState(false);
-  const toggle = show ? (zh ? '隐藏密码' : 'Hide password') : (zh ? '显示密码' : 'Show password');
+  const toggle = show ? (uiText(lang, '隐藏密码', 'Hide password')) : (uiText(lang, '显示密码', 'Show password'));
   return <>
     <label htmlFor={id}>{label}</label>
     <div className="ops-password">
@@ -27,8 +28,7 @@ function SecretField({ id, name, label, zh, error, current }) {
 export default function OperatorAccess({ mode }) {
   const router = useRouter();
   const [lang, setLang] = useLang();
-  const zh = lang === 'zh';
-  const tr = (cn, en) => zh ? cn : en;
+  const tr = (cn, en) => uiText(lang, cn, en);
   const [error, setError] = useState(null);
   const [done, setDone] = useState(false);
   const [loading, setLoading] = useState(false);
@@ -138,7 +138,7 @@ export default function OperatorAccess({ mode }) {
 
   const fieldError = (field) => error?.field === field ? error.message : '';
   return (
-    <main className="ops-login" lang={lang}>
+    <main className="ops-login" lang={operatorLocale(lang)}>
       <Head>
         <title>{title} · LumeDrama</title>
         <meta name="referrer" content="no-referrer" />
@@ -148,8 +148,7 @@ export default function OperatorAccess({ mode }) {
           <img src="/media/brand-152.webp" width="38" height="38" alt="" />
           LumeDrama
           <select aria-label={tr('界面语言', 'Language')} value={lang} onChange={(e) => { setLang(e.target.value); setError(null); }}>
-            <option value="zh">中文</option>
-            <option value="en">English</option>
+            {operatorLanguages.map(({ code, tag, name }) => <option key={code} value={code} lang={tag}>{name}</option>)}
           </select>
         </div>
         <h1>{title}</h1>
@@ -171,12 +170,12 @@ export default function OperatorAccess({ mode }) {
               aria-describedby={fieldError('email') ? 'login-email-error' : undefined} />
             {fieldError('email') && <p id="login-email-error" role="alert">{fieldError('email')}</p>}
           </>}
-          {change && <SecretField id="oldPassword" name="oldPassword" current zh={zh}
+          {change && <SecretField id="oldPassword" name="oldPassword" current lang={lang}
             label={tr('当前密码', 'Current password')} error={fieldError('oldPassword')} />}
-          {!forgot && <SecretField id={passwordId} name="password" current={login} zh={zh}
+          {!forgot && <SecretField id={passwordId} name="password" current={login} lang={lang}
             label={login || register ? tr('密码', 'Password') : tr('新密码', 'New password')} error={fieldError('password')} />}
           {!forgot && !login && <SecretField id={reset ? 'resetConfirmPassword' : 'confirmPassword'} name="confirmPassword"
-            label={tr('确认密码', 'Confirm password')} zh={zh} error={fieldError('confirmPassword')} />}
+            label={tr('确认密码', 'Confirm password')} lang={lang} error={fieldError('confirmPassword')} />}
           {fieldError('') && <p role="alert">{fieldError('')}</p>}
           {login && <Link href="/forgotPassword">{tr('忘记密码？', 'Forgot your password?')}</Link>}
           <button type="submit" disabled={loading}>

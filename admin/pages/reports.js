@@ -5,7 +5,7 @@ import Layout from '../components/Layout';
 import Pagination from '../components/Pagination';
 import Modal from '../components/Modal';
 import { api } from '../lib/api';
-import { i18n } from '../lib/i18n';
+import { i18n, uiCopy, operatorLocale } from '../lib/i18n';
 import useLang from '../lib/useLang';
 import { toast } from '../components/Toast';
 
@@ -37,7 +37,7 @@ const statuses = ['all', 'open', 'assigned', 'closed'];
 
 export default function Reports() {
   const [lang, setLang] = useLang('zh');
-  const c = copy[lang] || copy.en;
+  const c = uiCopy(lang, copy);
   const router = useRouter();
   const status = statuses.includes(router.query.status) ? router.query.status : 'all';
   const q = typeof router.query.q === 'string' ? router.query.q.slice(0, 80) : '';
@@ -58,7 +58,7 @@ export default function Reports() {
   const data = loaded ? result : null;
   const filtered = !!q || status !== 'all';
   const reload = () => refresh((n) => n + 1);
-  const date = (value) => value ? new Date(value).toLocaleString(lang === 'zh' ? 'zh-CN' : 'en-US') : '—';
+  const date = (value) => value ? new Date(value).toLocaleString(operatorLocale(lang)) : '—';
   const navigate = (changes) => {
     const query = { status, q, size, page: 1, ...changes };
     if (query.status === 'all') delete query.status;

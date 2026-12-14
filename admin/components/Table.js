@@ -1,13 +1,13 @@
+import { uiText } from '../lib/i18n';
 export default function Table({
-  columns, rows, rowKey, emptyText = '暂无数据', loading, error, onRetry, lang = 'zh',
+  columns, rows, rowKey, emptyText, loading, error, onRetry, lang = 'zh',
 }) {
-  const zh = lang === 'zh';
   if (loading || error || !rows?.length) {
     return (
       <div className="ops-table-state" role={error ? 'alert' : 'status'}>
-        {loading ? (zh ? '正在加载…' : 'Loading…') : error || emptyText}
+        {loading ? (uiText(lang, '正在加载…', 'Loading…')) : error || emptyText || uiText(lang, '暂无数据', 'No data found!')}
         {!loading && error && onRetry && (
-          <button type="button" className="ops-primary" onClick={onRetry}>{zh ? '重试' : 'Retry'}</button>
+          <button type="button" className="ops-primary" onClick={onRetry}>{uiText(lang, '重试', 'Retry')}</button>
         )}
       </div>
     );

@@ -24,6 +24,8 @@ const {
   isSupportedLocale,
   getLangMeta,
   getMenuLanguages,
+  FEATURED_LOCALES,
+  getLanguageChoices,
   getLangCode,
   getTagForCode,
   getLangDir,
@@ -35,6 +37,18 @@ const {
   serializeLocaleCookie,
   getLegacyLocaleRedirects,
 } = require('../lib/locale');
+
+test('eight featured markets keep direct links and custom language selections intact', () => {
+  const expected = ['zh-CN', 'en-US', 'ja-JP', 'ko-KR', 'id-ID', 'vi-VN', 'pt-BR', 'es-MX'];
+  const tags = (input) => getLanguageChoices(input).map(({ tag }) => tag);
+  assert.deepEqual(FEATURED_LOCALES, expected);
+  assert.deepEqual(tags().slice(0, 8), expected);
+  assert.equal(new Set(tags([])).size, 22);
+  assert.deepEqual(tags(['ar-SA', 'pt-BR', 'en', 'ja-JP']), ['en-US', 'ja-JP', 'pt-BR', 'ar-SA']);
+  assert.deepEqual(tags(['fr-FR']), ['fr-FR']);
+  assert.deepEqual(tags(expected), expected);
+  assert.equal(normalizeLocale('ar-SA'), 'ar-SA');
+});
 
 // ===== 单元层 =====
 

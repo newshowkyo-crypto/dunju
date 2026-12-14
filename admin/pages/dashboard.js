@@ -3,7 +3,7 @@ import Link from 'next/link';
 import Layout from '../components/Layout';
 import DateRangePicker from '../components/DateRangePicker';
 import { api } from '../lib/api';
-import { i18n } from '../lib/i18n';
+import { i18n, uiText, uiCopy, operatorLocale } from '../lib/i18n';
 import useLang from '../lib/useLang';
 import { Chart as ChartJS, CategoryScale, LinearScale, PointElement, LineElement, Tooltip, Filler } from 'chart.js';
 import { Line } from 'react-chartjs-2';
@@ -77,7 +77,6 @@ const activities = [
 ];
 
 function AudienceActivity({ startDate, endDate, retry, lang, locale, c }) {
-  const zh = lang === 'zh';
   const [counts, setCounts] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -99,20 +98,20 @@ function AudienceActivity({ startDate, endDate, retry, lang, locale, c }) {
   return (
     <section className="audience" aria-labelledby="audience-title">
       <header>
-        <h2 id="audience-title">{zh ? '观看与购买行为' : 'Viewing and purchase activity'}</h2>
-        <span>{zh ? '按事件次数统计' : 'Event counts'} · UTC</span>
+        <h2 id="audience-title">{uiText(lang, '观看与购买行为', 'Viewing and purchase activity')}</h2>
+        <span>{uiText(lang, '按事件次数统计', 'Event counts')} · UTC</span>
       </header>
       {failed ? <div className="ops-feedback" role="alert">
         {c.failed}<button onClick={() => setAttempt((v) => v + 1)}>{c.retry}</button>
       </div> : !counts ? <div className="ops-feedback" role="status">{c.loading}</div>
         : !peak ? <div className="audience-empty">
           <i className="bi bi-bar-chart-line" aria-hidden="true" />
-          <strong>{zh ? '该时段暂无行为记录' : 'No activity recorded for this period'}</strong>
-          <span>{zh ? '可调整上方日期，或检查站点的分析授权设置。' : 'Try another date range or check site analytics consent.'}</span>
+          <strong>{uiText(lang, '该时段暂无行为记录', 'No activity recorded for this period')}</strong>
+          <span>{uiText(lang, '可调整上方日期，或检查站点的分析授权设置。', 'Try another date range or check site analytics consent.')}</span>
         </div> : <>
           <dl>{activities.map(([key, cn, en]) => (
             <div key={key} data-event={key}>
-              <dt>{zh ? cn : en}</dt>
+              <dt>{uiText(lang, cn, en)}</dt>
               <dd>
                 <span aria-hidden="true"><i style={{ width: (counts[key] / peak * 100) + '%' }} /></span>
                 <b>{counts[key].toLocaleString(locale)}</b>
@@ -120,19 +119,16 @@ function AudienceActivity({ startDate, endDate, retry, lang, locale, c }) {
             </div>
           ))}</dl>
           <details>
-            <summary>{zh ? '统计说明' : 'How to read this chart'}</summary>
-            <p>{zh ? '回访指有历史访问标记的浏览器开启新会话，同一会话刷新不重复计算。播放统计剧集和推荐流实际开始播放的次数。新解锁仅在服务端确认首次解锁单集后上报。'
-              : 'Return visits are new sessions in a browser with a previous visit. Reloads do not count. Plays start when an episode or feed video actually plays. Unlocks require a new episode unlock confirmed by the server.'}</p>
+            <summary>{uiText(lang, '统计说明', 'How to read this chart')}</summary>
+            <p>{uiText(lang, '回访指有历史访问标记的浏览器开启新会话，同一会话刷新不重复计算。播放统计剧集和推荐流实际开始播放的次数。新解锁仅在服务端确认首次解锁单集后上报。', 'Return visits are new sessions in a browser with a previous visit. Reloads do not count. Plays start when an episode or feed video actually plays. Unlocks require a new episode unlock confirmed by the server.')}</p>
           </details>
         </>}
-      <p>{zh ? '仅统计允许分析的浏览器上报，按接收日期汇总。一次访问可能产生多次播放。发起订单不代表付款成功，请以收入明细为准。'
-        : 'Counts include only permitted browser events by date received. One visit can include multiple plays. Check receipts for completed payments.'}</p>
+      <p>{uiText(lang, '仅统计允许分析的浏览器上报，按接收日期汇总。一次访问可能产生多次播放。发起订单不代表付款成功，请以收入明细为准。', 'Counts include only permitted browser events by date received. One visit can include multiple plays. Check receipts for completed payments.')}</p>
     </section>
   );
 }
 
 function Operations({ lang, locale, retry }) {
-  const zh = lang === 'zh';
   const [snapshot, setSnapshot] = useState(null);
   const [failed, setFailed] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -149,36 +145,36 @@ function Operations({ lang, locale, retry }) {
     return () => { active = false; };
   }, [retry, attempt]);
 
-  const title = zh ? '运营巡检' : 'Site checks';
+  const title = uiText(lang, '运营巡检', 'Site checks');
   if (failed) return <div className="ops-checks checks-message" role="alert">
-    {zh ? '无法读取巡检结果' : 'Site checks unavailable'}
-    <button onClick={() => setAttempt((v) => v + 1)}>{zh ? '重试' : 'Retry'}</button>
+    {uiText(lang, '无法读取巡检结果', 'Site checks unavailable')}
+    <button onClick={() => setAttempt((v) => v + 1)}>{uiText(lang, '重试', 'Retry')}</button>
   </div>;
   if (!snapshot) return <div className="ops-checks checks-message" role="status">{title}…</div>;
 
   const { reports, failed: jobs, titles, support, mail, checkout } = snapshot;
   const payment = {
-    off: zh ? '不可用' : 'Unavailable',
-    webhook: zh ? '缺少回调密钥' : 'No webhook key',
-    test: zh ? '测试模式' : 'Test mode',
-    live: zh ? '正式配置' : 'Live settings',
+    off: uiText(lang, '不可用', 'Unavailable'),
+    webhook: uiText(lang, '缺少回调密钥', 'No webhook key'),
+    test: uiText(lang, '测试模式', 'Test mode'),
+    live: uiText(lang, '正式配置', 'Live settings'),
   };
-  const configured = (ok) => ok ? (zh ? '已配置' : 'Configured') : (zh ? '未配置' : 'Missing');
+  const configured = (ok) => ok ? (uiText(lang, '已配置', 'Configured')) : (uiText(lang, '未配置', 'Missing'));
   const rows = [
-    ['flag', zh ? '待分派举报' : 'Open reports', reports.toLocaleString(locale), reports > 0, '/reports?status=open'],
-    ['film', zh ? '转码失败' : 'Failed transcodes', jobs.toLocaleString(locale), jobs > 0, '/episodeList?transcode=failed'],
-    ['collection-play', zh ? '公开影片' : 'Public titles', titles.toLocaleString(locale), !titles, '/filmList'],
-    ['credit-card', zh ? '网页支付' : 'Web checkout', payment[checkout], checkout !== 'live', '/setting?tab=paymentSetting'],
-    ['headset', zh ? '客服邮箱' : 'Support address', configured(support), !support, '/setting?tab=generalSetting'],
-    ['envelope', zh ? '发信通道' : 'Outgoing mail', configured(mail), !mail, '/credentials?group=smtp'],
+    ['flag', uiText(lang, '待分派举报', 'Open reports'), reports.toLocaleString(locale), reports > 0, '/reports?status=open'],
+    ['film', uiText(lang, '转码失败', 'Failed transcodes'), jobs.toLocaleString(locale), jobs > 0, '/episodeList?transcode=failed'],
+    ['collection-play', uiText(lang, '公开影片', 'Public titles'), titles.toLocaleString(locale), !titles, '/filmList'],
+    ['credit-card', uiText(lang, '网页支付', 'Web checkout'), payment[checkout], checkout !== 'live', '/setting?tab=paymentSetting'],
+    ['headset', uiText(lang, '客服邮箱', 'Support address'), configured(support), !support, '/setting?tab=generalSetting'],
+    ['envelope', uiText(lang, '发信通道', 'Outgoing mail'), configured(mail), !mail, '/credentials?group=smtp'],
   ];
   const count = rows.filter((row) => row[3]).length;
   return <details className="ops-checks">
     <summary>
       <i className="bi bi-clipboard-check" aria-hidden="true" />
       <strong>{title}</strong>
-      <span>{zh ? '全站当前状态' : 'Current site status'}</span>
-      <b data-attention={count > 0}>{zh ? count + ' 项待核对' : count + ' to review'}</b>
+      <span>{uiText(lang, '全站当前状态', 'Current site status')}</span>
+      <b data-attention={count > 0}>{uiText(lang, '{n} 项待核对', '{n} to review').replace('{n}', count)}</b>
       <i className="bi bi-chevron-down" aria-hidden="true" />
     </summary>
     <div>
@@ -191,15 +187,14 @@ function Operations({ lang, locale, retry }) {
         </Link>
       ))}
     </div>
-    <p>{zh ? '不受日期筛选影响。公开影片仅统计已发布且不限地区的片目。支付和邮件只检查配置，收款及送达需单独验证。'
-      : 'Independent of selected dates. Public titles exclude regional restrictions. Verify payments and email delivery separately.'}</p>
+    <p>{uiText(lang, '不受日期筛选影响。公开影片仅统计已发布且不限地区的片目。支付和邮件只检查配置，收款及送达需单独验证。', 'Independent of selected dates. Public titles exclude regional restrictions. Verify payments and email delivery separately.')}</p>
   </details>;
 }
 
 export default function Dashboard() {
   const [lang, setLang] = useLang('zh');
   const t = i18n[lang];
-  const c = labels[lang];
+  const c = uiCopy(lang, labels);
   const [startDate, setStartDate] = useState('All');
   const [endDate, setEndDate] = useState('All');
   const [data, setData] = useState(null);
@@ -229,7 +224,7 @@ export default function Dashboard() {
   const sales = data?.netRevenueByCurrency?.[currency];
   const scale = sales?.scale;
   const showRevenue = metric === 'net' && !!sales;
-  const locale = lang === 'zh' ? 'zh-CN' : 'en-US';
+  const locale = operatorLocale(lang);
   const amount = (n) => (n / 10 ** scale).toLocaleString(locale, {
     minimumFractionDigits: scale, maximumFractionDigits: scale,
   });

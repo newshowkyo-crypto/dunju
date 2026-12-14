@@ -39,7 +39,7 @@ export const LOCALE_LABELS = {
   'de-DE': 'Deutsch',
   'hi-IN': 'हिन्दी',
   'it-IT': 'Italiano',
-  'id-ID': 'Indonesia',
+  'id-ID': 'Bahasa Indonesia',
   'ja-JP': '日本語',
   'ko-KR': '한국어',
   'mr-IN': 'मराठी',

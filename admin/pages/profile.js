@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import Layout from '../components/Layout';
 import { api, API_BASE_URL } from '../lib/api';
-import { i18n } from '../lib/i18n';
+import { i18n, uiText } from '../lib/i18n';
 import useLang from '../lib/useLang';
 
 const fallback = '/media/defaultImage.23e7bd5e.png';
@@ -10,8 +10,7 @@ const fallback = '/media/defaultImage.23e7bd5e.png';
 export default function Profile() {
   const [lang, setLang] = useLang();
   const t = i18n[lang];
-  const zh = lang === 'zh';
-  const tr = (cn, en) => zh ? cn : en;
+  const tr = (cn, en) => uiText(lang, cn, en);
   const [saved, setSaved] = useState(null);
   const [draft, setDraft] = useState({});
   const [file, setFile] = useState(null);

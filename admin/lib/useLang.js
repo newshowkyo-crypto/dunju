@@ -1,19 +1,44 @@
-import { useState, useEffect } from 'react';
-import { i18n } from './i18n';
+import { createContext, useCallback, useContext, useEffect, useRef, useState } from 'react';
+import { loadLanguage, operatorLocale, uiText } from './i18n';
 
-// 后台语言状态：默认 zh，持久化到 localStorage.admin_lang
-export default function useLang(initial = 'zh') {
-  const [lang, setLangState] = useState(initial);
-  useEffect(() => {
-    const saved = localStorage.getItem('admin_lang');
-    if (Object.hasOwn(i18n, saved)) setLangState(saved);
+const Language = createContext(null);
+
+export function LanguageProvider({ children }) {
+  const [lang, setCurrent] = useState('zh');
+  const [failed, setFailed] = useState(null);
+  const latest = useRef(0);
+  const select = useCallback(async (code) => {
+    const request = ++latest.current;
+    setFailed(null);
+    try {
+      if (!await loadLanguage(code) || request !== latest.current) return;
+    } catch {
+      if (request === latest.current) setFailed(code);
+      return;
+    }
+    setCurrent(code);
+    try { localStorage.setItem('admin_lang', code); } catch { /* Session only. */ }
   }, []);
   useEffect(() => {
-    document.documentElement.lang = lang === 'zh' ? 'zh-CN' : 'en-US';
+    try {
+      const saved = localStorage.getItem('admin_lang');
+      if (saved) select(saved);
+    } catch { /* Storage disabled. */ }
+  }, [select]);
+  useEffect(() => {
+    document.documentElement.lang = operatorLocale(lang);
   }, [lang]);
-  const setLang = (l) => {
-    setLangState(l);
-    localStorage.setItem('admin_lang', l);
-  };
-  return [lang, setLang];
+  return <Language.Provider value={[lang, select]}>
+    {failed && <div className="alert alert-warning mb-0" role="alert">
+      {uiText(lang, '语言包加载失败', 'Language could not be loaded')}{' '}
+      <button type="button" className="btn btn-outline-dark" onClick={() => select(failed)}>
+        {uiText(lang, '重试', 'Retry')}
+      </button>
+    </div>}
+    {children}
+  </Language.Provider>;
+}
+
+export default function useLang() {
+  return useContext(Language);
 }

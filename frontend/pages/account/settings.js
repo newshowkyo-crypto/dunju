@@ -5,7 +5,7 @@ import AccountLayout from '../../components/AccountLayout';
 import ConsentSettings from '../../components/ConsentSettings';
 import { useApp } from '../../lib/store';
 import { useUI } from '../../lib/ui';
-import { getLangMeta, getMenuLanguages } from '../../lib/locale';
+import { getLangMeta, getLanguageChoices } from '../../lib/locale';
 import { api, getToken, LEGAL_LINKS } from '../../lib/api';
 import { ChevronRightSmall } from '../../components/Icons';
 
@@ -60,7 +60,7 @@ export default function SettingsPage() {
   const { openLogout, openLogin } = useUI();
   const [privacy, setPrivacy] = useState(false);
   const support = String(settings?.contactEmail || '').trim();
-  const languages = getMenuLanguages(settings?.enabledLocales);
+  const languages = getLanguageChoices(settings?.enabledLocales);
   const links = [
     [t('settings.termsOfService'), settings?.termsOfUsePolicyLink, LEGAL_LINKS.terms],
     [t('settings.privacyPolicy'), settings?.privacyPolicyLink, LEGAL_LINKS.privacy],

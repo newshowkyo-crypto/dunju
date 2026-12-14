@@ -492,6 +492,30 @@ test('购买失败恢复、重复点击、延迟确认查单与公告已读', as
   }
 });
 
+test('后台八种界面语言能切换、刷新保留，切换不改变前台配置', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    const page = await browser.newPage({ baseURL: stack.bases.admin, viewport: { width: 360, height: 800 } });
+    await page.goto('/login', { waitUntil: 'networkidle' });
+    const languages = page.locator('.ops-login select');
+    const tags = ['zh-CN', 'en-US', 'ja-JP', 'ko-KR', 'id-ID', 'vi-VN', 'pt-BR', 'es-MX'];
+    assert.deepEqual(await languages.locator('option').evaluateAll((options) => options.map((o) => o.lang)), tags);
+    const actions = new Set();
+    for (const tag of tags) {
+      await languages.selectOption(tag.split('-')[0]);
+      await page.locator('html[lang="' + tag + '"] .ops-login[lang="' + tag + '"]').waitFor();
+      actions.add(await page.locator('button[type=submit]').innerText());
+      assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
+    }
+    assert.equal(actions.size, tags.length);
+    await page.reload();
+    await page.locator('html[lang="es-MX"] .ops-login').waitFor();
+    assert.equal(await languages.inputValue(), 'es');
+  } finally {
+    await browser.close();
+  }
+});
+
 test('手机后台登录、菜单焦点与设置入口', async () => {
   const browser = await launchChromium(loadPlaywright());
   try {
@@ -525,6 +549,37 @@ test('手机后台登录、菜单焦点与设置入口', async () => {
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));
     const originalLimit = await free.inputValue();
     const save = page.getByRole('button', { name: '保存更改' });
+    const languages = page.locator('.cfg-languages');
+    await languages.locator('summary').click();
+    const checked = languages.locator('input:checked');
+    assert.equal(await checked.count(), 22);
+    await languages.getByRole('button', { name: '常用 8 国' }).click();
+    assert.equal(await checked.count(), 8);
+    await page.locator('.ops-top select').selectOption('ja');
+    await page.locator('html[lang="ja-JP"]').waitFor();
+    assert.equal(await checked.count(), 8);
+    await page.locator('.ops-top select').selectOption('zh');
+    await save.click();
+    await page.getByText('已保存并重新读取').waitFor();
+    const site = await browser.newPage({ baseURL: stack.bases.frontend });
+    await site.goto('/ja-JP', { waitUntil: 'networkidle' });
+    await site.locator('.site-language:visible >button').click();
+    const options = site.locator('.site-language-menu button');
+    assert.deepEqual(await options.evaluateAll((els) => els.map((el) => el.lang)),
+      ['zh-CN', 'en-US', 'ja-JP', 'ko-KR', 'id-ID', 'vi-VN', 'pt-BR', 'es-MX']);
+    await site.locator('.site-language-menu [lang="vi-VN"]').click();
+    await site.waitForURL('**/vi-VN');
+    await site.goto('/vi-VN/account/settings', { waitUntil: 'networkidle' });
+    assert.equal(await site.locator('.viewer-settings select option').count(), 8);
+    await site.close();
+    await page.reload({ waitUntil: 'networkidle' });
+    await languages.locator('summary').click();
+    assert.equal(await checked.count(), 8);
+    await languages.getByRole('button', { name: '全部显示' }).click();
+    await save.click();
+    await page.getByText('已保存并重新读取').waitFor();
+    assert.equal(await checked.count(), 22);
+    await languages.locator('summary').click();
     await page.locator('.cfg-scope a[href="/credentials?group=smtp"]').waitFor();
     await page.locator('.cfg-legacy summary').click();
     await page.locator('input[name=resendApiKey]').fill('demo-only-placeholder');

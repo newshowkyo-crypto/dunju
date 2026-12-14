@@ -9,8 +9,9 @@ import Button from '../components/Button';
 import TablerIcon from '../components/TablerIcon';
 import { toast } from '../components/Toast';
 import { api } from '../lib/api';
-import { i18n } from '../lib/i18n';
+import { i18n, uiText } from '../lib/i18n';
 import { LOCALE_LABELS, LOCALE_TAGS } from '../lib/locales';
+import { FEATURED_LOCALES, getLanguageChoices } from '../../frontend/lib/locale';
 import useLang from '../lib/useLang';
 
 // 原版 moment().format('DD MMMM YYYY') 的替代（后台未安装 moment）
@@ -50,11 +51,11 @@ const LANGS = [
   { code: 'ar', label: 'langAr' },
 ];
 
-function CheckoutStatus({ setting, zh }) {
+function CheckoutStatus({ setting, lang }) {
   const web = setting.webCheckout;
-  if (!web) return <section className="cfg-group" role="alert">{zh ? '未取得 H5 支付状态' : 'H5 checkout status unavailable'}</section>;
+  if (!web) return <section className="cfg-group" role="alert">{uiText(lang, '未取得 H5 支付状态', 'H5 checkout status unavailable')}</section>;
   const stripe = setting.paymentProviders?.find((item) => item.id === 'stripe');
-  const lookup = (cn, en) => zh ? cn : en;
+  const lookup = (cn, en) => uiText(lang, cn, en);
   const source = {
     setting: lookup('本站覆盖', 'Site override'),
     runtime: lookup('环境变量', 'Environment'),
@@ -130,10 +131,11 @@ async function readSettings() {
   return res.data;
 }
 
-function MenuLanguages({ selected, onChange, zh }) {
+function MenuLanguages({ selected, onChange, lang }) {
   const active = selected?.length ? selected : LOCALE_TAGS;
   const all = active.length === LOCALE_TAGS.length;
   const count = active.length;
+  const featured = count === FEATURED_LOCALES.length && FEATURED_LOCALES.every((tag) => active.includes(tag));
   function toggle(tag, checked) {
     const next = LOCALE_TAGS.filter((item) => item === tag ? checked : active.includes(item));
     if (next.length) onChange(next.length === LOCALE_TAGS.length ? [] : next);
@@ -141,22 +143,25 @@ function MenuLanguages({ selected, onChange, zh }) {
   return (
     <details className="cfg-group cfg-languages">
       <summary>
-        <span>{zh ? '前台语言菜单' : 'Site language menu'}</span>
+        <span>{uiText(lang, '前台语言菜单', 'Site language menu')}</span>
         <b>{count} / {LOCALE_TAGS.length}</b>
         <i className="bi bi-chevron-down" aria-hidden="true" />
       </summary>
-      <p>{zh ? '勾选顶部和账号设置中可选的界面语言，至少保留一种。保存后刷新前台即可查看。现有链接、字幕和影片筛选不受影响。'
-        : 'Select at least one language for the header and account settings. Refresh the site after saving. Existing links, subtitles and content filters stay available.'}</p>
+      <p>{uiText(lang, '至少选择一种界面语言。保存后刷新前台，顶部和账号设置会显示这些选项。剧名和简介需另行录入译文，字幕按剧集上传。', 'Select at least one interface language. Save and refresh the site to update the header and account menu. Add translated titles and descriptions separately and upload subtitles per episode.')}</p>
       <div className="cfg-language-tools">
-        <span>{zh ? '菜单预览' : 'Menu preview'}</span>
-        <button type="button" disabled={all} onClick={() => onChange([])}>{zh ? '全部显示' : 'Show all'}</button>
+        <span>{uiText(lang, '菜单预览', 'Menu preview')}</span>
+        <button type="button" aria-pressed={featured} disabled={featured}
+          onClick={() => onChange(LOCALE_TAGS.filter((tag) => FEATURED_LOCALES.includes(tag)))}>
+          {uiText(lang, '常用 8 国', '8 key markets')}
+        </button>
+        <button type="button" disabled={all} onClick={() => onChange([])}>{uiText(lang, '全部显示', 'Show all')}</button>
       </div>
-      <div className="cfg-language-preview">
-        {LOCALE_TAGS.filter((tag) => active.includes(tag)).map((tag) =>
+      <div className="cfg-language-preview" aria-live="polite">
+        {getLanguageChoices(active).map(({ tag }) =>
           <bdi lang={tag} key={tag}>{LOCALE_LABELS[tag]}</bdi>)}
       </div>
       <div className="cfg-options">
-        {LOCALE_TAGS.map((tag) => (
+        {getLanguageChoices().map(({ tag }) => (
           <label key={tag}>
             <input type="checkbox" name="enabledLocales" value={tag} checked={active.includes(tag)}
               disabled={count === 1 && active.includes(tag)} onChange={(e) => toggle(tag, e.target.checked)} />
@@ -170,7 +175,6 @@ function MenuLanguages({ selected, onChange, zh }) {
 }
 
 function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy, setBusy, select, guard }) {
-  const zh = lang === 'zh';
   const copy = t.setting;
   const [result, setResult] = useState(null);
   const dirty = Object.keys(draft).length > 0;
@@ -196,17 +200,17 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
           if (!json || typeof json !== 'object' || Array.isArray(json) || !Object.keys(json).length) throw new Error();
           values.privateKey = json;
         } catch {
-          setResult({ error: true, message: zh ? '私钥应为非空 JSON 对象' : 'Enter a non-empty JSON object for the private key.' });
+          setResult({ error: true, message: uiText(lang, '私钥应为非空 JSON 对象', 'Enter a non-empty JSON object for the private key.') });
           return;
         }
       }
-      if (secrets.length && !window.confirm(zh ? '将替换已配置的密钥，确认保存？' : 'Replace the configured secrets?')) return;
+      if (secrets.length && !window.confirm(uiText(lang, '将替换已配置的密钥，确认保存？', 'Replace the configured secrets?'))) return;
     } else {
       const impact = field === 'featureFlags.nativeApps'
-        ? (zh ? '将改变 H5 的商店入口。继续？' : 'Change store links on the website?')
+        ? (uiText(lang, '将改变 H5 的商店入口。继续？', 'Change store links on the website?'))
         : field === 'stripeSwitch'
-          ? (zh ? '将改变 Stripe 收款设置。继续？' : 'Change Stripe checkout settings?')
-          : (zh ? '仅更新配置，不会自动接通服务。继续？' : 'Save this setting? It will not connect the service.');
+          ? (uiText(lang, '将改变 Stripe 收款设置。继续？', 'Change Stripe checkout settings?'))
+          : (uiText(lang, '仅更新配置，不会自动接通服务。继续？', 'Save this setting? It will not connect the service.'));
       if (!window.confirm(impact)) return;
     }
     setBusy(true);
@@ -217,7 +221,7 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
         ? await api.put(SETTINGS_URL + 'handleSwitch', { settingId: setting._id, field, value })
         : await api.put(SETTINGS_URL + 'updateSetting?settingId=' + setting._id, values);
       if (!res.status) {
-        setResult({ error: true, message: res.message || (zh ? '保存失败' : 'Save failed') });
+        setResult({ error: true, message: res.message || (uiText(lang, '保存失败', 'Save failed')) });
         return;
       }
       written = true;
@@ -230,11 +234,11 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
         && fresh.stripePublishableKey !== values.stripePublishableKey.trim()) throw new Error();
       setSetting(fresh);
       setDraft({});
-      setResult({ message: zh ? '已保存并重新读取' : 'Saved and reloaded' });
+      setResult({ message: uiText(lang, '已保存并重新读取', 'Saved and reloaded') });
     } catch {
       const message = written
-        ? (zh ? '已提交，回读失败。请刷新核实后再操作。' : 'Submitted. Reload to verify the saved values.')
-        : (zh ? '未收到确认，请检查网络并刷新核实' : 'No response. Check your connection and reload.');
+        ? (uiText(lang, '已提交，回读失败。请刷新核实后再操作。', 'Submitted. Reload to verify the saved values.'))
+        : (uiText(lang, '未收到确认，请检查网络并刷新核实', 'No response. Check your connection and reload.'));
       setResult({ error: true, message });
     } finally {
       setBusy(false);
@@ -250,10 +254,10 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
     return (
       <label className="cfg-input" key={key}>
         <span>{label}
-          {secret && <small className={configured ? 'cfg-good' : ''}>{configured ? (zh ? '已配置' : 'Configured') : (zh ? '未配置' : 'Not set')}</small>}
+          {secret && <small className={configured ? 'cfg-good' : ''}>{configured ? (uiText(lang, '已配置', 'Configured')) : (uiText(lang, '未配置', 'Not set'))}</small>}
         </span>
         <input name={key} type={secret ? 'password' : 'text'} autoComplete={secret ? 'new-password' : 'off'}
-          placeholder={secret ? (zh ? '留空保留原值' : 'Leave blank to keep') : ''}
+          placeholder={secret ? (uiText(lang, '留空保留原值', 'Leave blank to keep')) : ''}
           {...props} value={secret ? draft[key] ?? '' : value ?? ''}
           onChange={({ target }) => {
             if (platform) change(platform, { google: { ...current.google, [slot]: target.value } });
@@ -286,10 +290,10 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
   const website = { type: 'url', pattern: 'https?://.+' };
   const channel = (key) => draft[key] ?? setting[key] ?? '';
   const stores = [['appStoreUrl', 'App Store', 'apps.apple.com'], ['googlePlayUrl', 'Google Play', 'play.google.com']];
-  const contacts = [['tgChannel', 'Telegram · ' + (zh ? '频道' : 'Channel')],
-    ['tgSupport', 'Telegram · ' + (zh ? '客服' : 'Support')], ['waSupport', 'WhatsApp']];
+  const contacts = [['tgChannel', 'Telegram · ' + (uiText(lang, '频道', 'Channel'))],
+    ['tgSupport', 'Telegram · ' + (uiText(lang, '客服', 'Support'))], ['waSupport', 'WhatsApp']];
   const instant = tab === 'featureFlagsSetting';
-  const tr = (cn, en) => zh ? cn : en;
+  const tr = (cn, en) => uiText(lang, cn, en);
   const mail = setting.mailChannel;
   const storeCount = stores.filter(([key]) => setting[key]).length;
   const onOff = (value) => value ? tr('已开启', 'On') : tr('已关闭', 'Off');
@@ -304,27 +308,27 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
     <form className="cfg-form" onSubmit={(e) => { e.preventDefault(); if (dirty) persist(); }}>
       <fieldset disabled={busy}>
         {tab === 'generalSetting' && <>
-          {group(zh ? '站点与客服' : 'Brand & support', <>
-            {input('siteName', zh ? '站点名称' : 'Site name')}
+          {group(uiText(lang, '站点与客服', 'Brand & support'), <>
+            {input('siteName', uiText(lang, '站点名称', 'Site name'))}
             {input('contactEmail', copy.supportEmail, { type: 'email' })}
-            {input('siteLogo', zh ? '站点标志链接' : 'Logo URL', { ...website, placeholder: 'https://…' })}
-            {input('footerCopyright', zh ? '页脚版权信息' : 'Footer copyright')}
+            {input('siteLogo', uiText(lang, '站点标志链接', 'Logo URL'), { ...website, placeholder: 'https://…' })}
+            {input('footerCopyright', uiText(lang, '页脚版权信息', 'Footer copyright'))}
           </>)}
-          <MenuLanguages zh={zh} selected={draft.enabledLocales ?? setting.enabledLocales}
+          <MenuLanguages lang={lang} selected={draft.enabledLocales ?? setting.enabledLocales}
             onChange={(value) => change('enabledLocales', value)} />
-          {group(zh ? '观看规则' : 'Viewing rules', <>
+          {group(uiText(lang, '观看规则', 'Viewing rules'), <>
             {input('freeEpisodesForNonVip', copy.freeEpisodesForNonVip, { type: 'number', required: true, min: 0, max: 100000 })}
             {input('durationOfShorts', copy.durationOfShorts, { type: 'number', required: true, min: 1, max: 86400 })}
           </>)}
           <section className="cfg-group reward-line">
-            <div><h2>{zh ? '奖励管理' : 'Rewards'}</h2>
-              <p>{zh ? '配置七天签到、注册与邀请奖励、广告任务和重置时区。' : 'Configure check-ins, registration, referrals, ads and the reset time zone.'}</p>
+            <div><h2>{uiText(lang, '奖励管理', 'Rewards')}</h2>
+              <p>{uiText(lang, '配置七天签到、注册与邀请奖励、广告任务和重置时区。', 'Configure check-ins, registration, referrals, ads and the reset time zone.')}</p>
             </div>
             <Link className="reward-action" href="/reward" onClick={(e) => {
-              if (dirty && !window.confirm(zh ? '放弃未保存的更改？' : 'Discard unsaved changes?')) e.preventDefault();
-            }}>{zh ? '管理奖励' : 'Manage rewards'}</Link>
+              if (dirty && !window.confirm(uiText(lang, '放弃未保存的更改？', 'Discard unsaved changes?'))) e.preventDefault();
+            }}>{uiText(lang, '管理奖励', 'Manage rewards')}</Link>
           </section>
-          {group(zh ? '协议与政策' : 'Policies', <>
+          {group(uiText(lang, '协议与政策', 'Policies'), <>
             {input('privacyPolicyLink', copy.privacyPolicyLink, website)}
             {input('termsOfUsePolicyLink', copy.termsAndCondition, website)}
           </>)}
@@ -343,42 +347,41 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
           </details>
         </>}
         {tab === 'channels' && <>
-          {group(zh ? '应用下载' : 'App downloads', <>
+          {group(uiText(lang, '应用下载', 'App downloads'), <>
             {stores.map(([key, title, host]) => input(key, title, {
               type: 'url', maxLength: 2000, pattern: 'https://' + host.replaceAll('.', '[.]') + '/.+', placeholder: 'https://' + host + '/…',
             }))}
-            {toggle('featureFlags.nativeApps', zh ? '显示下载入口' : 'Show download links')}
-          </>, zh ? '先保存商店地址，再启用下载。只接受官方应用详情页的 HTTPS 链接。地址留空时会尝试使用构建时配置。'
-            : 'Save the store URLs before enabling downloads. Use official HTTPS listings. Empty URLs fall back to build settings.')}
+            {toggle('featureFlags.nativeApps', uiText(lang, '显示下载入口', 'Show download links'))}
+          </>, uiText(lang, '先保存商店地址，再启用下载。只接受官方应用详情页的 HTTPS 链接。地址留空时会尝试使用构建时配置。', 'Save the store URLs before enabling downloads. Use official HTTPS listings. Empty URLs fall back to build settings.'))}
           <section className="cfg-group channel-preview">
-            <h2>{zh ? '手机页脚预览' : 'Mobile footer preview'}</h2>
-            <p>{dirty ? (zh ? '含未保存的更改' : 'Includes unsaved edits') : (zh ? '当前后台配置' : 'Saved settings')}</p>
+            <h2>{uiText(lang, '手机页脚预览', 'Mobile footer preview')}</h2>
+            <p>{dirty ? (uiText(lang, '含未保存的更改', 'Includes unsaved edits')) : (uiText(lang, '当前后台配置', 'Saved settings'))}</p>
             <div>
               {contacts.map(([key, label]) => channel(key + 'Url') && <strong key={key}>
                 {channel(key + 'Title') || label}<small>{channel(key + 'Subtitle')}</small>
               </strong>)}
               {setting.featureFlags?.nativeApps && stores.map(([key, name]) => channel(key) && <span key={key}>{name}</span>)}
-              <span>{zh ? '服务条款' : 'Terms'}</span><span>{zh ? '隐私政策' : 'Privacy'}</span>
+              <span>{uiText(lang, '服务条款', 'Terms')}</span><span>{uiText(lang, '隐私政策', 'Privacy')}</span>
               {channel('footerDisclaimer') && <small>{channel('footerDisclaimer')}</small>}
               {setting.footerCopyright && <small>{setting.footerCopyright}</small>}
             </div>
           </section>
           {contacts.map(([key, label]) => <div key={key}>{group(label, <>
-            {input(key + 'Url', zh ? '链接' : 'URL', { type: 'url', maxLength: 2000, pattern: 'https://.+', placeholder: 'https://…' })}
-            {input(key + 'Title', zh ? '按钮标题' : 'Button label', { maxLength: 80, placeholder: label })}
-            {input(key + 'Subtitle', zh ? '说明' : 'Subtitle', { maxLength: 120 })}
-          </>, zh ? '留空链接即可隐藏入口。' : 'Clear the URL to hide this link.')}</div>)}
-          {group(zh ? '页脚说明' : 'Footer note', input('footerDisclaimer', zh ? '说明文字' : 'Note', { maxLength: 500 }))}
+            {input(key + 'Url', uiText(lang, '链接', 'URL'), { type: 'url', maxLength: 2000, pattern: 'https://.+', placeholder: 'https://…' })}
+            {input(key + 'Title', uiText(lang, '按钮标题', 'Button label'), { maxLength: 80, placeholder: label })}
+            {input(key + 'Subtitle', uiText(lang, '说明', 'Subtitle'), { maxLength: 120 })}
+          </>, uiText(lang, '留空链接即可隐藏入口。', 'Clear the URL to hide this link.'))}</div>)}
+          {group(uiText(lang, '页脚说明', 'Footer note'), input('footerDisclaimer', uiText(lang, '说明文字', 'Note'), { maxLength: 500 }))}
         </>}
         {tab === 'storageSetting' && <>
           {scope(tr('后台上传先写入本地', 'Uploads start on local storage'),
             tr('对象存储使用运行环境和凭据中心的配置。请核对驱动、权限和测试结果。', 'Object storage uses the runtime configuration. Check the driver, permissions and test results.'),
             '/credentials?group=storage', tr('存储凭据', 'Storage credentials'), 'hdd-stack')}
-          {group(zh ? '旧版存储偏好' : 'Legacy storage preference', <div className="cfg-options">
+          {group(uiText(lang, '旧版存储偏好', 'Legacy storage preference'), <div className="cfg-options">
             {STORAGE.map((key, i) => <label key={key}>
               <input type="radio" name="storage" checked={!!driver?.[key]}
                 onChange={() => change('storage', Object.fromEntries(STORAGE.map((k) => [k, k === key])))} />
-              {[zh ? '本地' : 'Local', 'AWS S3', 'DigitalOcean'][i]}
+              {[uiText(lang, '本地', 'Local'), 'AWS S3', 'DigitalOcean'][i]}
             </label>)}
           </div>, tr('保存以下偏好不会切换运行中的驱动或迁移文件。', 'Saving these preferences does not change the running driver or migrate files.'))}
           {['aws', 'do'].map((prefix) => group(prefix === 'aws' ? copy.awsSetting : copy.digitalOceanSetting,
@@ -405,23 +408,22 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
           </div>, tr('选择要保留的翻译目标语言。', 'Select target languages to save.'))}
         </>}
         {tab === 'paymentSetting' && <>
-          <CheckoutStatus setting={setting} zh={zh} />
+          <CheckoutStatus setting={setting} lang={lang} />
           {group(copy.stripeSetting, <>
-            {toggle('stripeSwitch', zh ? '启用 Stripe 支付' : 'Enable Stripe payments')}
-            {input('stripePublishableKey', zh ? '本站公钥覆盖（可选）' : 'Site publishable key (optional)', {
-              placeholder: zh ? '留空使用凭据中心或环境变量' : 'Blank uses runtime key',
+            {toggle('stripeSwitch', uiText(lang, '启用 Stripe 支付', 'Enable Stripe payments'))}
+            {input('stripePublishableKey', uiText(lang, '本站公钥覆盖（可选）', 'Site publishable key (optional)'), {
+              placeholder: uiText(lang, '留空使用凭据中心或环境变量', 'Blank uses runtime key'),
               pattern: 'pk_(test|live)_[A-Za-z0-9]+',
-              title: zh ? '请使用 pk_test_ 或 pk_live_ 开头的公钥' : 'Use a pk_test_ or pk_live_ publishable key',
+              title: uiText(lang, '请使用 pk_test_ 或 pk_live_ 开头的公钥', 'Use a pk_test_ or pk_live_ publishable key'),
             })}
             {setting.webCheckout?.source === 'setting' &&
               <button type="button" className="cfg-clear-key" onClick={() => change('stripePublishableKey', '')}>
-                {zh ? '清空覆盖并等待保存' : 'Clear override before saving'}
+                {uiText(lang, '清空覆盖并等待保存', 'Clear override before saving')}
               </button>}
-          </>, zh ? '服务端密钥和回调密钥请在凭据中心管理。本站公钥优先于凭据中心及环境变量。'
-            : 'Manage the secret and webhook signing keys in Credentials. A site key takes precedence over the runtime key.')}
-          {group(zh ? '其他渠道' : 'Other channels', (setting.paymentProviders || []).filter((item) => item.id !== 'stripe').map((provider) =>
+          </>, uiText(lang, '服务端密钥和回调密钥请在凭据中心管理。本站公钥优先于凭据中心及环境变量。', 'Manage the secret and webhook signing keys in Credentials. A site key takes precedence over the runtime key.'))}
+          {group(uiText(lang, '其他渠道', 'Other channels'), (setting.paymentProviders || []).filter((item) => item.id !== 'stripe').map((provider) =>
             <ProviderStatus key={provider.id} t={t} provider={provider} />),
-          zh ? '以下渠道尚未接入 H5 收款。保存配置不会向用户开放付款入口。' : 'Saving these settings does not enable H5 checkout for these providers.')}
+          uiText(lang, '以下渠道尚未接入 H5 收款。保存配置不会向用户开放付款入口。', 'Saving these settings does not enable H5 checkout for these providers.'))}
           {group(copy.razorPaySetting, <>{toggle('razorPaySwitch', copy.razorPaySwitchDesc)}{input('razorPayId')}{input('razorSecretKey')}</>)}
           {group(copy.flutterwaveSetting, <>{toggle('flutterWaveSwitch', copy.flutterWaveSwitchDesc)}{input('flutterWaveId')}</>)}
           {group(copy.googlePlaySetting, toggle('googlePlaySwitch', copy.googlePlaySwitchDesc))}
@@ -452,15 +454,15 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
       </fieldset>
       <div className="cfg-actions" data-active={dirty || busy || !!result}>
         <span role={result?.error ? 'alert' : 'status'}>
-          {busy ? (zh ? '提交中…' : 'Saving…') : result?.message ?? (dirty
-            ? (zh ? '有未保存的更改' : 'Unsaved changes')
+          {busy ? (uiText(lang, '提交中…', 'Saving…')) : result?.message ?? (dirty
+            ? (uiText(lang, '有未保存的更改', 'Unsaved changes'))
             : instant || ['paymentSetting', 'subtitleSetting', 'channels'].includes(tab)
-              ? (zh ? '开关确认后单独保存' : 'Switches are saved separately after confirmation')
-              : (zh ? '暂无更改' : 'No changes'))}
+              ? (uiText(lang, '开关确认后单独保存', 'Switches are saved separately after confirmation'))
+              : (uiText(lang, '暂无更改', 'No changes')))}
         </span>
         {!instant && <>
-          <button type="button" disabled={!dirty || busy} onClick={() => { setDraft({}); setResult(null); }}>{zh ? '撤销' : 'Reset'}</button>
-          <button className="ops-primary" disabled={!dirty || busy} type="submit">{zh ? '保存更改' : 'Save changes'}</button>
+          <button type="button" disabled={!dirty || busy} onClick={() => { setDraft({}); setResult(null); }}>{uiText(lang, '撤销', 'Reset')}</button>
+          <button className="ops-primary" disabled={!dirty || busy} type="submit">{uiText(lang, '保存更改', 'Save changes')}</button>
         </>}
       </div>
     </form>
@@ -468,7 +470,7 @@ function SettingsForm({ t, lang, tab, setting, setSetting, draft, setDraft, busy
 }
 
 function ReportReasonTab({ t, lang, reasons, loadReasons, busy, setBusy }) {
-  const tr = (zh, en) => lang === 'zh' ? zh : en;
+  const tr = (zh, en) => uiText(lang, zh, en);
   const [modal, setModal] = useState(null);
   const [value, setValue] = useState('');
   const [error, setError] = useState('');
@@ -564,8 +566,7 @@ function ReportReasonTab({ t, lang, reasons, loadReasons, busy, setBusy }) {
 
 // ===================== 货币 =====================
 function CurrencyTab({ t, lang, currencies, site, loadCurrencies, busy, setBusy }) {
-  const zh = lang === 'zh';
-  const tr = (cn, en) => zh ? cn : en;
+  const tr = (cn, en) => uiText(lang, cn, en);
   const [page, setPage] = useState(1);
   const [size, setSize] = useState(20);
   const [modal, setModal] = useState(null);
@@ -676,7 +677,6 @@ function CurrencyTab({ t, lang, currencies, site, loadCurrencies, busy, setBusy 
 
 export default function Setting() {
   const [lang, setLang] = useLang('zh');
-  const zh = lang === 'zh';
   const t = i18n[lang];
   const [tab, setTab] = useState('generalSetting');
   const [setting, setSetting] = useState(null);
@@ -688,10 +688,10 @@ export default function Setting() {
   const reload = () => setRevision((n) => n + 1);
   const list = tab === 'content' || tab === 'reportReason' || tab === 'currency';
   const dirty = Object.keys(draft).length > 0;
-  const label = (key) => key === 'channels' ? (zh ? '下载与页脚' : 'Apps & footer')
-    : key === 'content' ? (zh ? '帮助与专题' : 'Help & articles')
-    : key === 'featureFlagsSetting' ? (zh ? '功能开关' : 'Features') : t.setting[key];
-  const discard = () => !dirty || window.confirm(zh ? '放弃未保存的更改？' : 'Discard unsaved changes?');
+  const label = (key) => key === 'channels' ? (uiText(lang, '下载与页脚', 'Apps & footer'))
+    : key === 'content' ? (uiText(lang, '帮助与专题', 'Help & articles'))
+    : key === 'featureFlagsSetting' ? (uiText(lang, '功能开关', 'Features')) : t.setting[key];
+  const discard = () => !dirty || window.confirm(uiText(lang, '放弃未保存的更改？', 'Discard unsaved changes?'));
   const guard = (event) => { if (busy || !discard()) event.preventDefault(); };
   function select(key) {
     if (key === tab || busy || !discard()) return;
@@ -739,13 +739,13 @@ export default function Setting() {
     return () => { active = false; };
   }, [tab, revision, list]);
 
-  const title = zh ? '站点设置' : 'Site settings';
+  const title = uiText(lang, '站点设置', 'Site settings');
   return (
     <Layout t={t} lang={lang} setLang={setLang} canLeave={() => !busy && discard()}>
       <header className="ops-heading">
         <h1>{title}</h1>
         <Link href={tab === 'paymentSetting' ? '/credentials?group=payment' : '/credentials'} onClick={guard}>
-          <i className="bi bi-shield-lock" aria-hidden="true" /> {zh ? '凭据中心' : 'Credentials'}
+          <i className="bi bi-shield-lock" aria-hidden="true" /> {uiText(lang, '凭据中心', 'Credentials')}
         </Link>
       </header>
       <nav className="cfg-nav" aria-label={title}>
@@ -760,10 +760,10 @@ export default function Setting() {
         </select>
       </nav>
       {failed ? <div className="ops-feedback" role="alert">
-        {zh ? '无法读取设置，请检查访问权限和网络。' : 'Could not load settings. Check your access and connection.'}
-        <button onClick={reload}>{zh ? '重试' : 'Retry'}</button>
-      </div> : !(list ? rows : setting) ? <div className="ops-feedback" role="status">{zh ? '读取设置中…' : 'Loading…'}</div>
-        : tab === 'content' ? <ContentEditor {...{ zh, busy, setBusy, rows, setRows, draft, setDraft, discard, reload }}
+        {uiText(lang, '无法读取设置，请检查访问权限和网络。', 'Could not load settings. Check your access and connection.')}
+        <button onClick={reload}>{uiText(lang, '重试', 'Retry')}</button>
+      </div> : !(list ? rows : setting) ? <div className="ops-feedback" role="status">{uiText(lang, '读取设置中…', 'Loading…')}</div>
+        : tab === 'content' ? <ContentEditor {...{ lang, busy, setBusy, rows, setRows, draft, setDraft, discard, reload }}
           primary={setting.defaultLocale} />
         : tab === 'reportReason' ? <ReportReasonTab {...{ t, lang, busy, setBusy }} reasons={rows} loadReasons={reload} />
         : tab === 'currency' ? <CurrencyTab t={t} lang={lang} currencies={rows} site={setting} loadCurrencies={reload} busy={busy} setBusy={setBusy} />

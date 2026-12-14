@@ -23,6 +23,17 @@ import {
   episodeHref,
 } from '../lib/api';
 
+const homeDescriptions = {
+  'zh-CN': '在线观看热门短剧，浏览最新剧集、排行榜和分类片单。',
+  'en-US': 'Watch trending short dramas and episodes online.',
+  'ja-JP': '人気のショートドラマをオンラインで視聴。新着エピソードやランキングから作品を探せます。',
+  'ko-KR': '인기 숏드라마를 감상하고 최신 에피소드와 장르별 순위를 둘러보세요.',
+  'id-ID': 'Tonton drama pendek populer dan temukan episode terbaru, peringkat, serta pilihan genre.',
+  'vi-VN': 'Xem phim ngắn thịnh hành, khám phá tập mới, bảng xếp hạng và các thể loại.',
+  'pt-BR': 'Assista a minidramas em alta e explore episódios novos, rankings e gêneros.',
+  'es-MX': 'Mira dramas cortos en tendencia y descubre nuevos episodios, rankings y géneros.',
+};
+
 // L40：服务端预取首屏四个区块，保证 SSR HTML 含真实内容；失败时回退客户端拉取。
 export async function getServerSideProps(context) {
   const { locale, req } = context;
@@ -57,8 +68,7 @@ export async function getServerSideProps(context) {
       initialGenres,
       seo: {
         title: '',
-        description: locale === 'zh-CN' ? '在线观看热门短剧，浏览最新剧集、排行榜和分类片单。'
-          : 'Watch trending short dramas and episodes online.',
+        description: homeDescriptions[locale] || homeDescriptions['en-US'],
         canonical: buildCanonical(siteUrl, locale, '/'),
         alternates: buildHreflangAlternates(siteUrl, locale, '/'),
         image: `${siteUrl}/assets/brand/lume.svg`,

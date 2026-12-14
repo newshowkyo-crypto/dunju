@@ -10,7 +10,7 @@ import Pagination from '../components/Pagination';
 import Switch from '../components/Switch';
 import MultiButton from '../components/MultiButton';
 import { api } from '../lib/api';
-import { i18n } from '../lib/i18n';
+import { i18n, uiText, operatorLocale } from '../lib/i18n';
 import useLang from '../lib/useLang';
 
 const root = '/api/admin/market/';
@@ -25,8 +25,7 @@ const tabs = ['markets', 'offers'];
 export default function Market() {
   const [lang, setLang] = useLang();
   const t = i18n[lang];
-  const zh = lang === 'zh';
-  const tr = (cn, en) => zh ? cn : en;
+  const tr = (cn, en) => uiText(lang, cn, en);
   const router = useRouter();
   const [data, setData] = useState(null);
   const [retry, setRetry] = useState(0);
@@ -65,7 +64,7 @@ export default function Market() {
   const actionTitle = !editor ? '' : mode === 'remove' ? t.common.delete : mode === 'toggle'
     ? (row.isActive ? tr('停用', 'Disable') : tr('启用', 'Enable'))
     : row._id ? t.common.edit : add;
-  const stamp = (v) => v ? new Date(v).toLocaleString(zh ? 'zh-CN' : 'en-GB', {
+  const stamp = (v) => v ? new Date(v).toLocaleString(operatorLocale(lang), {
     dateStyle: 'medium', timeStyle: 'short',
   }) : '—';
   const displayPrice = (v) => !Number.isInteger(v.scale) ? '—' : v.currencyCode + ' ' +
