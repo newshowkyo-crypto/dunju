@@ -1,4 +1,6 @@
 const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://127.0.0.1:81';
+// VPS routes management requests through the admin host. Media stays on the API host.
+const ADMIN_BASE = process.env.NEXT_PUBLIC_ADMIN_SAME_ORIGIN === '1' ? '' : API_BASE;
 const ADMIN_KEY = process.env.NEXT_PUBLIC_ADMIN_KEY || '';
 
 export const getHeaders = () => ({
@@ -15,7 +17,7 @@ export function clearAdminSession() {
 async function request(method, path, body, upload = false) {
   const headers = getHeaders();
   if (upload) delete headers['Content-Type'];
-  const res = await fetch(API_BASE + path, {
+  const res = await fetch(ADMIN_BASE + path, {
     method, headers, body: upload ? body : JSON.stringify(body), cache: 'no-store',
   });
   const data = await res.json();

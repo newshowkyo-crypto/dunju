@@ -22,6 +22,7 @@
 }
 
 {$ADMIN_DOMAIN} {
+	reverse_proxy /api/admin/* api:81
 	reverse_proxy admin:82
 	header X-Frame-Options DENY
 	header Referrer-Policy "strict-origin-when-cross-origin"

@@ -39,6 +39,30 @@ test('L108 VPS 覆盖编排只暴露代理端口并挂载反代配置与状态�
   assert.match(vps, /caddy_config:/, '必须持久化 Caddy 配置状态');
 });
 
+test('VPS 管理请求走后台域名，媒体仍使用公共 API 地址', async (t) => {
+  assert.match(read('deploy/compose.vps.yaml'), /admin:\s+build:\s+args:\s+NEXT_PUBLIC_ADMIN_SAME_ORIGIN: "1"/);
+  for (const [file, host] of [['template', '{$ADMIN_DOMAIN}'], ['localtest', 'admin.local.test']]) {
+    const block = read('deploy/vps/Caddyfile.' + file).split(host + ' {')[1].split('\n}')[0];
+    assert.match(block, /reverse_proxy \/api\/admin\/\* api:81\s+reverse_proxy admin:82/);
+  }
+  const url = require('node:url').pathToFileURL(path.join(ROOT, 'admin/lib/api.js'));
+  const calls = [];
+  t.mock.method(globalThis, 'fetch', async (address) => {
+    calls.push(address);
+    return { status: 200, json: async () => ({ status: true }) };
+  });
+  const original = process.env;
+  t.after(() => { process.env = original; });
+  process.env = { ...original, NEXT_PUBLIC_API_BASE: 'https://api.example.test', NEXT_PUBLIC_ADMIN_KEY: 'test' };
+  for (const [flag, expected] of [['1', ''], ['0', 'https://api.example.test']]) {
+    process.env.NEXT_PUBLIC_ADMIN_SAME_ORIGIN = flag;
+    const client = await import(url.href + '?sameOrigin=' + flag);
+    await client.api.get('/api/admin/admin/getProfile');
+    assert.equal(calls.at(-1), expected + '/api/admin/admin/getProfile');
+    assert.equal(client.API_BASE_URL, process.env.NEXT_PUBLIC_API_BASE);
+  }
+});
+
 test('L108 Caddy 模板覆盖 H5/API/后台路由、Webhook、HSTS 与本地自签验收', () => {
   const prod = read('deploy/vps/Caddyfile.template');
   assert.match(prod, /\{\$H5_DOMAIN\}[\s\S]*reverse_proxy frontend:83/, 'H5 必须反代 frontend');

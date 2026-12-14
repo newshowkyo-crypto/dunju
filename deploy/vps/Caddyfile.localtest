@@ -18,6 +18,7 @@ api.local.test {
 
 admin.local.test {
 	tls internal
+	reverse_proxy /api/admin/* api:81
 	reverse_proxy admin:82
 	log
 }
