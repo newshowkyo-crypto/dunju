@@ -174,7 +174,7 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
   .ops-rail, .ops-location > span { display: none; }
   .ops-top { padding: 0 8px; min-height: 58px; gap: 6px; }
   .ops-top select { field-sizing: content; min-width: 76px; padding: 0 3px; font-size: 13px; }
-  .ops-location { text-wrap: balance; }
+  .ops-location { min-width: 0; overflow-wrap: anywhere; text-wrap: balance; }
   .ops-nav a { min-height: 44px; }
   .ops-main { padding: 16px 12px 44px; }
 }
@@ -827,7 +827,13 @@ body:has(.ops-drawer[open]) { overflow: hidden; }
 @media (max-width: 520px) {
   .ops-login form { width: 100%; }
   .ops-login .ops-brand { gap: 8px; }
-  .ops-login .ops-brand select { padding-inline: 5px; }
+  .ops-login .ops-brand select { min-width: 0; padding-inline: 5px; }
+}
+@media (max-width: 359px) {
+  .ops-location { font-size: 14px; }
+  .ops-login { padding-inline: 16px; }
+  .ops-login .ops-brand { font-size: 17px; }
+  .ops-login .ops-brand select { font-size: 13px; }
 }
 
 .ops-main .plans-add { display: inline-flex; gap: 5px; align-items: center; padding: 10px 15px; border-radius: 10px; border: 0; font-size: 14px; font-weight: 600; }
