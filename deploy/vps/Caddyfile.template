@@ -10,6 +10,11 @@
 
 {$H5_DOMAIN} {
 	encode zstd gzip
+	reverse_proxy /api/client/* api:81
+	reverse_proxy /uploads/* api:81 {
+		header_down Content-Security-Policy "sandbox"
+		header_down X-Content-Type-Options "nosniff"
+	}
 	reverse_proxy frontend:83
 	header Strict-Transport-Security "max-age=31536000; includeSubDomains"
 	log

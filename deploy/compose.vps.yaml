@@ -30,6 +30,9 @@ services:
 
   frontend:
     ports: !override []
+    build:
+      args:
+        NEXT_PUBLIC_H5_SAME_ORIGIN: "1"
 
   admin:
     build:

@@ -7,7 +7,9 @@
  */
 import { LOCALE_COOKIE } from './locale';
 
-const API_BASE = process.env.NEXT_PUBLIC_API_BASE || 'http://127.0.0.1:81';
+const PUBLIC_API = (process.env.NEXT_PUBLIC_API_BASE || 'http://127.0.0.1:81').replace(/\/+$/, '');
+// VPS 只将客户端接口和媒体转发到 API，法务静态页保留原地址。
+const API_BASE = process.env.NEXT_PUBLIC_H5_SAME_ORIGIN === '1' ? '' : PUBLIC_API;
 const CLIENT_KEY = process.env.NEXT_PUBLIC_CLIENT_KEY || '';
 
 // L37：所有请求携带用户当前语言，后端据此做地区门控与本地化输出。
@@ -24,11 +26,11 @@ function getStoredLocaleFromCookie() {
 
 // 对齐原版模块 5471：服务条款 / 隐私政策的回退地址（指向 API 服务）
 export function apiBaseUrl() {
-  return API_BASE.replace(/\/+$/, '');
+  return API_BASE;
 }
 export const LEGAL_LINKS = {
-  privacy: `${apiBaseUrl()}/privacy-policy`,
-  terms: `${apiBaseUrl()}/terms-of-service`,
+  privacy: `${PUBLIC_API}/privacy-policy`,
+  terms: `${PUBLIC_API}/terms-of-service`,
 };
 
 export function getToken() {

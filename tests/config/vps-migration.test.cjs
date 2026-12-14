@@ -39,6 +39,17 @@ test('L108 VPS 覆盖编排只暴露代理端口并挂载反代配置与状态�
   assert.match(vps, /caddy_config:/, '必须持久化 Caddy 配置状态');
 });
 
+test('VPS 前台同源转发剧集、播放和上传资源，保留独立 API 和后台边界', () => {
+  assert.match(read('deploy/compose.vps.yaml'), /frontend:\s+ports: !override \[\]\s+build:\s+args:\s+NEXT_PUBLIC_H5_SAME_ORIGIN: "1"/);
+  for (const [file, host] of [['template', '{$H5_DOMAIN}'], ['localtest', 'h5.local.test']]) {
+    const block = read('deploy/vps/Caddyfile.' + file).split(host + ' {')[1].split('\n}')[0];
+    assert.match(block, /reverse_proxy \/api\/client\/\* api:81/);
+    assert.match(block, /reverse_proxy \/uploads\/\* api:81/);
+    assert.doesNotMatch(block, /reverse_proxy \/api\/(?:\*|admin|webhook)/);
+    assert.match(block, /reverse_proxy frontend:83/);
+  }
+});
+
 test('VPS 管理请求走后台域名，媒体仍使用公共 API 地址', async (t) => {
   assert.match(read('deploy/compose.vps.yaml'), /admin:\s+build:\s+args:\s+NEXT_PUBLIC_ADMIN_SAME_ORIGIN: "1"/);
   for (const [file, host] of [['template', '{$ADMIN_DOMAIN}'], ['localtest', 'admin.local.test']]) {
