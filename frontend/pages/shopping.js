@@ -92,7 +92,7 @@ const effMinor = (plan) => {
   const offer = Number(plan?.offerAmountMinor);
   const list = Number(plan?.amountMinor);
   if (Number.isFinite(offer) && offer > 0) return offer;
-  if (Number.isFinite(list)) return list;
+  if (plan?.amountMinor != null && Number.isFinite(list)) return list;
   return null;
 };
 const fmtPlan = (plan, siteCur) => {
@@ -113,7 +113,7 @@ const fmtPlanValue = (plan, value, siteCur) => {
     amount: value,
     currencyCode: cur.code,
     symbol: cur.symbol,
-    amountIsMinor: true,
+    amountIsMinor: effMinor(plan) != null,
   });
 };
 const planCurrencyCode = (plan, siteCur) => planCur(plan, siteCur).code.toLowerCase();
@@ -194,7 +194,8 @@ export default function Shopping() {
       const sorted = coins.slice().sort((a, b) => totalCoins(b) - totalCoins(a));
       setSelectedCoinId((id) => coins.some((p) => p._id === id) ? id : (sorted[1] || sorted[0])?._id);
       setSelectedVipId((id) => vips.some((p) => p._id === id) ? id : vips[0]?._id);
-      setMode((previous) => !coins.length ? 'vip' : !vips.length ? 'coin' : previous);
+      if (vips.length && !coins.length) setMode('vip');
+      if (coins.length && !vips.length) setMode('coin');
       setShowStripe(false);
       setLoading(false);
     });
@@ -213,8 +214,6 @@ export default function Shopping() {
 
   const selectedVip = vipPlans.find((p) => p._id === selectedVipId) || null;
   const selectedCoin = coinPlans.find((p) => p._id === selectedCoinId) || null;
-
-  const perkCoins = mode === 'vip' ? Number(selectedVip?.bonusCoin) || 0 : 0;
 
   const { stripeKey, canCheckout } = checkoutOptions(settings);
 
@@ -255,11 +254,13 @@ export default function Shopping() {
         ? await processStripeVipPayment({
             vipPlanId: selectedVip._id,
             currency: planCurrencyCode(selectedVip, siteCur),
+            expectedAmountMinor: effMinor(selectedVip) ?? undefined,
             ...payment,
           })
         : await processStripePayment({
             coinPlanId: selectedCoin._id,
             currency: planCurrencyCode(selectedCoin, siteCur),
+            expectedAmountMinor: effMinor(selectedCoin) ?? undefined,
             ...payment,
           });
       const orderId = res?.data?.orderId;
@@ -331,12 +332,6 @@ export default function Shopping() {
                 <CheckIcon />
                 <span>{t('shopping.perkExclusive')}</span>
               </li>
-              {perkCoins > 0 ? (
-                <li>
-                  <CoinIcon />
-                  <span>{t('shopping.perkCoins', { n: perkCoins })}</span>
-                </li>
-              ) : null}
             </ul>
             <Link href="/account/vip" className="paymem__more">
               {t('home.viewPlans')}

@@ -66,17 +66,40 @@ async function updateCategory(req, res) {
   try {
     const categoryId = req.params.id || req.query.categoryId;
     const name = req.query.name ?? req.body?.name;
-    if (!validId(categoryId) || typeof name !== 'string' || !name.trim()) {
+    const patch = req.body?.nameLocalizedPatch;
+    if (patch !== undefined && (
+      !patch || typeof patch !== 'object' || Array.isArray(patch) || !Object.keys(patch).length ||
+      req.body.nameLocalized !== undefined || Object.entries(patch).some(([key, value]) =>
+        key === DEFAULT_LOCALE || normalizeLocale(key) !== key || typeof value !== 'string')
+    )) {
+      return res.status(400).json({ status: false, message: 'Invalid category translations' });
+    }
+    const needsName = name !== undefined || patch === undefined;
+    if (!validId(categoryId) || (needsName && (typeof name !== 'string' || !name.trim()))) {
       return res.status(400).json({ status: false, message: 'Invalid category' });
     }
     const data = await Category.findById(categoryId);
     if (!data) return res.status(404).json({ status: false, message: 'Category not found' });
-    const translations = req.body?.nameLocalized ?? Object.fromEntries(data.nameLocalized || []);
-    data.set(applyLocalizedInput({ nameLocalized: { ...translations, [DEFAULT_LOCALE]: name.trim() } }));
+    if (req.body?.nameLocalized != null) {
+      // 兼容旧客户端整体替换译名。新版编辑器只提交改过的语种。
+      data.set(applyLocalizedInput({ nameLocalized: { ...req.body.nameLocalized, [DEFAULT_LOCALE]: name.trim() } }));
+    } else {
+      data.nameLocalized ??= {};
+      if (name !== undefined) {
+        data.name = name.trim();
+        data.nameLocalized.set(DEFAULT_LOCALE, data.name);
+      }
+      for (const [key, value] of Object.entries(patch || {})) {
+        if (value.trim()) data.nameLocalized.set(key, value.trim());
+        else data.nameLocalized.delete(key);
+      }
+    }
     if (typeof req.body?.isActive === 'boolean') data.isActive = req.body.isActive;
     await data.save();
     // Lists and legacy clients also read the cached category name.
-    await MovieSeries.updateMany({ categoryId, category: { $ne: data.name } }, { $set: { category: data.name } });
+    if (name !== undefined) {
+      await MovieSeries.updateMany({ categoryId, category: { $ne: data.name } }, { $set: { category: data.name } });
+    }
     res.json({ status: true, message: 'Category updated successfully.', data });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });
@@ -183,8 +206,12 @@ router.delete('/delete/:id', removeCategory);
 // 启用开关
 router.put('/modifyActiveState/:id', async (req, res) => {
   try {
-    const { isActive } = req.body;
+    const isActive = req.body?.isActive;
+    if (!validId(req.params.id) || typeof isActive !== 'boolean') {
+      return res.status(400).json({ status: false, message: 'Invalid category or state' });
+    }
     const data = await Category.findByIdAndUpdate(req.params.id, { isActive }, { new: true });
+    if (!data) return res.status(404).json({ status: false, message: 'Category not found' });
     res.json({ status: true, message: 'Updated', data });
   } catch (err) {
     res.status(500).json({ status: false, message: err.message });

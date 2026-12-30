@@ -6,9 +6,8 @@
  * 覆盖：站点报价币种换算（USD/JPY 零小数位/未知 XYZ）、历史流水证据口径、
  * 地区可售策略、市场目录约束，以及移动端/RTL 页面外壳。
  *
- * 边界：Market/OfferPrice 尚无 HTTP 入口（V24 明确 deferred），因此市场目录与
- * 地区策略以隔离库中的真实模型/策略模块做集成断言，并在结论中标注；报价与
- * 历史流水均走三应用 HTTP 合约。
+ * 市场目录索引与地区策略直接验证模型和策略模块，站点报价与历史流水走 HTTP。
+ * 市场与报价维护接口另见 api/test/market-admin.test.js。
  */
 
 const { test, before, after } = require('node:test');
@@ -125,30 +124,56 @@ test.after(async () => {
   }
 });
 
-test('多币种报价口径：USD、JPY 零小数位与未知 XYZ', async () => {
+test('多币种报价口径：USD、JPY 零小数位与未知 XYZ', async (t) => {
+  t.after(() => setCurrency(CURRENCIES.USD));
   const plan = await adminFetch('POST', '/coinPlan/store', {
     body: { coin: 100, bonusCoin: 10, price: 9.99, offerPrice: 7.99, isActive: true },
   });
   assert.equal(plan.json.status, true, plan.text);
   const planId = plan.json.data._id;
 
-  const fetchPlans = async () => {
+  const fetchPlan = async (id = planId) => {
     const res = await stack.client('GET', '/coinplan/fetchCoinplanByUser');
     assert.equal(res.status, 200, res.text);
-    const row = res.json.data.find((item) => String(item._id) === String(planId));
+    const row = res.json.data.find((item) => String(item._id) === String(id));
     assert.ok(row, '报价列表缺少测试套餐');
     return row;
   };
 
   await setCurrency(CURRENCIES.USD);
-  const usdRow = await fetchPlans();
+  const usdRow = await fetchPlan();
   assert.equal(usdRow.currencyCode, 'USD');
   assert.equal(usdRow.currencySymbol, '$');
   assert.equal(usdRow.amountMinor, 999);
   assert.equal(usdRow.offerAmountMinor, 799);
 
   await setCurrency(CURRENCIES.JPY);
-  const jpyRow = await fetchPlans();
+  // 换币种不能把旧的小数价格直接四舍五入后出售。
+  const incompatible = await fetchPlan();
+  assert.equal(incompatible.currencyCode, 'JPY');
+  assert.equal(incompatible.available, false);
+  assert.equal(incompatible.amountMinor, null);
+  assert.equal(incompatible.offerAmountMinor, null);
+  const buyer = await stack.client('POST', '/user/loginOrSignUp', {
+    body: { name: 'JPY Buyer', email: `jpy-${SUFFIX}@example.test`, password: PASSWORD },
+  });
+  assert.equal(buyer.json.status, true);
+  const rejected = await stack.client('POST', '/coinplan/processStripePayment', {
+    token: buyer.json.data.token,
+    body: { coinPlanId: planId, token: 'tok_test', currency: 'jpy' },
+  });
+  assert.equal(rejected.status, 400);
+  assert.equal(rejected.json.code, 'CHECKOUT_NOT_ALLOWED');
+  await db();
+  const Order = requireFromApi('./models/Order');
+  assert.equal(await Order.countDocuments({ user: buyer.json.data.user._id }), 0);
+
+  const jpyPlan = await adminFetch('POST', '/coinPlan/store', {
+    body: { coin: 100, bonusCoin: 10, priceCurrency: 'JPY', price: 10, offerPrice: 8, isActive: true },
+  });
+  assert.equal(jpyPlan.json.status, true);
+  const jpyRow = await fetchPlan(jpyPlan.json.data._id);
+  assert.equal(jpyRow.available, true);
   assert.equal(jpyRow.currencyCode, 'JPY');
   assert.equal(jpyRow.currencySymbol, '¥');
   // 零小数位币种不做 100 倍放大
@@ -156,14 +181,12 @@ test('多币种报价口径：USD、JPY 零小数位与未知 XYZ', async () => 
   assert.equal(jpyRow.offerAmountMinor, 8);
 
   await setCurrency(CURRENCIES.XYZ);
-  const xyzRow = await fetchPlans();
+  const xyzRow = await fetchPlan();
   assert.equal(xyzRow.currencyCode, 'XYZ');
   assert.equal(xyzRow.amountMinor, 999);
   assert.equal(xyzRow.offerAmountMinor, 799);
   const settings = await stack.client('GET', '/setting/retrieveSettingsForUser');
   assert.equal(settings.json.setting.currency.currencyCode, 'XYZ', '站点币种未切换');
-
-  await setCurrency(CURRENCIES.USD);
 });
 
 test('历史流水证据口径：快照优先，未知币种不被归为 USD', async () => {
@@ -175,6 +198,7 @@ test('历史流水证据口径：快照优先，未知币种不被归为 USD', a
   const plan = await adminFetch('POST', '/coinPlan/store', {
     body: { coin: 50, bonusCoin: 5, price: 9.99, offerPrice: 7.99, isActive: true },
   });
+  assert.equal(plan.json.status, true, plan.text);
   const paid = await stack.client('POST', '/coinplan/processStripePayment', {
     token,
     body: { coinPlanId: plan.json.data._id, token: 'tok_test', currency: 'usd' },
@@ -261,7 +285,7 @@ test('地区可售策略：跨币种请求拒绝，同市场放行', async () =>
   assert.equal(same.amount, 999);
 });
 
-test('市场目录约束：国家代码唯一（真实模型索引）', async () => {
+test('市场目录约束：同一国家和语言组合唯一（真实模型索引）', async () => {
   const mongoose = await db();
   const Market = requireFromApi('./models/Market');
   const marketFields = {
@@ -278,6 +302,8 @@ test('市场目录约束：国家代码唯一（真实模型索引）', async ()
   );
   const markets = await Market.countDocuments({ countryCode: 'US' });
   assert.equal(markets, 1);
+  const translated = await Market.create({ ...marketFields, languageTag: 'es-US' });
+  assert.equal(translated.languageTag, 'es-US');
   void mongoose;
 });
 

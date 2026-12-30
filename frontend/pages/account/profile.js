@@ -80,7 +80,7 @@ function Identity({ user }) {
 }
 
 export default function ProfilePage() {
-  const { t, user, settings, locale, mounted } = useApp();
+  const { t, user, settings, locale, mounted, sessionRevision } = useApp();
   const enabled = settings?.referralRewardSwitch && settings.referralRewardCoins > 0;
   const expiry = user?.isVip && user.planExpiry ? new Date(user.planExpiry) : null;
   if (!mounted) return <p className="viewer-loading" role="status">{t('common.loading')}</p>;
@@ -93,7 +93,7 @@ export default function ProfilePage() {
 
   return <AccountLayout active="profile">
     <div className="viewer-profile">
-      <Identity user={user} key={user?._id || 'guest'} />
+      <Identity user={user} key={`${user?._id || 'guest'}-${sessionRevision}`} />
       {user?.operatorLogin && <a className="viewer-invite" href={user.operatorLogin} target="_blank" rel="noopener noreferrer">
         <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8"
           strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

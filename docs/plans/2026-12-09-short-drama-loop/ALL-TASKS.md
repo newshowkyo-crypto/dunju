@@ -1,8 +1,8 @@
 # 童话短剧系统全量 Loop 任务清单
 
-2026 年 12 月 13 日 · G0–G8 产品化连续收口后同步。
+2026 年 12 月 30 日复核，**107 项中 81 项已完成、26 项受阻、0 项待办**。L60 的文档证据保留，正式交接待 L54、L57 完成。
 
-全量 **107 项**，82 项已完成、25 项受阻（全部属外部输入类别）、0 项待办。收口队列状态为 READY_FOR_CREDENTIALS、live=false；G0–G8 证据见 `evidence/PRODUCT-GAP-G*.md` 与 `evidence/PRODUCT-GAP-CLOSEOUT.md`。
+2026 年 12 月 13 日历史记录为 82 项已完成、25 项受阻、0 项待办。收口队列状态为 READY_FOR_CREDENTIALS、live=false。G0–G8 证据见 `evidence/PRODUCT-GAP-G*.md` 与 `evidence/PRODUCT-GAP-CLOSEOUT.md`。
 
 [完整任务台账](tasks.json) · [进度与证据](progress.json) · [剩余事项与解锁动作](CONTINUE.md) · [G0 基线](evidence/PRODUCT-GAP-G0.md) · [G1 运行时投影](evidence/PRODUCT-GAP-G1.md) · [G5 全站 QC](evidence/PRODUCT-GAP-G5.md) · [G6 Docker VM](evidence/PRODUCT-GAP-G6.md) · [G7 VPS](evidence/PRODUCT-GAP-G7.md) · [G8 最终门禁](evidence/PRODUCT-GAP-G8.md)
 
@@ -67,7 +67,7 @@
 | L57 | 验收公网免费 H5 | 受阻 · 负责人决策 | P0 · 联合 | 受阻：dns-acme+vps-ssh+owner-input：公网免费 H5 验收需正式域名、证书、VPS 部署与监控回滚证据。；解锁见 CONTINUE.md | V57 |
 | L58 | 验收 H5 付费发布 | 受阻 · 负责人决策 | P0 · 联合 | 受阻：owner-input+supplier：H5 付费发布验收需真实商户、账单/退款/账本证据与负责人签署放行。；解锁见 CONTINUE.md | V58 |
 | L59 | 验收海外投流与灰度扩量 | 受阻 · 负责人决策 | P0 · 联合 | 受阻：owner-input+supplier：海外投流与灰度扩量需预算、目标市场阈值与停投条件批准。；解锁见 CONTINUE.md | V59 |
-| L60 | 整理交付版本和遗留排期 | 已完成 | P1 · 联合 | 证据见进度台账 | [V60](docs/runbooks/runtime-credentials.md) |
+| L60 | 整理交付版本和遗留排期 | 受阻 · 负责人决策 | P1 · 联合 | L54、L57 完成后按 L77 刷新候选快照与证据索引，确认排期 | [V60 文档进度](progress.json) |
 | L61 | 盘点自有 Flutter 代码和商店权属 | 受阻 · 负责人决策 | P1 · 负责人 | 受阻：owner-input+nativeApps：原生独立交付需盘点自有 Flutter 代码与双商店权属，未获批准。；解锁见 CONTINUE.md | V61 |
 | L62 | 接入双端原生构建及核心播放 | 受阻 · 负责人决策 | P1 · 联合 | 受阻：owner-input+nativeApps：双端原生构建与核心播放需真机与开发者账号。；解锁见 CONTINUE.md | V62 |
 | L63 | 接入商店计费验证和原生推送 | 受阻 · 负责人决策 | P1 · 联合 | 受阻：owner-input+nativeApps+supplier：商店计费沙盒与原生推送需 Apple/Google 沙盒账号。；解锁见 CONTINUE.md | V63 |

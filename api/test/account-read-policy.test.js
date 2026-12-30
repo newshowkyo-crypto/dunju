@@ -11,8 +11,7 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
-const path = require('node:path');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
 const mongoose = require('mongoose');
 const { resolveTestMongoUri, createTestConnection, dropGuarded } = require('./helpers/test-db');
 const bcrypt = require('bcryptjs');
@@ -60,7 +59,6 @@ test('日期窗口：All 直通；单侧缺失/非法格式/非法日期/倒序/
 
 // ===== 集成层 =====
 
-const API_DIR = path.resolve(__dirname, '..');
 const PORT = Number(process.env.L14_API_PORT || 18114);
 const BASE = `http://127.0.0.1:${PORT}`;
 const MONGO_URI = resolveTestMongoUri('mongodb://127.0.0.1:27017/lumedrama_test_l14_read');
@@ -151,55 +149,16 @@ before(async () => {
     await conn.close();
   }
 
-  child = spawn(process.execPath, ['server.js'], {
-    cwd: API_DIR,
-    env: {
-      ...process.env,
-      PORT: String(PORT),
-      MONGO_URI,
-      NODE_ENV: 'test',
-      CLIENT_KEY,
-      JWT_SECRET,
-      RATE_LIMIT_MAX: '100000',
-      AUTH_RATE_LIMIT_MAX: '10000',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
+  child = await startTestApi({
+    PORT, MONGO_URI, CLIENT_KEY, JWT_SECRET,
+    ADMIN_KEY: 'l14-test-admin-key',
+    RATE_LIMIT_MAX: '100000',
+    AUTH_RATE_LIMIT_MAX: '10000',
   });
-  child.stdout.on('data', (chunk) => process.stdout.write(`[api] ${chunk}`));
-  child.stderr.on('data', (chunk) => process.stderr.write(`[api] ${chunk}`));
-
-  const deadline = Date.now() + 30000;
-  let ready = false;
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`${BASE}/api/health`);
-      if (res.ok) {
-        ready = true;
-        break;
-      }
-    } catch {
-      /* retry */
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  assert.ok(ready, `API 未在 ${PORT} 就绪`);
 });
 
 after(async () => {
-  if (child && child.exitCode === null && !child.killed) {
-    child.kill('SIGTERM');
-    await Promise.race([
-      new Promise((resolve) => child.once('exit', resolve)),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
-    ]);
-    if (child.exitCode === null) child.kill('SIGKILL');
-  }
-  const conn = await createTestConnection(MONGO_URI);
-  try {
-    await dropGuarded(conn);
-  } finally {
-    await conn.close();
-  }
+  await stopTestApiAndDropDb(child, await createTestConnection(MONGO_URI));
 });
 
 async function login(email) {

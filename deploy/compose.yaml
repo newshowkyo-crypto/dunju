@@ -79,6 +79,9 @@ services:
       STRIPE_WEBHOOK_SECRET: ${STRIPE_WEBHOOK_SECRET:-}
       PAYMENT_GATEWAY_MODE: ${PAYMENT_GATEWAY_MODE:-}
       PAYMENT_ADAPTER: ${PAYMENT_ADAPTER:-}
+      # API 的转码探针应按与 Worker 相同的路径检查镜像内的工具。
+      FFMPEG_BIN: ${FFMPEG_BIN:-}
+      FFPROBE_BIN: ${FFPROBE_BIN:-}
     ports:
       - "81:81"
     volumes:

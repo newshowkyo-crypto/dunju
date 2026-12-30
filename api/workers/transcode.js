@@ -4,8 +4,8 @@
  * L49 转码队列 worker（独立工程部分）。
  *
  * - 任务台账用 TranscodeJob：入队按 videoId 幂等，FIFO 认领，重试有上限；
- * - 未配置对象存储或 ffmpeg 时 runOnce 明确跳过并给出原因，绝不静默假装成功；
- * - 真实转码需要批准的存储驱动 + ffmpeg，两者任一缺失都留在 pending/failed 可观测状态；
+ * - 显式选择云存储时，未获批准或配置不完整会跳过任务并给出原因；
+ * - 本地转码需要 ffmpeg + ffprobe；
  * - pickRendition 为低带宽切换清晰度提供纯函数口径（按码率选最高可用档）。
  */
 
@@ -24,9 +24,9 @@ const {
   resolveFfmpegBin,
   resolveFfprobeBin,
   transcodeToRenditions,
+  stagingDirFor,
   commitRenditions,
   cleanupStagedRenditions,
-  archivePublishedRenditions,
 } = require('../services/local-transcode');
 
 // L85：认领租约有效期（过期即视为崩溃，可被回收），可由环境覆盖
@@ -91,15 +91,16 @@ const RENDITION_NAMES = new Set(RENDITIONS.map((r) => r.name));
 
 /**
  * 运行环境是否具备真实转码条件。
- * 驱动优先级：已批准的云驱动（L49）> 本地隔离通道（L86，需 ffmpeg + ffprobe）。
+ * 仅在默认或显式本地模式使用本地通道，云驱动拼写错误或配置受阻时保留任务。
  * 任一条件缺失都给出可观测的 blockedReason，绝不静默假装成功。
  */
 function environmentStatus(env = process.env) {
   const storage = resolveObjectStorage(env);
   const ffmpeg = resolveFfmpegBin(env);
   const ffprobe = resolveFfprobeBin(env);
-  if (storage.configured) {
+  if (!['', 'default', 'local'].includes(storage.driver)) {
     const reasons = [];
+    if (!storage.configured) reasons.push(storage.reason);
     if (!ffmpeg) reasons.push('ffmpeg 不可用（设置 FFMPEG_BIN 或安装到标准路径）');
     if (!ffprobe) reasons.push('ffprobe 不可用（设置 FFPROBE_BIN 或安装到标准路径）');
     return {
@@ -125,27 +126,33 @@ function environmentStatus(env = process.env) {
  * 逐档上传到批准的对象存储并写不可变 release/current 清单。
  * 失败一律抛错，由 failJob 计入重试/失败，绝不伪造发布。
  */
-async function transcodeViaObjectStorage({ job, adapter, ffmpegBin, ffprobeBin }) {
-  let inputPath = resolveLocalInputPath(job.inputKey);
-  let downloaded = '';
-  if (!inputPath) {
-    const key = String(job.inputKey || '').trim();
-    if (!key || /^https?:\/\//i.test(key)) throw new Error('云转码输入必须是受管对象 key 或 /uploads 路径');
-    downloaded = path.join(os.tmpdir(), `lumedrama-cloud-${crypto.randomUUID()}`);
-    await adapter.downloadTo({ key, destination: downloaded });
-    inputPath = downloaded;
+async function transcodeViaObjectStorage({ job, adapter, ffmpegBin, ffprobeBin, canPublish }) {
+  const key = String(job.inputKey || '').trim();
+  // 云通道仅把显式 /uploads/ 地址作为本地来源，其余相对地址是存储桶内的 key。
+  const local = key.startsWith('/uploads/');
+  const inputPath = local ? resolveLocalInputPath(key) : null;
+  if (!key || key.includes('\\') || key.split('/').includes('..') ||
+      (local ? !inputPath : /^(?:\/|[a-z][a-z\d+.-]*:)/i.test(key))) {
+    throw new Error('云转码输入必须是受管对象 key 或 /uploads 路径');
   }
+  const downloaded = local ? '' : path.join(os.tmpdir(), `lumedrama-cloud-${crypto.randomUUID()}`);
+  // 云端发布仅从本次任务的暂存目录取文件，不触碰同一视频已发布的本地档。
+  const stageKey = crypto.randomUUID();
+  const stageDir = stagingDirFor(job.videoId, stageKey);
   try {
+    if (downloaded) await adapter.downloadTo({ key, destination: downloaded });
     const staged = await transcodeToRenditions({
-      inputPath,
+      inputPath: inputPath || downloaded,
       videoId: job.videoId,
       renditions: RENDITIONS,
       ffmpegBin,
       ffprobeBin,
+      stage: true,
+      stageKey,
     });
     const files = staged.map((item) => ({
       rendition: item.name,
-      filePath: path.join(UPLOADS_ROOT, String(item.url).replace(/^\/uploads\//, '')),
+      filePath: path.join(stageDir, `${item.name}.mp4`),
       bitrateKbps: item.bitrateKbps,
     }));
     const published = await publishRenditionFiles({
@@ -155,9 +162,11 @@ async function transcodeViaObjectStorage({ job, adapter, ffmpegBin, ffprobeBin }
       files,
       visibility: 'private',
       cdnBase: adapter.cdnBase || '',
+      canPublish,
     });
     return published.outputs;
   } finally {
+    await cleanupStagedRenditions(job.videoId, stageKey);
     if (downloaded) fs.rmSync(downloaded, { force: true });
   }
 }
@@ -205,16 +214,16 @@ async function requeueJob(existing, key, version) {
   return { job, duplicate: false, reason: 'source-changed' };
 }
 
-/** 已存在任务：同版本幂等返回，不同版本按最新已保存来源重排。 */
+/** 不同文件可能有相同的大小和修改时间，来源路径与版本均需匹配。 */
 async function reconcileExistingJob(existing, key, version) {
-  if (version && existing.sourceVersion !== version) {
+  if (existing.inputKey !== key || (version && existing.sourceVersion !== version)) {
     return requeueJob(existing, key, version);
   }
   return { job: existing, duplicate: true };
 }
 
 /**
- * 入队（同视频幂等）。携带 sourceVersion 时：来源版本变化则重排任务
+ * 入队（同视频幂等）。来源路径或传入的 sourceVersion 变化则重排任务
  * （attempts 归零、旧输出移入 previousOutputs 保留至切换完成）。
  * L101：首次并发写同一 videoId 时唯一索引只允许一条，竞争方回读既有任务，
  * 不再冒出重复键错误；版本不同仍按最新来源重排。
@@ -325,7 +334,7 @@ function staleProcessingFilter(now, graceCut) {
 
 /** 租约是否仍属于指定持有者（用于拒绝旧 worker 的迟到写回）。 */
 function leaseHeldBy(current, owner) {
-  if (!current.leaseOwner) return true; // 兼容无租约的存量任务
+  if (!current.leaseOwner) return !owner; // 兼容无租约存量任务，拒绝已经被清空的旧租约
   // L100：显式传入的持有者令牌必须与现任一致；缺少令牌不得回退为“现任有效”
   if (!owner || owner !== current.leaseOwner) return false;
   return !current.leaseExpiresAt || new Date(current.leaseExpiresAt).getTime() > Date.now();
@@ -369,7 +378,7 @@ async function completeJob(job, { outputs = [], owner = null } = {}) {
 async function failJob(job, error, owner = null) {
   const message = error && error.message ? error.message : String(error);
   const current = await TranscodeJob.findById(job._id).lean();
-  if (!current || current.status !== 'processing') return current || null;
+  if (!current || current.status !== 'processing') return null;
   if (!leaseHeldBy(current, owner)) return null;
   const max = Number(current.maxAttempts) || 3;
   const exhausted = Number(current.attempts) >= max;
@@ -399,13 +408,12 @@ async function failJob(job, error, owner = null) {
 /**
  * 默认转码实现。
  * - adapter.local（L86 本地通道）：真实 FFmpeg/FFprobe 装配 + 产物检查后返回多档地址；
- * - 其它（含测试注入的旧适配器）：保持显式失败（fail-closed），由 failJob 计入重试/失败，
- *   绝不伪造产物。对象存储通道待 L49 批准后接入。
+ * - 对象存储通道：从受管上传路径或存储桶取源，转码成功后发布清单。
  */
-async function defaultTranscode({ job, adapter, ffmpegBin, ffprobeBin, renditions = RENDITIONS, stageKey = '' }) {
+async function defaultTranscode({ job, adapter, ffmpegBin, ffprobeBin, renditions = RENDITIONS, stageKey = '', canPublish }) {
   if (!adapter) throw new Error('转码命令装配缺少适配器');
   if (!adapter.local) {
-    return transcodeViaObjectStorage({ job, adapter, ffmpegBin, ffprobeBin });
+    return transcodeViaObjectStorage({ job, adapter, ffmpegBin, ffprobeBin, canPublish });
   }
   const inputPath = resolveLocalInputPath(job.inputKey);
   if (!inputPath) throw new Error('本地转码输入不是受管的 uploads 路径');
@@ -441,11 +449,11 @@ async function runOnce(deps = {}) {
       : deps.adapter;
   const ffmpegBin = deps.ffmpegBin === undefined ? resolveFfmpegBin(env) : deps.ffmpegBin;
   const ffprobeBin = deps.ffprobeBin === undefined ? resolveFfprobeBin(env) : deps.ffprobeBin;
-  if (!status.configured && !adapter) {
-    return { skipped: true, reason: status.blockedReason || '转码环境未配置' };
-  }
-  if (!adapter || !ffmpegBin || (adapter.local && !ffprobeBin)) {
-    return { skipped: true, reason: '缺少对象存储适配器或 ffmpeg/ffprobe，任务保留待重试' };
+  const transcodeFn = typeof deps.transcodeFn === 'function' ? deps.transcodeFn : defaultTranscode;
+  // 默认云端和本地转码都要探测媒体，只有测试注入的云转码函数可以省略 FFprobe。
+  const needsProbe = transcodeFn === defaultTranscode || adapter?.local;
+  if (!adapter || !ffmpegBin || (needsProbe && !ffprobeBin)) {
+    return { skipped: true, reason: status.blockedReason || '缺少对象存储适配器或 ffmpeg/ffprobe，任务保留待重试' };
   }
 
   // L85：先回收过期租约，再 FIFO 认领
@@ -454,9 +462,12 @@ async function runOnce(deps = {}) {
   const job = await claimNextJob();
   if (!job) return { empty: true };
 
-  const transcodeFn = typeof deps.transcodeFn === 'function' ? deps.transcodeFn : defaultTranscode;
   // L100：写回必须携带认领时的持有者令牌；长任务期间按短于租约的周期自动续租。
   const owner = job.leaseOwner || null;
+  const canPublish = async () => {
+    const current = await TranscodeJob.findById(job._id).select('status leaseOwner leaseExpiresAt').lean();
+    return current?.status === 'processing' && leaseHeldBy(current, owner);
+  };
   // L102：本地通道真实产物先写「来源版本+租约」对应的暂存目录，提交时才发布
   const stageKey =
     adapter.local && owner
@@ -471,26 +482,19 @@ async function runOnce(deps = {}) {
       }, Math.max(50, Math.floor(LEASE_MS / 4)))
     : null;
   if (renewTimer && typeof renewTimer.unref === 'function') renewTimer.unref();
-  const stopRenew = () => {
-    if (renewTimer) clearInterval(renewTimer);
-  };
   try {
-    let outputs;
-    try {
-      outputs = await transcodeFn({ job, adapter, ffmpegBin, ffprobeBin, renditions: RENDITIONS, stageKey });
-    } finally {
-      stopRenew();
-    }
-    // L102：本地分档产物须先归档旧版、把暂存目录原子改名为正式发布；
+    const outputs = await transcodeFn({ job, adapter, ffmpegBin, ffprobeBin, renditions: RENDITIONS, stageKey, canPublish });
+    // L102：本地分档产物须先归档旧版、把暂存文件逐档改名为正式发布；
     // 提交前再次校验租约，迟到写回不得覆盖当前线上版本。
     if (stageKey && Array.isArray(outputs) && outputs.every((o) => isManagedLocalOutput(o.url))) {
-      const current = await TranscodeJob.findById(job._id).lean();
-      if (!current || !leaseHeldBy(current, owner)) {
+      validateOutputs(outputs);
+      const committed = (await canPublish()) && await commitRenditions({
+        videoId: job.videoId, stageKey, outputs, previousOutputs: job.publishedOutputs, canPublish,
+      });
+      if (!committed) {
         await cleanupStagedRenditions(job.videoId, stageKey);
         return { state: 'lost-lease', jobId: String(job._id), reason: 'lease-lost-before-commit' };
       }
-      await archivePublishedRenditions(job.videoId, current.publishedOutputs || []);
-      await commitRenditions({ videoId: job.videoId, stageKey, outputs });
     } else if (stageKey) {
       await cleanupStagedRenditions(job.videoId, stageKey);
     }
@@ -498,7 +502,6 @@ async function runOnce(deps = {}) {
     if (!done) return { state: 'lost-lease', jobId: String(job._id), reason: 'lease-lost' };
     return { state: 'succeeded', jobId: String(job._id), outputs: done.outputs };
   } catch (err) {
-    stopRenew();
     if (stageKey) await cleanupStagedRenditions(job.videoId, stageKey);
     const failed = await failJob(job, err, owner);
     if (!failed) {
@@ -509,6 +512,8 @@ async function runOnce(deps = {}) {
       jobId: String(job._id),
       error: err.message,
     };
+  } finally {
+    if (renewTimer) clearInterval(renewTimer);
   }
 }
 

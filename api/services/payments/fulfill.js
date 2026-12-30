@@ -5,7 +5,7 @@
  *
  * - PaymentEvent(eventId 唯一) 领取事件，重复投递直接返回既有结果；
  *   failed 事件允许以同一 eventId 重试，处理状态可追踪。
- * - assertEventMatchesOrder：金额、币种、订单号与账户必须一致。
+ * - assertEventMatchesOrder：金额、币种、订单号、账户与商品类型必须一致。
  * - 金币走 L17 统一账本（bizKey=coin-purchase:<intentId>）；VIP 以
  *   PaymentHistory.uniqueId 做幂等，随后把订单置 success。
  */
@@ -25,7 +25,7 @@ const { logger } = require('../../lib/logger');
 // G1：默认密钥读取运行时投影（凭证中心 active 值优先）。
 const { runtimeValue } = require('../../lib/runtime-credentials');
 
-const SUPPORTED_EVENTS = new Set(['payment_intent.succeeded']);
+const SUPPORTED_EVENTS = new Set(['payment_intent.succeeded', 'payment_intent.canceled']);
 // L27：拒付事件转对账台账处理（登记 / 裁决），不再一律忽略
 const DISPUTE_EVENTS = new Set([
   'charge.dispute.created',
@@ -61,6 +61,14 @@ function assertEventMatchesOrder(event, order) {
   if (metadataOrderId && String(metadataOrderId) !== String(order._id)) {
     throw new Error(`Order mismatch: intent=${metadataOrderId} order=${order._id}`);
   }
+  // 旧订单可能未附带这两个字段，已附带的必须与下单记录一致。
+  const { userId, productType } = intent.metadata || {};
+  if (userId != null && String(userId) !== String(order.user)) {
+    throw new Error('Order account mismatch');
+  }
+  if (productType != null && productType !== order.productType) {
+    throw new Error('Order product type mismatch');
+  }
 }
 
 // L28：期限与叠加统一走 vip-policy（月末收敛、未到期续购顺延、同意图幂等）
@@ -83,7 +91,7 @@ async function noteOrderAttribution(order) {
 }
 
 async function fulfillOrder(order, intent) {
-  if (order.status === 'success') {
+  if (order.status === 'success' || order.status === 'refunded') {
     const user = await User.findById(order.user).lean();
     return { duplicate: true, user };
   }
@@ -128,48 +136,38 @@ async function claimEvent(event, intent, { staleAfterMs = 0 } = {}) {
   if (!eventId) throw new Error('Event id is missing');
 
   let record = await PaymentEvent.findOne({ eventId }).lean();
-  if (record) {
-    if (record.status === 'pending') {
-      // L70：新鲜 pending 视为他处在途，不重放；超过阈值的陈旧 pending 允许认领重试。
-      const stamp = record.updatedAt ? new Date(record.updatedAt).getTime() : NaN;
-      const stale =
-        Number.isFinite(stamp) && staleAfterMs > 0 && Date.now() - stamp >= staleAfterMs;
-      if (!stale) return { record, retry: false };
-      await PaymentEvent.updateOne({ _id: record._id }, { $inc: { attempts: 1 } });
+  if (!record) {
+    try {
+      record = await PaymentEvent.create({
+        provider: 'stripe',
+        eventId,
+        type: event.type || '',
+        status: 'pending',
+        attempts: 1,
+        paymentIntentId: String(intent?.id || ''),
+        orderId: String(intent?.metadata?.orderId || ''),
+        payload: event,
+      });
       return { record, retry: true };
+    } catch (err) {
+      if (err?.code !== 11000 && err?.code !== 11001) throw err;
+      record = await PaymentEvent.findOne({ eventId }).lean();
+      if (!record) throw err;
     }
-    if (record.status === 'processing') return { record, retry: false };
-    if (record.status === 'processed' || record.status === 'ignored') {
-      return { record, retry: false };
-    }
-    // failed → 允许原事件重试
-    await PaymentEvent.updateOne({ _id: record._id }, { $inc: { attempts: 1 } });
-    return { record, retry: true };
   }
 
-  try {
-    record = await PaymentEvent.create({
-      provider: 'stripe',
-      eventId,
-      type: event.type || '',
-      status: 'pending',
-      paymentIntentId: String(intent?.id || ''),
-      orderId: String(intent?.metadata?.orderId || ''),
-      payload: event,
-    });
-    await PaymentEvent.updateOne({ _id: record._id }, { $inc: { attempts: 1 } });
-    return { record, retry: true };
-  } catch (err) {
-    if (err && (err.code === 11000 || err.code === 11001)) {
-      const existing = await PaymentEvent.findOne({ eventId }).lean();
-      if (existing && existing.status === 'failed') {
-        await PaymentEvent.updateOne({ _id: existing._id }, { $inc: { attempts: 1 } });
-        return { record: existing, retry: true };
-      }
-      return { record: existing, retry: false };
-    }
-    throw err;
-  }
+  const stale = record.status === 'pending' && staleAfterMs > 0 &&
+    Date.now() - new Date(record.updatedAt).getTime() >= staleAfterMs;
+  if (record.status !== 'failed' && !stale) return { record, retry: false };
+
+  // 同一失败事件可能同时重投。只有认领到本次尝试的请求才能继续履约。
+  const claimed = await PaymentEvent.findOneAndUpdate(
+    { _id: record._id, status: record.status, updatedAt: record.updatedAt },
+    { $set: { status: 'pending', lastError: '', payload: event }, $inc: { attempts: 1 } },
+    { returnDocument: 'after' }
+  ).lean();
+  if (claimed) return { record: claimed, retry: true };
+  return { record: await PaymentEvent.findById(record._id).lean(), retry: false };
 }
 
 async function handlePaymentEvent(event, { staleAfterMs = 0, replayRecord = null } = {}) {
@@ -187,36 +185,45 @@ async function handlePaymentEvent(event, { staleAfterMs = 0, replayRecord = null
     return { duplicate: true, status: record.status, eventId: record.eventId };
   }
 
+  // 恢复接管会递增 attempts，迟到的旧任务不能覆盖新一轮的处理结果。
+  const attempt = { _id: record._id, attempts: record.attempts, status: record.status };
+  async function finish(status, details) {
+    const fields = { status, processedAt: new Date(), lastError: '' };
+    if (details.orderId) fields.orderId = details.orderId;
+    const write = await PaymentEvent.updateOne(attempt, { $set: fields });
+    if (!write.matchedCount) return { duplicate: true, eventId: record.eventId };
+    return { ...details, eventId: record.eventId };
+  }
+
   try {
     if (DISPUTE_EVENTS.has(event?.type)) {
       const result = await handleDisputeEvent(event);
-      await PaymentEvent.updateOne(
-        { _id: record._id },
-        { $set: { status: 'processed', processedAt: new Date(), lastError: '' } }
-      );
-      return { status: 'processed', dispute: true, result, eventId: record.eventId };
+      return await finish('processed', { status: 'processed', dispute: true, result });
     }
 
     if (!SUPPORTED_EVENTS.has(event?.type)) {
-      await PaymentEvent.updateOne(
-        { _id: record._id },
-        { $set: { status: 'ignored', processedAt: new Date(), lastError: '' } }
-      );
-      return { ignored: true, type: event?.type, eventId: record.eventId };
+      return await finish('ignored', { ignored: true, type: event?.type });
     }
 
+    if (typeof intent.id !== 'string' || !intent.id.trim()) throw new Error('Payment intent id is missing');
     const order = await Order.findOne({ paymentIntentId: intent.id }).lean();
+    // 查单可能耗时到另一任务已经接管。按本轮认领条件续期，过期任务不得再写订单或发放权益。
+    const renewed = await PaymentEvent.updateOne(attempt, { $set: { updatedAt: new Date() } });
+    if (!renewed.matchedCount) return { duplicate: true, eventId: record.eventId };
     if (!order) throw new Error(`Order not found for intent ${intent.id}`);
     assertEventMatchesOrder(event, order);
+    if (event.type === 'payment_intent.canceled') {
+      if (intent.status !== 'canceled') throw new Error('Canceled event status mismatch');
+      await markOrderTerminal(order, 'canceled');
+      return await finish('processed', { status: 'processed', orderId: String(order._id), result: { status: order.status } });
+    }
+    // 兼容旧的成功事件快照，但不能按与事件类型冲突的意图状态发放权益。
+    if (intent.status != null && intent.status !== 'succeeded') throw new Error('Succeeded event status mismatch');
     const result = await fulfillOrder(order, intent);
-    await PaymentEvent.updateOne(
-      { _id: record._id },
-      { $set: { status: 'processed', processedAt: new Date(), lastError: '', orderId: String(order._id) } }
-    );
-    return { status: 'processed', orderId: String(order._id), result, eventId: record.eventId };
+    return await finish('processed', { status: 'processed', orderId: String(order._id), result });
   } catch (err) {
     await PaymentEvent.updateOne(
-      { _id: record._id },
+      attempt,
       { $set: { status: 'failed', lastError: String(err?.message || err) } }
     );
     throw err;
@@ -224,13 +231,13 @@ async function handlePaymentEvent(event, { staleAfterMs = 0, replayRecord = null
 }
 
 /**
- * L70：中断恢复——认领超过阈值的陈旧 pending 支付事件并重放履约。
- * 先原子置 processing（并发恢复只会有一个成功），再由幂等履约保证一次发放。
+ * L70：认领超时事件。恢复本身也可能中断，因此 processing 同样需要超时检查。
+ * 按扫描到的状态和时间原子认领，避免并发接管刚刚恢复的事件。
  */
 async function recoverStalePaymentEvents({ olderThanMs = 60_000, limit = 20 } = {}) {
   const cutoff = new Date(Date.now() - Math.max(0, Number(olderThanMs) || 0));
   const rows = await PaymentEvent.find({
-    status: 'pending',
+    status: { $in: ['pending', 'processing'] },
     updatedAt: { $lte: cutoff },
   })
     .sort({ updatedAt: 1 })
@@ -240,7 +247,7 @@ async function recoverStalePaymentEvents({ olderThanMs = 60_000, limit = 20 } = 
   const results = [];
   for (const row of rows) {
     const claimed = await PaymentEvent.findOneAndUpdate(
-      { _id: row._id, status: 'pending' },
+      { _id: row._id, status: row.status, updatedAt: row.updatedAt },
       { $set: { status: 'processing', lastError: '' }, $inc: { attempts: 1 } },
       { returnDocument: 'after' }
     ).lean();
@@ -250,7 +257,11 @@ async function recoverStalePaymentEvents({ olderThanMs = 60_000, limit = 20 } = 
     }
     try {
       const result = await handlePaymentEvent(row.payload, { replayRecord: claimed });
-      results.push({ eventId: row.eventId, recovered: true, result });
+      if (result.duplicate) {
+        results.push({ eventId: row.eventId, recovered: false, reason: 'already-claimed' });
+      } else {
+        results.push({ eventId: row.eventId, recovered: true, result });
+      }
     } catch (err) {
       results.push({
         eventId: row.eventId,

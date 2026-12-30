@@ -320,7 +320,11 @@ async function trackSessionEvents() {
     // 刷新同一标签页不构成回访。标记在首次请求前写入，撤回后不会因迟到响应而恢复。
     session.setItem(LANDING_KEY, '1');
     local?.setItem(SEEN_BEFORE_KEY, new Date().toISOString());
+    const ownerBucket = accountBucket();
+    const runId = flushEpoch;
     await trackAnalytics('landing');
+    // 撤回后再授权会重建会话标记，旧落地请求不能沿用新授权或新账号。
+    if (runId !== flushEpoch || ownerBucket !== accountBucket()) return;
     if (returning && session.getItem(LANDING_KEY)) await trackAnalytics('retention');
   } catch (e) {
     // 忽略存储异常

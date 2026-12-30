@@ -17,8 +17,7 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
-const path = require('node:path');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
 const mongoose = require('mongoose');
 const bcrypt = require('bcryptjs');
 
@@ -32,7 +31,6 @@ const CoinPlan = require('../models/CoinPlan');
 const RefundRecord = require('../models/RefundRecord');
 const { fulfillOrder } = require('../services/payments/fulfill');
 
-const API_DIR = path.resolve(__dirname, '..');
 const PORT = Number(process.env.L84_API_PORT || 18204);
 const BASE = `http://127.0.0.1:${PORT}`;
 const CLIENT_KEY = 'l84-client-key-0123456789';
@@ -40,53 +38,29 @@ const ADMIN_KEY = 'l84-admin-key-0123456789';
 const JWT_SECRET = 'l84-integration-secret-0123456789';
 const PASSWORD = 'Attribut1on!84';
 let child = null;
+let conn = null;
 
 const MONGO_URI = resolveTestMongoUri(
   'mongodb://127.0.0.1:27017/lumedrama_test_l84_attribution_financial'
 );
 
 before(async () => {
-  await connectTestMongoose(MONGO_URI);
-  await dropGuarded(mongoose.connection);
+  conn = await connectTestMongoose(MONGO_URI);
+  await dropGuarded(conn);
   await AttributionEvent.syncIndexes();
 
-  child = spawn(process.execPath, ['server.js'], {
-    cwd: API_DIR,
-    env: {
-      ...process.env,
-      PORT: String(PORT),
-      MONGO_URI,
-      NODE_ENV: 'test',
-      CLIENT_KEY,
-      ADMIN_KEY,
-      JWT_SECRET,
-      MEDIA_CREDENTIAL_SECRET: 'l84-media-secret-0123456789',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
+  child = await startTestApi({
+    PORT,
+    MONGO_URI,
+    CLIENT_KEY,
+    ADMIN_KEY,
+    JWT_SECRET,
+    MEDIA_CREDENTIAL_SECRET: 'l84-media-secret-0123456789',
   });
-  child.stdout.on('data', () => {});
-  child.stderr.on('data', () => {});
-  const deadline = Date.now() + 30000;
-  for (;;) {
-    try {
-      const res = await fetch(`${BASE}/api/health`);
-      if (res.ok) break;
-    } catch { /* retry */ }
-    if (Date.now() > deadline) throw new Error('L84 API 未在 30s 内就绪');
-    await new Promise((r) => setTimeout(r, 250));
-  }
 });
 
 after(async () => {
-  if (child && child.exitCode === null) {
-    child.kill('SIGTERM');
-    await Promise.race([
-      new Promise((r) => child.once('exit', r)),
-      new Promise((r) => setTimeout(r, 5000)),
-    ]);
-    if (child.exitCode === null) child.kill('SIGKILL');
-  }
-  await mongoose.disconnect();
+  await stopTestApiAndDropDb(child, conn);
 });
 
 let seq = 0;

@@ -34,6 +34,32 @@ function isObjectId(value) {
   return mongoose.Types.ObjectId.isValid(value);
 }
 
+function isStatusUpdate(body) {
+  return typeof body.isActive === 'boolean' && Object.keys(body).length === 1;
+}
+
+// 新版编辑器提交打开表单时的版本。把版本放在写入条件中，避免校验后再次被并发更新。
+async function savePricingEdit(Model, id, input, changes, res) {
+  const filter = { _id: id };
+  if (Object.hasOwn(input, 'expectedUpdatedAt')) {
+    const version = input.expectedUpdatedAt;
+    if (version !== null && (typeof version !== 'string' || !parseDate(version))) {
+      return fail(res, 400, 'expectedUpdatedAt 不是有效日期');
+    }
+    filter.updatedAt = version;
+  }
+  const data = await Model.findOneAndUpdate(filter, { $set: changes }, {
+    returnDocument: 'after', runValidators: true,
+  });
+  if (!data) {
+    if (Object.hasOwn(filter, 'updatedAt') && await Model.exists({ _id: id })) {
+      return res.status(409).json({ status: false, code: 'EDIT_CONFLICT', message: '记录已更新，请刷新后重试' });
+    }
+    return fail(res, 404, Model.modelName + ' not found');
+  }
+  res.json({ status: true, message: Model.modelName + ' updated', data });
+}
+
 function parseDate(value) {
   if (value === undefined || value === null || value === '') return undefined;
   const d = new Date(value);
@@ -45,6 +71,7 @@ function parseDate(value) {
  * @returns {{ok:true,data:object}|{ok:false,error:string}}
  */
 function validateMarketInput(body = {}) {
+  if (body.isActive !== undefined && typeof body.isActive !== 'boolean') return { ok: false, error: 'isActive 必须是布尔值' };
   const countryCode = code(body.countryCode);
   if (!/^[A-Z]{2}$/.test(countryCode)) return { ok: false, error: 'countryCode 必须是两位国家代码' };
 
@@ -66,7 +93,7 @@ function validateMarketInput(body = {}) {
       languageTag,
       quoteCurrencyCode,
       settlementCurrencyCode,
-      isActive: body.isActive === undefined ? true : Boolean(body.isActive),
+      isActive: body.isActive ?? true,
     },
   };
 }
@@ -83,7 +110,8 @@ function integerAmount(value, label) {
  * 校验报价输入。market 为已加载的 Market 文档（含 _id 与 quoteCurrencyCode）。
  * @returns {{ok:true,data:object}|{ok:false,error:string}}
  */
-function validateOfferInput(body = {}, market) {
+function validateOfferInput(body = {}, market, { defaultStart = true } = {}) {
+  if (body.isActive !== undefined && typeof body.isActive !== 'boolean') return { ok: false, error: 'isActive 必须是布尔值' };
   const productType = String(body.productType || '');
   if (!['coin', 'vip'].includes(productType))
     return { ok: false, error: 'productType 必须是 coin 或 vip' };
@@ -114,8 +142,10 @@ function validateOfferInput(body = {}, market) {
   if (!Number.isFinite(version) || !Number.isSafeInteger(version) || version < 1)
     return { ok: false, error: 'priceVersion 必须是大于 0 的整数' };
 
-  const effectiveFrom = parseDate(body.effectiveFrom);
+  let effectiveFrom = parseDate(body.effectiveFrom);
   if (effectiveFrom === null) return { ok: false, error: 'effectiveFrom 不是有效日期' };
+  // 新增或主动清空时，以同一个服务端时间校验并写入。局部编辑不重置旧时间。
+  if (effectiveFrom === undefined && defaultStart) effectiveFrom = new Date();
   const effectiveToRaw = parseDate(body.effectiveTo);
   if (effectiveToRaw === null) return { ok: false, error: 'effectiveTo 不是有效日期' };
   if (
@@ -138,7 +168,7 @@ function validateOfferInput(body = {}, market) {
       priceVersion: version,
       effectiveFrom: effectiveFrom || undefined,
       effectiveTo: effectiveToRaw || undefined,
-      isActive: body.isActive === undefined ? true : Boolean(body.isActive),
+      isActive: body.isActive ?? true,
     },
   };
 }
@@ -246,9 +276,18 @@ router.post('/store', async (req, res) => {
 
 router.put('/update/:id', async (req, res) => {
   if (!isObjectId(req.params.id)) return fail(res, 400, '无效的市场 ID');
-  const checked = validateMarketInput(req.body || {});
-  if (!checked.ok) return fail(res, 400, checked.error);
   try {
+    const body = req.body || {};
+    // 确认开关时，其他运营人员可能已更改币种。只写明确指定的目标状态。
+    if (isStatusUpdate(body)) {
+      const data = await Market.findByIdAndUpdate(req.params.id, { $set: { isActive: body.isActive } }, {
+        returnDocument: 'after', runValidators: true,
+      });
+      if (!data) return fail(res, 404, 'Market not found');
+      return res.json({ status: true, message: 'Market updated', data });
+    }
+    const checked = validateMarketInput(body);
+    if (!checked.ok) return fail(res, 400, checked.error);
     const duplicated = await Market.findOne({
       countryCode: checked.data.countryCode,
       languageTag: checked.data.languageTag,
@@ -258,12 +297,7 @@ router.put('/update/:id', async (req, res) => {
     if (await OfferPrice.exists({ market: req.params.id, currencyCode: { $ne: checked.data.quoteCurrencyCode } })) {
       return fail(res, 409, 'Remove incompatible offers before changing currency');
     }
-    const data = await Market.findByIdAndUpdate(req.params.id, checked.data, {
-      new: true,
-      runValidators: true,
-    });
-    if (!data) return fail(res, 404, 'Market not found');
-    res.json({ status: true, message: 'Market updated', data });
+    await savePricingEdit(Market, req.params.id, body, checked.data, res);
   } catch (err) {
     if (err && err.code === 11000) return fail(res, 409, '该国家与语言的市场已存在');
     fail(res, 500, err.message);
@@ -360,20 +394,22 @@ router.post('/offer/store', async (req, res) => {
 router.put('/offer/update/:id', async (req, res) => {
   if (!isObjectId(req.params.id)) return fail(res, 400, '无效的报价 ID');
   try {
-    const existing = await OfferPrice.findById(req.params.id);
-    if (!existing) return fail(res, 404, 'OfferPrice not found');
-    const body = { ...existing.toObject(), ...(req.body || {}) };
-    const market = await Market.findById(body.market);
-    if (!market) return fail(res, 404, 'Market not found');
-    const checked = validateOfferInput(body, market);
-    if (!checked.ok) return fail(res, 400, checked.error);
-    if (req.body?.effectiveTo === '' || req.body?.effectiveTo === null) checked.data.effectiveTo = null;
-    if (req.body?.effectiveFrom === '' || req.body?.effectiveFrom === null) checked.data.effectiveFrom = new Date();
-    const data = await OfferPrice.findByIdAndUpdate(req.params.id, checked.data, {
-      new: true,
-      runValidators: true,
-    });
-    res.json({ status: true, message: 'OfferPrice updated', data });
+    const input = req.body || {};
+    const statusOnly = isStatusUpdate(input);
+    let changes = { isActive: input.isActive };
+    // 历史异常报价也要能单独停用。重新启用或修改其他字段仍须通过完整校验。
+    if (!statusOnly || input.isActive) {
+      const existing = await OfferPrice.findById(req.params.id);
+      if (!existing) return fail(res, 404, 'OfferPrice not found');
+      const body = { ...existing.toObject(), ...input };
+      const market = await Market.findById(body.market);
+      if (!market) return fail(res, 404, 'Market not found');
+      const checked = validateOfferInput(body, market, { defaultStart: Object.hasOwn(input, 'effectiveFrom') });
+      if (!checked.ok) return fail(res, 400, checked.error);
+      if (!statusOnly) changes = checked.data;
+      if (input.effectiveTo === '' || input.effectiveTo === null) changes.effectiveTo = null;
+    }
+    await savePricingEdit(OfferPrice, req.params.id, input, changes, res);
   } catch (err) {
     fail(res, 500, err.message);
   }

@@ -71,6 +71,10 @@ before(async () => {
   const conn = await createTestConnection(MONGO_URI);
   try {
     await dropGuarded(conn);
+    // 空站默认关闭邀请。启用后才能区分无效邀请码与功能未开放。
+    await conn.db.collection('settings').insertOne({
+      loginRewardSwitch: false, referralRewardSwitch: true, referralRewardCoins: 40,
+    });
     await conn.db.collection('users').insertMany([
       {
         name: 'Blocked User',

@@ -20,7 +20,7 @@ const path = require('path');
 const fs = require('fs');
 
 const harness = require('./harness.cjs');
-const { boot, KEYS, ROOT, createTestConnection } = harness;
+const { boot, KEYS, ROOT, createTestConnection, expectAttribution } = harness;
 
 const CONSENT_KEY = 'LumeDrama_consent_v1';
 const QUEUE_PREFIX = 'LumeDrama_analytics_queue_v1';
@@ -209,16 +209,9 @@ test('L83 浏览器同意口径：EU 零采集、授权载荷、撤回即清、�
     // ===== B. 默认地区：landing 实际发出，载荷白名单且渠道捕获 =====
     const us = await context.newPage();
     const usSeen = trackAttributionRequests(us);
-    await us.goto('/?region=us&utm_source=e2e&utm_medium=test&utm_campaign=l83');
-    await us
-      .waitForRequest((req) => req.url().includes('/api/client/attribution/event'), {
-        timeout: 15000,
-      })
-      .catch(() => null);
-    await us.waitForTimeout(800);
+    await expectAttribution(us, () => us.goto('/?region=us&utm_source=e2e&utm_medium=test&utm_campaign=l83'));
     assert.ok(usSeen.count >= 1, '授权地区必须实际发出 landing 请求');
-    const landingPayload = usSeen.payloads.find((p) => p && p.type === 'landing') ||
-      usSeen.payloads[0];
+    const landingPayload = usSeen.payloads.find((p) => p && p.type === 'landing');
     assert.ok(landingPayload, '必须捕获 landing 载荷');
     assert.deepEqual(
       Object.keys(landingPayload).sort(),
@@ -336,13 +329,9 @@ test('L83 浏览器同意口径：EU 零采集、授权载荷、撤回即清、�
     assert.equal(duringQueue[0].attempts, 1, '失败必须计入尝试次数');
 
     await flaky.unroute('**/api/client/attribution/event');
-    await flaky.reload();
-    await flaky
-      .waitForRequest((req) => req.url().includes('/api/client/attribution/event'), {
-        timeout: 15000,
-      })
-      .catch(() => null);
-    await flaky.waitForTimeout(800);
+    await expectAttribution(flaky, () => flaky.reload(), retryEventId);
+    await flaky.waitForFunction((key) => JSON.parse(localStorage.getItem(key) || '[]').length === 0,
+      guestQueueKey, { timeout: 15000 });
     const recoveredQueue = (await queueSnapshot(flaky))[guestQueueKey] || [];
     assert.equal(recoveredQueue.length, 0, '补发成功后队列必须清空');
     const storedRetry = await conn
@@ -394,16 +383,7 @@ test('L83 浏览器同意口径：EU 零采集、授权载荷、撤回即清、�
 
     // 切回 A 后应正常补发
     await switcher.evaluate(() => localStorage.setItem('userId', 'A'));
-    await switcher.reload();
-    await switcher
-      .waitForRequest(
-        (req) =>
-          req.url().includes('/api/client/attribution/event') &&
-          String(req.postData() || '').includes(ownerEventId),
-        { timeout: 15000 }
-      )
-      .catch(() => null);
-    await switcher.waitForTimeout(800);
+    await expectAttribution(switcher, () => switcher.reload(), ownerEventId);
     assert.ok(
       switcherSeen.payloads.some((p) => p && p.eventId === ownerEventId),
       '切回 A 后必须补发原队列'
@@ -411,7 +391,8 @@ test('L83 浏览器同意口径：EU 零采集、授权载荷、撤回即清、�
     const ownerStored = await conn
       .collection('attributionevents')
       .findOne({ eventId: ownerEventId });
-    assert.ok(ownerStored, 'A 桶事件最终应归属 A 并落库');
+    assert.ok(ownerStored, '切回 A 后应补发该桶的事件并落库');
+    assert.equal(ownerStored.userId, null, '只写本地 userId 不能替代登录凭证');
 
     await flaky.close();
     await switcher.close();

@@ -49,7 +49,10 @@ test('L86 剧集页：档位状态由页面持有并传入播放视图，切换�
   assert.match(episodeSource, /videoId: mounted \? String\(current\?\._id \|\| ''\) : '',[\s\S]{0,200}?videoUrl: String\(current\?\.videoUrl \|\| ''\),[\s\S]{0,200}?locked: !!current\?\.isLocked,[\s\S]{0,200}?renditions,[\s\S]{0,200}?preferredUrl: preferredRenditionUrl,/);
   // 页面把列表/已选档/切换回调下发给播放视图（回归原 500：不再引用未定义标识符）
   assert.match(episodeSource, /renditions=\{renditions\}/);
-  assert.match(episodeSource, /renditionName=\{renditionName\}/);
+  // 显示实际档位，保留首选项供故障恢复后主动重选。
+  assert.match(episodeSource, /renditionName=\{playableSrc && playback\.activeName \? playback\.activeName : renditionName\}/);
+  assert.match(episodeSource, /<option value="original" disabled>\{t\('episode\.originalQuality'\)\}/);
+  assert.match(episodeSource, /if \(name === renditionName && name !== playback\.activeName\) playback\.retry\(\);/);
   assert.match(episodeSource, /onSelectRendition=\{\(name\) => \{/);
   assert.match(episodeSource, /if \(v && Number\.isFinite\(v\.currentTime\)\) resumeRef\.current = v\.currentTime;/);
   assert.match(episodeSource, /setRenditionName\(name\);/);

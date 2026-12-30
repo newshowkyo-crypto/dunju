@@ -1,7 +1,7 @@
 'use strict';
 
 // L75：测试库守卫（先于库名常量初始化）。
-const { resolveTestMongoUri, connectTestMongoose } = require('./helpers/test-db');
+const { resolveTestMongoUri, connectTestMongoose, testDatabaseReady } = require('./helpers/test-db');
 
 /**
  * L19 关闭生产模拟广告奖励和解锁（回归）。
@@ -18,16 +18,14 @@ const { resolveTestMongoUri, connectTestMongoose } = require('./helpers/test-db'
 
 const test = require('node:test');
 const assert = require('node:assert');
-const path = require('path');
-const fs = require('fs');
-const { spawn } = require('node:child_process');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
 
-const BASE = process.env.API_TEST_BASE || 'http://127.0.0.1:18120';
-const REPO_ROOT = path.join(__dirname, '..', '..');
+const SELF_BOOT = process.env.AD_POLICY_SELF_BOOT === '1';
+const PORT = Number(process.env.AD_POLICY_PORT || 18120);
+const BASE = `http://127.0.0.1:${PORT}`;
 const CLIENT_KEY = process.env.AD_POLICY_CLIENT_KEY || 'l19-ad-policy-client-key';
 const MONGO_URI = resolveTestMongoUri('mongodb://127.0.0.1:27017/lumedrama_test_l19_ad', 'AD_POLICY_MONGO_URI');
 
-const mongoose = require('mongoose');
 const User = require('../models/User');
 const Setting = require('../models/Setting');
 const AdReward = require('../models/AdReward');
@@ -37,10 +35,7 @@ const UnlockHistory = require('../models/UnlockHistory');
 const { SETTING_BOOLEAN_SWITCHES } = require('../lib/setting-policy');
 
 let child;
-
-function log(...args) {
-  console.log('[ad-policy]', ...args);
-}
+let conn;
 
 function clientHeaders(token) {
   return token
@@ -62,49 +57,21 @@ function uniqueEmail(prefix) {
 }
 
 test.before(async () => {
-  if (process.env.AD_POLICY_SELF_BOOT !== '1') return;
-  const port = Number(process.env.AD_POLICY_PORT || 18120);
-  const root = path.join(REPO_ROOT, '.l19-ad-api');
-  fs.mkdirSync(root, { recursive: true });
-  child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-    cwd: path.join(__dirname, '..'),
-    env: {
-      ...process.env,
-      PORT: String(port),
-      NODE_ENV: 'test',
-      MONGO_URI,
-      CLIENT_KEY,
-      JWT_SECRET: 'l19-ad-policy-jwt-secret-0123456789',
-      ADMIN_KEY: 'l19-ad-policy-admin-key',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
+  if (!SELF_BOOT) return;
+  conn = await connectTestMongoose(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
+  child = await startTestApi({
+    PORT, MONGO_URI, CLIENT_KEY,
+    JWT_SECRET: 'l19-ad-policy-jwt-secret-0123456789',
+    ADMIN_KEY: 'l19-ad-policy-admin-key',
   });
-  child.stdout.on('data', (d) => log('[api]', String(d).trim()));
-  child.stderr.on('data', (d) => log('[api:err]', String(d).trim()));
-
-  for (let i = 0; i < 80; i += 1) {
-    try {
-      const r = await fetch(`http://127.0.0.1:${port}/api/health`);
-      if (r.ok) break;
-    } catch {}
-    await new Promise((r) => setTimeout(r, 250));
-  }
-
-  await connectTestMongoose(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
 });
 
 test.after(async () => {
-  try {
-    await mongoose.disconnect();
-  } catch {}
-  if (child) {
-    child.kill();
-    await new Promise((r) => setTimeout(r, 300));
-  }
+  await stopTestApiAndDropDb(child, conn);
 });
 
 test.beforeEach(async () => {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return;
+  if (conn?.readyState !== 1) return;
   await Promise.all([
     User.deleteMany({}),
     Setting.deleteMany({}),
@@ -124,7 +91,7 @@ test('L15 白名单：广告开关可通过后台 handleSwitch/updateSetting 写
 });
 
 test('默认关闭：看广告发奖 400 且零写入；公开设置同步 ads=false', async (t) => {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
   const reg = await register(uniqueEmail('ad-off'));
   assert.equal(reg.status, 200);
   const token = reg.body.data.token;
@@ -155,7 +122,7 @@ test('默认关闭：看广告发奖 400 且零写入；公开设置同步 ads=f
 });
 
 test('默认关闭：看广告解锁 400 且不产生解锁记录', async (t) => {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
   const reg = await register(uniqueEmail('unlock-off'));
   assert.equal(reg.status, 200);
   const token = reg.body.data.token;
@@ -175,7 +142,7 @@ test('默认关闭：看广告解锁 400 且不产生解锁记录', async (t) =>
 });
 
 test('开关打开：发奖/解锁恢复且金额取配置、重复解锁幂等', async (t) => {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
   await Setting.updateOne({}, { $set: { adRewardSwitch: true, adUnlockSwitch: true } });
 
   const pub = await fetch(`${BASE}/api/client/setting/retrieveSettingsForUser`, {

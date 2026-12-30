@@ -19,7 +19,7 @@ const CURRENCY_CODE_PATTERN = /^[A-Za-z]{3}$/;
 const COUNTRY_CODE_PATTERN = /^[A-Za-z]{2,3}$/;
 
 const { CODES } = require('./client-errors');
-const { currencyScale, toMinorUnits } = require('./market-pricing');
+const { buildSiteQuote } = require('./market-pricing');
 const { isStripeKeyApprovedForMode, resolveGatewayMode } = require('../config/payment-gateway');
 // G1：支付密钥读取运行时投影（凭证中心 active 值优先，环境注入兜底）。
 const { runtimeValue } = require('./runtime-credentials');
@@ -36,25 +36,6 @@ function isSandboxAdapterActive() {
 // requires_action / failed / canceled / processing，不触达真实网关。
 function isStubAdapterActive() {
   return process.env.PAYMENT_ADAPTER === 'stub' && process.env.NODE_ENV !== 'production';
-}
-
-// L69：未显式提供地区报价时，按站点币种把主单位换算成最小单位（兼容旧链路）。
-function buildSiteQuote(setting, plan) {
-  const code = String(setting?.currency?.currencyCode || '').trim().toUpperCase();
-  if (!code || currencyScale(code) == null) {
-    return { ok: false, message: 'Currency is not configured' };
-  }
-  const list = Number(plan?.price) || 0;
-  const effective = Number(plan?.offerPrice) > 0 ? Number(plan.offerPrice) : list;
-  return {
-    ok: true,
-    source: 'site',
-    currencyCode: code,
-    listAmountMinor: toMinorUnits(code, list),
-    offerAmountMinor: toMinorUnits(code, effective),
-    chargeAmountMinor: toMinorUnits(code, effective),
-    priceVersion: 1,
-  };
 }
 
 function stubIntent(scenario, { amount, currency }) {
@@ -126,6 +107,7 @@ function planPrice(plan) {
 function assertCheckoutAllowed({ setting, plan, kind = 'coin', currency, quote = null } = {}) {
   if (!setting) return fail(400, 'Payment is not available');
   if (setting.stripeSwitch !== true) return fail(400, 'Payment is disabled');
+  if (!plan) return fail(404, 'Plan not found');
 
   // 显式地区报价存在时，币种以市场报价为准；否则沿用站点币种配置校验。
   let siteQuote = null;
@@ -135,11 +117,10 @@ function assertCheckoutAllowed({ setting, plan, kind = 'coin', currency, quote =
     if (!COUNTRY_CODE_PATTERN.test(String(setting.currency?.countryCode || '').trim())) {
       return fail(400, 'Currency is not configured');
     }
-    siteQuote = buildSiteQuote(setting, plan);
+    siteQuote = buildSiteQuote(currencyCode, plan);
     if (!siteQuote.ok) return fail(400, siteQuote.message);
   }
 
-  if (!plan) return fail(404, 'Plan not found');
   if (plan.isActive === false) return fail(400, 'Plan not available');
 
   const price = planPrice(plan);

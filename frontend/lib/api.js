@@ -579,14 +579,46 @@ export async function fetchEpisodeUnlockHistory(userId = '', start = 1, limit = 
 }
 
 // ===== 模块：watchHistory =====
-// 对齐原版：POST watchHistory/handleWatchHistoryCreation?userId=&videoId=&currentWatchTime=
-export async function reportWatchProgress(userId, videoId, currentWatchTime = 0) {
-  const qs = new URLSearchParams({
-    userId: userId || '',
-    videoId: videoId || '',
-    currentWatchTime: String(currentWatchTime || 0),
-  });
-  return api.post(`/api/client/watchHistory/handleWatchHistoryCreation?${qs.toString()}`);
+// 云端按写入时间选出最近观看的一集。同剧串行上报，每集只保留最后一个断点。
+const pendingProgress = new Map();
+
+export function reportWatchProgress(userId, videoId, currentWatchTime = 0, seriesId) {
+  const key = userId + (seriesId ? ':series:' + seriesId : ':video:' + videoId);
+  const next = { currentWatchTime, token: getToken() };
+  const pending = pendingProgress.get(key);
+  if (pending) {
+    // 切回上一集时，将它移到队尾，保留真实观看顺序。
+    pending.updates.delete(videoId);
+    pending.updates.set(videoId, next);
+    return pending.done;
+  }
+  const queue = { updates: new Map([[videoId, next]]) };
+  pendingProgress.set(key, queue);
+  queue.done = flushWatchProgress(key, queue, userId);
+  return queue.done;
+}
+
+async function flushWatchProgress(key, queue, userId) {
+  let result;
+  try {
+    for (const [videoId, { currentWatchTime, token }] of queue.updates) {
+      queue.updates.delete(videoId);
+      if (getToken() !== token) continue;
+      const qs = new URLSearchParams({
+        userId: userId || '',
+        videoId: videoId || '',
+        currentWatchTime: String(currentWatchTime || 0),
+      });
+      try {
+        result = await api.post(`/api/client/watchHistory/handleWatchHistoryCreation?${qs.toString()}`);
+      } catch (err) {
+        if (!queue.updates.size) throw err;
+      }
+    }
+    return result;
+  } finally {
+    pendingProgress.delete(key);
+  }
 }
 
 export async function handleWatchHistoryCreation(payload) {

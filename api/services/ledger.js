@@ -25,16 +25,13 @@ const LEDGER_FIX_TYPE = 9; // 与 L04 migrate 的修复流水类型一致
 
 let topologyCache = null;
 
-/** 当前连接是否为副本集/分片（决定能否使用多文档事务）。 */
+/** 仅在确认当前连接的拓扑后决定是否使用事务。探测异常要中止写入，允许下次重试。 */
 async function supportsTransactions() {
-  if (topologyCache !== null) return topologyCache;
-  try {
-    const hello = await mongoose.connection.db.admin().command({ hello: 1 });
-    topologyCache = Boolean(hello && hello.setName);
-  } catch {
-    topologyCache = false;
-  }
-  return topologyCache;
+  const db = mongoose.connection.db;
+  if (topologyCache && topologyCache.db === db) return topologyCache.supported;
+  const hello = await db.admin().command({ hello: 1 });
+  topologyCache = { db, supported: Boolean(hello.setName) };
+  return topologyCache.supported;
 }
 
 function sess(query, txn) {
@@ -443,7 +440,20 @@ function creditCoinPurchase({ userId, plan, paymentIntentId, order = null }) {
       date: formatDate(),
     });
     if (txn) row.$session(txn);
-    await row.save();
+    try {
+      await row.save();
+    } catch (err) {
+      if (txn || !isDuplicateKeyError(err)) throw err;
+      // 单机模式没有事务回滚。同步响应和回调都读到空流水时，撤销输掉唯一键竞争的那笔增量。
+      await User.updateOne(
+        { _id: userId },
+        { $inc: { coins: -amount, coin: -amount, purchasedCoin: -amount } }
+      );
+      const history = await CoinHistory.findOne({ bizKey }).lean();
+      if (!history) throw err;
+      const user = await User.findById(userId).lean();
+      return { ok: true, duplicate: true, history, user };
+    }
 
     const payment = new PaymentHistory({
       user: userId,

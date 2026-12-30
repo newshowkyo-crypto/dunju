@@ -11,16 +11,15 @@
  *  - /api/client/media/stream：Range 206（前缀/后缀）、非法范围 416、无 Range 200；
  *    篡改/过期凭证拒绝；凭证与请求路径 scope 不匹配拒绝。
  *
- * 隔离环境：库 lumedrama_l22_media，端口 18123；媒体文件落在 api/uploads/lume-l22/ 并在用例内清理。
+ * 隔离环境：库 lumedrama_l22_media，端口 18123；只清理本次自举创建的临时媒体目录。
  */
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
 const path = require('node:path');
 const fs = require('node:fs');
-const mongoose = require('mongoose');
-const { resolveTestMongoUri, connectTestMongoose, createTestConnection, dropGuarded } = require('./helpers/test-db');
+const { resolveTestMongoUri, connectTestMongoose, createTestConnection, dropGuarded, testDatabaseReady } = require('./helpers/test-db');
 
 const API_DIR = path.resolve(__dirname, '..');
 const PORT = Number(process.env.L22_API_PORT || 18123);
@@ -28,9 +27,10 @@ const BASE = `http://127.0.0.1:${PORT}`;
 const MONGO_URI = resolveTestMongoUri('mongodb://127.0.0.1:27017/lumedrama_test_l22_media', 'L22_MONGO_URI');
 const CLIENT_KEY = 'l22-client-key';
 const JWT_SECRET = 'l22-jwt-secret';
-const MEDIA_DIR = path.join(API_DIR, 'uploads', 'lume-l22');
-const SAMPLE_REL = 'lume-l22/sample.mp4';
-const PAID_REL = 'lume-l22/paid-ep3.mp4';
+const uploads = path.join(API_DIR, 'uploads');
+let mediaDir;
+let sampleRel;
+let paidRel;
 
 const User = require('../models/User');
 const Setting = require('../models/Setting');
@@ -39,6 +39,7 @@ const ShortVideo = require('../models/ShortVideo');
 const UnlockHistory = require('../models/UnlockHistory');
 
 let child = null;
+let conn = null;
 let series;
 let sampleVideo;
 let paidVideo;
@@ -52,22 +53,6 @@ async function dropDatabase() {
   }
 }
 
-async function waitForReady(timeoutMs = 30000) {
-  const deadline = Date.now() + timeoutMs;
-  let last = 'no attempt';
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`${BASE}/api/health`);
-      if (res.ok) return;
-      last = `HTTP ${res.status}`;
-    } catch (err) {
-      last = err.message;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`API 未在 ${timeoutMs}ms 内就绪：${last}`);
-}
-
 function mediaBody(size, fillByte) {
   return Buffer.alloc(size, fillByte);
 }
@@ -75,7 +60,7 @@ function mediaBody(size, fillByte) {
 test.before(async () => {
   if (process.env.MEDIA_STREAM_SELF_BOOT !== '1') return;
   await dropDatabase();
-  await connectTestMongoose(MONGO_URI);
+  conn = await connectTestMongoose(MONGO_URI);
 
   series = await MovieSeries.create({ name: 'L22 Private Series', description: 'x' });
   await Setting.create({
@@ -84,57 +69,47 @@ test.before(async () => {
     adRewardSwitch: false,
     adUnlockSwitch: false,
   });
-  fs.mkdirSync(MEDIA_DIR, { recursive: true });
-  fs.writeFileSync(path.join(API_DIR, 'uploads', SAMPLE_REL), mediaBody(200 * 1024, 0x47));
-  fs.writeFileSync(path.join(API_DIR, 'uploads', PAID_REL), mediaBody(120 * 1024, 0x50));
+  fs.mkdirSync(uploads, { recursive: true });
+  mediaDir = fs.mkdtempSync(path.join(uploads, 'lume-l22-'));
+  sampleRel = path.basename(mediaDir) + '/sample.mp4';
+  paidRel = path.basename(mediaDir) + '/paid-ep3.mp4';
+  fs.writeFileSync(path.join(uploads, sampleRel), mediaBody(200 * 1024, 0x47));
+  fs.writeFileSync(path.join(uploads, paidRel), mediaBody(120 * 1024, 0x50));
 
   sampleVideo = await ShortVideo.create({
     movieSeries: { _id: series._id, name: series.name },
     episodeNumber: 1,
-    videoUrl: `/uploads/${SAMPLE_REL}`,
+    videoUrl: `/uploads/${sampleRel}`,
     isLocked: false,
     coin: 0,
   });
   paidVideo = await ShortVideo.create({
     movieSeries: { _id: series._id, name: series.name },
     episodeNumber: 3,
-    videoUrl: `/uploads/${PAID_REL}`,
+    videoUrl: `/uploads/${paidRel}`,
     isLocked: true,
     coin: 50,
   });
 
-  child = spawn(process.execPath, ['server.js'], {
-    cwd: API_DIR,
-    env: {
-      ...process.env,
-      PORT: String(PORT),
-      MONGO_URI,
-      CLIENT_KEY,
-      ADMIN_KEY: 'l22-admin-key',
-      JWT_SECRET,
-      NODE_ENV: 'test',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
+  child = await startTestApi({
+    PORT,
+    MONGO_URI,
+    CLIENT_KEY,
+    ADMIN_KEY: 'l22-admin-key',
+    JWT_SECRET,
   });
-  child.stdout.on('data', (chunk) => process.stdout.write(`[api] ${chunk}`));
-  child.stderr.on('data', (chunk) => process.stderr.write(`[api:err] ${chunk}`));
-  await waitForReady();
 });
 
 test.after(async () => {
-  if (child && child.exitCode === null && !child.killed) {
-    child.kill('SIGTERM');
-    await Promise.race([
-      new Promise((resolve) => child.once('exit', resolve)),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
-    ]);
-    if (child.exitCode === null) child.kill('SIGKILL');
+  try {
+    await stopTestApiAndDropDb(child, conn);
+  } finally {
+    if (mediaDir) {
+      fs.rmSync(path.join(mediaDir, 'sample.mp4'), { force: true });
+      fs.rmSync(path.join(mediaDir, 'paid-ep3.mp4'), { force: true });
+      fs.rmdirSync(mediaDir);
+    }
   }
-  fs.rmSync(MEDIA_DIR, { recursive: true, force: true });
-  if (mongoose.connection && mongoose.connection.readyState === 1) {
-    await mongoose.disconnect();
-  }
-  if (process.env.MEDIA_STREAM_SELF_BOOT === '1') await dropDatabase();
 });
 
 function clientHeaders(token) {
@@ -156,8 +131,8 @@ function uniqueEmail(prefix) {
   return `${prefix}-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@example.test`;
 }
 
-function guard(t) {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+function databaseReady(t) {
+  return testDatabaseReady(t, conn, process.env.MEDIA_STREAM_SELF_BOOT === '1');
 }
 
 function parseStreamUrl(url) {
@@ -171,12 +146,12 @@ async function readBody(res) {
 }
 
 test('直链边界：免费样片可匿名拖动，付费视频必须凭证', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   // 免费样片：200 + Accept-Ranges + Range 206（首帧）
-  const direct = await fetch(`${BASE}/uploads/${SAMPLE_REL}`);
+  const direct = await fetch(`${BASE}/uploads/${sampleRel}`);
   assert.equal(direct.status, 200, '免费样片应可匿名直读');
   assert.match(direct.headers.get('accept-ranges') || '', /bytes/);
-  const head = await fetch(`${BASE}/uploads/${SAMPLE_REL}`, {
+  const head = await fetch(`${BASE}/uploads/${sampleRel}`, {
     headers: { Range: 'bytes=0-99' },
   });
   assert.equal(head.status, 206, 'Range 请求应返回 206');
@@ -185,16 +160,16 @@ test('直链边界：免费样片可匿名拖动，付费视频必须凭证', as
   assert.equal(firstFrame.length, 100);
 
   // 付费视频：直链 403，不交付字节
-  const denied = await fetch(`${BASE}/uploads/${PAID_REL}`);
+  const denied = await fetch(`${BASE}/uploads/${paidRel}`);
   assert.equal(denied.status, 403);
   const deniedJson = await denied.json();
   assert.equal(deniedJson.status, false);
 });
 
 test('token 门：未登录拒绝、未解锁拒绝、已解锁与 VIP 发凭证', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const anon = await fetch(
-    `${BASE}/api/client/media/token?path=${encodeURIComponent(`/uploads/${PAID_REL}`)}`
+    `${BASE}/api/client/media/token?path=${encodeURIComponent(`/uploads/${paidRel}`)}`
   );
   assert.equal(anon.status, 401, '缺少客户端 key/登录应拒绝');
 
@@ -203,7 +178,7 @@ test('token 门：未登录拒绝、未解锁拒绝、已解锁与 VIP 发凭证
   const poorToken = poor.body.data.token;
 
   const forbidden = await fetch(
-    `${BASE}/api/client/media/token?path=${encodeURIComponent(`/uploads/${PAID_REL}`)}`,
+    `${BASE}/api/client/media/token?path=${encodeURIComponent(`/uploads/${paidRel}`)}`,
     { headers: clientHeaders(poorToken) }
   );
   assert.equal(forbidden.status, 403);
@@ -216,7 +191,7 @@ test('token 门：未登录拒绝、未解锁拒绝、已解锁与 VIP 发凭证
   const buyerId = buyer.body.data.user._id;
   await UnlockHistory.create({ user: buyerId, shortVideo: paidVideo._id, coinSpent: 50 });
   const okRes = await fetch(
-    `${BASE}/api/client/media/token?path=${encodeURIComponent(`/uploads/${PAID_REL}`)}`,
+    `${BASE}/api/client/media/token?path=${encodeURIComponent(`/uploads/${paidRel}`)}`,
     { headers: clientHeaders(buyer.body.data.token) }
   );
   assert.equal(okRes.status, 200);
@@ -232,7 +207,7 @@ test('token 门：未登录拒绝、未解锁拒绝、已解锁与 VIP 发凭证
     { $set: { plan: 'monthly', planExpiry: new Date(Date.now() + 30 * 24 * 3600 * 1000) } }
   );
   const vipRes = await fetch(
-    `${BASE}/api/client/media/token?path=${encodeURIComponent(`/uploads/${PAID_REL}`)}`,
+    `${BASE}/api/client/media/token?path=${encodeURIComponent(`/uploads/${paidRel}`)}`,
     { headers: clientHeaders(vip.body.data.token) }
   );
   assert.equal(vipRes.status, 200, 'VIP 应可取得凭证');
@@ -240,7 +215,7 @@ test('token 门：未登录拒绝、未解锁拒绝、已解锁与 VIP 发凭证
 });
 
 test('stream：Range 206/416 与首帧续播', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const buyer = await register(uniqueEmail('l22-stream'));
   await UnlockHistory.create({
     user: buyer.body.data.user._id,
@@ -248,7 +223,7 @@ test('stream：Range 206/416 与首帧续播', async (t) => {
     coinSpent: 50,
   });
   const tokenRes = await fetch(
-    `${BASE}/api/client/media/token?path=${encodeURIComponent(`/uploads/${PAID_REL}`)}`,
+    `${BASE}/api/client/media/token?path=${encodeURIComponent(`/uploads/${paidRel}`)}`,
     { headers: clientHeaders(buyer.body.data.token) }
   );
   const { data } = await tokenRes.json();
@@ -278,7 +253,7 @@ test('stream：Range 206/416 与首帧续播', async (t) => {
 });
 
 test('stream：凭证不可伪造且作用域绑定单集', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const buyer = await register(uniqueEmail('l22-forgery'));
   await UnlockHistory.create({
     user: buyer.body.data.user._id,
@@ -286,26 +261,26 @@ test('stream：凭证不可伪造且作用域绑定单集', async (t) => {
     coinSpent: 50,
   });
   const tokenRes = await fetch(
-    `${BASE}/api/client/media/token?path=${encodeURIComponent(`/uploads/${PAID_REL}`)}`,
+    `${BASE}/api/client/media/token?path=${encodeURIComponent(`/uploads/${paidRel}`)}`,
     { headers: clientHeaders(buyer.body.data.token) }
   );
   const { data } = await tokenRes.json();
 
   const tamperedToken = `${data.token.slice(0, -2)}AA`;
   const tampered = await fetch(
-    `${BASE}/api/client/media/stream?token=${encodeURIComponent(tamperedToken)}&path=${encodeURIComponent(`/uploads/${PAID_REL}`)}`
+    `${BASE}/api/client/media/stream?token=${encodeURIComponent(tamperedToken)}&path=${encodeURIComponent(`/uploads/${paidRel}`)}`
   );
   assert.equal(tampered.status, 401, '篡改凭证应被拒绝');
 
   // 用 paid 的凭证去要 sample 的路径：scope 不匹配
   const mismatch = await fetch(
-    `${BASE}/api/client/media/stream?token=${encodeURIComponent(data.token)}&path=${encodeURIComponent(`/uploads/${SAMPLE_REL}`)}`
+    `${BASE}/api/client/media/stream?token=${encodeURIComponent(data.token)}&path=${encodeURIComponent(`/uploads/${sampleRel}`)}`
   );
   assert.equal(mismatch.status, 403, '凭证与路径不匹配应拒绝');
 
   // 伪造签名段
   const forged = await fetch(
-    `${BASE}/api/client/media/stream?token=${encodeURIComponent('eyJ2IjoxfQ.Zm9v')}&path=${encodeURIComponent(`/uploads/${PAID_REL}`)}`
+    `${BASE}/api/client/media/stream?token=${encodeURIComponent('eyJ2IjoxfQ.Zm9v')}&path=${encodeURIComponent(`/uploads/${paidRel}`)}`
   );
   assert.equal(forged.status, 401);
 });

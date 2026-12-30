@@ -23,6 +23,12 @@ function AdModal({ open }) {
 }
 
 export default function Rewards() {
+  const { user } = useApp();
+  // 签到和广告的提交状态归当前账号所有，切换后不等待上一账号的请求。
+  return <AccountRewards key={user?._id} />;
+}
+
+function AccountRewards() {
   const { t, user, isAuth, isAnonymous, setUser, showToast, mounted, settings } = useApp();
   const { openLogin } = useUI();
   // L19：前台状态与服务端开关同步（关闭时无任何广告请求/发奖入口）
@@ -86,9 +92,13 @@ export default function Rewards() {
 
   const current = schedule?.account === account ? schedule : null;
   const todayReward = current?.data.find((row) => row.day === current.day);
+  const applyBalance = (coins) => {
+    if (coins == null) return;
+    setUser((prev) => prev?._id === account ? { ...prev, coin: coins, coins } : prev);
+  };
   const updateBalance = async (token) => {
     const profile = await fetchProfile(account).catch(() => null);
-    if (profile?.status && profile.data && token === getToken()) setUser(profile.data);
+    if (profile?.status && profile.data?._id === account && token === getToken()) setUser(profile.data);
   };
 
   const checkIn = async () => {
@@ -103,12 +113,12 @@ export default function Rewards() {
       if (res?.status) {
         setSchedule((prev) => prev && { ...prev, claimed: true, streak: res.data.streak });
         setMessage(t('rewards.coinsEarned', { coins: res.data.reward }));
-        setUser({ ...user, coin: res.data.coins });
+        applyBalance(res.data.coins);
       } else {
         setMessage(t(res?.message === 'Already checked in today' ? 'rewards.checkedInBtn' : 'rewards.checkInFailed'));
       }
     } catch {
-      setMessage(t('rewards.verify'));
+      if (token === getToken()) setMessage(t('rewards.verify'));
     } finally {
       if (token === getToken()) await Promise.all([load(), updateBalance(token)]);
       setCheckingIn(false);
@@ -140,12 +150,14 @@ export default function Rewards() {
       if (getToken() !== token) return;
       // L15：只提交服务端认可的 adLabel，奖励金额由后端按配置发放。
       const res = await adWatchReward(user._id, undefined, ad.adLabel);
+      if (token !== getToken()) return;
       if (res?.status) {
+        applyBalance(res.data?.coins);
         const text = t('rewards.coinsEarned', { coins: res.data?.earned ?? ad.coinEarnedFromAd });
         setMessage(text);
         showToast(text, 'success');
         await updateBalance(token);
-        await load();
+        if (token === getToken()) await load();
       } else {
         const msg = res?.message || '';
         setMessage(
@@ -153,6 +165,7 @@ export default function Rewards() {
         );
       }
     } catch (e) {
+      if (token !== getToken()) return;
       const msg = e?.message || '';
       if (msg === 'ad_consent_missing') {
         setConsentNeeded(true);

@@ -12,8 +12,7 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
-const path = require('path');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
 const mongoose = require('mongoose');
 const { resolveTestMongoUri, connectTestMongoose, dropGuarded } = require('./helpers/test-db');
 const stripe = require('stripe')('sk_test_l26');
@@ -21,11 +20,11 @@ const stripe = require('stripe')('sk_test_l26');
 const {
   assertEventMatchesOrder,
   constructWebhookEvent,
+  fulfillOrder,
   handlePaymentEvent,
 } = require('../services/payments/fulfill');
-const { createPendingOrder } = require('../services/order-service');
+const { createPendingOrder, markOrderTerminal } = require('../services/order-service');
 
-const API_DIR = path.resolve(__dirname, '..');
 const PORT = 18128;
 const BASE = `http://127.0.0.1:${PORT}`;
 const MONGO_URI = resolveTestMongoUri('mongodb://127.0.0.1:27017/lumedrama_test_l26_webhook');
@@ -103,22 +102,6 @@ test('webhook 验签：合法签名通过，缺失/伪造被拒', () => {
 
 // ---------- 自举集成 ----------
 
-async function waitReady(timeoutMs = 30000) {
-  const deadline = Date.now() + timeoutMs;
-  let last = 'no attempt';
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`${BASE}/api/health`);
-      if (res.ok) return;
-      last = `HTTP ${res.status}`;
-    } catch (err) {
-      last = err.message;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`API 未就绪：${last}`);
-}
-
 const oid = (v) => new mongoose.Types.ObjectId(String(v));
 
 async function userCoins(userId) {
@@ -129,29 +112,18 @@ async function userCoins(userId) {
 before(async () => {
   if (process.env.MARKET_FULFILL_SELF_BOOT !== '1') return;
 
-  child = spawn(process.execPath, ['server.js'], {
-    cwd: API_DIR,
-    env: {
-      ...process.env,
-      PORT: String(PORT),
-      MONGO_URI,
-      CLIENT_KEY,
-      ADMIN_KEY: 'l26-admin-key',
-      JWT_SECRET: 'l26-jwt-secret',
-      STRIPE_SECRET_KEY: 'sk_test_l26',
-      STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
-      NODE_ENV: 'test',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  child.stdout.on('data', (chunk) => process.stdout.write(`[api] ${chunk}`));
-  child.stderr.on('data', (chunk) => process.stderr.write(`[api:err] ${chunk}`));
-  await waitReady();
-
-  // 测试进程需要默认 mongoose 连接（服务层模型走默认连接）
-  await connectTestMongoose(MONGO_URI);
-  conn = mongoose.connection;
+  conn = await connectTestMongoose(MONGO_URI);
   await dropGuarded(conn);
+  child = await startTestApi({
+    PORT,
+    MONGO_URI,
+    CLIENT_KEY,
+    ADMIN_KEY: 'l26-admin-key',
+    JWT_SECRET: 'l26-jwt-secret',
+    STRIPE_SECRET_KEY: 'sk_test_l26',
+    STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+  });
+
   await conn.db.collection('settings').insertOne({
     siteName: 'Lume Drama',
     stripeSwitch: true,
@@ -175,22 +147,16 @@ before(async () => {
 });
 
 after(async () => {
-  if (child && child.exitCode === null && !child.killed) {
-    child.kill('SIGTERM');
-    await Promise.race([
-      new Promise((resolve) => child.once('exit', resolve)),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
-    ]);
-    if (child.exitCode === null) child.kill('SIGKILL');
-  }
-  if (conn) {
-    await dropGuarded(conn);
-    await mongoose.disconnect();
-  }
+  await stopTestApiAndDropDb(child, conn);
 });
 
-function guard(t) {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+function databaseReady(t) {
+  if (conn && conn.readyState === 1) return true;
+  if (process.env.MARKET_FULFILL_SELF_BOOT === '1') {
+    throw new Error('MARKET_FULFILL_SELF_BOOT=1 时隔离库连接未就绪');
+  }
+  t.skip('需要隔离库');
+  return false;
 }
 
 function postWebhook(payload, { secret = WEBHOOK_SECRET, signature } = {}) {
@@ -235,7 +201,7 @@ async function setOrderIntent(order, paymentIntentId) {
   return order;
 }
 
-async function register(email) {
+async function registerSession(email) {
   const res = await fetch(`${BASE}/api/client/user/loginOrSignUp`, {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', key: CLIENT_KEY },
@@ -243,7 +209,11 @@ async function register(email) {
   });
   const json = await res.json();
   assert.equal(res.status, 200, JSON.stringify(json));
-  return json.data.user;
+  return json.data;
+}
+
+async function register(email) {
+  return (await registerSession(email)).user;
 }
 
 async function makeCoinOrder(userId) {
@@ -277,7 +247,7 @@ async function makeVipOrder(userId) {
 }
 
 test('缺签名/伪造签名一律 400 且不产生事件记录', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const order = await makeCoinOrder(new mongoose.Types.ObjectId());
   const body = JSON.stringify(succeededEvent({ eventId: 'evt_bad_sig', intent: intentFor(order) }));
 
@@ -295,7 +265,7 @@ test('缺签名/伪造签名一律 400 且不产生事件记录', async (t) => {
 });
 
 test('有效成功事件：履约一次，重复投递只读一份流水', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const user = await register(`l26-coin-${Date.now()}@example.test`);
   const order = await makeCoinOrder(user._id);
   await setOrderIntent(order, 'pi_l26_coin_1');
@@ -336,8 +306,133 @@ test('有效成功事件：履约一次，重复投递只读一份流水', async
   assert.equal(paymentsAfter.length, 1);
 });
 
+test('同步履约读到旧快照，回调已抢先入账时不重复增加余额和已购金币', async (t) => {
+  if (!databaseReady(t)) return;
+  const CoinHistory = require('../models/CoinHistory');
+  await CoinHistory.createIndexes();
+  const user = await register(`l26-race-${Date.now()}@example.test`);
+  const order = await makeCoinOrder(user._id);
+  await setOrderIntent(order, 'pi_l26_credit_race');
+  const intent = intentFor(order);
+  const users = conn.db.collection('users');
+  const before = await users.findOne({ _id: oid(user._id) });
+  await handlePaymentEvent(succeededEvent({ eventId: 'evt_l26_credit_race', intent }));
+
+  // 模拟同步请求先读到空流水，之后回调完成。保留真实唯一索引和写入路径。
+  const miss = CoinHistory.findOne({ _id: new mongoose.Types.ObjectId() });
+  t.mock.method(CoinHistory, 'findOne', () => miss, { times: 1 });
+  const result = await fulfillOrder(order, intent);
+  assert.equal(result.duplicate, true);
+  const after = await users.findOne({ _id: oid(user._id) });
+  for (const field of ['coin', 'coins', 'purchasedCoin']) {
+    assert.equal(after[field] - (before[field] || 0), 110, field);
+  }
+  assert.equal(await CoinHistory.countDocuments({ bizKey: 'coin-purchase:' + intent.id }), 1);
+  assert.equal(await conn.db.collection('paymenthistories').countDocuments({ uniqueId: intent.id }), 1);
+});
+
+function canceledEvent(order, eventId, overrides = {}) {
+  return {
+    id: eventId, object: 'event', type: 'payment_intent.canceled',
+    data: { object: intentFor(order, { status: 'canceled', ...overrides }) },
+  };
+}
+
+test('已验签的取消事件结束等待，重复投递不发放金币或会员，客户端查单可见', async (t) => {
+  if (!databaseReady(t)) return;
+  const { user, token } = await registerSession(`l26-cancel-${Date.now()}@example.test`);
+  const coins = await userCoins(user._id);
+  for (const create of [makeCoinOrder, makeVipOrder]) {
+    const order = await create(user._id);
+    await setOrderIntent(order, 'pi_l26_cancel_' + order.productType);
+    if (order.productType === 'vip') {
+      await conn.db.collection('orders').updateOne({ _id: order._id }, { $set: { status: 'processing' } });
+    }
+    const event = canceledEvent(order, 'evt_l26_cancel_' + order.productType);
+    assert.equal((await postWebhook(event)).status, 200);
+    const status = await fetch(`${BASE}/api/client/coinplan/fetchPaymentStatus?orderId=${order._id}`, {
+      headers: { key: CLIENT_KEY, Authorization: `Bearer ${token}` },
+    });
+    assert.equal(status.status, 200);
+    assert.equal((await status.json()).data.state, 'canceled');
+    assert.equal((await (await postWebhook(event)).json()).duplicate, true);
+    assert.equal((await postWebhook({ ...event, id: event.id + '_again' })).status, 200);
+    const stored = await conn.db.collection('orders').findOne({ _id: order._id });
+    assert.equal(stored.status, 'canceled');
+    assert.ok(!stored.succeededAt);
+    assert.equal(await conn.db.collection('paymenthistories').countDocuments({ uniqueId: order.paymentIntentId }), 0);
+    assert.equal((await conn.db.collection('paymentevents').findOne({ eventId: event.id })).status, 'processed');
+  }
+  assert.equal(await userCoins(user._id), coins);
+  assert.ok(!(await conn.db.collection('users').findOne({ _id: oid(user._id) })).plan);
+});
+
+test('取消事件校验金额、意图及对象状态，迟到时不覆盖既有终态', async (t) => {
+  if (!databaseReady(t)) return;
+  const user = await register(`l26-cancel-late-${Date.now()}@example.test`);
+  const order = await makeCoinOrder(user._id);
+  const orders = conn.db.collection('orders');
+  assert.equal((await postWebhook(canceledEvent(order, 'evt_l26_empty_id', { id: '' }))).status, 500);
+  await setOrderIntent(order, 'pi_l26_cancel_late');
+  for (const event of [
+    canceledEvent(order, 'evt_l26_cancel_amount', { amount: 800 }),
+    canceledEvent(order, 'evt_l26_cancel_state', { status: 'processing' }),
+    succeededEvent({ eventId: 'evt_l26_wrong_success', intent: intentFor(order, { status: 'canceled' }) }),
+  ]) {
+    assert.equal((await postWebhook(event)).status, 500);
+    assert.equal((await orders.findOne({ _id: order._id })).status, 'pending');
+  }
+  for (const status of ['success', 'refunded', 'failed']) {
+    await orders.updateOne({ _id: order._id }, { $set: { status } });
+    assert.equal((await postWebhook(canceledEvent(order, 'evt_l26_after_' + status))).status, 200);
+    assert.equal((await orders.findOne({ _id: order._id })).status, status);
+  }
+  assert.equal(await conn.db.collection('paymenthistories').countDocuments({ uniqueId: order.paymentIntentId }), 0);
+});
+
+test('过期快照不能覆盖首次成交时间或把已成交订单改为失败和取消', async (t) => {
+  if (!databaseReady(t)) return;
+  const order = await makeCoinOrder(new mongoose.Types.ObjectId());
+  const first = new Date('2026-01-01T00:00:00Z');
+  const orders = conn.db.collection('orders');
+  await orders.updateOne({ _id: order._id }, { $set: { status: 'success', succeededAt: first } });
+
+  for (const status of ['success', 'failed', 'canceled']) {
+    const stale = { _id: order._id, status: 'pending' };
+    await markOrderTerminal(stale, status);
+    const saved = await orders.findOne({ _id: order._id });
+    assert.equal(saved.status, 'success');
+    assert.deepEqual(saved.succeededAt, first);
+    assert.equal(stale.status, saved.status);
+    assert.deepEqual(stale.succeededAt, first);
+  }
+});
+
+test('退款后迟到的成功事件不能恢复订单或重新发放金币', async (t) => {
+  if (!databaseReady(t)) return;
+  const user = await register(`l26-refunded-${Date.now()}@example.test`);
+  const order = await makeCoinOrder(user._id);
+  await setOrderIntent(order, 'pi_l26_refunded');
+  const first = new Date('2026-01-01T00:00:00Z');
+  const orders = conn.db.collection('orders');
+  await orders.updateOne({ _id: order._id }, { $set: { status: 'refunded', succeededAt: first } });
+  const coins = await userCoins(user._id);
+  const res = await postWebhook(
+    succeededEvent({ eventId: 'evt_l26_late', intent: intentFor(order) })
+  );
+  assert.equal(res.status, 200);
+  const saved = await orders.findOne({ _id: order._id });
+  assert.equal(saved.status, 'refunded');
+  assert.deepEqual(saved.succeededAt, first);
+  assert.equal(await userCoins(user._id), coins);
+  assert.equal(await conn.db.collection('paymenthistories').countDocuments({ uniqueId: order.paymentIntentId }), 0);
+  await markOrderTerminal(order, 'success');
+  assert.equal(order.status, 'refunded');
+  assert.deepEqual(order.succeededAt, first);
+});
+
 test('金额或币种不符：事件记为 failed 且不履约', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const user = await register(`l26-mismatch-${Date.now()}@example.test`);
   const order = await makeCoinOrder(user._id);
   await setOrderIntent(order, 'pi_l26_mismatch');
@@ -359,8 +454,30 @@ test('金额或币种不符：事件记为 failed 且不履约', async (t) => {
   assert.equal(await userCoins(user._id), coinsBefore, '校验失败不得改动余额');
 });
 
+test('支付元数据与订单账户或商品类型冲突时不发货，匹配后允许重试', async (t) => {
+  if (!databaseReady(t)) return;
+  const user = await register(`l26-metadata-${Date.now()}@example.test`);
+  const order = await makeCoinOrder(user._id);
+  await setOrderIntent(order, 'pi_l26_metadata');
+  const coins = await userCoins(user._id);
+  const eventId = 'evt_l26_metadata';
+  const metadata = { orderId: String(order._id), userId: String(user._id), productType: 'coin' };
+  const send = (overrides) => postWebhook(succeededEvent({
+    eventId,
+    intent: intentFor(order, { metadata: { ...metadata, ...overrides } }),
+  }));
+  for (const mismatch of [{ userId: String(new mongoose.Types.ObjectId()) }, { productType: 'vip' }]) {
+    assert.equal((await send(mismatch)).status, 500);
+    assert.equal((await conn.db.collection('paymentevents').findOne({ eventId })).status, 'failed');
+    assert.equal((await conn.db.collection('orders').findOne({ _id: order._id })).status, 'pending');
+    assert.equal(await userCoins(user._id), coins);
+  }
+  assert.equal((await send({})).status, 200);
+  assert.equal(await userCoins(user._id) - coins, 110);
+});
+
 test('未知意图与失败事件重试：可追踪并恢复', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const unknown = await postWebhook(
     succeededEvent({
       eventId: 'evt_l26_unknown',
@@ -395,7 +512,7 @@ test('未知意图与失败事件重试：可追踪并恢复', async (t) => {
 });
 
 test('VIP 成功事件：开通一次且乱序 processing 不影响', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const user = await register(`l26-vip-${Date.now()}@example.test`);
   const order = await makeVipOrder(user._id);
   await setOrderIntent(order, 'pi_l26_vip');

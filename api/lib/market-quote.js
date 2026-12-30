@@ -15,11 +15,12 @@ const Market = require('../models/Market');
 const OfferPrice = require('../models/OfferPrice');
 const Setting = require('../models/Setting');
 const { resolveRequestMarketRegion } = require('../services/market-region');
-const { currencyScale, toMinorUnits, isKnownCurrency } = require('./market-pricing');
+const { buildSiteQuote, isKnownCurrency } = require('./market-pricing');
 const { assertCheckoutAllowed } = require('./checkout-policy');
+const { CODES } = require('./client-errors');
 
 function quoteFail(status, message) {
-  return { ok: false, status, message };
+  return { ok: false, status, message, code: CODES.CHECKOUT_NOT_ALLOWED };
 }
 
 /** 按地区取市场文档（含已撤销），用于区分「未配置」与「已撤销」。 */
@@ -130,7 +131,7 @@ async function resolveDisplayMarket({ req = null, setting = null } = {}) {
  * 解析结算报价。
  * @returns {Promise<{ok:true, source:'market'|'site', currencyCode:string, listAmountMinor:number,
  *   offerAmountMinor:number, chargeAmountMinor:number, priceVersion:number, benefits:object,
- *   market?:object, offerPrice?:object}|{ok:false, status:number, message:string}>}
+ *   market?:object, offerPrice?:object}|{ok:false, status:number, message:string, code:string}>}
  */
 async function resolveCheckoutQuote({ req = null, setting = null, plan = null, kind = 'coin' }) {
   const regionInfo = resolveRequestMarketRegion(req);
@@ -165,20 +166,9 @@ async function resolveCheckoutQuote({ req = null, setting = null, plan = null, k
   }
 
   // 兼容回退：没有市场配置时沿用站点币种 + 套餐主单位价格。
-  const code = siteCurrency(setting).code;
-  if (!code || currencyScale(code) == null) return quoteFail(400, 'Currency is not configured');
-  const list = Number(plan?.price) || 0;
-  const effective = Number(plan?.offerPrice) > 0 ? Number(plan.offerPrice) : list;
-  return {
-    ok: true,
-    source: 'site',
-    currencyCode: code,
-    listAmountMinor: toMinorUnits(code, list),
-    offerAmountMinor: toMinorUnits(code, effective),
-    chargeAmountMinor: toMinorUnits(code, effective),
-    priceVersion: 1,
-    benefits: buildBenefitSnapshot(kind, plan),
-  };
+  const quote = buildSiteQuote(siteCurrency(setting).code, plan);
+  if (!quote.ok) return quoteFail(400, quote.message);
+  return { ...quote, benefits: buildBenefitSnapshot(kind, plan) };
 }
 
 /**
@@ -189,7 +179,13 @@ async function prepareCheckout({ req = null, setting = null, plan = null, kind =
   const quote = await resolveCheckoutQuote({ req, setting, plan, kind });
   if (!quote.ok) return quote;
   const gate = assertCheckoutAllowed({ setting, plan, kind, currency, quote });
-  if (gate.ok) gate.quote = quote;
+  if (!gate.ok) return gate;
+  // 老客户端不传确认价。新客户端只用于核对，实际扣款始终使用服务端报价。
+  const expected = req?.body?.expectedAmountMinor;
+  if (expected !== undefined && expected !== quote.chargeAmountMinor) {
+    return { ok: false, status: 409, code: CODES.CHECKOUT_PRICE_CHANGED, message: 'Price changed. Reload to review the new price.' };
+  }
+  gate.quote = quote;
   return gate;
 }
 

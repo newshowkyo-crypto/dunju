@@ -85,6 +85,21 @@ test('密钥与网关注入：支付密钥/Webhook 密钥/模式经环境注入�
   assert.doesNotMatch(y, /sk_live_|sk_test_[A-Za-z0-9]/, 'compose 不得内嵌真实 Stripe 密钥');
 });
 
+test('API 探针与 Worker 使用相同的转码工具路径，部署变量不能代替后台存储授权', () => {
+  const compose = read('deploy/compose.yaml');
+  for (const name of ['api', 'transcode-worker']) {
+    const block = compose.split(new RegExp('^  ' + name + ':$', 'm'))[1].split(/^  [\w-]+:$/m)[0];
+    const env = block.split(/^    environment:$/m)[1].split(/^    \S/m)[0];
+    for (const key of ['FFMPEG_BIN', 'FFPROBE_BIN']) {
+      assert.ok(env.includes(key + ': ${' + key + ':-}'), name + ' 缺少 ' + key);
+    }
+    assert.doesNotMatch(env, /OBJECT_STORAGE_|DO_SPACES_/);
+    if (name === 'transcode-worker') {
+      assert.doesNotMatch(block, /env_file:|CREDENTIAL_MASTER_KEY|JWT_SECRET|STRIPE_|CLIENT_KEY|ADMIN_KEY/);
+    }
+  }
+});
+
 test('公开变量注入成对：浏览器构建期 build args 与服务端运行期 environment 同名同源', () => {
   const y = read('deploy/compose.yaml');
   for (const [service, vars] of [

@@ -11,10 +11,10 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
 const path = require('node:path');
 const mongoose = require('mongoose');
-const { resolveTestMongoUri, createTestConnection, dropGuarded } = require('./helpers/test-db');
+const { resolveTestMongoUri, createTestConnection, dropGuarded, testDatabaseReady } = require('./helpers/test-db');
 
 const {
   validateMarketInput,
@@ -34,6 +34,7 @@ test('市场校验：接受两位国家码与三位币种码并归一为大写',
   assert.equal(r.data.countryCode, 'US');
   assert.equal(r.data.quoteCurrencyCode, 'USD');
   assert.equal(r.data.settlementCurrencyCode, 'USD');
+  assert.equal(validateMarketInput({ ...r.data, isActive: 'false' }).ok, false);
 });
 
 test('市场校验：拒绝非法国家码/币种码/缺失结算币种', () => {
@@ -83,6 +84,7 @@ test('报价校验：金额必须为非负整数最小单位且优惠价不得�
   assert.equal(validateOfferInput({ ...base, offerAmountMinor: 1200 }, market).ok, false);
   assert.equal(validateOfferInput({ ...base, priceVersion: 0 }, market).ok, false);
   assert.equal(validateOfferInput({ ...base, productType: 'gift' }, market).ok, false);
+  assert.equal(validateOfferInput({ ...base, isActive: 'false' }, market).ok, false);
 });
 
 test('报价校验：报价币种必须等于市场报价币种，且生效窗口方向合法', () => {
@@ -97,6 +99,9 @@ test('报价校验：报价币种必须等于市场报价币种，且生效窗�
   };
 
   assert.equal(validateOfferInput({ ...base, currencyCode: 'EUR' }, market).ok, false);
+  for (const effectiveFrom of [undefined, '', null]) {
+    assert.equal(validateOfferInput({ ...base, effectiveFrom, effectiveTo: '2000-01-01' }, market).ok, false);
+  }
   assert.equal(
     validateOfferInput(
       {
@@ -125,52 +130,18 @@ const URI = resolveTestMongoUri('mongodb://127.0.0.1:27017/lumedrama_test_l69_ma
 let child = null;
 let conn = null;
 
-async function dropDb() {
-  const c = await createTestConnection(URI);
-  try {
-    await dropGuarded(c);
-  } finally {
-    await c.close();
-  }
-}
-
-async function waitReady(timeoutMs = 30000) {
-  const deadline = Date.now() + timeoutMs;
-  let last = 'no attempt';
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`http://127.0.0.1:${PORT}/api/health`);
-      if (res.ok) return;
-      last = `HTTP ${res.status}`;
-    } catch (err) {
-      last = err.message;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`API ${PORT} 未就绪：${last}`);
-}
-
 before(async () => {
   if (process.env.MARKET_ADMIN_SELF_BOOT !== '1') return;
-  await dropDb();
-  child = spawn(process.execPath, ['server.js'], {
-    cwd: API_DIR,
-    env: {
-      ...process.env,
-      PORT: String(PORT),
-      MONGO_URI: URI,
-      CLIENT_KEY: 'l69-market-client-key',
-      ADMIN_KEY,
-      JWT_SECRET,
-      NODE_ENV: 'test',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  child.stdout.on('data', (chunk) => process.stdout.write(`[api] ${chunk}`));
-  child.stderr.on('data', (chunk) => process.stderr.write(`[api:err] ${chunk}`));
-  await waitReady();
-
   conn = await createTestConnection(URI);
+  await dropGuarded(conn);
+  child = await startTestApi({
+    PORT,
+    MONGO_URI: URI,
+    CLIENT_KEY: 'l69-market-client-key',
+    ADMIN_KEY,
+    JWT_SECRET,
+  });
+
   const adminId = new mongoose.Types.ObjectId();
   await conn.db.collection('admins').insertOne({
     _id: adminId,
@@ -188,22 +159,11 @@ before(async () => {
 });
 
 after(async () => {
-  if (child && child.exitCode === null) {
-    child.kill('SIGTERM');
-    await Promise.race([
-      new Promise((resolve) => child.once('exit', resolve)),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
-    ]);
-    if (child.exitCode === null) child.kill('SIGKILL');
-  }
-  if (conn) {
-    await dropGuarded(conn);
-    await conn.close();
-  }
+  await stopTestApiAndDropDb(child, conn);
 });
 
-function guard(t) {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+function databaseReady(t) {
+  return testDatabaseReady(t, conn, process.env.MARKET_ADMIN_SELF_BOOT === '1');
 }
 
 function adminHeaders(extra = {}) {
@@ -216,7 +176,7 @@ function adminHeaders(extra = {}) {
 }
 
 test('后台：拒绝缺失 key/token 的维护请求', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const res = await fetch(`http://127.0.0.1:${PORT}/api/admin/market/get`);
   assert.equal(res.status, 401);
   const json = await res.json();
@@ -224,7 +184,7 @@ test('后台：拒绝缺失 key/token 的维护请求', async (t) => {
 });
 
 test('后台：Market/OfferPrice CRUD 与报价币种一致性', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
 
   const storeRes = await fetch(`http://127.0.0.1:${PORT}/api/admin/market/store`, {
     method: 'POST',
@@ -275,6 +235,35 @@ test('后台：Market/OfferPrice CRUD 与报价币种一致性', async (t) => {
   assert.equal(offerJson.data.amountMinor, 1200);
   assert.equal(offerJson.data.offerAmountMinor, 1000);
 
+  const editWindow = async (values) => {
+    const res = await fetch(`http://127.0.0.1:${PORT}/api/admin/market/offer/update/${offerId}`, {
+      method: 'PUT', headers: adminHeaders(), body: JSON.stringify(values),
+    });
+    return { status: res.status, data: (await res.json()).data };
+  };
+  const expired = { effectiveFrom: '2000-01-01T00:00:00.000Z', effectiveTo: '2000-02-01T00:00:00.000Z' };
+  assert.equal((await editWindow(expired)).status, 200);
+  assert.equal((await editWindow({ effectiveFrom: null })).status, 400, '开始留空时不能保留过去的截止时间');
+  const unchanged = await editWindow({ amountMinor: 1200 });
+  assert.equal(unchanged.data.effectiveFrom, expired.effectiveFrom);
+  assert.equal(unchanged.data.effectiveTo, expired.effectiveTo);
+  const beforeReset = Date.now();
+  const reset = await editWindow({ effectiveFrom: '', effectiveTo: null });
+  assert.equal(reset.status, 200);
+  assert.ok(Date.parse(reset.data.effectiveFrom) >= beforeReset);
+  assert.equal(reset.data.effectiveTo, null);
+
+  const stopped = await editWindow({ isActive: false });
+  assert.equal(stopped.status, 200);
+  const oldPrice = { amountMinor: 1300, isActive: true, expectedUpdatedAt: offerJson.data.updatedAt };
+  assert.equal((await editWindow(oldPrice)).status, 409, '旧报价表单不能撤销刚完成的停用');
+  assert.equal((await editWindow({ ...oldPrice, expectedUpdatedAt: 'invalid' })).status, 400);
+  assert.equal((await editWindow({ ...oldPrice, expectedUpdatedAt: null })).status, 409);
+  const repriced = await editWindow({ amountMinor: 1300, expectedUpdatedAt: stopped.data.updatedAt });
+  assert.equal(repriced.status, 200);
+  assert.equal(repriced.data.isActive, false);
+  assert.equal(repriced.data.amountMinor, 1300);
+
   const badCurrency = await fetch(`http://127.0.0.1:${PORT}/api/admin/market/offer/store`, {
     method: 'POST',
     headers: adminHeaders(),
@@ -297,6 +286,28 @@ test('后台：Market/OfferPrice CRUD 与报价币种一致性', async (t) => {
   assert.equal(listJson.data.length, 1);
   assert.equal(listJson.data[0]._id, offerId);
 
+  const updateMarket = async (values) => {
+    const res = await fetch(`http://127.0.0.1:${PORT}/api/admin/market/update/${marketId}`, {
+      method: 'PUT', headers: adminHeaders(), body: JSON.stringify(values),
+    });
+    return { status: res.status, data: (await res.json()).data };
+  };
+  const edited = { countryCode: 'JP', languageTag: 'ja-JP', quoteCurrencyCode: 'JPY', settlementCurrencyCode: 'EUR' };
+  const marketEdit = await updateMarket({ ...edited, expectedUpdatedAt: storeJson.data.updatedAt });
+  assert.equal(marketEdit.status, 200);
+  const oldMarket = { ...edited, settlementCurrencyCode: 'USD', expectedUpdatedAt: storeJson.data.updatedAt };
+  assert.equal((await updateMarket(oldMarket)).status, 409, '旧市场表单不能覆盖新结算币种');
+  assert.equal((await updateMarket({ ...oldMarket, expectedUpdatedAt: {} })).status, 400);
+  assert.equal((await updateMarket({ isActive: 'false' })).status, 400);
+  assert.equal((await updateMarket({ isActive: false, settlementCurrencyCode: 'USD' })).status, 400);
+  for (const isActive of [false, false, true]) {
+    const result = await updateMarket({ isActive });
+    assert.equal(result.status, 200);
+    assert.equal(result.data.isActive, isActive);
+    assert.equal(result.data.settlementCurrencyCode, 'EUR', '切换状态不得覆盖已更改的结算币种');
+    assert.equal(result.data.quoteCurrencyCode, 'JPY');
+  }
+
   const deleteMarketRes = await fetch(
     `http://127.0.0.1:${PORT}/api/admin/market/delete/${marketId}`,
     { method: 'DELETE', headers: adminHeaders() }
@@ -317,7 +328,7 @@ test('后台：Market/OfferPrice CRUD 与报价币种一致性', async (t) => {
 });
 
 test('后台：撤销市场后展示显式不可售且不回退伪造金额', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const storeRes = await fetch(`http://127.0.0.1:${PORT}/api/admin/market/store`, {
     method: 'POST',
     headers: adminHeaders(),
@@ -419,6 +430,22 @@ test('后台：撤销市场后展示显式不可售且不回退伪造金额', as
   assert.equal((await show()).available, false);
   assert.equal((await overview()).offers.find((v) => v._id === newest._id).state, 'mismatch');
 
+  const updateOffer = async (values) => fetch(base + '/offer/update/' + newest._id, {
+    method: 'PUT', headers, body: JSON.stringify(values),
+  });
+  assert.equal((await updateOffer({ isActive: false, amountMinor: 1 })).status, 400);
+  for (let i = 0; i < 2; i++) {
+    const disabled = await updateOffer({ isActive: false });
+    assert.equal(disabled.status, 200, '允许单独停用币种异常的报价');
+    const { data } = await disabled.json();
+    assert.equal(data.isActive, false);
+    assert.equal(data.amountMinor, 25000);
+    assert.equal(data.currencyCode, 'USD');
+  }
+  assert.equal((await updateOffer({ isActive: true })).status, 400, '重新启用仍须校验币种');
+  assert.equal((await overview()).offers.find((v) => v._id === newest._id).state, 'inactive');
+  assert.equal((await show()).amountMinor, 23000, '停用异常版本后使用已有的有效报价');
+
   const toggle = await fetch(
     `http://127.0.0.1:${PORT}/api/admin/market/handleSwitch/${market._id}`,
     { method: 'PUT', headers: adminHeaders() }
@@ -435,7 +462,7 @@ test('后台：撤销市场后展示显式不可售且不回退伪造金额', as
 });
 
 test('站点报价币种切换同步套餐，优惠价可为零，错误配置不改生效值', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const request = async (method, path, values) => {
     const res = await fetch(`http://127.0.0.1:${PORT}/api/admin/${path}`, {
       method, headers: adminHeaders(), body: JSON.stringify(values),
@@ -474,6 +501,8 @@ test('站点报价币种切换同步套餐，优惠价可为零，错误配置�
     const disabled = await request('PUT', 'coinPlan/update/' + planId, { isActive: false });
     assert.equal(disabled.body.data.isActive, false);
   }
+  const staleActivation = { isActive: true, priceCurrency: 'USD' };
+  assert.equal((await request('PUT', 'coinPlan/update/' + planId, staleActivation)).status, 409);
   assert.equal(await display(), undefined);
   const vip = { price: 800, offerPrice: 700, validity: 1, validityType: 'month' };
   assert.equal((await request('POST', 'vipPlan/storeVipPlan', { ...vip, validity: 0 })).status, 400);
@@ -485,4 +514,9 @@ test('站点报价币种切换同步套餐，优惠价可为零，错误配置�
   const published = (await publicVip.json()).vipPlan.find((v) => v._id === createdVip.body.data._id);
   assert.equal(published.validity, 1);
   assert.equal(published.bonusCoin, undefined, '只发会员时长时不对外承诺额外金币');
+  const vipId = createdVip.body.data._id;
+  const updateVip = 'vipPlan/updateVipPlan/' + vipId;
+  assert.equal((await request('PUT', updateVip, { isActive: false })).status, 200);
+  assert.equal((await request('PUT', updateVip, staleActivation)).status, 409);
+  assert.equal((await request('GET', 'vipPlan/getById/' + vipId)).body.data.isActive, false);
 });

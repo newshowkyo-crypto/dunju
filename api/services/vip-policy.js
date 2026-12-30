@@ -17,6 +17,7 @@ const VipPlan = require('../models/VipPlan');
 const PaymentHistory = require('../models/PaymentHistory');
 const RefundRecord = require('../models/RefundRecord');
 const ReconcileReview = require('../models/ReconcileReview');
+const { supportsTransactions } = require('./ledger');
 const { formatDate } = require('../utils/coin');
 const { toMinorUnits, currencyScale } = require('../lib/market-pricing');
 
@@ -69,20 +70,40 @@ function vipStatus(user, at = new Date()) {
   };
 }
 
+const pendingGrants = new Map();
+
 /**
  * 开通/续购 VIP：未到期则在原到期日上叠加；已过期从当前时间起算。
  * 同一 paymentIntentId 重放只生效一次。
  */
-async function grantVip({ userId, plan, paymentIntentId, order = null, from = new Date() }) {
+async function grantVip(input) {
+  // 同一用户的并发购买会在写入时冲突，事务重试需重新检查支付号和到期日。
+  const write = (session) => grantVipInSession(input, session);
+  if (await supportsTransactions()) return User.db.transaction(write);
+
+  // 独立 MongoDB 仅在本进程内按用户排队。前一笔失败也要让下一笔重新查账、读取期限。
+  const key = String(input.userId);
+  const previous = pendingGrants.get(key);
+  const run = () => write(null);
+  const pending = previous ? previous.then(run, run) : run();
+  pendingGrants.set(key, pending);
+  try {
+    return await pending;
+  } finally {
+    if (pendingGrants.get(key) === pending) pendingGrants.delete(key);
+  }
+}
+
+async function grantVipInSession({ userId, plan, paymentIntentId, order = null, from = new Date() }, session) {
   const existing = paymentIntentId
-    ? await PaymentHistory.findOne({ uniqueId: paymentIntentId }).lean()
+    ? await PaymentHistory.findOne({ uniqueId: paymentIntentId }).session(session).lean()
     : null;
   if (existing) {
-    const user = await User.findById(userId).lean();
+    const user = await User.findById(userId).session(session).lean();
     return { duplicate: true, user, planExpiry: user?.planExpiry || null };
   }
 
-  const user = await User.findById(userId);
+  const user = await User.findById(userId).session(session);
   if (!user) throw new Error(`User not found: ${userId}`);
 
   // L69：优先使用订单锁定的有效期与标签，绝不回读当前 VipPlan。
@@ -95,12 +116,6 @@ async function grantVip({ userId, plan, paymentIntentId, order = null, from = ne
   const base = stacked ? new Date(user.planExpiry) : from;
   const expiry = computeVipExpiry({ validity, validityType }, base);
 
-  user.plan = tags || 'vip';
-  user.planExpiry = expiry;
-  user.vipPlanEndDate = expiry;
-  user.isVip = true;
-  await user.save();
-
   // 账单金额：新链路按订单报价快照；旧调用保持既有主单位 × 100 口径。
   let amountMinor = order?.amountMinor ?? null;
   if (amountMinor == null) {
@@ -109,7 +124,7 @@ async function grantVip({ userId, plan, paymentIntentId, order = null, from = ne
     amountMinor = currencyScale(code) != null ? toMinorUnits(code, major) : Math.round(major * 100);
   }
 
-  await PaymentHistory.create({
+  const payment = new PaymentHistory({
     user: userId,
     planType: 'vip',
     planId: plan._id,
@@ -124,8 +139,16 @@ async function grantVip({ userId, plan, paymentIntentId, order = null, from = ne
     amountMinor,
     currencyCode: order?.currencyCode || '',
   });
+  // 无事务时在修改会员前排除无效账单，避免同一支付重试时重复延期。
+  if (!session) await payment.validate();
+  user.plan = tags || 'vip';
+  user.planExpiry = expiry;
+  user.vipPlanEndDate = expiry;
+  user.isVip = true;
+  await user.save({ session });
+  await payment.save({ session });
 
-  return { duplicate: false, user: await User.findById(userId).lean(), planExpiry: expiry, stacked };
+  return { duplicate: false, user: user.toObject(), planExpiry: expiry, stacked };
 }
 
 /**

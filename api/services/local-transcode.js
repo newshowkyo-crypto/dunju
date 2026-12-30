@@ -263,20 +263,42 @@ async function transcodeToRenditions({
 }
 
 /** 发布提交：把暂存产物逐档原子改名到正式地址。调用前必须完成验证与租约校验。 */
-async function commitRenditions({ videoId, stageKey, outputs }) {
+async function commitRenditions({ videoId, stageKey, outputs, previousOutputs = [], canPublish }) {
   const stageDir = stagingDirFor(videoId, stageKey);
   const list = Array.isArray(outputs) ? outputs : [];
   if (!list.length) throw new Error('没有可发布的产物');
-  for (const item of list) {
+  const files = list.map((item) => {
     const fileName = `${String(item.name || '')}.mp4`;
     const staged = path.join(stageDir, fileName);
     if (!exists(staged)) throw new Error(`暂存产物缺失: ${fileName}`);
     const finalPath = resolveTranscodedFile(videoId, fileName);
     if (!finalPath) throw new Error(`产物文件名非法: ${fileName}`);
-    await fs.promises.mkdir(path.dirname(finalPath), { recursive: true });
-    await fs.promises.rename(staged, finalPath);
+    return { fileName, staged, finalPath };
+  });
+  await fs.promises.mkdir(path.dirname(files[0].finalPath), { recursive: true });
+  const archive = await archivePublishedRenditions(videoId, [...previousOutputs, ...list]);
+  const replaced = [];
+  try {
+    // 归档大文件期间可能重新入队，切换前确认本轮仍有发布权。
+    if (archive && canPublish && !(await canPublish())) {
+      await fs.promises.rm(archive, { recursive: true, force: true });
+      return null;
+    }
+    for (const file of files) {
+      await fs.promises.rename(file.staged, file.finalPath);
+      replaced.push(file);
+    }
+  } catch (error) {
+    // 未替换的档位仍在原路径。中途失败时，仅回退本次已切换的文件。
+    for (const file of replaced.reverse()) {
+      const backup = archive && path.join(archive, file.fileName);
+      if (backup && exists(backup)) await fs.promises.rename(backup, file.finalPath);
+      else await fs.promises.unlink(file.finalPath);
+    }
+    if (archive) await fs.promises.rm(archive, { recursive: true, force: true });
+    throw error;
   }
-  await fs.promises.rm(stageDir, { recursive: true, force: true });
+  await cleanupStagedRenditions(videoId, stageKey);
   // 逐级清理空父目录，避免 .staging 根残留
   let cursor = path.dirname(stageDir);
   const stagingRoot = path.join(TRANSCODE_ROOT, STAGING_DIR_NAME);
@@ -309,58 +331,63 @@ async function cleanupStagedRenditions(videoId, stageKey) {
  */
 async function archivePublishedRenditions(videoId, outputs, { retainMs } = {}) {
   const list = (Array.isArray(outputs) ? outputs : []).filter((o) => o && o.url);
-  const moved = [];
+  const files = new Map();
   for (const item of list) {
-    const src = resolveTranscodedFile(videoId, path.basename(String(item.url)));
-    if (src && exists(src)) moved.push({ src, fileName: path.basename(String(item.url)) });
+    const fileName = path.basename(String(item.url));
+    const src = resolveTranscodedFile(videoId, fileName);
+    if (src && exists(src)) files.set(fileName, src);
   }
-  if (!moved.length) return null;
+  if (!files.size) return null;
   const stamp = new Date().toISOString().replace(/[:.]/g, '-');
-  const dest = path.join(archiveDirFor(videoId), stamp);
-  await fs.promises.mkdir(dest, { recursive: true });
-  for (const item of moved) {
-    await fs.promises.rename(item.src, path.join(dest, item.fileName));
+  const root = archiveDirFor(videoId);
+  await fs.promises.mkdir(root, { recursive: true });
+  const dest = await fs.promises.mkdtemp(path.join(root, stamp + '-'));
+  try {
+    for (const [fileName, src] of files) {
+      // 在播文件保持可读，文件系统支持时采用写时复制。
+      await fs.promises.copyFile(src, path.join(dest, fileName), fs.constants.COPYFILE_FICLONE);
+    }
+    const archivedAt = new Date();
+    const retainUntil = new Date(archivedAt.getTime() + (retainMs ?? archiveRetentionMs()));
+    await fs.promises.writeFile(
+      path.join(dest, '.retain-until'),
+      JSON.stringify({ archivedAt: archivedAt.toISOString(), retainUntil: retainUntil.toISOString() }),
+      'utf8'
+    );
+    return dest;
+  } catch (error) {
+    await fs.promises.rm(dest, { recursive: true, force: true });
+    throw error;
   }
-  const archivedAt = new Date();
-  const retainMsValue = retainMs == null ? archiveRetentionMs() : retainMs;
-  const retainUntil = new Date(archivedAt.getTime() + retainMsValue);
-  await fs.promises.writeFile(
-    path.join(dest, '.retain-until'),
-    JSON.stringify({ archivedAt: archivedAt.toISOString(), retainUntil: retainUntil.toISOString() }),
-    'utf8'
-  );
-  return dest;
 }
 
 /** 回收超过保留期的归档目录，返回回收数量。 */
-async function purgeArchivedRenditions({ retainMs, now = Date.now() } = {}) {
-  const effectiveRetain = retainMs == null ? archiveRetentionMs() : retainMs;
+async function purgeArchivedRenditions({ videoId, retainMs, now = Date.now() } = {}) {
+  const segment = videoId === undefined ? null : encodeVideoIdSegment(videoId);
   if (!exists(TRANSCODE_ROOT)) return 0;
   const archiveRoot = path.join(TRANSCODE_ROOT, ARCHIVE_DIR_NAME);
   if (!exists(archiveRoot)) return 0;
   let purged = 0;
   for (const segmentEntry of await fs.promises.readdir(archiveRoot, { withFileTypes: true })) {
-    if (!segmentEntry.isDirectory()) continue;
+    if (!segmentEntry.isDirectory() || (segment !== null && segmentEntry.name !== segment)) continue;
     const segmentDir = path.join(archiveRoot, segmentEntry.name);
     for (const stampEntry of await fs.promises.readdir(segmentDir, { withFileTypes: true })) {
       if (!stampEntry.isDirectory()) continue;
       const stampDir = path.join(segmentDir, stampEntry.name);
       const marker = path.join(stampDir, '.retain-until');
-      let archivedAt = null;
-      let defaultRetain = null;
+      let expiresAt;
       try {
         const raw = JSON.parse(fs.readFileSync(marker, 'utf8'));
-        if (raw && raw.archivedAt) {
-          archivedAt = new Date(raw.archivedAt).getTime();
-          defaultRetain = new Date(raw.retainUntil).getTime() - archivedAt;
+        if (retainMs != null && raw?.archivedAt) {
+          expiresAt = Date.parse(raw.archivedAt) + Number(retainMs);
         } else {
-          defaultRetain = new Date(raw).getTime() - now;
+          // 当前标记已写入绝对到期时间，旧版则直接保存日期字符串。
+          expiresAt = Date.parse(typeof raw === 'string' ? raw : raw?.retainUntil);
         }
       } catch {
-        /* 无标记按目录自身时间推断 */
+        continue;
       }
-      const deadline = now - (effectiveRetain - (defaultRetain || 0));
-      if ((archivedAt != null && deadline >= archivedAt) || (archivedAt == null && defaultRetain != null && defaultRetain <= 0)) {
+      if (Number.isFinite(expiresAt) && now >= expiresAt) {
         await fs.promises.rm(stampDir, { recursive: true, force: true });
         purged += 1;
       }

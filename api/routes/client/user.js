@@ -48,9 +48,9 @@ function frontendOrigin() {
 // L18：注册欢迎金只由服务端开关与规则金额决定；关闭/零额时不发放、不记账。
 // 幂等键绑定用户，重放不会重复入账。
 async function grantRegisterReward(user) {
-  const setting = await Setting.findOne().lean();
-  const enabled = setting?.loginRewardSwitch !== false;
-  const configured = Number(setting?.loginRewardCoins ?? 5000);
+  const setting = (await Setting.findOne().lean()) ?? Setting.initialSwitches;
+  const enabled = setting.loginRewardSwitch !== false;
+  const configured = Number(setting.loginRewardCoins ?? 5000);
   const reward = enabled && Number.isFinite(configured) && configured > 0 ? configured : 0;
   if (reward > 0) {
     await creditCoins({
@@ -371,7 +371,7 @@ router.get('/dataRequestStatus', clientOptionalAuth, async (req, res) => {
       return sendClientError(res, 400, CODES.INVALID_REQUEST_ID, 'Invalid requestId');
     }
     if (req.user?.id) {
-      const st = await getRequestStatus(req.user.id);
+      const st = await getRequestStatus(req.user.id, wanted);
       if (!st || st.requestId !== wanted) {
         return sendClientError(res, 404, CODES.REQUEST_NOT_FOUND, 'Request not found');
       }
@@ -402,12 +402,12 @@ router.patch('/validateAndApplyReferralCode', clientUserAuth, async (req, res) =
     if (!referralCode || referralCode.length > 64) {
       return sendClientError(res, 400, CODES.INVALID_REFERRAL_CODE, 'Invalid referral code');
     }
-    const setting = await Setting.findOne().lean();
+    const setting = (await Setting.findOne().lean()) ?? Setting.initialSwitches;
     // L18：邀请奖励可由后台关闭；金额只取服务端配置，请求无权决定
-    if (setting?.referralRewardSwitch === false) {
+    if (setting.referralRewardSwitch === false) {
       return sendClientError(res, 400, CODES.REFERRAL_DISABLED, 'Referral is disabled');
     }
-    const reward = Number(setting?.referralRewardCoins ?? 40);
+    const reward = Number(setting.referralRewardCoins ?? 40);
     if (!Number.isFinite(reward) || reward <= 0) {
       return sendClientError(res, 400, CODES.REFERRAL_NOT_CONFIGURED, 'Referral reward not configured');
     }

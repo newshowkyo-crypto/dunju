@@ -1,7 +1,7 @@
 const OfferPrice = require('../models/OfferPrice');
 const { validId } = require('./read-policy');
 const { loadSiteCurrency } = require('./market-display');
-const { currencyScale } = require('./market-pricing');
+const { currencyScale, validPlanPrices } = require('./market-pricing');
 
 function planActions(Model, kind) {
   const fields = ['price', 'offerPrice', 'productKey', 'bonusCoin', 'isActive',
@@ -25,11 +25,7 @@ function planActions(Model, kind) {
         if (body.priceCurrency && currency.code !== body.priceCurrency) {
           return res.status(409).json({ status: false, message: 'Currency changed' });
         }
-        const factor = 10 ** (currencyScale(currency.code) ?? 2);
-        const precise = (amount) => Number.isFinite(amount) && Number.isSafeInteger(Math.round(amount * factor))
-          && Math.round(amount * factor) / factor === amount;
-        if (!precise(plan.price) || plan.price <= 0 || !precise(plan.offerPrice)
-          || plan.offerPrice < 0 || plan.offerPrice > plan.price) return fail('Invalid plan price');
+        if (!validPlanPrices(plan.price, plan.offerPrice, currencyScale(currency.code) ?? 2)) return fail('Invalid plan price');
         if (!Number.isSafeInteger(plan.bonusCoin) || plan.bonusCoin < 0) return fail('Invalid bonus');
         if (kind === 'coin') {
           if (!Number.isSafeInteger(plan.coin) || plan.coin <= 0 || !Number.isSafeInteger(plan.coin + plan.bonusCoin)) {

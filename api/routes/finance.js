@@ -188,7 +188,7 @@ router.post('/refunds/:id/retry', async (req, res) => {
     const result = await reconcile.retryRefund({
       record,
       operator: operatorFrom(req),
-      note: req.body?.reason || '',
+      reason: req.body?.reason || '',
     });
     res.json({ status: true, message: 'Success', ...result });
   } catch (err) {
@@ -210,7 +210,7 @@ router.post('/refunds/:id/refresh', async (req, res) => {
   }
 });
 
-// L70：中断恢复——认领超过阈值的陈旧 pending 支付事件并重放履约（幂等，只发放一次）。
+// L70：中断恢复——重放已超时的 pending 或 processing 支付事件。
 router.post('/events/recover', async (req, res) => {
   try {
     const result = await fulfill.recoverStalePaymentEvents({

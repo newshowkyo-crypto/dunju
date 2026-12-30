@@ -55,6 +55,33 @@ function toMinorUnits(code, amountMajor) {
   return Math.round(n * 100);
 }
 
+// 站点币种可在套餐创建后切换。保存、展示和结算都要求价格能用当前币种精确表示。
+function validPlanPrices(price, offerPrice, scale) {
+  const factor = 10 ** scale;
+  const precise = (amount) => Number.isFinite(amount) && Number.isSafeInteger(Math.round(amount * factor))
+    && Math.round(amount * factor) / factor === amount;
+  return precise(price) && price > 0 && precise(offerPrice) && offerPrice >= 0 && offerPrice <= price;
+}
+
+function buildSiteQuote(currencyCode, plan) {
+  const code = normalizeCode(currencyCode);
+  const scale = currencyScale(code);
+  if (scale == null) return { ok: false, message: 'Currency is not configured' };
+  const list = plan?.price;
+  const offer = plan?.offerPrice ?? 0;
+  if (!validPlanPrices(list, offer, scale)) return { ok: false, message: 'Invalid plan configuration' };
+  const effective = toMinorUnits(code, offer || list);
+  return {
+    ok: true,
+    source: 'site',
+    currencyCode: code,
+    listAmountMinor: toMinorUnits(code, list),
+    offerAmountMinor: effective,
+    chargeAmountMinor: effective,
+    priceVersion: 1,
+  };
+}
+
 // 最小单位 → 显示字符串（零小数位不带小数）
 function formatMinorUnits(code, minor) {
   const scale = assertSupported(code);
@@ -130,6 +157,8 @@ module.exports = {
   ZERO_DECIMAL_CURRENCIES,
   currencyScale,
   toMinorUnits,
+  validPlanPrices,
+  buildSiteQuote,
   formatMinorUnits,
   describeHistoricalCurrency,
   backfillOrdersFromPaymentHistory,

@@ -23,6 +23,7 @@
 process.env.DATA_REQUEST_EXECUTION_LEASE_MS = '1500';
 
 const { test, before, after, describe } = require('node:test');
+const { once } = require('node:events');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -39,7 +40,10 @@ const MONGO_URI = resolveTestMongoUri('mongodb://127.0.0.1:27017/lumedrama_test_
 const CLIENT_KEY = 'l87-client-key-0123456789';
 const ADMIN_KEY = 'l87-admin-key-0123456789abcdef';
 const JWT_SECRET = 'l87-jwt-secret-0123456789abcdef';
-const UPLOAD_DIR = path.join(API_DIR, 'uploads', 'l87-test');
+let UPLOAD_DIR;
+let WORKER_FILE;
+let RELEASE_FILE;
+const avatarPath = (name) => `/uploads/${path.basename(UPLOAD_DIR)}/${name}.png`;
 
 const User = require('../models/User');
 const Admin = require('../models/Admin');
@@ -88,7 +92,8 @@ async function startRouter() {
   app.use(express.urlencoded({ extended: true }));
   app.use('/api/client', require('../routes/client'));
   app.use('/api/admin/admin', require('../routes/admin'));
-  server = app.listen(0);
+  server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
   base = `http://127.0.0.1:${server.address().port}`;
 }
 
@@ -101,7 +106,10 @@ before(async () => {
   // Reset removed the indexes created at model initialization. The shared
   // email fixture requires both a unique user email and a unique rate bucket.
   await Promise.all([User.syncIndexes(), RateLimitEntry.syncIndexes()]);
-  fs.mkdirSync(UPLOAD_DIR, { recursive: true });
+  fs.mkdirSync(path.join(API_DIR, 'uploads'), { recursive: true });
+  UPLOAD_DIR = fs.mkdtempSync(path.join(API_DIR, 'uploads', 'l87-test-'));
+  WORKER_FILE = path.join(UPLOAD_DIR, 'v87i-worker.cjs');
+  RELEASE_FILE = path.join(UPLOAD_DIR, 'v87i-release.txt');
   admin = await Admin.create({
     name: 'L87 Admin',
     email: `l87_admin_${Date.now().toString(36)}@example.test`,
@@ -112,14 +120,16 @@ before(async () => {
 });
 
 after(async () => {
-  if (server) server.close();
+  if (server?.listening) await new Promise((resolve) => server.close(resolve));
   try {
-    fs.rmSync(UPLOAD_DIR, { recursive: true, force: true });
-  } catch {}
-  try {
-    await dropGuarded(mongoose.connection);
-  } catch {}
-  await mongoose.disconnect();
+    if (UPLOAD_DIR) fs.rmSync(UPLOAD_DIR, { recursive: true, force: true });
+    if (mongoose.connection.readyState === 1) {
+      await Promise.allSettled(Object.values(mongoose.models).map((model) => model.init()));
+      await dropGuarded(mongoose.connection);
+    }
+  } finally {
+    await mongoose.disconnect();
+  }
 });
 
 const ALL_MODELS = [
@@ -144,7 +154,7 @@ function nextEmail(tag) {
 }
 
 async function seedUser(tag, { avatar = true } = {}) {
-  const image = avatar ? `/uploads/l87-test/${tag}.png` : '';
+  const image = avatar ? avatarPath(tag) : '';
   const user = await User.create({
     email: nextEmail(tag),
     name: `L87 ${tag}`,
@@ -253,8 +263,6 @@ function idsOf(rows) {
 }
 
 // ===== V87-I 双进程执行归属探针 =====
-const WORKER_FILE = path.join(UPLOAD_DIR, 'v87i-worker.cjs');
-const RELEASE_FILE = path.join(UPLOAD_DIR, 'v87i-release.txt');
 const WORKER_SOURCE = `'use strict';
 const fs = require('node:fs');
 const path = require('node:path');
@@ -376,6 +384,7 @@ describe('L87 扩展数据请求（串行共享库）', { concurrency: false }, 
     const userB = await seedUser('b');
     const a = await seedBusinessData(userA, 'A');
     const b = await seedBusinessData(userB, 'B');
+    await PaymentHistory.updateOne({ _id: a.payment._id }, { $set: { currencyCode: 'JPY', amountMinor: 1200, price: 1200 } });
 
     const resA = await exportHttp(userA);
     assert.equal(resA.status, 200, JSON.stringify(resA.body));
@@ -404,6 +413,8 @@ describe('L87 扩展数据请求（串行共享库）', { concurrency: false }, 
     assert.deepEqual(idsOf(snapA.notifications), [String(a.notification._id)]);
     assert.deepEqual(idsOf(snapA.coinHistory), [String(a.coin._id)]);
     assert.deepEqual(idsOf(snapA.payments), [String(a.payment._id)]);
+    assert.equal(snapA.payments[0].currencyCode, 'JPY');
+    assert.equal(snapA.payments[0].amountMinor, 1200);
     assert.deepEqual(idsOf(snapA.orders), [String(a.order._id)]);
     assert.deepEqual(idsOf(snapA.reports), [String(a.report._id)]);
     assert.deepEqual(new Set(idsOf(snapA.attributionEvents)).size, 2);
@@ -489,6 +500,18 @@ describe('L87 扩展数据请求（串行共享库）', { concurrency: false }, 
     assert.equal(info2.hasMore, false);
     assert.equal(info2.nextCursor, null);
     assert.deepEqual([...idsOf(page1), ...idsOf(page2)], expectedIds, '两页合并必须与稳定全量顺序一致');
+
+    const statusOf = (owner, id) => fetch(`${base}/api/client/user/dataRequestStatus?requestId=${id}`, {
+      headers: authHeaders(signClientToken(owner, process.env)),
+    });
+    for (const page of [first, second]) {
+      const id = page.body.data.requestId;
+      const receipt = await statusOf(user, id);
+      assert.equal(receipt.status, 200, '翻页后仍可查询本人此前的导出回执');
+      assert.equal((await receipt.json()).data.requestId, id);
+    }
+    const other = await seedUser('other-export', { avatar: false });
+    assert.equal((await statusOf(other, first.body.data.requestId)).status, 404);
 
     const badCursor = await exportHttp(user, {
       collection: 'watchHistory',
@@ -884,7 +907,7 @@ describe('L87 扩展数据请求（串行共享库）', { concurrency: false }, 
         email: sharedEmail,
         name: 'Shared A',
         password: 'Secret-Passw0rd!',
-        image: '/uploads/l87-test/shared-a.png',
+        image: avatarPath('shared-a'),
         loginType: 1,
       });
       fs.writeFileSync(path.join(UPLOAD_DIR, 'shared-a.png'), 'png-bytes');
@@ -892,7 +915,7 @@ describe('L87 扩展数据请求（串行共享库）', { concurrency: false }, 
         email: sharedEmail,
         name: 'Shared B',
         password: 'Secret-Passw0rd!',
-        image: '/uploads/l87-test/shared-b.png',
+        image: avatarPath('shared-b'),
         loginType: 1,
         isAnonymouse: true,
       });
@@ -981,6 +1004,60 @@ describe('L87 扩展数据请求（串行共享库）', { concurrency: false }, 
     assert.equal(ledger.result.mailScope.reason, 'SOLE_ACCOUNT');
   });
 
+  test('V87-F5：旧账号缺邮箱且中途失败，重试仍清理本人的头像', async () => {
+    await resetFixtures();
+    const user = await seedUser('resume-avatar');
+    await User.collection.updateOne({ _id: user._id }, { $set: { email: '' } });
+    const remove = WatchHistory.deleteMany;
+    let failed;
+    try {
+      WatchHistory.deleteMany = async () => { throw new Error('INJECTED_CONTENT_FAILURE'); };
+      failed = await requestDeletion(user, { confirm: true });
+      assert.equal(failed.code, 'DELETE_FAILED');
+      assert.equal(fs.existsSync(path.join(UPLOAD_DIR, 'resume-avatar.png')), true);
+    } finally {
+      WatchHistory.deleteMany = remove;
+    }
+    const resumed = await requestDeletion(user, { confirm: true });
+    assert.equal(resumed.ok, true);
+    assert.equal(resumed.requestId, failed.requestId);
+    assert.equal(fs.existsSync(path.join(UPLOAD_DIR, 'resume-avatar.png')), false);
+    const ledger = await DataRequest.findOne({ requestId: resumed.requestId }).lean();
+    assert.equal(ledger.result.removedFile, true);
+    assert.equal(ledger.contactHash, '');
+  });
+
+  test('V87-F6：删除成功但步骤写入中断，逐步重试仍保留中断前的数量', async () => {
+    await resetFixtures();
+    const user = await seedUser('resume-count', { avatar: false });
+    await seedBusinessData(user, 'resume-count');
+    const save = DataRequest.updateOne;
+    let requestId;
+    try {
+      for (const step of ['contentDeleted', 'throttleBucketsDeleted', 'outboxDeleted']) {
+        DataRequest.updateOne = function (query, update, options) {
+          if (update.$set?.['result.steps.' + step]) throw new Error('INJECTED_' + step);
+          return save.call(this, query, update, options);
+        };
+        const interrupted = await requestDeletion(user, { confirm: true });
+        assert.equal(interrupted.code, 'DELETE_FAILED');
+        assert.equal(interrupted.message, 'INJECTED_' + step);
+        requestId ||= interrupted.requestId;
+        assert.equal(interrupted.requestId, requestId);
+      }
+    } finally {
+      DataRequest.updateOne = save;
+    }
+    const resumed = await requestDeletion(user, { confirm: true });
+    assert.equal(resumed.requestId, requestId);
+    assert.equal(resumed.ok, true);
+    const { result } = await DataRequest.findOne({ requestId }).lean();
+    assert.equal(result.deleted.watchhistories, 1);
+    assert.equal(result.deleted.emailtokens, 1);
+    assert.equal(result.deleted.ratelimitentries, 2);
+    assert.equal(result.deleted.emailoutbox, 1);
+  });
+
   test('V87-F2：留存计数先落检查点再去标识化，中断重试不得把已处置计成 0', async () => {
     await resetFixtures();
     const user = await seedUser('retain-check', { avatar: false });
@@ -1058,7 +1135,7 @@ describe('L87 扩展数据请求（串行共享库）', { concurrency: false }, 
 
     const failedLedger = await DataRequest.findOne({ requestId: first.requestId }).lean();
     assert.equal(failedLedger.status, 'failed');
-    assert.equal(failedLedger.result.pendingMedia, '/uploads/l87-test/media-check.png', '媒体路径必须落检查点');
+    assert.equal(failedLedger.result.pendingMedia, avatarPath('media-check'), '媒体路径必须落检查点');
 
     const resumed = await requestDeletion(user, { confirm: true });
     assert.equal(resumed.ok, true);
@@ -1342,11 +1419,15 @@ describe('L87 扩展数据请求（串行共享库）', { concurrency: false }, 
       email: sharedEmail,
       name: 'Dual user',
       password: 'Secret-Passw0rd!',
-      image: '/uploads/l87-test/dual.png',
+      image: avatarPath('dual'),
       loginType: 1,
     });
     fs.writeFileSync(path.join(UPLOAD_DIR, 'dual.png'), 'png-bytes');
     await seedBusinessData(user, 'DK');
+    await EmailToken.create({
+      kind: 'admin', targetId: user._id, purpose: 'reset', email: sharedEmail,
+      tokenHash: 'admin-test-only', expiresAt: new Date(Date.now() + 3600000),
+    });
 
     // 后台找回投递（audience=admin）与无 audience 的历史记录（交 L107）
     await EmailOutbox.create({
@@ -1385,6 +1466,8 @@ describe('L87 扩展数据请求（串行共享库）', { concurrency: false }, 
 
     assert.equal(await EmailOutbox.countDocuments({ audience: 'client' }), 0, '本人受众投递应删除');
     assert.equal(await EmailOutbox.countDocuments({ audience: 'admin' }), 1, '后台投递不得被前台账户删除');
+    assert.equal(await EmailToken.countDocuments({ kind: 'user', targetId: user._id }), 0);
+    assert.equal(await EmailToken.countDocuments({ kind: 'admin', targetId: user._id }), 1, '相同 ID 的后台凭证应保留');
     assert.equal(
       await EmailOutbox.countDocuments({ toHash: hashIdentifier(sharedEmail), audience: { $ne: 'client' } }),
       2,

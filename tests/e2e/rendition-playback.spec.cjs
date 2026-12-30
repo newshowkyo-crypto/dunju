@@ -24,9 +24,7 @@ const harness = require('./harness.cjs');
 const { boot, KEYS, ROOT, requireFromApi } = harness;
 
 const API_DIR = path.join(ROOT, 'api');
-const FIXTURE_REL = '/uploads/LumeDrama/test/l103play/fixture.mp4';
-const SUBTITLE_REL = '/uploads/LumeDrama/test/l103play/subtitle_zh.srt';
-const FIXTURE_DIR = path.join(API_DIR, 'uploads', 'LumeDrama', 'test', 'l103play');
+const FIXTURE_ROOT = path.join(API_DIR, 'uploads', 'LumeDrama', 'test', 'l103play');
 const SUBTITLE_NAME = 'subtitle_zh.srt';
 
 const localTranscode = require(path.join(API_DIR, 'services', 'local-transcode'));
@@ -34,6 +32,8 @@ const ffmpegBin = localTranscode.resolveFfmpegBin(process.env);
 const ffprobeBin = localTranscode.resolveFfprobeBin(process.env);
 
 let stack = null;
+let fixtureDir;
+let transcodeSegment;
 let mongoose = null;
 let seeded = null; // { series, video, user, token, routeUrl }
 let playwright = null;
@@ -93,7 +93,10 @@ async function prepareStack() {
   await mongoose.connect(stack.mongoUri);
 
   const localT = localTranscode;
-  fs.mkdirSync(FIXTURE_DIR, { recursive: true });
+  fs.mkdirSync(FIXTURE_ROOT, { recursive: true });
+  fixtureDir = fs.mkdtempSync(path.join(FIXTURE_ROOT, 'run-'));
+  const mediaRoot = '/uploads/LumeDrama/test/l103play/' + path.basename(fixtureDir);
+  const fixtureRel = mediaRoot + '/fixture.mp4';
   await localT.runCommand(
     ffmpegBin,
     [
@@ -102,12 +105,12 @@ async function prepareStack() {
       '-f', 'lavfi', '-i', 'sine=frequency=440:duration=6',
       '-c:v', 'libx264', '-profile:v', 'baseline', '-level', '3.0',
       '-pix_fmt', 'yuv420p', '-c:a', 'aac', '-shortest',
-      path.join(FIXTURE_DIR, 'fixture.mp4'),
+      path.join(fixtureDir, 'fixture.mp4'),
     ],
     { timeoutMs: 60_000 }
   );
   fs.writeFileSync(
-    path.join(FIXTURE_DIR, SUBTITLE_NAME),
+    path.join(fixtureDir, SUBTITLE_NAME),
     '1\n00:00:00,000 --> 00:00:02,000\nL103 字幕轨\n\n2\n00:00:02,000 --> 00:00:04,000\n回退后仍应保留\n\n',
     'utf8'
   );
@@ -128,8 +131,8 @@ async function prepareStack() {
     coin: 0,
     duration: 6,
     isLocked: false,
-    videoUrl: FIXTURE_REL,
-    subtitles: [{ language: 'zh', label: '中文', url: SUBTITLE_REL }],
+    videoUrl: fixtureRel,
+    subtitles: [{ language: 'zh', label: '中文', url: mediaRoot + '/' + SUBTITLE_NAME }],
   });
   const user = await User.create({
     name: 'L103 观众',
@@ -139,10 +142,12 @@ async function prepareStack() {
 
   // 真实本地转码通道生成发布档位（暂存→ffprobe 验证→原子发布）
   const worker = require(path.join(API_DIR, 'workers', 'transcode'));
+  const videoId = `sv:${video._id}`;
+  transcodeSegment = localT.encodeVideoIdSegment(videoId);
   const enq = await worker.enqueueTranscode({
-    videoId: `sv:${video._id}`,
-    inputKey: FIXTURE_REL,
-    sourceVersion: FIXTURE_REL,
+    videoId,
+    inputKey: fixtureRel,
+    sourceVersion: fixtureRel,
   });
   const run = await worker.runOnce();
   assert.equal(run.state, 'succeeded', `L103 夹具转码未完成: ${JSON.stringify(run)}`);
@@ -154,6 +159,7 @@ async function prepareStack() {
   const { signClientToken } = require(path.join(API_DIR, 'lib', 'session'));
   const token = signClientToken(user, { ...process.env, JWT_SECRET: KEYS.JWT_SECRET });
   seeded = {
+    fixtureRel,
     series,
     video,
     user,
@@ -165,6 +171,7 @@ async function prepareStack() {
 
 before(async () => {
   if (!ffmpegBin || !ffprobeBin) {
+    if (process.env.E2E_REQUIRE_BROWSER === '1') throw new Error('L103 真机验收需要 ffmpeg 和 ffprobe');
     log('本机无可用 ffmpeg/ffprobe，L103 浏览器场景将跳过');
     return;
   }
@@ -174,10 +181,20 @@ before(async () => {
 });
 
 after(async () => {
-  if (browser) await browser.close().catch(() => {});
-  if (mongoose && mongoose.connection.readyState !== 0) await mongoose.disconnect().catch(() => {});
-  if (stack) await stack.stop();
-  fs.rmSync(FIXTURE_DIR, { recursive: true, force: true });
+  try {
+    if (browser) await browser.close().catch(() => {});
+    if (mongoose && mongoose.connection.readyState !== 0) await mongoose.disconnect().catch(() => {});
+    if (stack) await stack.stop();
+  } finally {
+    // 未开始或跳过时不触碰媒体。仅清理本次临时目录和新建视频的转码档位。
+    if (fixtureDir) fs.rmSync(fixtureDir, { recursive: true, force: true });
+    if (transcodeSegment) {
+      for (const sub of ['', localTranscode.STAGING_DIR_NAME, localTranscode.ARCHIVE_DIR_NAME]) {
+        const dir = path.join(localTranscode.TRANSCODE_ROOT, sub, transcodeSegment);
+        fs.rmSync(dir, { recursive: true, force: true });
+      }
+    }
+  }
 });
 
 function initScript({ token, userId }) {
@@ -315,7 +332,7 @@ test('未登录直达剧集和兼容入口均可播放免费样片，无授权�
         const v = document.querySelector('video');
         return v && v.readyState >= 2 && v.currentTime > 0;
       }, null, { timeout: 12000 });
-      assert.equal(await page.locator('video').first().evaluate((v) => new URL(v.currentSrc).pathname), FIXTURE_REL);
+      assert.equal(await page.locator('video').first().evaluate((v) => new URL(v.currentSrc).pathname), seeded.fixtureRel);
     }
     const captions = page.locator('.ep-captions select:visible');
     await captions.selectOption('off');
@@ -370,19 +387,25 @@ test('L103 剧集页：选中档凭证失败时回退其他可用档并继续播
   await page.waitForSelector('select[data-quality-picker][aria-label]', { timeout: 30_000 });
 
   const state = await waitForVideoState(page, 'video', {
-    accept: (s) => s.readyState >= 2 && s.currentTime > 0.3 && !s.error,
+    accept: (s) => s.src.includes('480p.mp4') && s.readyState >= 2 && s.currentTime > 0.3 && !s.error,
     fromSrc: '720p.mp4',
   });
-  assert.ok(!state.src.includes('720p.mp4'), `回退后仍指向失效的 720p：${state.src}`);
-  assert.ok(
-    state.src.includes('480p.mp4') || state.src.includes('/uploads/'),
-    `回退地址异常：${state.src}`
-  );
+  const picker = page.locator('select[data-quality-picker]');
+  assert.equal(await picker.inputValue(), '480p', '选项应显示当前实际播放档位');
   assert.ok(state.tracks >= 1, '回退后字幕轨丢失');
   await assertStillAdvancing(page, 'video');
   assert.ok(hits.count >= 1, '受控凭证中断未命中');
   assertBounded(counts);
   await assertNoRequestLoop(page, counts);
+  await context.unroute('**/api/client/media/token**');
+  const beforeRetry = (await videoState(page, 'video')).currentTime;
+  await picker.selectOption('720p');
+  const recovered = await waitForVideoState(page, 'video', {
+    accept: (s) => s.src.includes('720p.mp4') && s.readyState >= 2 && s.currentTime > 0.2 && !s.error,
+  });
+  assert.equal(await picker.inputValue(), '720p');
+  assert.ok(recovered.currentTime >= beforeRetry - 0.6, '恢复首选档应保留进度');
+  assert.ok(recovered.tracks >= 1, '恢复首选档应保留字幕');
   assert.deepEqual(pageErrors, [], `页面运行错误：${JSON.stringify(pageErrors)}`);
   await context.close();
 });
@@ -528,7 +551,7 @@ test('L103 正常默认档、切档与空列表回退沿用既有策略', async 
     accept: (s) => s.readyState >= 2 && s.currentTime > 0.2 && !s.error,
   });
   assert.ok(
-    decodeURIComponent(fallback.src).includes('/uploads/LumeDrama/test/l103play/'),
+    decodeURIComponent(fallback.src).includes(seeded.fixtureRel),
     `空列表应回退原始媒体：${fallback.src}`
   );
   await assertStillAdvancing(fallbackPage, 'video');
@@ -580,10 +603,10 @@ test('自动解锁按账号隔离，锁集不计播放，双击仅扣一次，�
     name: '第二位观众', email: 'second@example.test', password: require('crypto').randomUUID(),
     coins: 100, purchasedCoin: 100,
   });
-  fs.copyFileSync(path.join(FIXTURE_DIR, 'fixture.mp4'), path.join(FIXTURE_DIR, 'paid.mp4'));
+  fs.copyFileSync(path.join(fixtureDir, 'fixture.mp4'), path.join(fixtureDir, 'paid.mp4'));
   const episode = await ShortVideo.create({
     movieSeries: { _id: seeded.series._id, name: seeded.series.name },
-    episodeNumber: 3, coin: 12, isLocked: true, duration: 6, videoUrl: FIXTURE_REL.replace('fixture.mp4', 'paid.mp4'),
+    episodeNumber: 3, coin: 12, isLocked: true, duration: 6, videoUrl: seeded.fixtureRel.replace('fixture.mp4', 'paid.mp4'),
   });
   const context = await browser.newContext({
     baseURL: stack.bases.frontend, locale: 'zh-CN', viewport: { width: 360, height: 740 },

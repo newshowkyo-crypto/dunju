@@ -104,6 +104,16 @@ async function assertConnectionIdentity(conn, uri) {
   }
 }
 
+// t.skip() 只标记测试，调用方必须在返回 false 时立即退出。
+function testDatabaseReady(t, conn, selfBoot) {
+  if (!selfBoot) {
+    t.skip('需要隔离库');
+    return false;
+  }
+  if (conn?.readyState !== 1) throw new Error('自举测试的隔离库连接未就绪');
+  return true;
+}
+
 async function connectTestMongoose(uri, options = {}) {
   assertLegalTestTarget(uri);
   await mongoose.connect(uri, { serverSelectionTimeoutMS: 10000, ...options });
@@ -139,6 +149,7 @@ module.exports = {
   testDbName,
   stripRunSuffix,
   isLegalTestTarget,
+  testDatabaseReady,
   connectTestMongoose,
   createTestConnection,
   dropGuarded,

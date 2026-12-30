@@ -77,15 +77,24 @@ export default function Plans({ kind }) {
     return () => { active = false; };
   }, [list, page, size, revision]);
 
+  function planValues(input) {
+    return {
+      productKey: input.productKey.trim(), isActive: input.isActive,
+      price: Number(input.price), offerPrice: Number(input.offerPrice),
+      ...(vip ? { tags: input.tags.trim(), validity: Number(input.validity), validityType: input.validityType }
+        : { coin: Number(input.coin), bonusCoin: Number(input.bonusCoin) }),
+    };
+  }
   function open(mode, row = {}) {
     setNotice('');
-    setEditor({ row, mode });
-    setDraft({
+    const initial = {
       productKey: row.productKey || '', price: row.price ?? '', offerPrice: row.offerPrice || '',
       isActive: row.isActive ?? false,
       ...(vip ? { validity: row.validity ?? 1, validityType: unit(row.validityType), tags: row.tags || '' }
         : { coin: row.coin ?? '', bonusCoin: row.bonusCoin ?? 0 }),
-    });
+    };
+    setEditor({ row, mode, initial: planValues(initial) });
+    setDraft(initial);
     setError('');
   }
   function change(key, value) {
@@ -103,17 +112,26 @@ export default function Plans({ kind }) {
   async function submit(e) {
     e.preventDefault();
     if (pending.current) return;
-    const values = mode === 'toggle' ? { isActive: !row.isActive } : {
-      productKey: draft.productKey.trim(), priceCurrency: code, isActive: draft.isActive,
-      price: Number(draft.price), offerPrice: Number(draft.offerPrice),
-      ...(vip ? { tags: draft.tags.trim(), validity: Number(draft.validity), validityType: draft.validityType }
-        : { coin: Number(draft.coin), bonusCoin: Number(draft.bonusCoin) }),
-    };
+    const values = mode === 'toggle' ? {
+      isActive: !row.isActive, ...(!row.isActive && { priceCurrency: code }),
+    } : planValues(draft);
     const invalid = tr('请核对商品编号、金额和权益。', 'Check the product key, prices and benefits.');
     if (editing) {
       if (!values.productKey || (vip && !values.tags)) return setError(invalid);
       if (values.offerPrice > values.price) return setError(tr('优惠价不能高于原价。', 'Discounted price exceeds the list price.'));
-      if ((row.isActive || values.isActive) && !window.confirm(
+      if (row._id) {
+        // 只写本次修改过的字段，保留其他运营刚更新的售价、权益或上下架状态。
+        for (const [key, initial] of Object.entries(editor.initial)) {
+          if (values[key] === initial) delete values[key];
+        }
+        if (!Object.keys(values).length) {
+          setEditor(null);
+          refresh();
+          return;
+        }
+      }
+      values.priceCurrency = code;
+      if ((row.isActive || draft.isActive) && !window.confirm(
         tr('保存将立即影响在售套餐。确认继续？', 'Changes to live plans apply immediately. Continue?'))) return;
     }
     pending.current = true;

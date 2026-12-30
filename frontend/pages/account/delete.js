@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import AccountLayout from '../../components/AccountLayout';
 import { AuthField } from '../../components/AuthFields';
@@ -7,19 +7,39 @@ import useDialog from '../../lib/useDialog';
 import { api, clearAuth, getCachedUser, getToken, deleteUserAccount } from '../../lib/api';
 
 export default function DeletePage() {
-  const { t, user, setUser, mounted } = useApp();
+  const { t, user, setUser, mounted, sessionRevision } = useApp();
   const [confirmation, setConfirmation] = useState(null);
   const [email, setEmail] = useState('');
   const [requestId, setRequestId] = useState('');
   const [stage, setStage] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const open = !!user && !!confirmation && user._id === confirmation.id;
+  const session = mounted ? getToken() : '';
+  const owner = useRef(session);
+  // 登录再退出后，两次访客会话的令牌都为空，仍须区分各自发起的请求。
+  const revision = useRef(sessionRevision);
+  const isCurrent = () => revision.current === sessionRevision && session === getToken();
+  useEffect(() => {
+    revision.current = sessionRevision;
+    if (owner.current === session) return;
+    owner.current = session;
+    setConfirmation(null);
+    setRequestId('');
+    setEmail('');
+    setStage('');
+    setError('');
+    setBusy(false);
+  }, [session, sessionRevision]);
+  const open = !!user && !!confirmation && user._id === confirmation.id && confirmation.token === session;
   const dialog = useDialog(open);
   const reset = () => { setError(''); setStage(''); };
   const receipt = (status, token) => {
     setStage(['completed', 'failed'].includes(status) ? status : 'processing');
     if (status === 'completed' && token && token === getToken()) {
+      // 仅本次注销成功时，把回执保留给退出登录后的当前页面。
+      owner.current = '';
+      setConfirmation(null);
+      setBusy(false);
       clearAuth();
       setUser(null);
     }
@@ -33,16 +53,19 @@ export default function DeletePage() {
     try {
       if (!token || token !== getToken() || getCachedUser()?._id !== confirmation.id) throw Error();
       const res = await deleteUserAccount();
+      if (!isCurrent()) return;
       const id = res.data?.requestId || res.requestId;
       if (!id) throw Error();
       setRequestId(id);
       setEmail(user.email || '');
       receipt(res.status ? res.data.status : 'failed', token);
     } catch {
-      setError(t('settings.deleteFailed'));
+      if (isCurrent()) setError(t('settings.deleteFailed'));
     } finally {
-      setConfirmation(null);
-      setBusy(false);
+      if (isCurrent()) {
+        setConfirmation(null);
+        setBusy(false);
+      }
     }
   };
   const check = async (e) => {
@@ -52,13 +75,14 @@ export default function DeletePage() {
     setError('');
     try {
       const res = await api.post('/api/client/user/deletionStatus', { requestId: requestId.trim(), email: email.trim() });
+      if (!isCurrent()) return;
       if (!res.status || res.data?.requestId !== requestId.trim()) throw Error();
       // An old receipt may belong to a different account with the same email.
       receipt(res.data.status);
     } catch {
-      setError(t('settings.lookupFailed'));
+      if (isCurrent()) setError(t('settings.lookupFailed'));
     } finally {
-      setBusy(false);
+      if (isCurrent()) setBusy(false);
     }
   };
   return <AccountLayout active="delete" title={t('settings.deleteAccount')}>

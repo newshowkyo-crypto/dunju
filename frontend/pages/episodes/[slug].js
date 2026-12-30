@@ -54,6 +54,14 @@ function autoUnlockKey(userId, seriesId) {
   return userId && seriesId ? 'LumeDrama_auto_unlock_' + userId + '_' + seriesId : '';
 }
 
+// 只有普通付费锁可以扣币或看广告。旧接口缺少单集授权状态时才回退到整剧会员标记。
+function episodeGate(episode, legacyVip) {
+  if (!episode) return null;
+  if (!episode.playbackStatus && legacyVip) return 'vip_required';
+  if (!episode.isLocked) return null;
+  return episode.playbackStatus || 'locked';
+}
+
 // ===== 图标（原版内联 SVG / 图片） =====
 function BackIcon({ className = 'w-5 h-5' }) {
   return (
@@ -605,11 +613,13 @@ function EpisodePlayerView({
   adEnabled,
   consentNeeded,
   onAllowAds,
-  needsVip = false,
+  gate,
+  nextGate,
   onJoinVip,
 }) {
   const { t, lang } = useApp();
   const coinBalance = userInfo?.coin ?? user?.coin ?? 0;
+  const needsVip = gate === 'vip_required';
 
   // L38：字幕轨道来自后端受控下发（未授权时后端已清空），本地只做选择与解析。
   const subtitleOptions = useMemo(() => subtitleOptionsOf(current), [current]);
@@ -774,6 +784,9 @@ function EpisodePlayerView({
                       data-quality-picker
                       aria-label={t('episode.quality')}
                     >
+                      {renditionName === 'original' && (
+                        <option value="original" disabled>{t('episode.originalQuality')}</option>
+                      )}
                       {renditions.map((item) => (
                         <option key={item.name} value={item.name}>
                           {item.name}
@@ -785,7 +798,7 @@ function EpisodePlayerView({
                 )}
               </div>
 
-              {(current.isLocked || needsVip) && (
+              {gate && (
                 <div
                   className="ep-lock absolute inset-0 z-20 flex items-center justify-center"
                   style={{ background: '#170A0AE0' }}
@@ -794,23 +807,29 @@ function EpisodePlayerView({
                     <div className="w-16 h-16 mx-auto mb-4 rounded-full bg-black/40 flex items-center justify-center">
                       <LockIcon className="w-8 h-8 text-white" />
                     </div>
-                    <p className="text-white font-semibold text-lg mb-2">
-                      {needsVip
-                        ? t('episode.vipRequiredTitle')
-                        : t('episode.lockedMessage', { ep: current.episodeNumber })}
-                    </p>
-                    <p className="text-white/70 text-sm mb-6">
-                      {needsVip
-                        ? t('episode.vipRequiredMessage')
-                        : t('episode.coinsToUnlock', { coins: current.coin })}
-                    </p>
-                    <button
-                      type="button"
-                      onClick={needsVip ? onJoinVip : onShowUnlock}
-                      className="btn-demo px-8 py-3"
-                    >
-                      {needsVip ? t('episode.vipRequiredCta') : t('episode.unlockNow')}
-                    </button>
+                    {needsVip || gate === 'locked' ? (
+                      <>
+                        <p className="text-white font-semibold text-lg mb-2">
+                          {needsVip
+                            ? t('episode.vipRequiredTitle')
+                            : t('episode.lockedMessage', { ep: current.episodeNumber })}
+                        </p>
+                        <p className="text-white/70 text-sm mb-6">
+                          {needsVip
+                            ? t('episode.vipRequiredMessage')
+                            : t('episode.coinsToUnlock', { coins: current.coin })}
+                        </p>
+                        <button
+                          type="button"
+                          onClick={needsVip ? onJoinVip : onShowUnlock}
+                          className="btn-demo px-8 py-3"
+                        >
+                          {needsVip ? t('episode.vipRequiredCta') : t('episode.unlockNow')}
+                        </button>
+                      </>
+                    ) : (
+                      <p role="status" className="text-white font-semibold">{t('playback.unavailable')}</p>
+                    )}
                   </div>
                 </div>
               )}
@@ -879,7 +898,7 @@ function EpisodePlayerView({
                 <button type="button" className="guest-action absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 z-30"
                   onClick={() => onSelectEpisode(currentIndex + 1)}>
                   {t('episode.next')}
-                  {videos[currentIndex + 1]?.isLocked && <>
+                  {nextGate === 'locked' && <>
                     <LockIcon className="w-4 h-4" />
                     {t('episode.coinsToUnlock', { coins: videos[currentIndex + 1]?.coin })}
                   </>}
@@ -1143,11 +1162,12 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
   const [watchingAd, setWatchingAd] = useState(false);
   const [consentNeeded, setConsentNeeded] = useState(false);
   const [showMobileSheet, setShowMobileSheet] = useState(false);
-  const [showUnlockModal, setShowUnlockModal] = useState(false);
+  const [unlockModalOpen, setShowUnlockModal] = useState(false);
   const preferenceKey = autoUnlockKey(!isAnonymous && user?._id, seriesId);
   const [autoUnlock, setAutoUnlock] = useState(false);
   const [fetchFailed, setFetchFailed] = useState(false);
   const lastLoad = useRef(0);
+  const pageVersion = useRef(0);
   const lastPlayed = useRef(null);
   const coinRequest = useRef(false);
   const [unlockMessage, setUnlockMessage] = useState('');
@@ -1157,6 +1177,11 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
 
   const videos = series?.videos || [];
   const current = videos[currentIndex];
+  const legacyVip = !!series?.vipUnlock && !(userInfo.isVip || user?.isVip);
+  const gate = episodeGate(current, legacyVip);
+  const vipGated = gate === 'vip_required';
+  const canUnlock = gate === 'locked';
+  const showUnlockModal = unlockModalOpen && (canUnlock || vipGated);
   // L103：选中档不可用（凭证失败/媒体流中断）时按候选序列回退，保留同一集进度
   const renditions = useMemo(() => renditionSet && renditionSet.id === current?._id ? renditionSet.list : [], [renditionSet, current?._id]);
   const preferredRenditionUrl = renditionName
@@ -1191,9 +1216,6 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
     void trackAnalytics('paywall', { seriesId: String(seriesId || '') });
     return undefined;
   }, [showUnlockModal, seriesId]);
-  // 线上原版实测（2026-11-14，模块 236）：eo = series.vipUnlock && !(userInfo.isVip || user.isVip)。
-  // 命中时播放区浮层与解锁弹窗都切换为「会员专属」文案，且点集号不切集。
-  const vipGated = !!series?.vipUnlock && !(userInfo?.isVip || user?.isVip);
 
   // L40：把 localized 覆盖到既有标量键上，仅影响展示，不改变原始数据形状。
   const displaySeries = useMemo(() => {
@@ -1248,8 +1270,18 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
   useEffect(() => {
     // L40：已有 SSR 数据时静默刷新（补齐登录态相关字段）
     if (mounted && seriesId) loadVideos({ silent: !!initialSeries });
-    return () => { lastLoad.current += 1; };
+    return () => {
+      lastLoad.current += 1;
+      pageVersion.current += 1;
+    };
   }, [mounted, seriesId, loadVideos, initialSeries]);
+
+  // 同一页点赞等操作会刷新剧集列表，但不应取消已发出的解锁。
+  const capturePage = useCallback(() => {
+    const version = pageVersion.current;
+    const token = getToken();
+    return () => version === pageVersion.current && token === getToken();
+  }, []);
 
   // L86：拉取该集已发布的真实档位；未授权/未完成/失败都保持空列表，按原流程回退
   useEffect(() => {
@@ -1335,12 +1367,12 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
       if (lastPlayed.current !== id || !Number.isFinite(v.currentTime)) return;
       const now = Math.floor(v.currentTime);
       if (now < 1 || (!flush && Math.abs(now - last) < 2)) return;
-      last = now;
       const position = v.ended || v.duration - now <= 1 ? 0 : now;
-      saveResumeTime(id, user?._id, position);
+      if (now !== last) saveResumeTime(id, user?._id, position, new Date().toISOString());
+      last = now;
       if (user?._id && token && token === getToken() && (sent < 0 || Math.abs(now - sent) >= 10 || (flush && now !== sent))) {
         sent = now;
-        reportWatchProgress(user._id, id, position).catch(() => {});
+        reportWatchProgress(user._id, id, position, seriesId).catch(() => {});
       }
     };
     const time = () => save(false);
@@ -1354,7 +1386,7 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
       v.removeEventListener('pause', flush);
       window.removeEventListener('pagehide', flush);
     };
-  }, [current?._id, current?.isLocked, user?._id, playableSrc]);
+  }, [current?._id, current?.isLocked, user?._id, playableSrc, seriesId]);
 
   // L19：移除锁定集/解锁弹窗/下一集 80% 的默认广告预加载——
   // 未获得同意前不得发起任何第三方广告请求。
@@ -1364,10 +1396,10 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
     async (videoId) => {
       if (coinRequest.current || !user?._id || isAnonymous) return false;
       coinRequest.current = true;
-      const token = getToken();
+      const onSamePage = capturePage();
       try {
         const res = await deductCoinForVideoView({ shortVideoId: videoId });
-        if (getToken() !== token) return false;
+        if (!onSamePage()) return false;
         if (!res?.status) throw new Error();
         if (res.data?.newlyUnlocked) void trackAnalytics('unlock');
         if (res.userCoin != null) {
@@ -1376,17 +1408,18 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
         }
         return true;
       } catch {
-        setUnlockMessage(t('episode.unlockFailed'));
+        if (onSamePage()) setUnlockMessage(t('episode.unlockFailed'));
         return false;
       } finally {
         coinRequest.current = false;
       }
     },
-    [user?._id, isAnonymous, setUser, t]
+    [user?._id, isAnonymous, setUser, t, capturePage]
   );
 
   // 金币解锁（原版 eo）
   const unlockWithCoin = useCallback(async () => {
+    if (!canUnlock) return;
     if (!isAuth || isAnonymous) {
       openLogin(window.location.pathname + window.location.search);
       return;
@@ -1404,10 +1437,11 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
     } finally {
       setUnlocking(false);
     }
-  }, [isAuth, isAnonymous, openLogin, current, deductCoin, loadVideos, t]);
+  }, [canUnlock, isAuth, isAnonymous, openLogin, current, deductCoin, loadVideos, t]);
 
   // 看广告解锁（原版 es）
   const unlockWithAd = useCallback(async () => {
+    if (!canUnlock) return;
     if (!isAuth || isAnonymous) {
       openLogin(window.location.pathname + window.location.search);
       return;
@@ -1430,13 +1464,13 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
     }
     setWatchingAd(true);
     setUnlockMessage('');
+    const onSamePage = capturePage();
     try {
-      const token = getToken();
       // 真实平台广告：无填充/被关闭都会抛错，服务端不会收到解锁请求
       await showAd();
-      if (getToken() !== token) return;
+      if (!onSamePage()) return;
       const res = await viewAdToUnlockVideo({ shortVideoId: current._id });
-      if (getToken() !== token) return;
+      if (!onSamePage()) return;
       if (res?.status) {
         if (res.data?.newlyUnlocked) void trackAnalytics('unlock');
         setShowUnlockModal(false);
@@ -1445,6 +1479,7 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
         setUnlockMessage(res?.message || t('episode.unlockFailed'));
       }
     } catch (e) {
+      if (!onSamePage()) return;
       const msg = e?.message || '';
       if (msg === 'ad_consent_missing') {
         setConsentNeeded(true);
@@ -1456,7 +1491,7 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
     } finally {
       setWatchingAd(false);
     }
-  }, [isAuth, isAnonymous, openLogin, current, seriesId, userInfo.episodeUnlockAds, maxAdCount, adUnlockEnabled, t, loadVideos]);
+  }, [canUnlock, isAuth, isAnonymous, openLogin, current, seriesId, userInfo.episodeUnlockAds, maxAdCount, adUnlockEnabled, t, loadVideos, capturePage]);
 
   // L19：广告同意授权——仅在用户明确同意后允许第三方请求
   const allowAds = useCallback(() => {
@@ -1489,13 +1524,14 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
       openLogin(window.location.pathname + window.location.search);
       return;
     }
+    const onSamePage = capturePage();
     try {
       await likeVideo(user._id, current._id);
-      await loadVideos({ silent: true });
+      if (onSamePage()) await loadVideos({ silent: true });
     } catch {
-      showToast(t('content.loadFailed'), 'error');
+      if (onSamePage()) showToast(t('content.loadFailed'), 'error');
     }
-  }, [isAuth, isAnonymous, openLogin, user?._id, current, loadVideos, showToast, t]);
+  }, [isAuth, isAnonymous, openLogin, user?._id, current, loadVideos, showToast, t, capturePage]);
 
   const handleToggleList = () => collection.toggle({
     _id: seriesId, name: displaySeries?.movieSeriesName, thumbnail: displaySeries?.movieSeriesThumbnail,
@@ -1505,17 +1541,19 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
   const handleSelectEpisode = useCallback(
     async (idx) => {
       const ep = videos[idx];
-      if (!ep || coinRequest.current || watchingAd) return;
+      if (!ep || coinRequest.current || unlocking || watchingAd) return;
       setShowMobileSheet(false);
       setUnlockMessage('');
       // 原版 eh：会员专属时点已锁定集只弹会员提示，不切集
-      if (ep.isLocked && vipGated) {
+      const targetGate = episodeGate(ep, legacyVip);
+      if (targetGate === 'vip_required' && vipGated) {
         setShowUnlockModal(true);
         setUnlockMessage(t('episode.vipRequiredUnlock'));
         return;
       }
+      setShowUnlockModal(false);
       if (
-        ep.isLocked &&
+        targetGate === 'locked' &&
         isAuth &&
         autoUnlock &&
         (ep.coin ?? 0) > 0 &&
@@ -1523,7 +1561,17 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
       ) {
         setUnlocking(true);
         try {
-          if (!(await deductCoin(ep._id))) showToast(t('episode.unlockFailed'), 'error');
+          const onSamePage = capturePage();
+          const unlocked = await deductCoin(ep._id);
+          // 等待扣币时可能已换账号、换剧或离开页面。旧操作不能再导航或提示。
+          if (!onSamePage()) return;
+          if (!unlocked) {
+            showToast(t('episode.unlockFailed'), 'error');
+          } else if (idx === currentIndex) {
+            // 重选当前集不会切换路由，扣币成功后主动刷新授权和媒体地址。
+            await loadVideos({ silent: true });
+            return;
+          }
         } catch (e) {
           return;
         } finally {
@@ -1537,7 +1585,7 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
         { shallow: true }
       );
     },
-    [videos, isAuth, autoUnlock, watchingAd, userInfo.coin, deductCoin, replace, seriesId, series?.movieSeriesName, vipGated, showToast, t]
+    [videos, currentIndex, isAuth, autoUnlock, unlocking, watchingAd, userInfo.coin, deductCoin, loadVideos, replace, seriesId, series?.movieSeriesName, legacyVip, vipGated, showToast, t, capturePage]
   );
 
   // 分享（原版 ed）
@@ -1601,12 +1649,14 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
         onPlaying={onPlaying}
         onRetry={() => fetchFailed ? loadVideos() : playback.retry()}
         renditions={renditions}
-        renditionName={renditionName}
+        renditionName={playableSrc && playback.activeName ? playback.activeName : renditionName}
         onSelectRendition={(name) => {
           // 换源前同步抓取当前进度，避免切档后回到 0 秒
           const v = videoRef.current;
           if (v && Number.isFinite(v.currentTime)) resumeRef.current = v.currentTime;
-          setRenditionName(name);
+          // 自动降档保留首选项。再次选择首选档时须清掉之前的失败缓存。
+          if (name === renditionName && name !== playback.activeName) playback.retry();
+          else setRenditionName(name);
         }}
         userInfo={userInfo}
         user={user}
@@ -1655,7 +1705,8 @@ function EpisodeSession({ initialSeries, rawSlug, seo = {}, mounted }) {
         adEnabled={adUnlockEnabled}
         consentNeeded={consentNeeded}
         onAllowAds={allowAds}
-        needsVip={vipGated}
+        gate={gate}
+        nextGate={episodeGate(videos[currentIndex + 1], legacyVip)}
       />
     </div>
   );

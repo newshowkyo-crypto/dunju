@@ -65,7 +65,7 @@ const DATA_INVENTORY = {
     { model: 'UserVideoList', key: 'user', collection: 'uservideolists' },
     { model: 'Notification', key: 'userId', collection: 'notifications' },
     // L87：一次性邮件凭证随账户删除，避免残留可用重置链接。
-    { model: 'EmailToken', key: 'targetId', collection: 'emailtokens' },
+    { model: 'EmailToken', key: 'targetId', collection: 'emailtokens', filter: { kind: 'user' } },
   ],
   retain: [
     {
@@ -147,7 +147,7 @@ const EXPORT_FIELD_ALLOWLIST = {
   unlockHistory: ['_id', 'shortVideo', 'createdAt'],
   userVideoLists: ['_id', 'shortVideo', 'movieSeries', 'createdAt'],
   coinHistory: ['_id', 'type', 'coin', 'price', 'paymentGateway', 'createdAt'],
-  paymentHistory: ['_id', 'planType', 'price', 'offerPrice', 'coin', 'bonusCoin', 'paymentGateway', 'status', 'date', 'createdAt'],
+  paymentHistory: ['_id', 'planType', 'price', 'offerPrice', 'amountMinor', 'currencyCode', 'coin', 'bonusCoin', 'paymentGateway', 'status', 'date', 'createdAt'],
   orders: ['_id', 'productType', 'currencyCode', 'amountMinor', 'chargedCurrencyCode', 'chargedAmountMinor', 'status', 'createdAt'],
   notifications: ['_id', 'title', 'description', 'type', 'createdAt'],
   reports: ['_id', 'type', 'videoId', 'reason', 'status', 'assignee', 'createdAt'],
@@ -438,12 +438,14 @@ async function runExclusive(key, task) {
   const prior = deletionQueues.get(key) || Promise.resolve();
   let release;
   const gate = new Promise((resolve) => { release = resolve; });
-  deletionQueues.set(key, prior.then(() => gate));
+  const tail = prior.then(() => gate);
+  deletionQueues.set(key, tail);
   await prior.catch(() => {});
   try {
     return await task();
   } finally {
     release();
+    if (deletionQueues.get(key) === tail) deletionQueues.delete(key);
   }
 }
 
@@ -689,10 +691,9 @@ async function requestDeletion(user, { confirm } = {}) {
       if (loaded.profile) subjectProfile = loaded.profile;
       scope = scopeFromLoaded(loaded);
       const $set = { 'result.mailScope': scope, 'result.deferred': deferred };
-      if (loaded.state === 'ok') {
-        $set.contactHash = contactHashOf(loaded.email);
-        if (loaded.profile && loaded.profile.image) $set['result.pendingMedia'] = loaded.profile.image;
-      }
+      if (loaded.state === 'ok') $set.contactHash = contactHashOf(loaded.email);
+      // 头像归属按账号确定，缺邮箱的旧账号也必须能在中断后继续清理。
+      if (loaded.profile?.image) $set['result.pendingMedia'] = loaded.profile.image;
       await ownedSet($set);
       result.mailScope = scope;
     } else if (scope.reason === 'ACCOUNT_ALREADY_DELETED' && !scope.emailHash) {
@@ -707,11 +708,20 @@ async function requestDeletion(user, { confirm } = {}) {
       await ownedSet($set);
     };
 
+    // 删除成功与步骤落账之间可能中断。执行前保存同一过滤范围的数量，
+    // 正常执行使用实际删除数，重试与先前检查点按已有的最大值规则合并。
+    const deleteRows = async (Model, filter, collection) => {
+      const prior = Number(result.deletionCounts?.[collection]) || 0;
+      const count = await Model.countDocuments(filter);
+      if (count > prior) await ownedSet({ [`result.deletionCounts.${collection}`]: count });
+      const res = await Model.deleteMany(filter);
+      deleted[collection] = Math.max(prior, Number(res.deletedCount || 0));
+    };
+
       if (!steps.contentDeleted) {
         for (const item of DATA_INVENTORY.delete) {
           const Model = mongoose.models[item.model];
-          const res = await Model.deleteMany({ [item.key]: userId });
-          deleted[item.collection] = Number(res.deletedCount || 0);
+          await deleteRows(Model, { ...item.filter, [item.key]: userId }, item.collection);
         }
         await setStep('contentDeleted', { deleted: mergeCountsMax(result.deleted, deleted) });
       }
@@ -771,8 +781,7 @@ async function requestDeletion(user, { confirm } = {}) {
             emailAccountCount: scope.emailAccountCount,
           });
         }
-        const res = await RateLimitEntry.deleteMany({ $or: buckets });
-        deleted.ratelimitentries = Number(res.deletedCount || 0);
+        await deleteRows(RateLimitEntry, { $or: buckets }, 'ratelimitentries');
         await setStep('throttleBucketsDeleted', {
           deleted: mergeCountsMax(result.deleted, deleted),
           deferred: [...deferred],
@@ -782,12 +791,11 @@ async function requestDeletion(user, { confirm } = {}) {
       if (!steps.outboxDeleted) {
         if (scope.mode === 'delete-mail' && scope.emailHash) {
           // 过滤器始终同时限定主体 HMAC、用途与前台受众，绝不生成无条件删除。
-          const res = await EmailOutbox.deleteMany({
+          await deleteRows(EmailOutbox, {
             toHash: scope.emailHash,
             purpose: { $in: scope.purposes },
             audience: OUTBOX_AUDIENCE_CLIENT,
-          });
-          deleted.emailoutbox = Number(res.deletedCount || 0);
+          }, 'emailoutbox');
           // 同邮箱下后台投递或无法可靠归属的历史记录不属本主体，保留并交 L107 处置。
           const unattached = await EmailOutbox.countDocuments({
             toHash: scope.emailHash,
@@ -907,9 +915,10 @@ function publicStatus(req) {
   };
 }
 
-async function getRequestStatus(userId) {
-  const hash = userHashOf(userId);
-  const req = await DataRequest.findOne({ userHash: hash }).sort({ createdAt: -1 }).lean();
+async function getRequestStatus(userId, requestId) {
+  const filter = { userHash: userHashOf(userId) };
+  if (requestId !== undefined) filter.requestId = requestId;
+  const req = await DataRequest.findOne(filter).sort({ createdAt: -1, _id: -1 }).lean();
   return req ? publicStatus(req) : null;
 }
 

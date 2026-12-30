@@ -8,7 +8,6 @@ import { useApp } from '../lib/store';
 import { useUI } from '../lib/ui';
 import { useCollection, useRecentTitles } from '../lib/collection';
 import { episodeHref } from '../lib/api';
-import { saveResumeTime } from '../lib/watchHistory';
 import { PlayIcon } from '../components/Icons';
 
 function timeLabel(seconds) {
@@ -54,11 +53,7 @@ export default function MyListPage() {
                 return (
                   <article key={film._id}>
                     <Link prefetch={false} className="library-link" href={episodeHref(film, episode)}
-                      onClick={() => {
-                        if (recent && entry.videoId && Number.isFinite(entry.currentWatchTime)) {
-                          saveResumeTime(entry.videoId, user?._id, entry.currentWatchTime);
-                        }
-                      }}>
+                      onClick={() => { if (recent) history.resume(entry); }}>
                       <div className="film-art">
                         <Cover movie={film} />
                         <span className="library-play"><PlayIcon />

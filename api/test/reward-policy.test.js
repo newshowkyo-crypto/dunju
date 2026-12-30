@@ -1,7 +1,7 @@
 'use strict';
 
 // L75：测试库守卫（先于库名常量初始化）。
-const { resolveTestMongoUri, connectTestMongoose } = require('./helpers/test-db');
+const { resolveTestMongoUri, connectTestMongoose, testDatabaseReady } = require('./helpers/test-db');
 
 /**
  * L18 签到/注册/邀请奖励服务端决定（回归）。
@@ -17,17 +17,15 @@ const { resolveTestMongoUri, connectTestMongoose } = require('./helpers/test-db'
 
 const test = require('node:test');
 const assert = require('node:assert');
-const path = require('path');
-const fs = require('fs');
-const { spawn } = require('node:child_process');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
 
-const BASE = process.env.API_TEST_BASE || 'http://127.0.0.1:18119';
-const REPO_ROOT = path.join(__dirname, '..', '..');
+const SELF_BOOT = process.env.REWARD_POLICY_SELF_BOOT === '1';
+const PORT = Number(process.env.REWARD_POLICY_PORT || 18119);
+const BASE = `http://127.0.0.1:${PORT}`;
 const CLIENT_KEY = process.env.REWARD_POLICY_CLIENT_KEY || 'l18-reward-policy-client-key';
 const MONGO_URI = resolveTestMongoUri('mongodb://127.0.0.1:27017/lumedrama_test_l18_reward', 'REWARD_POLICY_MONGO_URI');
 const { dayKey, addDays, resolveTimezone } = require('../lib/reward-calendar');
 
-const mongoose = require('mongoose');
 const User = require('../models/User');
 const Setting = require('../models/Setting');
 const DailyReward = require('../models/DailyReward');
@@ -35,10 +33,7 @@ const AdReward = require('../models/AdReward');
 const CoinHistory = require('../models/CoinHistory');
 
 let child;
-
-function log(...args) {
-  console.log('[reward-policy]', ...args);
-}
+let conn;
 
 function clientHeaders(token) {
   return token
@@ -46,8 +41,8 @@ function clientHeaders(token) {
     : { key: CLIENT_KEY, 'Content-Type': 'application/json' };
 }
 
-async function register(email) {
-  const res = await fetch(`${BASE}/api/client/user/loginOrSignUp`, {
+async function register(email, action = 'loginOrSignUp') {
+  const res = await fetch(`${BASE}/api/client/user/${action}`, {
     method: 'POST',
     headers: clientHeaders(),
     body: JSON.stringify({
@@ -64,49 +59,21 @@ function uniqueEmail(prefix) {
 }
 
 test.before(async () => {
-  if (process.env.REWARD_POLICY_SELF_BOOT !== '1') return;
-  const port = Number(process.env.REWARD_POLICY_PORT || 18119);
-  const root = path.join(REPO_ROOT, '.l18-reward-api');
-  fs.mkdirSync(root, { recursive: true });
-  child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-    cwd: path.join(__dirname, '..'),
-    env: {
-      ...process.env,
-      PORT: String(port),
-      NODE_ENV: 'test',
-      MONGO_URI,
-      CLIENT_KEY,
-      JWT_SECRET: 'l18-reward-policy-jwt-secret-0123456789',
-      ADMIN_KEY: 'l18-reward-policy-admin-key',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
+  if (!SELF_BOOT) return;
+  conn = await connectTestMongoose(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
+  child = await startTestApi({
+    PORT, MONGO_URI, CLIENT_KEY,
+    JWT_SECRET: 'l18-reward-policy-jwt-secret-0123456789',
+    ADMIN_KEY: 'l18-reward-policy-admin-key',
   });
-  child.stdout.on('data', (d) => log('[api]', String(d).trim()));
-  child.stderr.on('data', (d) => log('[api:err]', String(d).trim()));
-
-  for (let i = 0; i < 80; i += 1) {
-    try {
-      const r = await fetch(`http://127.0.0.1:${port}/api/health`);
-      if (r.ok) break;
-    } catch {}
-    await new Promise((r) => setTimeout(r, 250));
-  }
-
-  await connectTestMongoose(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
 });
 
 test.after(async () => {
-  try {
-    await mongoose.disconnect();
-  } catch {}
-  if (child) {
-    child.kill();
-    await new Promise((r) => setTimeout(r, 300));
-  }
+  await stopTestApiAndDropDb(child, conn);
 });
 
 test.beforeEach(async () => {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return;
+  if (conn?.readyState !== 1) return;
   await Promise.all([
     User.deleteMany({}),
     Setting.deleteMany({}),
@@ -142,8 +109,40 @@ test('时区工具：addDays 跨 DST 与月末稳定推进一天', () => {
   assert.equal(addDays(new Date(Date.UTC(2026, 11, 31, 12)), 'Asia/Shanghai', 1), '2027-01-01');
 });
 
+test('空站注册：两个注册入口均不发欢迎金，也不创建站点设置', async (t) => {
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
+  await Setting.deleteMany({});
+  for (const action of ['loginOrSignUp', 'authenticateOrRegister']) {
+    const result = await register(uniqueEmail('empty'), action);
+    assert.equal(result.status, 200);
+    assert.equal(result.body.data.user.coins, 0);
+    const user = await User.findById(result.body.data.user._id).lean();
+    assert.equal(user.coins, 0);
+    assert.equal(user.loginRewardClaimed, false);
+  }
+  assert.equal(await CoinHistory.countDocuments(), 0);
+  assert.equal(await Setting.countDocuments(), 0);
+});
+
+test('空站邀请：不绑定邀请关系，不给双方入账', async (t) => {
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
+  await Setting.deleteMany({});
+  const inviter = await register(uniqueEmail('empty-inviter'));
+  const invitee = await register(uniqueEmail('empty-invitee'));
+  const response = await fetch(`${BASE}/api/client/user/validateAndApplyReferralCode`, {
+    method: 'PATCH',
+    headers: clientHeaders(invitee.body.data.token),
+    body: JSON.stringify({ referralCode: inviter.body.data.user.referralCode }),
+  });
+  assert.equal(response.status, 400);
+  assert.equal((await response.json()).code, 'REFERRAL_DISABLED');
+  assert.equal(await User.countDocuments({ referredBy: { $ne: null } }), 0);
+  assert.equal(await User.countDocuments({ coins: 0 }), 2);
+  assert.equal(await CoinHistory.countDocuments(), 0);
+});
+
 test('注册欢迎金：开启按配置发放；关闭时无余额无流水；金额不受请求影响', async (t) => {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
 
   await Setting.updateOne({}, { $set: { loginRewardCoins: 5000, loginRewardSwitch: true } });
   const openRes = await register(uniqueEmail('reg-on'));
@@ -166,7 +165,7 @@ test('注册欢迎金：开启按配置发放；关闭时无余额无流水；�
 });
 
 test('邀请奖励：金额取配置、自荐/重复/关闭被拒、并发双申请恰一方生效', async (t) => {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
   await Setting.updateOne(
     {},
     {
@@ -243,7 +242,7 @@ test('邀请奖励：金额取配置、自荐/重复/关闭被拒、并发双申
 });
 
 test('签到：按配置时区判定今日、同日重复被拒、请求金额被忽略', async (t) => {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
   await Setting.updateOne({}, { $set: { dailyRewardTimezone: 'Asia/Shanghai', loginRewardCoins: 100 } });
 
   const reg = await register(uniqueEmail('checkin'));
@@ -290,7 +289,7 @@ test('签到：按配置时区判定今日、同日重复被拒、请求金额�
 });
 
 test('广告奖励：次数上限、跨日重置、earned 恒为配置值', async (t) => {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
   await Setting.updateOne({}, {
     $set: {
       maxAdPerDay: 2,
@@ -348,7 +347,7 @@ test('广告奖励：次数上限、跨日重置、earned 恒为配置值', asyn
 
 
 test('签到展示与入账共用时区、连续第八日、断签重置及同日并发幂等', async (t) => {
-  if (mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
   const tz = 'Asia/Shanghai';
   await Setting.updateOne({}, { $set: { dailyRewardTimezone: tz } });
   const reg = await register(uniqueEmail('cycle'));

@@ -8,6 +8,7 @@
  */
 
 const { test, before, after, describe } = require('node:test');
+const { once } = require('node:events');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -18,7 +19,7 @@ const { resolveTestMongoUri, connectTestMongoose, dropGuarded } = require('./hel
 const API_DIR = path.resolve(__dirname, '..');
 const MONGO_URI = resolveTestMongoUri('mongodb://127.0.0.1:27017/lumedrama_test_l44_drq', 'DATA_REQUEST_MONGO_URI');
 const CLIENT_KEY = 'l44-client-key-0123456789';
-const AVATAR_REL = '/uploads/l44-test/avatar.png';
+let uploadDir;
 
 const User = require('../models/User');
 const WatchHistory = require('../models/WatchHistory');
@@ -48,7 +49,8 @@ async function startRouter() {
   const app = express();
   app.use(express.json());
   app.use('/api/client/user', require('../routes/client/user'));
-  server = app.listen(0);
+  server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
   base = `http://127.0.0.1:${server.address().port}/api/client/user`;
 }
 
@@ -59,19 +61,21 @@ before(async () => {
   await connectTestMongoose(MONGO_URI, { serverSelectionTimeoutMS: 10000 });
   await dropGuarded(mongoose.connection);
   await startRouter();
-  const dir = path.join(API_DIR, 'uploads', 'l44-test');
-  fs.mkdirSync(dir, { recursive: true });
+  fs.mkdirSync(path.join(API_DIR, 'uploads'), { recursive: true });
+  uploadDir = fs.mkdtempSync(path.join(API_DIR, 'uploads', 'l44-test-'));
 });
 
 after(async () => {
-  if (server) server.close();
+  if (server?.listening) await new Promise((resolve) => server.close(resolve));
   try {
-    fs.rmSync(path.join(API_DIR, 'uploads', 'l44-test'), { recursive: true, force: true });
-  } catch {}
-  try {
-    await dropGuarded(mongoose.connection);
-  } catch {}
-  await mongoose.disconnect();
+    if (uploadDir) fs.rmSync(uploadDir, { recursive: true, force: true });
+    if (mongoose.connection.readyState === 1) {
+      await Promise.allSettled(Object.values(mongoose.models).map((model) => model.init()));
+      await dropGuarded(mongoose.connection);
+    }
+  } finally {
+    await mongoose.disconnect();
+  }
 });
 
 let seedSeq = 0;
@@ -87,7 +91,7 @@ async function seedDemo() {
     email: `d44_${seedSeq}_${Date.now().toString(36)}@example.test`,
     name: 'D44 Demo',
     password: 'Secret-Passw0rd!',
-    image: AVATAR_REL,
+    image: `/uploads/${path.basename(uploadDir)}/avatar.png`,
     loginType: 1,
   });
   userId = demo._id;
@@ -100,7 +104,7 @@ async function seedDemo() {
   await PaymentHistory.create({ user: demo._id, planType: 'vip', price: 9.9, paymentGateway: 'stripe', status: 'success' });
   await Order.create({ user: demo._id, productType: 'vip', currencyCode: 'USD', amountMinor: 990 });
   await Notification.create({ userId: demo._id, title: '新剧上线' });
-  const avatarAbs = path.join(API_DIR, 'uploads', 'l44-test', 'avatar.png');
+  const avatarAbs = path.join(uploadDir, 'avatar.png');
   fs.writeFileSync(avatarAbs, 'png-bytes');
   return demo;
 }
@@ -193,7 +197,7 @@ test('删除闭环：删除类清空、财务类去标识化留存、头像文�
   assert.ok(payRetention.purpose && payRetention.legalBasis && payRetention.accessScope);
   assert.ok(payRetention.retentionUntil instanceof Date, '留存截止应为日期');
 
-  assert.equal(fs.existsSync(path.join(API_DIR, 'uploads', 'l44-test', 'avatar.png')), false, '本地头像文件应清除');
+  assert.equal(fs.existsSync(path.join(uploadDir, 'avatar.png')), false, '本地头像文件应清除');
 
   // 幂等：重复请求返回同一 requestId，不产生第二条
   const again = await requestDeletion({ _id: demo._id }, { confirm: true });

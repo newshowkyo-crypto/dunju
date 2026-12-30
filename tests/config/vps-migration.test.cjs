@@ -39,6 +39,17 @@ test('L108 VPS 覆盖编排只暴露代理端口并挂载反代配置与状态�
   assert.match(vps, /caddy_config:/, '必须持久化 Caddy 配置状态');
 });
 
+test('VPS 代理只接收生产 Caddyfile 引用的站点与证书变量', () => {
+  const template = read('deploy/vps/Caddyfile.template');
+  const required = new Set([...template.matchAll(/\{\$(\w+)\}/g)].map(([, key]) => key));
+  const caddy = read('deploy/compose.vps.yaml').split(/^  caddy:$/m)[1].split(/^(?:\S|  \w)/m)[0];
+  assert.doesNotMatch(caddy, /^    env_file:/m, '代理不得加载包含业务密钥的整个环境文件');
+  const env = caddy.split(/^    environment:$/m)[1]?.split(/^    \S/m)[0] || '';
+  const variables = [...env.matchAll(/^      (\w+): +(.+)$/gm)];
+  assert.deepEqual(new Set(variables.map(([, key]) => key)), required);
+  for (const [, key, value] of variables) assert.equal(value, '${' + key + ':-}', key);
+});
+
 test('VPS 前台同源转发剧集、播放和上传资源，保留独立 API 和后台边界', () => {
   assert.match(read('deploy/compose.vps.yaml'), /frontend:\s+ports: !override \[\]\s+build:\s+args:\s+NEXT_PUBLIC_H5_SAME_ORIGIN: "1"/);
   for (const [file, host] of [['template', '{$H5_DOMAIN}'], ['localtest', 'h5.local.test']]) {

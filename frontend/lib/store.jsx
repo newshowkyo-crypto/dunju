@@ -59,7 +59,21 @@ export function AppProvider({ children }) {
   // 首帧一律为未登录：服务端渲染与客户端 hydration 必须一致，
   // 否则 user 相关文本（金币、用户名等）会触发 React hydration 不匹配。
   // 登录态在挂载后的 effect 里恢复（先读本地缓存，再用接口校正）。
-  const [user, setUser] = useState(null);
+  const [user, setUserState] = useState(null);
+  // 同一账号也可能重新登录。只在令牌变化时重置会话内表单，不因刷新资料丢失草稿。
+  const sessionToken = useRef('');
+  const [sessionRevision, setSessionRevision] = useState(0);
+  // 登录恢复期间，查单、资料修改等可能已经写入更新的用户数据。
+  const userRevision = useRef(0);
+  const setUser = useCallback((next) => {
+    const token = getToken();
+    if (token !== sessionToken.current) {
+      sessionToken.current = token;
+      setSessionRevision((value) => value + 1);
+    }
+    userRevision.current++;
+    setUserState(next);
+  }, []);
   const [settings, setSettings] = useState(null);
   const [settingsFailed, setSettingsFailed] = useState(false);
   const reloadSettings = useCallback(async () => {
@@ -128,12 +142,14 @@ export function AppProvider({ children }) {
       const session = getToken();
       setUser(session ? getCachedUser() : null);
       if (!session) return;
+      const revision = userRevision.current;
+      const current = () => session === getToken() && revision === userRevision.current;
       fetchProfile().then((res) => {
-        if (session !== getToken() || !res?.status || !res.data) return;
+        if (!current() || !res?.status || !res.data) return;
         persistAuth(res.data);
         setUser(res.data);
       }).catch(() => {
-        if (session === getToken()) showToast(translate(resolved.locale, 'content.loadFailed'), 'error');
+        if (current()) showToast(translate(resolved.locale, 'content.loadFailed'), 'error');
       });
     };
     const storage = (e) => { if (e.key === 'user_token' || e.key === null) restore(); };
@@ -170,7 +186,7 @@ export function AppProvider({ children }) {
     revoke?.then((res) => {
       if (!res?.status && !getToken()) showToast(t('auth.localOnly'), 'error');
     }).catch(() => { if (!getToken()) showToast(t('auth.localOnly'), 'error'); });
-  }, [showToast, t]);
+  }, [setUser, showToast, t]);
 
   const value = {
     lang,
@@ -179,6 +195,7 @@ export function AppProvider({ children }) {
     t,
     user,
     setUser,
+    sessionRevision,
     isAuth: !!user,
     isAnonymous: !!(user && (user.isAnonymouse || user.loginType === 3)),
     settings,

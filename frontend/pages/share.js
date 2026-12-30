@@ -15,6 +15,11 @@ function BackIcon({ className = 'w-5 h-5' }) {
 }
 
 export default function Share() {
+  const { user } = useApp();
+  return <AccountShare key={user?._id} />;
+}
+
+function AccountShare() {
   const router = useRouter();
   const { t, user, isAuth, setUser, mounted, settings, settingsFailed, reloadSettings, isAnonymous } = useApp();
   const { openLogin } = useUI();
@@ -88,13 +93,12 @@ export default function Share() {
       const res = await applyReferral(user._id, code.trim());
       if (token !== getToken()) return;
       if (!res?.status) return setMessage(errorText(res, t));
-      if (res?.status) {
-        setReceived(res.data.reward);
-        setUser({ ...user, hasAppliedReferral: true, coin: res.data.coins });
-        const profile = await fetchProfile(user._id).catch(() => null);
-        if (token === getToken() && profile?.status && profile?.data) setUser(profile.data);
-        setCode('');
-      }
+      const { reward, coins } = res.data;
+      setReceived(reward);
+      setCode('');
+      setUser((prev) => prev?._id === user._id ? { ...prev, hasAppliedReferral: true, coin: coins, coins } : prev);
+      const profile = await fetchProfile(user._id).catch(() => null);
+      if (token === getToken() && profile?.status && profile.data?._id === user._id) setUser(profile.data);
     } catch (e) {
       if (token === getToken()) setMessage(t('share.failed'));
     } finally {

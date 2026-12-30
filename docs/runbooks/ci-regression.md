@@ -23,7 +23,7 @@ cd api && npm run test:selfboot
 # 汇总：node scripts/selfboot-tests.cjs --json out.json
 ```
 
-实现：`api/scripts/selfboot-tests.cjs` 串行执行下列 13 个 `*_SELF_BOOT` 套件，逐个注入开关与固定端口 env，并设置独立 `TEST_RUN_ID`；任一套件非零退出或 `fail>0`，整体退出 1。契约测试：`api/test/selfboot-matrix.test.js`（扫描代码中的 `*_SELF_BOOT` 与矩阵一一对应、端口唯一、文件存在）。
+`api/scripts/selfboot-tests.cjs` 串行执行下列 13 个 `*_SELF_BOOT` 套件，逐个注入开关与固定端口。每次启动都分配独立的 `TEST_RUN_ID`，完整标识在测试库守卫保留的前 20 个字符内。每套须正常退出、实际执行至少一个测试、全部通过且无跳过。统计缺失、跳过或未全部通过时，运行器退出 1。`api/test/selfboot-matrix.test.js` 校验开关覆盖、端口唯一性、文件、运行标识和汇总判定。
 
 | 套件 | 开关 | 端口 |
 | --- | --- | --- |
@@ -41,16 +41,18 @@ cd api && npm run test:selfboot
 | market-checkout | MARKET_CHECKOUT_SELF_BOOT | 18169 |
 | market-admin | MARKET_ADMIN_SELF_BOOT | 18170 |
 
-结果（本次实测）：13/13 套件通过，合计 `102 tests / 102 pass / 0 fail / 0 skipped`，EXIT=0（`evidence/V74-selfboot.log` + `V74-selfboot.json`）。此前默认全量中这 69 个关键支付/退款/媒体/策略用例全部因未开自举而 skip。
+每套通过 `api/test/helpers/selfboot-api.js` 启动仅监听 `127.0.0.1` 的测试 API。子进程通过 IPC 确认实际监听地址和端口后才发健康检查。端口已用时测试会失败，不能借用已有服务。三套策略测试按各自的端口配置访问本次子进程，忽略 `API_TEST_BASE`。支付仅使用 sandbox 或 stub。收尾等待子进程退出，再通过 `dropGuarded` 清理本次隔离库。主服务原有监听默认值保持不变。
+
+V74 历史结果为 13/13 套件通过，合计 `102 tests / 102 pass / 0 fail / 0 skipped`，EXIT=0（`evidence/V74-selfboot.log` + `V74-selfboot.json`）。当时默认全量中有 69 个关键支付、退款、媒体、策略用例因未开自举而跳过。当前用例数以本次 `--json` 汇总为准。
 
 说明：gateway-refunds 与 vip-term 历史默认端口同为 18130，L74 为两者增加 env 覆盖（`L70_API_PORT`/`L28_API_PORT`），vip-term 默认改为 18132，消除并发撞端口风险。
 
 ## 三、语言与浏览器视口场景
 
 ```bash
-# 语言路由 SSR 集成（需 frontend 已 build）
-cd frontend && FRONTEND_LOCALE_SELF_BOOT=1 node --test test/locale.test.cjs
-# 本次：12/12 pass，EXIT=0（V74-locale.log）
+# 从仓库根目录运行 H5 全部测试，包含语言路由 SSR、播放断点、结算文案及跨端契约
+# 需 frontend 已完成构建。语言路由自举仅监听 127.0.0.1，默认端口 18250。
+(cd frontend && FRONTEND_LOCALE_SELF_BOOT=1 node --test --test-concurrency=1 "test/*.test.cjs")
 
 # 端到端矩阵（admin+frontend 已 build，mongo 可用）
 node --test --test-concurrency=1 tests/e2e/operations.spec.cjs tests/e2e/market.spec.cjs
@@ -85,7 +87,7 @@ node --test --test-concurrency=1 tests/e2e/support-browser.spec.cjs
 ## 六、CI 映射（verify.yml）
 
 - backend：mongo:7.0 service → `npm test` → `npm run test:selfboot -- --json api-selfboot.json`（产物上传为 `api-selfboot`）。
-- web：lint/build → 页面冒烟 → `FRONTEND_LOCALE_SELF_BOOT=1` locale 集成 → e2e operations+market（视口单条按原因 skip）→ 第五节的浏览器真机矩阵。
+- web 在三个应用安装完依赖后，从仓库根目录运行 `node --test --test-concurrency=1 "tests/config/*.test.cjs"`，检查配置与部署契约。随后执行语言检查、lint/build、页面冒烟、H5 全部测试（`FRONTEND_LOCALE_SELF_BOOT=1`）、e2e operations+market（视口单条按原因 skip）和第五节的浏览器矩阵。
 - 任一 job 失败，release-gate 禁止发布。
 
 ## 七、数据库生命周期与命名约束

@@ -222,11 +222,11 @@ test('错误语义映射：403 AccessDenied / SignatureDoesNotMatch / 404 NoSuch
   failureMode = '';
 });
 
-test('发布版本写不可变 release + current 指针，回滚可恢复旧版输出', async () => {
+test('发布版本写 release + current 指针，回滚可恢复历史固定地址', async () => {
   objects.clear();
   const created = adapter();
   const videoId = 'sv:abc';
-  const outputsV1 = [{ name: '720p', url: 'https://cdn.example.com/transcoded/releases/sv%3Aabc/v1.json', height: 720 }];
+  const outputsV1 = [{ name: '720p', url: 'https://cdn.example.com/transcoded/sv:abc/720p.mp4', height: 720 }];
   const outputsV2 = [{ name: '720p', url: 'https://cdn.example.com/transcoded/releases/sv%3Aabc/v2.json', height: 720 }];
 
   const publishedV1 = await publishVersion({ adapter: created.adapter, videoId, sourceVersion: 'v1', outputs: outputsV1, visibility: 'private' });
@@ -243,9 +243,10 @@ test('发布版本写不可变 release + current 指针，回滚可恢复旧版�
   assert.equal(rolled.version, 'v1');
   const currentRollback = JSON.parse((await created.adapter.getObject({ key: currentManifestKey(videoId) })).body.toString('utf8'));
   assert.equal(currentRollback.version, 'v1');
+  assert.deepEqual(currentRollback.outputs, outputsV1);
 });
 
-test('publishRenditionFiles：逐档上传、保留 m4v 扩展、写不可变清单与 CDN 地址', async () => {
+test('publishRenditionFiles：逐档上传、保留 m4v 扩展、写版本清单与 CDN 地址', async () => {
   objects.clear();
   const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'g4-renditions-'));
   const mp4Path = path.join(tmp, '720p.mp4');
@@ -269,10 +270,13 @@ test('publishRenditionFiles：逐档上传、保留 m4v 扩展、写不可变清
       result.outputs.map((item) => item.name),
       ['720p', '480p']
     );
-    assert.equal(result.outputs[0].url, 'https://cdn.example.com/transcoded/sv:g4/720p.mp4');
-    assert.equal(result.outputs[1].url, 'https://cdn.example.com/transcoded/sv:g4/480p.m4v');
-    assert.ok(objects.has('transcoded/sv:g4/720p.mp4'));
-    assert.ok(objects.has('transcoded/sv:g4/480p.m4v'));
+    const directory = new URL(result.outputs[0].url).pathname.split('/')[3];
+    assert.match(directory, /^[a-f0-9-]{36}$/);
+    const prefix = `transcoded/sv:g4/${directory}`;
+    assert.equal(result.outputs[0].url, `https://cdn.example.com/${prefix}/720p.mp4`);
+    assert.equal(result.outputs[1].url, `https://cdn.example.com/${prefix}/480p.m4v`);
+    assert.ok(objects.has(`${prefix}/720p.mp4`));
+    assert.ok(objects.has(`${prefix}/480p.m4v`));
 
     const manifest = JSON.parse(objects.get(currentManifestKey('sv:g4')).toString('utf8'));
     assert.equal(manifest.version, 'v7');
@@ -282,6 +286,42 @@ test('publishRenditionFiles：逐档上传、保留 m4v 扩展、写不可变清
   } finally {
     fs.rmSync(tmp, { recursive: true, force: true });
   }
+});
+
+test('换源上传中断、重试和清单回滚均保留旧版实际媒体字节', async (t) => {
+  objects.clear();
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'g4-rollback-'));
+  t.after(() => fs.rmSync(tmp, { recursive: true, force: true }));
+  const videoId = 'sv:rollback';
+  const created = adapter({}, { cdnBase: 'https://cdn.example.com' });
+  const files = ['720p', '480p'].map((rendition) => ({
+    rendition, filePath: path.join(tmp, `${rendition}.mp4`),
+  }));
+  const publish = (sourceVersion, target = created.adapter) => {
+    for (const file of files) fs.writeFileSync(file.filePath, `${sourceVersion}-${file.rendition}`);
+    return publishRenditionFiles({ adapter: target, videoId, sourceVersion, files, cdnBase: created.cdnBase });
+  };
+  const current = () => JSON.parse(objects.get(currentManifestKey(videoId)).toString());
+  const frames = (outputs) => outputs.map(({ url }) => objects.get(new URL(url).pathname.slice(1)).toString());
+  const first = await publish('v1');
+  await assert.rejects(publish('v2', {
+    ...created.adapter,
+    async uploadFile(request) {
+      if (request.key.endsWith('/480p.mp4')) throw new Error('injected upload failure');
+      return created.adapter.uploadFile(request);
+    },
+  }), /injected upload failure/);
+  assert.deepEqual(current(), first.manifest);
+  assert.equal(objects.has(releaseManifestKey(videoId, 'v2')), false);
+  assert.deepEqual(frames(current().outputs), ['v1-720p', 'v1-480p']);
+
+  const second = await publish('v2');
+  assert.deepEqual(frames(current().outputs), ['v2-720p', 'v2-480p']);
+  assert.notEqual(first.outputs[0].url, second.outputs[0].url);
+  await rollbackVersion({ adapter: created.adapter, videoId, sourceVersion: 'v1' });
+  assert.deepEqual(current(), first.manifest);
+  assert.deepEqual(frames(current().outputs), ['v1-720p', 'v1-480p']);
+  assert.deepEqual(frames(second.outputs), ['v2-720p', 'v2-480p']);
 });
 
 test('buildObjectKey 丢弃越界段并规范化编码（保留同级合法段）', () => {

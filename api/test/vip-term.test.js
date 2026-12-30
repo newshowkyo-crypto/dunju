@@ -13,10 +13,8 @@
 
 const { test, before, after, beforeEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
-const path = require('node:path');
-const mongoose = require('mongoose');
-const { resolveTestMongoUri, connectTestMongoose, dropGuarded } = require('./helpers/test-db');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
+const { resolveTestMongoUri, connectTestMongoose, dropGuarded, testDatabaseReady } = require('./helpers/test-db');
 
 const {
   DAY_MS,
@@ -41,7 +39,6 @@ const Setting = require('../models/Setting');
 const MovieSeries = require('../models/MovieSeries');
 const ShortVideo = require('../models/ShortVideo');
 
-const API_DIR = path.resolve(__dirname, '..');
 // L74：与 gateway-refunds 的 18130 错开，端口可覆盖。
 const PORT = Number(process.env.L28_API_PORT || 18132);
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -51,30 +48,10 @@ const CLIENT_KEY = 'l28-client-key';
 let child = null;
 let conn = null;
 
-function log(...args) {
-  console.log('[vip-term]', ...args);
-}
-
 function clientHeaders(token) {
   return token
     ? { key: CLIENT_KEY, Authorization: `Bearer ${token}`, 'Content-Type': 'application/json' }
     : { key: CLIENT_KEY, 'Content-Type': 'application/json' };
-}
-
-async function waitReady(timeoutMs = 30000) {
-  const deadline = Date.now() + timeoutMs;
-  let last = 'no attempt';
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`${BASE}/api/health`);
-      if (res.ok) return;
-      last = `HTTP ${res.status}`;
-    } catch (err) {
-      last = err.message;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`API ${PORT} 未就绪：${last}`);
 }
 
 async function register(email) {
@@ -145,42 +122,20 @@ before(async () => {
   if (process.env.VIP_TERM_SELF_BOOT !== '1') return;
   // L70：本文件在测试进程内直接调用 applyRefund，需与子进程一致的受控网关。
   process.env.PAYMENT_ADAPTER = 'sandbox';
-  child = spawn(process.execPath, ['server.js'], {
-    cwd: API_DIR,
-    env: {
-      ...process.env,
-      PORT: String(PORT),
-      MONGO_URI,
-      CLIENT_KEY,
-      ADMIN_KEY: 'l28-admin-key',
-      JWT_SECRET: 'l28-jwt-secret',
-      PAYMENT_ADAPTER: 'sandbox',
-      NODE_ENV: 'test',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  child.stdout.on('data', (chunk) => log('[api]', String(chunk).trim()));
-  child.stderr.on('data', (chunk) => log('[api:err]', String(chunk).trim()));
-  await waitReady();
-
-  await connectTestMongoose(MONGO_URI);
-  conn = mongoose.connection;
+  conn = await connectTestMongoose(MONGO_URI);
   await dropGuarded(conn);
+  child = await startTestApi({
+    PORT,
+    MONGO_URI,
+    CLIENT_KEY,
+    ADMIN_KEY: 'l28-admin-key',
+    JWT_SECRET: 'l28-jwt-secret',
+    PAYMENT_ADAPTER: 'sandbox',
+  });
 });
 
 after(async () => {
-  if (child && child.exitCode === null && !child.killed) {
-    child.kill('SIGTERM');
-    await Promise.race([
-      new Promise((resolve) => child.once('exit', resolve)),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
-    ]);
-    if (child.exitCode === null) child.kill('SIGKILL');
-  }
-  if (conn) {
-    await dropGuarded(conn);
-    await mongoose.disconnect();
-  }
+  await stopTestApiAndDropDb(child, conn);
 });
 
 let monthly;
@@ -234,7 +189,7 @@ async function seedVipOrder({ userId, intentId, amountMinor = 1999 }) {
 }
 
 test('集成：沙箱开通返回期限，消费者可在套餐页与资料页确认期限和价格', async (t) => {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, process.env.VIP_TERM_SELF_BOOT === '1')) return;
   const reg = await register(uniqueEmail('l28-open'));
   assert.equal(reg.status, 200);
   const token = reg.body.data.token;
@@ -270,7 +225,7 @@ test('集成：沙箱开通返回期限，消费者可在套餐页与资料页�
 });
 
 test('集成：未到期续购在原到期日上叠加，历史流水各留一条', async (t) => {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, process.env.VIP_TERM_SELF_BOOT === '1')) return;
   const user = await User.create({ name: 'Stack', email: uniqueEmail('l28-stack'), password: 'x' });
 
   const first = await grantVip({ userId: user._id, plan: monthly, paymentIntentId: 'pi_l28_stack_1' });
@@ -291,8 +246,38 @@ test('集成：未到期续购在原到期日上叠加，历史流水各留一�
   assert.equal(fresh.planExpiry.getTime(), second.planExpiry.getTime());
 });
 
+test('集成：同一账号并发开通时，重复支付号只记一次，不同支付号都累计期限', async (t) => {
+  if (!testDatabaseReady(t, conn, process.env.VIP_TERM_SELF_BOOT === '1')) return;
+  const user = await User.create({ name: 'Concurrent', email: uniqueEmail('l28-concurrent'), password: 'x' });
+  const buy = (paymentIntentId) => grantVip({
+    userId: user._id, plan: { _id: monthly._id, validityType: 'day', validity: 1 },
+    from: new Date('2040-03-01T00:00:00Z'), paymentIntentId,
+  });
+  const results = await Promise.all([buy('pi_l28_a1'), buy('pi_l28_a1'), buy('pi_l28_a2')]);
+  assert.equal(results.filter((r) => r.duplicate).length, 1);
+  const history = await PaymentHistory.find({ user: user._id }).lean();
+  assert.deepEqual(history.map((row) => row.uniqueId).sort(), ['pi_l28_a1', 'pi_l28_a2']);
+  assert.equal((await User.findById(user._id).lean()).planExpiry.toISOString(), '2040-03-03T00:00:00.000Z');
+});
+
+test('集成：账单校验失败不发放会员，同一支付号修正后可以重试', async (t) => {
+  if (!testDatabaseReady(t, conn, process.env.VIP_TERM_SELF_BOOT === '1')) return;
+  const user = await User.create({ name: 'Retry', email: uniqueEmail('l28-retry'), password: 'x' });
+  const buy = (_id) => grantVip({
+    userId: user._id, plan: { _id, validityType: 'day', validity: 1 },
+    from: new Date('2040-03-01T00:00:00Z'), paymentIntentId: 'pi_l28_retry',
+  });
+  await assert.rejects(buy('invalid-plan-id'), { name: 'ValidationError' });
+  const prior = await User.findById(user._id).lean();
+  assert.equal(prior.isVip, false);
+  assert.equal(prior.planExpiry, null);
+  assert.equal(await PaymentHistory.countDocuments({ user: user._id }), 0);
+  assert.equal((await buy(monthly._id)).planExpiry.toISOString(), '2040-03-02T00:00:00.000Z');
+  assert.equal(await PaymentHistory.countDocuments({ user: user._id }), 1);
+});
+
 test('集成：同一支付意图重放不叠加（grantVip 幂等）', async (t) => {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, process.env.VIP_TERM_SELF_BOOT === '1')) return;
   const user = await User.create({ name: 'Idem', email: uniqueEmail('l28-idem'), password: 'x' });
 
   const first = await grantVip({ userId: user._id, plan: monthly, paymentIntentId: 'pi_l28_same' });
@@ -303,7 +288,7 @@ test('集成：同一支付意图重放不叠加（grantVip 幂等）', async (t
 });
 
 test('集成：已到期后再次购买从当前时间重新起算', async (t) => {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, process.env.VIP_TERM_SELF_BOOT === '1')) return;
   const user = await User.create({ name: 'Rebirth', email: uniqueEmail('l28-rebirth'), password: 'x' });
   await User.updateOne(
     { _id: user._id },
@@ -318,7 +303,7 @@ test('集成：已到期后再次购买从当前时间重新起算', async (t) =
 });
 
 test('集成：月末规则在真实数据上收敛（1/31 → 2/28）', async (t) => {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, process.env.VIP_TERM_SELF_BOOT === '1')) return;
   const user = await User.create({ name: 'Monthend', email: uniqueEmail('l28-monthend'), password: 'x' });
   await User.updateOne(
     { _id: user._id },
@@ -331,7 +316,7 @@ test('集成：月末规则在真实数据上收敛（1/31 → 2/28）', async (
 });
 
 test('集成：全额退款清空唯一授予并留复核记录', async (t) => {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, process.env.VIP_TERM_SELF_BOOT === '1')) return;
   const user = await User.create({ name: 'Revoke', email: uniqueEmail('l28-revoke'), password: 'x' });
   await grantVip({ userId: user._id, plan: monthly, paymentIntentId: 'pi_l28_revoke' });
   const order = await seedVipOrder({ userId: user._id, intentId: 'pi_l28_revoke', amountMinor: 1999 });
@@ -346,7 +331,7 @@ test('集成：全额退款清空唯一授予并留复核记录', async (t) => {
 });
 
 test('集成：退款按授予链回滚（退最新授予恢复到剩余最晚到期日，退光才清空）', async (t) => {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, process.env.VIP_TERM_SELF_BOOT === '1')) return;
   const user = await User.create({ name: 'Chain', email: uniqueEmail('l28-chain'), password: 'x' });
 
   const a = await grantVip({ userId: user._id, plan: monthly, paymentIntentId: 'pi_l28_a' });
@@ -368,7 +353,7 @@ test('集成：退款按授予链回滚（退最新授予恢复到剩余最晚�
 });
 
 test('集成：部分 VIP 退款只登记复核，不撤权', async (t) => {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, process.env.VIP_TERM_SELF_BOOT === '1')) return;
   const user = await User.create({ name: 'Partial', email: uniqueEmail('l28-partial'), password: 'x' });
   await grantVip({ userId: user._id, plan: monthly, paymentIntentId: 'pi_l28_partial' });
   const order = await seedVipOrder({ userId: user._id, intentId: 'pi_l28_partial', amountMinor: 1999 });
@@ -385,7 +370,7 @@ test('集成：部分 VIP 退款只登记复核，不撤权', async (t) => {
 });
 
 test('集成：过期旧记录的展示状态不再挂真（User 保存钩子）', async (t) => {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, process.env.VIP_TERM_SELF_BOOT === '1')) return;
   const user = await User.create({
     name: 'Stale',
     email: uniqueEmail('l28-stale'),
@@ -399,7 +384,7 @@ test('集成：过期旧记录的展示状态不再挂真（User 保存钩子）
 });
 
 test('集成：播放列表 isVip 与会员剧授权和 vipStatus 同口径', async (t) => {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, process.env.VIP_TERM_SELF_BOOT === '1')) return;
   const user = await User.create({
     name: 'Watch',
     email: uniqueEmail('l28-watch'),

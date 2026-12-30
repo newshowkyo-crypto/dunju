@@ -16,7 +16,7 @@ const assert = require('node:assert/strict');
 const path = require('path');
 
 const harness = require('./harness.cjs');
-const { boot, ROOT, createTestConnection } = harness;
+const { boot, ROOT, createTestConnection, expectAttribution } = harness;
 
 const CONSENT_KEY = 'LumeDrama_consent_v1';
 const QUEUE_PREFIX = 'LumeDrama_analytics_queue_v1';
@@ -218,12 +218,6 @@ async function holdAllAttributionRequests(page) {
   };
 }
 
-async function waitAttributionResponse(page, timeout = 15000) {
-  return page
-    .waitForResponse((res) => res.url().includes('/api/client/attribution/event'), { timeout })
-    .catch(() => null);
-}
-
 test('L96 首条在途时撤回：迟到失败不复活、第二条不出网、库内零入库', async (t) => {
   if (!playwright) {
     t.skip('未提供 Playwright，跳过真机验收');
@@ -403,8 +397,7 @@ test('L96 真实登录/退出切换：入库 userId 跟随有效身份，guest �
     const seen = trackAttributionRequests(page);
 
     // 1) 游客落地：无凭证、无本地记录（us 默认授权）→ userId 必须为 null
-    await page.goto('/?region=us');
-    await waitAttributionResponse(page);
+    await expectAttribution(page, () => page.goto('/?region=us'));
     const guestOne = seen.payloads.find((p) => p && p.type === 'landing');
     assert.ok(guestOne, '游客必须产生 landing 请求');
 
@@ -430,8 +423,7 @@ test('L96 真实登录/退出切换：入库 userId 跟随有效身份，guest �
     );
     await setIdentity(page, { token: tokenA, userId: idA });
     await page.evaluate(() => sessionStorage.clear());
-    await page.reload();
-    await waitAttributionResponse(page);
+    await expectAttribution(page, () => page.reload());
     await page.waitForTimeout(500);
 
     const guestAfterLogin = (await queueSnapshot(page))[`${QUEUE_PREFIX}:guest`] || [];
@@ -445,19 +437,17 @@ test('L96 真实登录/退出切换：入库 userId 跟随有效身份，guest �
     // 3) 退出登录：回到游客身份
     await setIdentity(page, {});
     await page.evaluate(() => sessionStorage.clear());
-    await page.reload();
-    await waitAttributionResponse(page);
+    await expectAttribution(page, () => page.reload());
     await page.waitForTimeout(500);
 
     // 4) 登录 B：新身份落地
     await setIdentity(page, { token: tokenB, userId: idB });
     await page.evaluate(() => sessionStorage.clear());
-    await page.reload();
-    await waitAttributionResponse(page);
+    await expectAttribution(page, () => page.reload());
     await page.waitForTimeout(500);
 
     const landingIds = seen.payloads.filter((p) => p && p.type === 'landing').map((p) => p.eventId);
-    assert.ok(landingIds.length >= 4, `应捕获至少 4 条 landing，实际 ${landingIds.length}`);
+    assert.equal(landingIds.length, 4, '每次身份切换只应捕获一条 landing');
     const rows = await conn
       .collection('attributionevents')
       .find({ eventId: { $in: landingIds } })
@@ -504,8 +494,7 @@ test('L97 同页首次授权：DE 冷启动零请求，面板开启分析后同�
       'DE 未授权冷启动不得新增库内事件'
     );
 
-    await enableAnalyticsOnly(page);
-    await waitAttributionResponse(page);
+    await expectAttribution(page, () => enableAnalyticsOnly(page));
     await page.waitForTimeout(800);
     const landings = seen.payloads.filter((p) => p && p.type === 'landing');
     assert.equal(landings.length, 1, '同页授权后应恰好发出一条 landing');
@@ -565,8 +554,7 @@ test('L97 撤回后同页重新授权：只发新 landing，旧事件不复活',
     const context = await browser.newContext({ baseURL: stack.bases.frontend });
     const page = await context.newPage();
     const seen = trackAttributionRequests(page);
-    await page.goto('/?region=us');
-    await waitAttributionResponse(page);
+    await expectAttribution(page, () => page.goto('/?region=us'));
     const firstLanding = seen.payloads.find((p) => p && p.type === 'landing');
     assert.ok(firstLanding, '首次授权会话必须先产生 landing');
 
@@ -574,7 +562,7 @@ test('L97 撤回后同页重新授权：只发新 landing，旧事件不复活',
     assert.deepEqual(await queueSnapshot(page), {}, '撤回必须清空队列');
     const afterWithdraw = seen.count;
 
-    await enableAnalyticsOnly(page); // 同页重新授权
+    await expectAttribution(page, () => enableAnalyticsOnly(page)); // 同页重新授权
     await page.waitForTimeout(1200);
     const landings = seen.payloads.filter((p) => p && p.type === 'landing');
     assert.equal(landings.length, 2, '重新授权只能新增一条 landing');

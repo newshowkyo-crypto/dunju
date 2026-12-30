@@ -10,6 +10,8 @@
  */
 
 const { spawn, spawnSync } = require('node:child_process');
+const { once } = require('node:events');
+const { createServer } = require('node:net');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -25,6 +27,7 @@ const ARTIFACT_DIR = path.join(__dirname, '.artifacts');
 const requireFromApi = createRequire(path.join(API_DIR, 'package.json'));
 // L75：隔离库统一走测试守卫——每次运行独有库名 + 连接/清理前身份校验。
 const { resolveTestMongoUri, createTestConnection, dropGuarded } = require('../../api/test/helpers/test-db');
+const { TEST_MAIL_ENV } = require('../../api/test/helpers/selfboot-api');
 
 const PROFILES = {
   operations: {
@@ -213,20 +216,24 @@ async function dropDatabase(mongoUri) {
   }
 }
 
-async function waitHttp(base, timeoutMs = 60000) {
+async function waitHttp(url, child, timeoutMs = 60000) {
   const deadline = Date.now() + timeoutMs;
   let last = 'no attempt';
   while (Date.now() < deadline) {
+    if (child.exitCode !== null || child.signalCode) {
+      throw new Error(`${child.__tag} 就绪前退出：${child.signalCode || child.exitCode}`);
+    }
     try {
-      const res = await fetch(base + '/', { signal: AbortSignal.timeout(3000) });
-      void res.status;
-      return;
+      const res = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(3000) });
+      await res.body?.cancel();
+      if (res.status === 200 && child.exitCode === null && !child.signalCode) return;
+      last = `HTTP ${res.status}`;
     } catch (err) {
       last = err.message;
     }
     await new Promise((resolve) => setTimeout(resolve, 300));
   }
-  throw new Error(`${base} 未在 ${timeoutMs}ms 内响应：${last}`);
+  throw new Error(`${url} 未在 ${timeoutMs}ms 内就绪：${last}`);
 }
 
 function startProcess(tag, command, args, cwd, env) {
@@ -248,7 +255,7 @@ function startProcess(tag, command, args, cwd, env) {
 }
 
 function stopChild(child) {
-  if (!child || child.exitCode !== null || child.killed) return Promise.resolve();
+  if (!child || child.exitCode !== null || child.signalCode || child.killed) return Promise.resolve();
   return new Promise((resolve) => {
     const timer = setTimeout(() => {
       if (child.exitCode === null) child.kill('SIGKILL');
@@ -305,10 +312,22 @@ class E2EStack {
   }
 
   async start() {
-    await ensureBuilds({
-      frontend: { NEXT_PUBLIC_API_BASE: this.bases.api, NEXT_PUBLIC_CLIENT_KEY: KEYS.CLIENT_KEY },
-      admin: { NEXT_PUBLIC_API_BASE: this.bases.api, NEXT_PUBLIC_ADMIN_KEY: KEYS.ADMIN_KEY },
-    });
+    // 构建与清库前拒绝端口冲突，避免把另一个服务的响应误认为本次启动成功。
+    for (const port of [this.profile.apiPort, this.profile.webPort, this.profile.adminPort]) {
+      const probe = createServer();
+      probe.listen(port, '127.0.0.1');
+      await once(probe, 'listening');
+      await new Promise((resolve) => probe.close(resolve));
+    }
+    // 构建和启动都锁定本次回环 API，避免继承部署环境里的 SSR 地址或同源代理模式。
+    const frontend = {
+      NEXT_PUBLIC_API_BASE: this.bases.api,
+      NEXT_PUBLIC_CLIENT_KEY: KEYS.CLIENT_KEY,
+      SERVER_API_BASE: this.bases.api,
+      NEXT_PUBLIC_H5_SAME_ORIGIN: '0',
+    };
+    const admin = { NEXT_PUBLIC_API_BASE: this.bases.api, NEXT_PUBLIC_ADMIN_KEY: KEYS.ADMIN_KEY };
+    await ensureBuilds({ frontend, admin });
     assertBuildMarkerEnv('frontend', FRONTEND_DIR, this.bases.api);
     assertBuildMarkerEnv('admin', ADMIN_DIR, this.bases.api);
     await dropDatabase(this.mongoUri);
@@ -322,6 +341,7 @@ class E2EStack {
         // L94：邮件链接使用与 harness 端口一致的显式站点源，缺失即失败关闭。
         FRONTEND_URL: this.bases.frontend,
         ADMIN_URL: this.bases.admin,
+        ...TEST_MAIL_ENV,
         PAYMENT_ADAPTER: 'sandbox',
         RATE_LIMIT_MAX: '100000',
         AUTH_RATE_LIMIT_MAX: '10000',
@@ -333,30 +353,25 @@ class E2EStack {
       startProcess(
         'frontend',
         process.execPath,
-        [nextBin(FRONTEND_DIR), 'start', '-p', String(this.profile.webPort)],
+        [nextBin(FRONTEND_DIR), 'start', '-H', '127.0.0.1', '-p', String(this.profile.webPort)],
         FRONTEND_DIR,
-        {
-          NEXT_PUBLIC_API_BASE: this.bases.api,
-          NEXT_PUBLIC_CLIENT_KEY: KEYS.CLIENT_KEY,
-        }
+        frontend
       )
     );
     this.children.push(
       startProcess(
         'admin',
         process.execPath,
-        [nextBin(ADMIN_DIR), 'start', '-p', String(this.profile.adminPort)],
+        [nextBin(ADMIN_DIR), 'start', '-H', '127.0.0.1', '-p', String(this.profile.adminPort)],
         ADMIN_DIR,
-        {
-          NEXT_PUBLIC_API_BASE: this.bases.api,
-          NEXT_PUBLIC_ADMIN_KEY: KEYS.ADMIN_KEY,
-        }
+        admin
       )
     );
 
-    await waitHttp(this.bases.api);
-    await waitHttp(this.bases.frontend);
-    await waitHttp(this.bases.admin);
+    const paths = { api: '/api/ready', frontend: '/shopping', admin: '/login' };
+    for (const child of this.children) {
+      await waitHttp(this.bases[child.__tag] + paths[child.__tag], child);
+    }
     this.log(`stack ready: ${JSON.stringify(this.bases)} mongo=${this.mongoUri}`);
   }
 
@@ -481,7 +496,7 @@ class E2EStack {
 
   async stop() {
     for (const child of this.children) await stopChild(child);
-    await dropDatabase(this.mongoUri).catch(() => {});
+    await dropDatabase(this.mongoUri);
   }
 
   childLog(tag) {
@@ -490,14 +505,43 @@ class E2EStack {
   }
 }
 
+// 先监听再触发导航或授权，避免错过快速响应或把同时发送的留存事件当成落地事件。
+async function expectAttribution(page, trigger, eventId) {
+  const [response] = await Promise.all([
+    page.waitForResponse((res) => {
+      const req = res.request();
+      if (req.method() !== 'POST' || !req.url().endsWith('/api/client/attribution/event')) return false;
+      const payload = req.postDataJSON();
+      return eventId ? payload.eventId === eventId : payload.type === 'landing';
+    }, { timeout: 15000 }),
+    trigger(),
+  ]);
+  assert.equal(response.status(), 200, '归因上报 HTTP 失败');
+  const result = await response.json();
+  assert.equal(result.status, true, '归因上报未被接受');
+  assert.equal(result.data.eventId, response.request().postDataJSON().eventId);
+}
+
 async function boot(profileKey) {
   const stack = new E2EStack(PROFILES[profileKey]);
-  await stack.start();
-  return stack;
+  try {
+    await stack.start();
+    return stack;
+  } catch (error) {
+    if (stack.children.length) {
+      try {
+        await stack.stop();
+      } catch (cleanupError) {
+        throw new AggregateError([error, cleanupError], 'E2E 启动与清理均失败');
+      }
+    }
+    throw error;
+  }
 }
 
 module.exports = {
   boot,
+  expectAttribution,
   dropDatabase,
   ensureBuilds,
   sanitize,

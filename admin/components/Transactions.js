@@ -106,6 +106,10 @@ export default function Transactions({ accountOnly = false, coinOnly = false }) 
       if (!Number.isFinite(span) || span < 0 || span >= 92) return setInvalid(true);
     }
     if (values.reference) values.reference = values.reference.trim();
+    // 相同条件下查询仍需回读最新的支付状态和净额。
+    if (page === 1 && Object.entries(values).every(([key, value]) => value === (params.get(key) || ''))) {
+      return retry();
+    }
     update(values);
   }
 

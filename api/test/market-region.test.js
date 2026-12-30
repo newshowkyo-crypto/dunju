@@ -86,7 +86,7 @@ before(async () => {
   app.use('/api/client/movieSeries', require('../routes/client/movieSeries'));
   app.use('/api/client/shortVideo', require('../routes/client/shortVideo'));
   app.use('/api/client/media', require('../routes/client/media'));
-  server = app.listen(0);
+  server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
 });

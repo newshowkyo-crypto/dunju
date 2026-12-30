@@ -313,10 +313,292 @@ test('L88 H5 真机举报提交 → 隔离库落账', async (t) => {
 });
 
 
+async function episodeAccessFlow(page, { seriesId, userId }) {
+  const zh = require('../../frontend/lib/i18nData.json').zh;
+  const requests = [];
+  let statuses = ['region_blocked', 'unpublished', 'takedown', 'locked'];
+  let allowPurchase = false;
+  await page.addInitScript((key) => localStorage.setItem(key, 'true'), `LumeDrama_auto_unlock_${userId}_${seriesId}`);
+  await page.route(/loadMovieSeriesVideosForUser/, (route) => route.fulfill({ json: {
+    status: true, userInfo: { coin: 100, isVip: false },
+    data: { _id: seriesId, movieSeriesName: '测试剧', vipUnlock: statuses[0] === 'vip_required',
+      videos: statuses.map((playbackStatus, i) => ({
+        _id: String(i + 1).padStart(24, '0'), episodeNumber: i + 1, playbackStatus,
+        isLocked: playbackStatus !== 'unlocked', coin: 10, videoUrl: playbackStatus === 'unlocked' ? '/fixture.mp4' : '',
+      })) },
+  } }));
+  await page.route(/deductCoinForVideoView|viewAdToUnlockVideo/, (route) => {
+    requests.push(route.request().postDataJSON().shortVideoId);
+    if (allowPurchase && route.request().url().includes('deductCoinForVideoView')) {
+      statuses[3] = 'unlocked';
+      return route.fulfill({ json: { status: true, userCoin: 90, data: { newlyUnlocked: true } } });
+    }
+    return route.fulfill({ json: { status: false } });
+  });
+  const open = () => page.goto('/zh-CN/episodes/episode-1-' + seriesId, { waitUntil: 'networkidle' });
+  await open();
+  const lock = page.locator('.ep-lock');
+  const select = async (n) => {
+    const chips = page.locator('.ep-strip button[aria-label]:visible, .episode-chip:visible');
+    await chips.nth(n - 1).click();
+    await page.waitForURL(new RegExp('/episode-' + n + '-'));
+  };
+  for (const n of [1, 2, 3]) {
+    if (n > 1) await select(n);
+    assert.equal(await lock.locator('button').count(), 0, '不可播放集不提供购买入口');
+    assert.ok((await lock.innerText()).includes(zh.playback.unavailable));
+    assert.equal(await page.locator('#unlock-title').count(), 0);
+    assert.deepEqual(requests, []);
+  }
+  await select(4);
+  assert.deepEqual(requests, [String(4).padStart(24, '0')], '已启用自动解锁时只对普通付费集扣币');
+  assert.equal(await lock.locator('button').innerText(), zh.episode.unlockNow);
+  allowPurchase = true;
+  await page.locator('.ep-strip [aria-current="step"]:visible, .episode-chip-active:visible').click();
+  await lock.waitFor({ state: 'detached', timeout: 5000 });
+  assert.deepEqual(requests, Array(2).fill(String(4).padStart(24, '0')), '重选当前集只再请求一次，成功后立即解除付费墙');
+
+  statuses = ['unlocked', 'locked'];
+  await open();
+  let finishPurchase;
+  const pendingPurchase = new Promise((resolve) => { finishPurchase = resolve; });
+  await page.route(/deductCoinForVideoView/, async (route) => {
+    requests.push(route.request().postDataJSON().shortVideoId);
+    await pendingPurchase;
+    statuses[1] = 'unlocked';
+    return route.fulfill({ json: { status: true, userCoin: 80, data: { newlyUnlocked: true } } });
+  }, { times: 1 });
+  await page.route(/likeOrDislikeOfVideo/, (route) => route.fulfill({ json: { status: true } }));
+  try {
+    await Promise.all([
+      page.waitForRequest(/deductCoinForVideoView/),
+      page.locator('.ep-strip button[aria-label]:visible, .episode-chip:visible').nth(1).click(),
+    ]);
+    const [refresh] = await Promise.all([
+      page.waitForResponse(/loadMovieSeriesVideosForUser/),
+      page.getByRole('button', { name: zh.episode.like, exact: true }).first().click(),
+    ]);
+    await refresh.finished();
+  } finally {
+    finishPurchase();
+  }
+  await page.waitForURL(/\/episode-2-/, { timeout: 5000 });
+  await lock.waitFor({ state: 'detached', timeout: 5000 });
+  assert.deepEqual(requests.slice(2), [String(2).padStart(24, '0')], '点赞刷新不取消或重复自动解锁');
+
+  statuses = ['vip_required'];
+  await page.route(/\/user\/fetchProfile/, (route) => route.fulfill({ json: {
+    status: true, data: { _id: userId, isVip: true, coins: 100 },
+  } }));
+  await open();
+  assert.equal(await lock.locator('button').innerText(), zh.episode.vipRequiredCta, '许可结果优先于旧的会员状态');
+
+  // A 的自动解锁仍在途时切换到 B，旧响应不能驱动 B 切集或显示解锁错误。
+  statuses = ['region_blocked', 'locked'];
+  await open();
+  const originalUrl = page.url();
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route(/deductCoinForVideoView/, async (route) => {
+    await held;
+    return route.fulfill({ json: { status: true, userCoin: 90, data: { newlyUnlocked: true } } });
+  });
+  await Promise.all([
+    page.waitForRequest(/deductCoinForVideoView/),
+    page.locator('.ep-strip button[aria-label]:visible, .episode-chip:visible').nth(1).click(),
+  ]);
+  const other = '290000000000000000000088';
+  // B 使用合成会话，片单与清晰度请求也要使用夹具，避免真实鉴权失败把 B 退回访客状态。
+  await page.route(/getAllVideosAddedToMyListByUser/, (route) => route.fulfill({ json: { status: true, data: [] } }));
+  await page.route('**/api/client/media/renditions**', (route) => route.fulfill({
+    json: { status: true, data: { renditions: [] } },
+  }));
+  await page.route(/\/user\/fetchProfile/, (route) => route.fulfill({ json: {
+    status: true, data: { _id: other, coins: 25 },
+  } }));
+  const switched = page.waitForResponse((res) => res.url().includes('loadMovieSeriesVideosForUser') &&
+    res.request().headers().authorization === 'Bearer session-b');
+  await page.evaluate((id) => {
+    localStorage.setItem('user_token', 'session-b');
+    localStorage.setItem('userId', id);
+    localStorage.setItem('user', JSON.stringify({ _id: id, coins: 25 }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'user_token' }));
+  }, other);
+  await switched;
+  const response = page.waitForResponse(/deductCoinForVideoView/);
+  release();
+  await (await response).finished();
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  await page.waitForLoadState('networkidle');
+  assert.equal(await page.evaluate(() => localStorage.getItem('user_token')), 'session-b', '切换后的账号必须保持登录');
+  assert.equal(page.url(), originalUrl, '切换账号后保留当前集');
+  assert.equal(await page.getByText(zh.episode.unlockFailed, { exact: true }).count(), 0);
+}
+
+test('播放页只对可付费的锁集展示解锁入口和触发自动扣币', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    for (const width of [390, 1366]) {
+      const page = await browser.newPage({ baseURL: stack.bases.frontend, locale: 'zh-CN', viewport: { width, height: 844 } });
+      await page.addInitScript(initScript, { token: seeded.userToken, userId: seeded.userId });
+      await episodeAccessFlow(page, seeded);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+async function collectionNavigationFlow(page, { seriesId }, delayedRead = false) {
+  const movie = { _id: seriesId, name: '跨页收藏测试剧' };
+  let releaseWrite;
+  let releaseRead;
+  const write = new Promise((resolve) => { releaseWrite = resolve; });
+  const read = new Promise((resolve) => { releaseRead = resolve; });
+  let saving = false;
+  let saved = false;
+  let reads = 0;
+  await page.route(/getContentBySearch/, (route) => route.fulfill({
+    json: { status: true, searchData: [movie], total: 1 },
+  }));
+  await page.route(/getAllVideosAddedToMyListByUser/, async (route) => {
+    const data = saved ? [movie] : [];
+    if (saving && ++reads === 1 && delayedRead) await read;
+    await route.fulfill({ json: { status: true, data } });
+  });
+  await page.route(/videoAddedToMyListByUser/, async (route) => {
+    saving = true;
+    await write;
+    saved = route.request().postDataJSON().inList;
+    await route.fulfill({ json: { status: true, data: { inList: saved } } });
+  });
+  try {
+    await page.goto('/zh-CN/search?keyword=collection', { waitUntil: 'networkidle' });
+    const sent = page.waitForRequest(/videoAddedToMyListByUser/);
+    await page.locator('.search-page-results .film-save').first().click();
+    await sent;
+    const loading = page.waitForRequest(/getAllVideosAddedToMyListByUser/);
+    await page.locator('a[href$="/my-list"]:visible').first().click();
+    await loading;
+    if (!delayedRead) await page.locator('.library-page .catalog-empty h2').waitFor();
+    releaseWrite();
+    const title = page.locator('.library-grid h2');
+    await title.waitFor({ timeout: 5000 });
+    releaseRead();
+    await page.waitForLoadState('networkidle');
+    assert.equal(await title.innerText(), movie.name);
+    assert.equal(reads, 2, '切页后仅补读一次，过期的列表不能覆盖已完成的收藏');
+  } finally {
+    releaseWrite();
+    releaseRead();
+  }
+}
+
+test('收藏未完成时切换到我的列表，旧列表先到或后到都能显示新收藏', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    for (const delayed of [false, true]) {
+      const page = await browser.newPage({ baseURL: stack.bases.frontend, locale: 'zh-CN', viewport: { width: 1366, height: 844 } });
+      await page.addInitScript(initScript, { token: seeded.userToken, userId: seeded.userId });
+      await collectionNavigationFlow(page, seeded, delayed);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+async function historyResumeFlow(page, { seriesId, userId, videoId }) {
+  const zh = require('../../frontend/lib/i18nData.json').zh;
+  const key = 'LumeDrama_resume:' + userId;
+  const historyKey = 'LumeDrama_watch_history:' + userId;
+  const movedId = '290000000000000000000034';
+  const otherSeries = '290000000000000000000035';
+  const deletedId = '290000000000000000000036';
+  const stale = {
+    _id: seriesId, name: '测试剧', currentEpisode: 3, videoId: movedId,
+    movieSeries: { _id: seriesId, name: '测试剧' }, watchedAt: '2026-12-11T10:02:00Z',
+  };
+  await page.addInitScript(({ historyKey, stale }) => {
+    if (location.pathname.endsWith('/genres')) localStorage.setItem(historyKey, JSON.stringify([stale]));
+  }, { historyKey, stale });
+  const resume = () => page.evaluate((k) => JSON.parse(localStorage.getItem(k) || '[]'), key);
+  let seconds = 18;
+  await page.route(/movieSeries\/fetchMediaCollection.*userId=/, (route) => route.fulfill({ json: {
+    status: true, removedVideoIds: [deletedId], videos: [{
+      _id: otherSeries, name: '新归属剧', currentEpisode: 2, videoId: movedId,
+      currentWatchTime: 4, watchedAt: '2026-12-11T10:03:00Z',
+    }, {
+      _id: seriesId, name: '测试剧', currentEpisode: 1, videoId,
+      currentWatchTime: seconds, watchedAt: '2026-12-11T10:01:00Z',
+    }],
+  } }));
+  await page.goto('/zh-CN/genres', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: zh.navigation.history, exact: true }).click();
+  const quick = page.locator('#quick-library .quick-title');
+  await quick.filter({ hasText: '新归属剧' }).waitFor();
+  assert.equal(await quick.count(), 2);
+  assert.match(await quick.first().getAttribute('href'), new RegExp('/episode-2-.*-' + otherSeries + '$'));
+  assert.match(await quick.last().getAttribute('href'), new RegExp('/episode-1-.*-' + seriesId + '$'), '原剧保留有效集数');
+  await quick.last().click();
+  await page.waitForURL(/\/episode-1-/);
+  await page.locator('.episode-chip:visible').first().waitFor();
+  assert.deepEqual(await resume(), [{ videoId, seconds }], '顶栏历史从云端断点续播');
+  await page.goto('/zh-CN/genres', { waitUntil: 'networkidle' });
+  await page.getByRole('button', { name: zh.navigation.history, exact: true }).click();
+  await quick.filter({ hasText: '新归属剧' }).waitFor();
+  // 另一标签页在顶栏打开后重新观看同一集，较新的断点也可能比原断点小。
+  await page.evaluate(({ historyKey, stale, key, videoId }) => {
+    localStorage.setItem(historyKey, JSON.stringify([{ ...stale, videoId, currentEpisode: 1, watchedAt: '2026-12-11T10:05:00Z' }]));
+    localStorage.setItem(key, JSON.stringify([{ videoId, seconds: 7 }]));
+  }, { historyKey, stale, key, videoId });
+  await quick.last().click();
+  await page.waitForURL(/\/episode-1-/);
+  await page.locator('.episode-chip:visible').first().waitFor();
+  assert.deepEqual(await resume(), [{ videoId, seconds: 7 }], '点击旧历史不能回写覆盖另一标签页刚保存的断点');
+  seconds = 0;
+  const newer = { videoId: movedId, seconds: 23 };
+  await page.evaluate(({ historyKey, stale, key, newer }) => {
+    localStorage.setItem(historyKey, JSON.stringify([{ ...stale, watchedAt: '2026-12-11T10:04:00Z' }]));
+    localStorage.setItem(key, JSON.stringify([newer, ...JSON.parse(localStorage.getItem(key))]));
+  }, { historyKey, stale, key, newer });
+  await page.goto('/zh-CN/my-list?tab=history', { waitUntil: 'networkidle' });
+  const cards = page.locator('.library-link');
+  assert.equal(await cards.count(), 2);
+  assert.match(await cards.first().getAttribute('href'), new RegExp('/episode-2-.*-' + otherSeries + '$'));
+  assert.match(await cards.first().innerText(), /0:23/, '修正归属时保留本机更新的断点');
+  await cards.last().click();
+  await page.waitForURL(/\/episode-1-/);
+  await page.locator('.episode-chip:visible').first().waitFor();
+  assert.deepEqual(await resume(), [newer], '已看完的历史只清除对应视频的断点');
+
+  const localRecord = { ...stale, videoId: deletedId, watchedAt: '2026-12-11T10:05:00Z' };
+  await page.evaluate(([k, row]) => localStorage.setItem(k, JSON.stringify([row])), [historyKey, localRecord]);
+  await page.goto('/zh-CN/my-list?tab=history', { waitUntil: 'networkidle' });
+  const original = cards.filter({ hasText: '测试剧' });
+  assert.match(await original.getAttribute('href'), /\/episode-1-/, '已删集不能覆盖同剧仍可播放的历史');
+  const offline = { ...localRecord, videoId: '290000000000000000000037', currentEpisode: 4 };
+  await page.evaluate(([k, row]) => localStorage.setItem(k, JSON.stringify([row])), [historyKey, offline]);
+  await page.reload({ waitUntil: 'networkidle' });
+  assert.match(await original.getAttribute('href'), /\/episode-4-/, '未同步的本机新进度仍可续播');
+}
+
+test('顶栏和我的列表使用同一账号的最近观看断点', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    const page = await browser.newPage({ baseURL: stack.bases.frontend, locale: 'zh-CN', viewport: { width: 1366, height: 844 } });
+    await page.addInitScript(initScript, { token: seeded.userToken, userId: seeded.userId });
+    await historyResumeFlow(page, seeded);
+  } finally {
+    await browser.close();
+  }
+});
+
 async function walletFlow(page) {
   let reads = 0;
   const rows = Array.from({ length: 21 }, (_, i) => ({
     _id: String(i), planType: i ? 'coin' : 'vip', coin: 100, price: 14.99, amountMinor: 799,
+    ...(i < 2 ? { bonusCoin: 10 } : {}),
     paymentGateway: 'Stripe', uniqueId: 'demo_purchase_wallet_' + i + '-abcdef0123456789',
     displayCurrency: { proven: true, code: 'USD', symbol: '$' },
     refundedAmountMinor: i ? 0 : 300, refundStatus: i ? 'none' : 'partial', createdAt: '2026-12-11T02:00:00.000Z',
@@ -334,6 +616,9 @@ async function walletFlow(page) {
   assert.equal(await articles.count(), 20);
   const first = await articles.first().innerText();
   assert(first.includes('$7.99') && first.includes('$3.00'));
+  assert.equal(await articles.nth(0).locator('dd').last().textContent(), '+100', '会员交易不叠加金币套餐赠币');
+  assert.equal(await articles.nth(1).locator('dd').last().textContent(), '+110', '金币套餐显示实收金币');
+  assert.equal(await articles.nth(2).locator('dd').last().textContent(), '+100', '兼容没有赠币的历史订单');
   await page.locator('.wallet-result button').click();
   await page.locator('.wallet-result [role=alert]').waitFor();
   assert.equal(await articles.count(), 20);
@@ -378,6 +663,213 @@ test('钱包翻页失败后恢复、深链保留与八种账本收支核对', as
   }
 });
 
+async function rewardFlow(page, { userId }, referral, switchAccount) {
+  const otherId = '290000000000000000000088';
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route(/\/api\/client\//, (route) => route.fulfill({ json: { status: true, data: [] } }));
+  await page.route(/retrieveSettingsForUser/, (route) => route.fulfill({ json: {
+    status: true, setting: { referralRewardSwitch: true, referralRewardCoins: 5 },
+  } }));
+  await page.route(/\/user\/fetchProfile/, async (route) => {
+    if (new URL(route.request().url()).searchParams.has('userId')) {
+      if (referral && switchAccount) await held;
+      return route.fulfill({ json: { status: false } });
+    }
+    const other = route.request().headers().authorization === 'Bearer session-b';
+    const coins = other ? 20 : 10;
+    return route.fulfill({ json: { status: true, data: {
+      _id: other ? otherId : String(userId), loginType: 1, coin: coins, coins,
+    } } });
+  });
+  await page.route(/getDailyRewardCoinByUser/, (route) => route.fulfill({ json: {
+    status: true, day: 1, streak: 0, claimed: false, data: [{ day: 1, reward: 5 }],
+  } }));
+  await page.route(/handleDailyCheckInReward|validateAndApplyReferralCode/, async (route) => {
+    if (!referral && switchAccount) await held;
+    return route.fulfill({ json: { status: true, data: { coins: 15, reward: 5, streak: 1 } } });
+  });
+  await page.goto(referral ? '/zh-CN/share?ref=INVITE' : '/zh-CN/rewards', { waitUntil: 'networkidle' });
+  const submit = page.locator(referral ? '.invite-page form button' : '.checkin-board .benefit-primary');
+  const profile = /\/user\/fetchProfile\?userId=/;
+  if (!switchAccount) {
+    const refreshed = page.waitForResponse(profile);
+    await submit.click();
+    await refreshed;
+    await page.locator(referral ? '.invite-page [role=status] a' : '.benefits-content header a').click();
+    assert.equal(await page.locator('.wallet-stats strong').first().textContent(), '15', '资料刷新失败仍展示发奖接口返回的余额');
+    return;
+  }
+
+  const delayed = referral ? profile : /handleDailyCheckInReward/;
+  await Promise.all([page.waitForRequest(delayed), submit.click()]);
+  if (referral) await page.locator('.invite-page [role=status] a').waitFor();
+  await page.evaluate((id) => {
+    localStorage.setItem('user_token', 'session-b');
+    localStorage.setItem('userId', id);
+    localStorage.setItem('user', JSON.stringify({ _id: id, coins: 20 }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'user_token' }));
+  }, otherId);
+  if (referral) await page.locator('#invite-code').fill('SECOND');
+  else await page.locator('.benefits-content header a').filter({ hasText: '20' }).waitFor();
+  await submit.waitFor();
+  const available = await submit.isEnabled();
+  const response = page.waitForResponse(delayed);
+  release();
+  await (await response).finished();
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  if (referral) assert.equal(await page.locator('#invite-code').inputValue(), 'SECOND', '迟到的资料响应不清空新账号输入');
+  assert.ok(available, '新账号的操作不等待旧账号返回');
+  assert.equal(await page.locator('.reward-message').count(), 0);
+}
+
+test('签到、邀请发奖后余额保持一致，切换账号时互不阻塞', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    for (const referral of [false, true]) {
+      for (const switchAccount of [false, true]) {
+        const page = await browser.newPage({
+          baseURL: stack.bases.frontend, locale: 'zh-CN', viewport: { width: 390, height: 844 },
+        });
+        await page.addInitScript(initScript, { token: seeded.userToken, userId: seeded.userId });
+        await rewardFlow(page, seeded, referral, switchAccount);
+        await page.close();
+      }
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+async function walletRefundFlow(page, { userId }, delayedRestore = false) {
+  const key = 'pendingCheckout.' + userId;
+  const wallet = require('../../frontend/lib/i18nData.json').zh.wallet;
+  await page.addInitScript((k) => localStorage.setItem(k, 'abcdef0123456789abcdef0123456789'), key);
+  let refunded = false;
+  let reads = 0;
+  let release;
+  const restore = new Promise((resolve) => { release = resolve; });
+  await page.route(/\/user\/fetchProfile/, async (route) => {
+    const coins = refunded ? 0 : 110;
+    if (delayedRestore && !new URL(route.request().url()).searchParams.has('userId')) await restore;
+    return route.fulfill({ json: {
+      status: true, data: { _id: String(userId), name: '测试用户', coins, loginType: 1 },
+    } });
+  });
+  await page.route(/fetchCoinplanHistoryOfUser/, (route) => {
+    reads++;
+    return route.fulfill({ json: { status: true, hasMore: false, data: [{
+      _id: 'refund', planType: 'coin', coin: 100, bonusCoin: 10, amountMinor: 799,
+      displayCurrency: { proven: true, code: 'USD', symbol: '$' },
+      refundedAmountMinor: refunded ? 799 : 0, refundStatus: refunded ? 'full' : 'none',
+    }] } });
+  });
+  await page.route(/fetchPaymentStatus/, (route) => {
+    refunded = true;
+    return route.fulfill({ json: { status: true, data: { state: 'refunded', productType: 'coin' } } });
+  });
+  await page.goto('/zh-CN/account/wallet', { waitUntil: delayedRestore ? 'domcontentloaded' : 'networkidle' });
+  const balance = page.locator('.wallet-stats strong').first();
+  assert.equal(await balance.textContent(), delayedRestore ? '100' : '110');
+  await page.locator('.wallet-history article').waitFor();
+  assert.equal(await page.locator('.wallet-refund').count(), 0);
+  await page.locator('.payment-notice.pending button').first().click();
+  await page.getByText(wallet.refunded, { exact: true }).waitFor();
+  await page.locator('.wallet-refund').waitFor();
+  await page.waitForFunction(() => document.querySelector('.wallet-stats strong')?.textContent === '0');
+  assert.equal(await page.evaluate((k) => localStorage.getItem(k), key), null);
+  assert.equal(await balance.textContent(), '0', '退款确认后余额应立即更新');
+  assert.equal(reads, 2, '查单后重新获取最新流水');
+  assert.equal(await page.locator('.wallet-refund dt').textContent(), wallet.full);
+  assert.equal(await page.locator('.wallet-refund dd').textContent(), '$7.99');
+  if (delayedRestore) {
+    const response = page.waitForResponse(/\/user\/fetchProfile$/);
+    release();
+    await (await response).finished();
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    assert.equal(await balance.textContent(), '0', '较早发起的登录恢复不能覆盖已确认退款后的余额');
+    assert.equal(await page.evaluate(() => JSON.parse(localStorage.getItem('user')).coins), 0);
+  }
+}
+
+test('钱包查单确认退款后刷新余额和交易记录', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    for (const delayedRestore of [false, true]) {
+      const page = await browser.newPage({
+        baseURL: stack.bases.frontend, locale: 'zh-CN', viewport: { width: 390, height: 844 },
+      });
+      await page.addInitScript(initScript, { token: seeded.userToken, userId: seeded.userId });
+      await walletRefundFlow(page, seeded, delayedRestore);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+async function checkoutSessionFlow(page, { userId }) {
+  const otherId = '290000000000000000000088';
+  const key = 'pendingCheckout.' + userId;
+  const otherKey = 'pendingCheckout.' + otherId;
+  const first = 'a'.repeat(32);
+  const second = 'b'.repeat(32);
+  const newer = 'c'.repeat(32);
+  await page.addInitScript(([k, value]) => localStorage.setItem(k, value), [key, first]);
+  await page.route(/\/api\/client\//, (route) => route.fulfill({ json: { status: true, data: [] } }));
+  await page.route(/\/user\/fetchProfile/, (route) => {
+    const other = route.request().headers().authorization === 'Bearer session-b';
+    return route.fulfill({ json: { status: true, data: {
+      _id: other ? otherId : String(userId), coins: other ? 222 : 111, loginType: 1,
+    } } });
+  });
+  let releaseA, releaseB;
+  const heldA = new Promise((resolve) => { releaseA = resolve; });
+  const heldB = new Promise((resolve) => { releaseB = resolve; });
+  await page.route(/fetchPaymentStatus/, async (route) => {
+    const attempt = new URL(route.request().url()).searchParams.get('checkoutAttempt');
+    await (attempt === first ? heldA : heldB);
+    return route.fulfill({ json: { status: true, data: { state: 'canceled', productType: 'coin' } } });
+  });
+  await page.goto('/zh-CN/account/wallet', { waitUntil: 'networkidle' });
+  const check = page.locator('.payment-notice.pending button').first();
+  const start = (attempt) => Promise.all([page.waitForRequest('**/fetchPaymentStatus?checkoutAttempt=' + attempt), check.click()]);
+  await start(first);
+  await page.evaluate(({ otherId, key, newer, otherKey, second }) => {
+    localStorage.setItem(key, newer);
+    localStorage.setItem(otherKey, second);
+    localStorage.setItem('user_token', 'session-b');
+    localStorage.setItem('userId', otherId);
+    localStorage.setItem('user', JSON.stringify({ _id: otherId, coins: 200 }));
+    window.dispatchEvent(new StorageEvent('storage', { key: 'user_token' }));
+  }, { otherId, key, newer, otherKey, second });
+  await page.waitForFunction(() => document.querySelector('.wallet-stats strong')?.textContent === '222');
+  assert.ok(await check.isEnabled(), '新账号可以独立查单');
+  await start(second);
+  const response = page.waitForResponse('**/fetchPaymentStatus?checkoutAttempt=' + first);
+  releaseA();
+  await (await response).finished();
+  await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  assert.equal(await page.evaluate((k) => localStorage.getItem(k), key), newer, '旧结果不得清除新请求号');
+  assert.ok(await check.isDisabled(), '旧账号返回不能释放当前账号的查单锁');
+  releaseB();
+  await page.locator('.payment-notice.error').waitFor();
+  assert.equal(await page.evaluate((k) => localStorage.getItem(k), otherKey), null);
+}
+
+test('切换账号时两个待确认订单的查询状态独立', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    const page = await browser.newPage({
+      baseURL: stack.bases.frontend, locale: 'zh-CN', viewport: { width: 390, height: 844 },
+    });
+    await page.addInitScript(initScript, { token: seeded.userToken, userId: seeded.userId });
+    await checkoutSessionFlow(page, seeded);
+  } finally {
+    await browser.close();
+  }
+});
+
 // 浏览器在本地模拟支付表单和异步确认，真实订单与幂等性由 payment-intent.test.js 独立校验。
 async function checkoutFlow(page) {
   page.setDefaultTimeout(8000);
@@ -390,7 +882,12 @@ async function checkoutFlow(page) {
   }));
   let missing = true;
   let webEnabled = true;
+  let unavailable = false;
+  const offered = (rows) => unavailable
+    ? rows.map((row) => ({ ...row, available: false, amountMinor: null, offerAmountMinor: null })) : rows;
   let submitted = 0;
+  const rejectedAttempts = new Set();
+  let confirmedPrice;
   let pending = true;
   let attempt;
   let lastReadAt = '';
@@ -401,14 +898,24 @@ async function checkoutFlow(page) {
         providers: [{ id: 'stripe', name: 'Stripe', state: 'available', purchasable: true }] },
       stripePublishableKey: 'pk_test_offline' },
   } }));
-  await page.route(/fetchCoinplanByUser/, (route) => route.fulfill({ json: { status: true, data: coins } }));
+  await page.route(/fetchCoinplanByUser/, (route) => route.fulfill({ json: { status: true, data: offered(coins) } }));
   await page.route(/fetchVipPlanByUser/, (route) => missing
-    ? route.abort() : route.fulfill({ json: { status: true, vipPlan: plans } }));
+    ? route.abort() : route.fulfill({ json: { status: true, vipPlan: offered(plans) } }));
   await page.route(/processStripe(Vip)?Payment/, (route) => {
-    submitted++;
     const payload = route.request().postDataJSON();
     assert.equal(payload.token, 'pm_offline');
     assert.match(payload.checkoutAttempt, /^[0-9a-f]{32}$/);
+    assert.ok(!rejectedAttempts.has(payload.checkoutAttempt), '明确拒绝后须生成新的请求号');
+    if (rejectedAttempts.size < 2) {
+      rejectedAttempts.add(payload.checkoutAttempt);
+      const selected = [...coins, ...plans].find((row) => row._id === (payload.coinPlanId || payload.vipPlanId));
+      confirmedPrice = { expected: selected.offerAmountMinor || selected.amountMinor, sent: payload.expectedAmountMinor };
+      if (rejectedAttempts.size === 2) {
+        return route.fulfill({ status: 409, json: { status: false, code: 'CHECKOUT_PRICE_CHANGED' } });
+      }
+      return route.fulfill({ status: 400, json: { status: false, code: 'CHECKOUT_NOT_ALLOWED' } });
+    }
+    submitted++;
     attempt = payload.checkoutAttempt;
     return route.fulfill({ json: { status: true, requires_action: true,
       payment_intent_client_secret: 'demo', data: { orderId: '123456789012345678901234', payment_state: 'requires_action' } } });
@@ -419,10 +926,22 @@ async function checkoutFlow(page) {
   });
   await page.goto('/shopping', { waitUntil: 'networkidle' });
   await page.locator('.offer-notice[role=alert]').waitFor();
+  assert.equal(await page.locator('.pk[aria-pressed=true]').count(), 1);
   missing = false;
+  unavailable = true;
+  await page.locator('.offer-notice button').click();
+  await page.locator('.offer-notice[role=status]').waitFor();
+  assert.equal(await page.locator('.pk,.paymem__plan,.shop-pay').count(), 0, '无报价时不展示套餐或付款入口');
+  unavailable = false;
   await page.locator('.offer-notice button').click();
   await page.locator('.paymem__plan').first().waitFor();
   assert.equal(await page.locator('.paymem__plan').count(), plans.length);
+  assert.equal(await page.locator('.pk[aria-pressed=true]').count(), 1, '重试恢复时保留金币购买类型');
+  // 旧 VIP 响应可能带 bonusCoin，会员只授予期限，金币套餐仍展示所赠金币。
+  await page.locator('.paymem__plan').first().click();
+  const perks = await page.locator('.paymem__perks').innerText();
+  assert.equal(await page.locator('.pk__bonus').count(), coins.length);
+  await page.locator('.pk--best').click();
   await page.locator('.shop-pay').click();
   await page.locator('.shop-stripe [role=alert]').waitFor();
   const pay = page.locator('.shop-stripe .btn-primary');
@@ -433,12 +952,53 @@ async function checkoutFlow(page) {
         const handlers = {};
         return { on: (name, handler) => { handlers[name] = handler; }, mount: () => handlers.ready(), destroy() {} };
       } }),
-      createPaymentMethod: async () => ({ paymentMethod: { id: 'pm_offline' } }),
+      createPaymentMethod: async () => {
+        if (window.holdMethod) await new Promise((resolve) => { window.releaseMethod = resolve; });
+        return { paymentMethod: { id: 'pm_offline' } };
+      },
       confirmCardPayment: async () => ({ paymentIntent: { status: 'succeeded' } }),
     });
   });
   await page.locator('.shop-stripe [role=alert] button').click();
   await page.waitForFunction(() => document.querySelector('.shop-stripe .btn-primary')?.disabled === false);
+
+  // 两个标签页同时准备付款，另一个页面先拿到请求号。
+  const other = await page.context().newPage();
+  await other.route('**/pending-sync', (route) => route.fulfill({ contentType: 'text/html', body: '<title>sync</title>' }));
+  await other.goto('/pending-sync');
+  await page.bringToFront();
+  const key = await page.evaluate(() => 'pendingCheckout.' + localStorage.getItem('userId'));
+  const earlier = '9'.repeat(32);
+  await page.evaluate(() => { window.holdMethod = true; });
+  await pay.click();
+  await page.waitForFunction(() => !!window.releaseMethod);
+  await other.evaluate(([k, id]) => localStorage.setItem(k, id), [key, earlier]);
+  await page.evaluate(() => { window.holdMethod = false; window.releaseMethod(); });
+  await page.locator('.payment-notice').waitFor();
+  assert.equal(rejectedAttempts.size, 0, '已有待查订单时，迟到的支付方式不能再次发起付款');
+  assert.equal(await page.evaluate((k) => localStorage.getItem(k), key), earlier);
+  await page.locator('.payment-notice.pending button:enabled').first().waitFor();
+  assert.ok(await pay.isDisabled());
+  await other.evaluate((k) => localStorage.removeItem(k), key);
+  await page.locator('.payment-notice.pending').waitFor({ state: 'hidden' });
+  await other.evaluate(([k, id]) => localStorage.setItem(k, id), [key, earlier]);
+  await page.locator('.payment-notice.pending').waitFor();
+  assert.ok(await pay.isDisabled(), '空闲页也同步另一标签页新增的待确认订单');
+  await other.evaluate((k) => localStorage.removeItem(k), key);
+  await page.locator('.payment-notice.pending').waitFor({ state: 'hidden' });
+  await other.close();
+  assert.ok(await pay.isEnabled());
+
+  await pay.click();
+  await page.locator('.payment-notice.error').waitFor();
+  assert.equal(confirmedPrice.sent, confirmedPrice.expected, '提交确认的价格应与页面显示一致');
+  assert.equal(await page.evaluate(() => localStorage.getItem('pendingCheckout.' + localStorage.getItem('userId'))), null);
+  assert.ok(await pay.isEnabled(), '报价被明确拒绝后不留下待确认订单');
+  await pay.click();
+  const priceChanged = require('../../frontend/lib/i18nData.json').zh.wallet.priceChanged;
+  await page.getByText(priceChanged, { exact: true }).waitFor();
+  assert.equal(await page.locator('.payment-notice.pending').count(), 0);
+  assert.equal(submitted, 0, '价格冲突后不自动重试');
   await pay.evaluate((node) => { node.click(); node.click(); });
   await page.locator('.payment-notice.pending').waitFor();
   assert.equal(submitted, 1);
@@ -446,13 +1006,42 @@ async function checkoutFlow(page) {
   await page.reload({ waitUntil: 'networkidle' });
   await page.locator('.payment-notice.pending').waitFor();
   pending = false;
+  // 查单确认成功后单独模拟资料刷新失败，不允许重新提交同一笔购买。
+  await page.route(/\/user\/fetchProfile\?userId=/, (route) => route.abort(), { times: 1 });
   await page.locator('.payment-notice button').first().click();
-  await page.locator('.payment-notice.success').waitFor();
+  const profilePending = require('../../frontend/lib/i18nData.json').zh.wallet.profilePending;
+  await page.getByText(profilePending, { exact: true }).waitFor();
+  assert.equal(await page.locator('.payment-notice.success').count(), 1);
+  assert.ok(await page.locator('.shop-pay').isDisabled());
+  await page.locator('.shop-pay').evaluate((node) => node.click());
+  assert.equal(await page.locator('.shop-stripe').count(), 0);
   assert.equal(submitted, 1);
   await page.goto('/account/vip', { waitUntil: 'networkidle' });
   await page.locator('.mplan--hero').waitFor();
   assert.equal(await page.locator('.mplan--hero .mplan__save').count(), 0);
+  const offers = await page.locator('.mplan,.mbpay').allInnerTexts();
+  assert.doesNotMatch([perks, ...offers].join('\n'), /赠送\s*\d+\s*币|套餐赠送金币/, '会员页面和结算摘要不得承诺未发放的赠币');
   await page.locator('.mbpay .paychannel').waitFor();
+  assert.equal(await page.locator('.orderline__total').innerText(), '$10.00');
+  await page.locator('.mplan').nth(1).click();
+  assert.equal(await page.locator('.orderline__total').innerText(), '$26.00');
+
+  // 旧版套餐仅提供主单位金额，卡片、均价和付款摘要须使用同一价格。
+  await page.route(/fetchVipPlanByUser/, (route) => route.fulfill({ json: { status: true, vipPlan: [
+    { _id: 'month', validity: 1, validityType: 'month', price: 12, offerPrice: 9.99 },
+    { _id: 'year', validity: 1, validityType: 'year', price: 120 },
+  ] } }));
+  await page.route(/fetchCoinplanByUser/, (route) => route.fulfill({ json: { status: true, data: [
+    { _id: 'legacy', coin: 120, price: 4.99, amountMinor: null, offerAmountMinor: null },
+  ] } }));
+  await page.reload({ waitUntil: 'networkidle' });
+  assert.match(await page.locator('.mplan--hero .mplan__price').innerText(), /\$9\.99/);
+  assert.equal(await page.locator('.orderline__total').innerText(), '$9.99');
+  assert.match(await page.locator('.mbpay .paybtn').innerText(), /\$9\.99/);
+  assert.match(await page.locator('.paybtn').last().innerText(), /\$4\.99/);
+  await page.goto('/shopping', { waitUntil: 'networkidle' });
+  assert.match(await page.locator('.paymem__sub').last().innerText(), /\$10\.00/);
+  assert.match(await page.locator('.pk').first().innerText(), /\$4\.99/);
   webEnabled = false;
   for (const path of ['/shopping', '/account/vip']) {
     await page.goto(path, { waitUntil: 'networkidle' });
@@ -538,6 +1127,297 @@ test('个人中心仅显示已绑定管理员的入口，新窗口仍需后台�
     } finally {
       assert.equal((await change(seeded.adminEmail)).json.status, true);
     }
+  } finally {
+    await browser.close();
+  }
+});
+
+async function planActivationFlow(page) {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('isAuth', 'true');
+    localStorage.setItem('admin_token', 'plan-test-only');
+  });
+  let currency;
+  let sent;
+  const row = { _id: 'plan-id', productKey: 'test-plan', price: 10, coin: 100,
+    validity: 1, validityType: 'month', tags: '月卡', isActive: false };
+  await page.route('**/api/admin/**', (route) => {
+    const req = route.request();
+    if (req.method() === 'PUT') {
+      sent = req.postDataJSON();
+      return route.fulfill({ status: 409, json: { status: false, message: 'Currency changed' } });
+    }
+    if (req.url().includes('fetchCurrency')) {
+      return route.fulfill({ json: { status: true, site: { currencyCode: currency }, scale: currency === 'USD' ? 2 : 0 } });
+    }
+    return route.fulfill({ json: { status: true, total: 1, data: [row] } });
+  });
+  for (const path of ['/coinPlan', '/vipPlan']) {
+    currency = 'USD';
+    sent = null;
+    await page.goto(path, { waitUntil: 'networkidle' });
+    const toggle = page.getByRole('checkbox', { name: /test-plan/ });
+    await toggle.click();
+    const dialog = page.getByRole('dialog');
+    await dialog.getByText(/USD 10\.00/).waitFor();
+    currency = 'JPY';
+    await dialog.locator('[type=submit]').click();
+    await page.getByText(/站点币种已变化/).waitFor();
+    assert.deepEqual(sent, { isActive: true, priceCurrency: 'USD' });
+    await page.locator('.user-table').getByText('JPY 10', { exact: true }).first().waitFor();
+    assert.equal(await toggle.isChecked(), false);
+  }
+}
+
+test('后台启用套餐携带确认时的币种，站点切币后提示复核并刷新', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    await planActivationFlow(await browser.newPage({ baseURL: stack.bases.admin }));
+  } finally {
+    await browser.close();
+  }
+});
+
+test('后台修改金币或会员套餐时保留另一位运营刚停用的状态和新售价', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    const page = await browser.newPage({ baseURL: stack.bases.admin });
+    page.setDefaultTimeout(10000);
+    page.on('dialog', (dialog) => dialog.accept());
+    await page.addInitScript((token) => {
+      sessionStorage.setItem('isAuth', 'true');
+      localStorage.setItem('admin_token', token);
+    }, adminToken);
+    for (const vip of [false, true]) {
+      const base = vip ? '/vipPlan' : '/coinPlan';
+      const productKey = vip ? 'vip-edit' : 'coin-edit';
+      const original = { productKey, isActive: true, price: 10, offerPrice: 8,
+        ...(vip ? { validity: 1, validityType: 'month', tags: '月卡' } : { coin: 100, bonusCoin: 0 }) };
+      const created = await adminFetch('POST', base + (vip ? '/storeVipPlan' : '/store'), { body: original });
+      assert.equal(created.json.status, true);
+      const id = created.json.data._id;
+      const update = base + (vip ? '/updateVipPlan/' : '/update/') + id;
+      await page.goto(base);
+      const edit = page.getByRole('button', { name: productKey, exact: true });
+      const dialog = page.getByRole('dialog');
+      const save = async () => {
+        const [response] = await Promise.all([
+          page.waitForResponse((res) => res.url().endsWith(update) && res.request().method() === 'PUT'),
+          dialog.locator('[type=submit]').click(),
+        ]);
+        assert.equal((await response.json()).status, true);
+        await page.locator('.ops-result').waitFor();
+        return response.request().postDataJSON();
+      };
+      await edit.click();
+      const field = vip ? 'tags' : 'bonusCoin';
+      const value = vip ? '会员月卡' : 10;
+      await dialog.locator('[name=' + field + ']').fill(String(value));
+      const other = await adminFetch('PUT', update, { body: { isActive: false, price: 20, offerPrice: 15 } });
+      assert.equal(other.json.status, true);
+      const sent = await save();
+      const current = (await adminFetch('GET', base + '/getById/' + id)).json.data;
+      assert.equal(current.isActive, false);
+      assert.equal(current.price, 20);
+      assert.equal(current.offerPrice, 15);
+      assert.equal(current[field], value);
+      assert.deepEqual(sent, { priceCurrency: 'USD', [field]: value });
+      await edit.click();
+      const active = dialog.locator('[name=isActive]');
+      assert.equal(await active.isChecked(), false);
+      await active.check();
+      assert.deepEqual(await save(), { priceCurrency: 'USD', isActive: true });
+      assert.equal((await adminFetch('GET', base + '/getById/' + id)).json.data.isActive, true);
+      assert.equal((await adminFetch('DELETE', base + '/delete/' + id)).json.status, true);
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+test('后台分类改名保留停用状态和译名，横幅编辑停用保留新图', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    const page = await browser.newPage({ baseURL: stack.bases.admin });
+    page.setDefaultTimeout(10000);
+    await page.addInitScript((token) => {
+      sessionStorage.setItem('isAuth', 'true');
+      localStorage.setItem('admin_token', token);
+    }, adminToken);
+    const dialog = page.getByRole('dialog');
+    const save = async (endpoint) => {
+      const [response] = await Promise.all([
+        page.waitForResponse((r) => r.url().endsWith(endpoint) && r.request().method() !== 'OPTIONS'),
+        dialog.locator('[form=catalog-editor]').click(),
+      ]);
+      assert.equal((await response.json()).status, true);
+      await dialog.waitFor({ state: 'hidden' });
+      return response.request().postDataJSON();
+    };
+    const name = '分类编辑测试';
+    const category = await adminFetch('POST', '/category/createCategory', { body: { name } });
+    const categoryId = category.json.data._id;
+    const update = '/category/updateCategory?categoryId=' + categoryId;
+    await page.goto('/filmCategory');
+    await page.getByRole('button', { name: '编辑 · ' + name }).click();
+    await dialog.locator('input[name=name]').fill('分类已改名');
+    const other = await adminFetch('PUT', update, {
+      body: { name, nameLocalized: { 'en-US': 'Latest translation' }, isActive: false },
+    });
+    assert.equal(other.json.status, true);
+    const sent = await save(update);
+    const saved = (await adminFetch('GET', '/category/getById/' + categoryId)).json.data;
+    assert.equal(saved.isActive, false);
+    assert.equal(saved.name, '分类已改名');
+    assert.equal(saved.nameLocalized['en-US'], 'Latest translation');
+    assert.deepEqual(sent, { name: saved.name });
+
+    await page.getByRole('button', { name: '编辑 · ' + saved.name }).click();
+    await dialog.locator('input[name=translated]').fill(' Revised translation ');
+    const renamed = await adminFetch('PUT', update, { body: {
+      name: '第二次改名', isActive: true, nameLocalized: { 'ja-JP': '日本語', 'en-US': 'Latest translation' },
+    } });
+    assert.equal(renamed.json.status, true);
+    assert.deepEqual(await save(update), { nameLocalizedPatch: { 'en-US': 'Revised translation' } });
+    const translated = (await adminFetch('GET', '/category/getById/' + categoryId)).json.data;
+    assert.equal(translated.isActive, true);
+    assert.equal(translated.name, '第二次改名');
+    assert.equal(translated.nameLocalized['ja-JP'], '日本語');
+    assert.equal(translated.nameLocalized['en-US'], 'Revised translation');
+
+    const original = stack.bases.admin + '/images/mainLogo.png';
+    const replacement = stack.bases.admin + '/images/login.png';
+    const banner = await adminFetch('POST', '/banner/createBanner', { body: { image: original } });
+    const bannerId = banner.json.data._id;
+    const patch = '/banner/updateBanner?bannerId=' + bannerId;
+    await page.goto('/banner');
+    await page.getByRole('button', { name: '编辑 · #' + bannerId.slice(-6) }).click();
+    await dialog.getByRole('switch').uncheck();
+    assert.equal((await adminFetch('PATCH', patch, { body: { image: replacement } })).json.status, true);
+    assert.deepEqual(await save(patch), { isActive: false });
+    const rows = (await adminFetch('GET', '/banner/getBanner')).json.data;
+    const row = rows.find((item) => item._id === bannerId);
+    assert.equal(row.image, replacement);
+    assert.equal(row.isActive, false);
+  } finally {
+    await browser.close();
+  }
+});
+
+async function marketStatusFlow(page) {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('isAuth', 'true');
+    localStorage.setItem('admin_token', 'market-test-only');
+  });
+  const market = { _id: 'market-id', countryCode: 'JP', languageTag: 'ja-JP', quoteCurrencyCode: 'JPY',
+    settlementCurrencyCode: 'USD', isActive: true, approved: true, selected: true, liveCount: 1 };
+  let sent;
+  await page.route('**/api/admin/market/overview', (route) => route.fulfill({
+    json: { status: true, data: { markets: [market], offers: [], coin: [], vip: [] } },
+  }));
+  await page.route('**/api/admin/market/update/market-id', (route) => {
+    sent = route.request().postDataJSON();
+    Object.assign(market, sent);
+    return route.fulfill({ json: { status: true, data: market } });
+  });
+  await page.goto('/market', { waitUntil: 'networkidle' });
+  const toggle = page.getByRole('checkbox', { name: /ja-JP/ });
+  await toggle.click();
+  market.settlementCurrencyCode = 'EUR'; // 另一个页面已完成编辑
+  await page.getByRole('dialog').locator('[type=submit]').click();
+  await page.locator('.ops-result').waitFor();
+  assert.deepEqual(sent, { isActive: false });
+  assert.equal(await toggle.isChecked(), false);
+  await page.locator('.user-table').getByText('EUR', { exact: true }).first().waitFor();
+}
+
+test('后台停用市场只修改状态并回读其他页面刚更新的结算币种', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    await marketStatusFlow(await browser.newPage({ baseURL: stack.bases.admin }));
+  } finally {
+    await browser.close();
+  }
+});
+
+async function offerEditFlow(page) {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('isAuth', 'true');
+    localStorage.setItem('admin_token', 'offer-test-only');
+  });
+  page.on('dialog', (dialog) => dialog.accept());
+  const market = { _id: 'market-id', countryCode: 'JP', languageTag: 'ja-JP', quoteCurrencyCode: 'JPY',
+    settlementCurrencyCode: 'USD', scale: 0, isActive: true, approved: true, selected: true, liveCount: 1 };
+  const first = '2026-12-11T10:00:01.100Z';
+  const offer = { _id: 'offer-id', market: market._id, productType: 'coin', productId: 'coin-id', currencyCode: 'JPY',
+    amountMinor: 1200, offerAmountMinor: 1000, priceVersion: 1, scale: 0, isActive: true, state: 'live', updatedAt: first };
+  const coin = [{ _id: offer.productId, productKey: 'coinA', isActive: true }];
+  await page.route('**/api/admin/market/overview', (route) => route.fulfill({
+    json: { status: true, data: { markets: [market], offers: [offer], coin, vip: [] } },
+  }));
+  await page.route('**/api/admin/market/offer/update/offer-id', (route) => route.fulfill({
+    status: 409, json: { status: false, code: 'EDIT_CONFLICT' },
+  }));
+  await page.goto('/market?tab=offers', { waitUntil: 'networkidle' });
+  await page.locator('.action-button button').first().click();
+  const dialog = page.getByRole('dialog');
+  await dialog.locator('[name=amount]').fill('1300');
+  Object.assign(offer, { isActive: false, state: 'inactive', updatedAt: '2026-12-11T10:01:02.123Z' });
+  const [request] = await Promise.all([
+    page.waitForRequest((r) => r.url().endsWith('/offer/update/offer-id') && r.method() === 'PUT'),
+    dialog.locator('[type=submit]').click(),
+  ]);
+  assert.equal(request.postDataJSON().expectedUpdatedAt, first, '编辑时携带打开报价时的版本');
+  await page.locator('.ops-result').filter({ hasText: /已更新|changed/i }).waitFor();
+  await dialog.waitFor({ state: 'hidden' });
+  assert.equal(await page.getByRole('checkbox', { name: /coinA.*v1/ }).isChecked(), false);
+}
+
+test('后台旧报价保存冲突后刷新列表并展示其他运营的停用结果', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    await offerEditFlow(await browser.newPage({ baseURL: stack.bases.admin }));
+  } finally {
+    await browser.close();
+  }
+});
+
+async function orderRefreshFlow(page) {
+  await page.addInitScript(() => {
+    sessionStorage.setItem('isAuth', 'true');
+    localStorage.setItem('admin_token', 'order-test-only');
+  });
+  const references = [];
+  await page.route('**/api/admin/finance/orders?**', (route) => {
+    references.push(new URL(route.request().url()).searchParams.get('reference'));
+    const refunded = references.length === 3;
+    const amounts = { currencyCode: 'USD', scale: 2, grossMinor: 799,
+      refundedMinor: refunded ? 799 : 0, disputedMinor: 0, netMinor: refunded ? 0 : 799 };
+    return route.fulfill({ json: { status: true, data: {
+      total: 1, unverified: 0, totals: [{ ...amounts, count: 1 }],
+      rows: [{ ...amounts, _id: 'order-id', uniqueId: references.at(-1) || 'other-order', recognized: true, settled: true,
+        productType: 'coin', status: refunded ? 'refunded' : 'success' }],
+    } } });
+  });
+  await page.goto('/orderHistory', { waitUntil: 'networkidle' });
+  await page.locator('.txn-reference input').fill('order-123');
+  const submit = page.locator('.txn-filters [type=submit]');
+  await submit.click();
+  await page.waitForURL(/reference=order-123/);
+  await page.locator('.txn-list').getByText('order-123', { exact: true }).first().waitFor();
+  await submit.click();
+  await page.locator('.txn-list [data-status=refunded]').first().waitFor({ timeout: 5000 });
+  assert.deepEqual(references, [null, 'order-123', 'order-123']);
+  assert.equal(await page.locator('.txn-summaries strong').innerText(), '0.00');
+  await page.locator('.txn-list .txn-open').first().click();
+  await page.locator('.txn-detail [data-status=refunded]').waitFor();
+  assert.equal(await page.locator('.txn-detail dd').last().innerText(), 'USD 0.00');
+}
+
+test('后台同一订单再次查询会更新退款状态、汇总及详情', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    await orderRefreshFlow(await browser.newPage({ baseURL: stack.bases.admin }));
   } finally {
     await browser.close();
   }
@@ -1074,6 +1954,149 @@ test('L88 真实身份归因 + 沙箱付费订单本人关联 + 客服入口一�
   }
 });
 
+async function accountSessionFlow(page, { userId }, mode = 'delete') {
+  const first = { _id: userId, email: 'one@example.test', name: '账号甲', emailVerified: false };
+  const profile = mode === 'verify' || mode === 'nickname';
+  const second = mode === 'export' || profile ? first : { _id: '290000000000000000000088', email: 'two@example.test', name: '账号乙' };
+  const main = page.locator('.viewer-body');
+  const button = (name) => main.getByRole('button', { name, exact: true });
+  const routePattern = {
+    export: /requestDataExport/, lookup: /deletionStatus/, delete: /deleteUserAccount/,
+    verify: /resendVerificationEmail/, nickname: /profile\/name/,
+  }[mode];
+  await page.route(/\/user\/fetchProfile/, (route) => route.fulfill({ json: {
+    status: true, data: route.request().headers().authorization === 'Bearer account-renewed' ? second : first,
+  } }));
+  let release;
+  const held = new Promise((resolve) => { release = resolve; });
+  await page.route(routePattern, async (route) => {
+    await held;
+    const data = {
+      export: { snapshot: {}, pageInfo: {} }, verify: { delivered: true }, nickname: { ...first, name: '旧昵称' },
+    }[mode] || { requestId: 'old-receipt', status: 'completed' };
+    return route.fulfill({ json: { status: true, data } });
+  });
+  let downloaded = false;
+  page.on('download', () => { downloaded = true; });
+  await page.goto('/zh-CN/account/' + (profile ? 'profile' : mode === 'export' ? 'settings' : 'delete'), { waitUntil: 'networkidle' });
+  const exportButton = main.getByRole('button', { name: /导出我的数据/ });
+  if (mode === 'delete') await button('删除账户').click();
+  if (mode === 'nickname') {
+    await button('编辑昵称').click();
+    await main.locator('input[name=nickname]').fill('旧昵称');
+  }
+  if (mode === 'lookup') {
+    await main.locator('input').first().fill('old-receipt');
+    await main.locator('input').last().fill(first.email);
+  }
+  const submit = mode === 'export' ? exportButton
+    : button({ verify: '重新发送验证邮件', nickname: '保存', lookup: '查询进度', delete: '永久删除' }[mode]);
+  const response = page.waitForResponse(routePattern);
+  try {
+    await Promise.all([page.waitForRequest(routePattern), submit.click()]);
+    const switched = page.waitForResponse((res) => res.url().includes('/user/fetchProfile') &&
+      res.request().headers().authorization === 'Bearer account-renewed');
+    await page.evaluate((next) => {
+      localStorage.setItem('user_token', 'account-renewed');
+      localStorage.setItem('userId', next._id);
+      localStorage.setItem('user', JSON.stringify(next));
+      window.dispatchEvent(new StorageEvent('storage', { key: 'user_token' }));
+    }, second);
+    await (await switched).finished();
+    await page.evaluate(() => new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+    const ready = profile ? button('编辑昵称') : mode === 'export' ? exportButton : button('删除账户');
+    assert.equal(await ready.isVisible() && await ready.isEnabled(), true, '新会话不等待旧请求');
+  } finally {
+    release();
+  }
+  await (await response).finished();
+  await page.waitForLoadState('networkidle');
+  assert.equal(await page.evaluate(() => localStorage.getItem('user_token')), 'account-renewed');
+  assert.equal(await main.locator('[role=alert]').count(), 0);
+  if (profile) {
+    assert.equal(await main.locator('.viewer-id [role=status], input[name=nickname]').count(), 0);
+    assert.equal(await main.getByRole('heading', { name: first.name, exact: true }).count(), 1);
+  } else if (mode === 'export') {
+    assert.equal(downloaded, false, '旧会话不能在重新登录后导出数据');
+  } else {
+    assert.deepEqual(await main.locator('input').evaluateAll((items) => items.map((item) => item.value)), ['', '']);
+    assert.equal(await main.getByText(/删除已完成/).count(), 0);
+    assert.equal(await main.getByText(second.email, { exact: true }).count(), 1);
+  }
+}
+
+test('切换账号或同账号重登后，旧注销、查询、导出和资料请求不干扰当前页面', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    for (const mode of ['delete', 'lookup', 'export', 'verify', 'nickname']) {
+      const page = await browser.newPage({ baseURL: stack.bases.frontend, viewport: { width: 390, height: 844 } });
+      await page.addInitScript(initScript, { token: seeded.userToken, userId: seeded.userId });
+      await accountSessionFlow(page, seeded, mode);
+      await page.close();
+    }
+  } finally {
+    await browser.close();
+  }
+});
+
+async function guestReceiptFlow(page, { userId }) {
+  const main = page.locator('.viewer-delete');
+  const account = { _id: userId, name: '回执测试', email: 'guest-lookup@example.test' };
+  await page.route(/\/user\/fetchProfile/, (route) => route.fulfill({ json: { status: true, data: account } }));
+  await page.goto('/zh-CN/account/delete', { waitUntil: 'networkidle' });
+  const switchSession = async (user) => {
+    await page.evaluate((next) => {
+      if (next) {
+        localStorage.setItem('user', JSON.stringify(next));
+        localStorage.setItem('user_token', 'receipt-session');
+        localStorage.setItem('userId', next._id);
+      } else {
+        for (const key of ['user', 'user_token', 'userId']) localStorage.removeItem(key);
+      }
+      window.dispatchEvent(new StorageEvent('storage', { key: 'user_token' }));
+    }, user);
+    await (user ? main.getByText(account.email, { exact: true }) : main.locator('a[href*="login"]')).waitFor();
+  };
+  let release;
+  const pending = new Promise((resolve) => { release = resolve; });
+  await page.route(/deletionStatus/, async (route) => {
+    const { requestId } = route.request().postDataJSON();
+    if (requestId === 'first') await pending;
+    return route.fulfill({ json: { status: true, data: { requestId, status: requestId === 'first' ? 'completed' : 'processing' } } });
+  });
+  const lookup = async (id) => {
+    await main.locator('input').first().fill(id);
+    await main.locator('input').last().fill(account.email);
+    await Promise.all([page.waitForRequest(/deletionStatus/), main.locator('[type=submit]').click()]);
+  };
+  await switchSession(null);
+  const first = page.waitForResponse((r) => r.url().includes('deletionStatus') && r.request().postDataJSON()?.requestId === 'first');
+  try {
+    await lookup('first');
+    await switchSession(account);
+    await switchSession(null);
+    await lookup('second');
+    await main.locator('form [role=status]').waitFor();
+  } finally {
+    release();
+  }
+  await (await first).finished();
+  await page.waitForLoadState('networkidle');
+  assert.equal(await main.locator('input').first().inputValue(), 'second');
+  assert.equal(await main.getByText(/删除已完成/).count(), 0, '访客登录后再次退出，之前的查询不能覆盖新回执的状态');
+}
+
+test('两次访客会话的注销回执互相隔离', async () => {
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    const page = await browser.newPage({ baseURL: stack.bases.frontend, viewport: { width: 390, height: 844 } });
+    await page.addInitScript(initScript, { token: seeded.userToken, userId: seeded.userId });
+    await guestReceiptFlow(page, seeded);
+  } finally {
+    await browser.close();
+  }
+});
+
 test('昵称持久化、501 条跨页导出、取消注销和注销后按回执查询', async () => {
   const email = 'receipt-' + Date.now() + '@example.test';
   const registered = await stack.client('POST', '/user/loginOrSignUp', {
@@ -1133,6 +2156,99 @@ test('昵称持久化、501 条跨页导出、取消注销和注销后按回执�
     await button('查询进度').click();
     await main.getByText(/删除已完成/).waitFor();
     assert.ok(!page.url().includes(id));
+  } finally {
+    await browser.close();
+  }
+});
+
+async function filmMembershipFlow(page, categoryId) {
+  const title = '专属测试-' + Date.now();
+  let filmId;
+  const row = page.locator('.catalog-list article').filter({ hasText: title });
+  const dialog = page.getByRole('dialog');
+  const vip = dialog.getByRole('checkbox', { name: '会员专属', exact: true });
+  const badge = row.getByText('会员专属', { exact: true });
+  const edit = () => row.getByRole('button', { name: '编辑', exact: true }).click();
+  const save = async (endpoint) => {
+    const [response] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith('/movieSeries/' + endpoint) && r.request().method() !== 'OPTIONS'),
+      dialog.getByRole('button', { name: '提交', exact: true }).click(),
+    ]);
+    const result = await response.json();
+    assert.equal(result.status, true);
+    if (endpoint === 'createContent') filmId = result.data._id;
+    await dialog.waitFor({ state: 'hidden' });
+    return response.request().postDataJSON();
+  };
+
+  await page.goto('/filmList');
+  await page.locator('.ops-heading button.catalog-primary').click();
+  await dialog.waitFor();
+  assert.equal(await vip.count(), 1, '新增影片应显示会员专属开关');
+  assert.equal(await vip.isChecked(), false);
+  await dialog.locator('#category').selectOption(categoryId);
+  await dialog.locator('[name=name]').fill(title);
+  await dialog.locator('[name=description]').fill('会员剧权限测试');
+  await dialog.locator('[name=maxAdsForFreeView]').fill('0');
+  await vip.check();
+  await dialog.getByText(/已解锁/).waitFor();
+  assert.equal((await save('createContent')).vipUnlock, true);
+  await badge.waitFor();
+
+  await edit();
+  assert.equal(await vip.isChecked(), true);
+  // 另一名运营在旧编辑框打开期间撤片并调整后续排期和发行地区。
+  const withdrawn = await adminFetch('PUT', '/movieSeries/updateContent', { body: {
+    movieWebseriesId: filmId, takedownStatus: 'takedown', allowedRegions: ['JP'], publishAt: '2099-03-04T05:06:07.000Z',
+    isTrending: true, isAutoAnimateBanner: true,
+  } });
+  assert.equal(withdrawn.json.status, true);
+  const read = async () => (await adminFetch('GET', '/movieSeries/getById/' + filmId)).json.data;
+  await dialog.locator('[name=name]').fill(title + '-改名');
+  const rename = await save('updateContent');
+  const renamed = await read();
+  assert.equal(renamed.takedownStatus, 'takedown', '旧表单改名不能恢复已撤下的影片');
+  assert.equal(renamed.takedownAt, withdrawn.json.data.takedownAt);
+  assert.deepEqual(renamed.allowedRegions, ['jp']);
+  assert.equal(renamed.publishAt, withdrawn.json.data.publishAt);
+  assert.equal(renamed.isTrending, true);
+  assert.equal(renamed.isAutoAnimateBanner, true);
+  for (const field of ['vipUnlock', 'takedownStatus', 'allowedRegions', 'publishAt', 'isTrending', 'isAutoAnimateBanner']) {
+    assert.equal(Object.hasOwn(rename, field), false, field);
+  }
+  await row.getByText(title + '-改名', { exact: true }).waitFor();
+  await badge.waitFor();
+
+  await edit();
+  await vip.uncheck();
+  assert.equal(await dialog.locator('#takedown').inputValue(), 'takedown');
+  await dialog.locator('#takedown').selectOption('published');
+  await dialog.locator('[name=allowedRegions]').fill('JP，SG');
+  await dialog.locator('[name=publishAt]').fill('');
+  assert.equal((await save('updateContent')).vipUnlock, false);
+  const restored = await read();
+  assert.equal(restored.takedownStatus, 'published');
+  assert.equal(restored.takedownAt, null);
+  assert.equal(restored.publishAt, null);
+  assert.deepEqual(restored.allowedRegions, ['jp', 'sg']);
+  await page.reload();
+  await row.waitFor();
+  assert.equal(await badge.count(), 0);
+}
+
+test('后台影片会员专属可创建、回填和关闭，改名不覆盖观看权限', async () => {
+  const category = await adminFetch('POST', '/category/createCategory', { body: { name: '会员剧测试分类' } });
+  assert.equal(category.json.status, true);
+  const browser = await launchChromium(loadPlaywright());
+  try {
+    const page = await browser.newPage({ baseURL: stack.bases.admin, viewport: { width: 390, height: 844 } });
+    page.setDefaultTimeout(10000);
+    await page.goto('/login');
+    await page.locator('#loginEmail').fill(seeded.adminEmail);
+    await page.getByLabel('密码', { exact: true }).fill(PASSWORD);
+    await page.getByLabel('密码', { exact: true }).press('Enter');
+    await page.waitForURL('**/dashboard');
+    await filmMembershipFlow(page, category.json.data._id);
   } finally {
     await browser.close();
   }

@@ -42,6 +42,12 @@ services:
   caddy:
     image: caddy:2.8-alpine
     restart: unless-stopped
+    # 仅传入 Caddyfile.template 引用的变量。本机自签配置使用固定域名，允许留空。
+    environment:
+      H5_DOMAIN: ${H5_DOMAIN:-}
+      API_DOMAIN: ${API_DOMAIN:-}
+      ADMIN_DOMAIN: ${ADMIN_DOMAIN:-}
+      ACME_EMAIL: ${ACME_EMAIL:-}
     depends_on:
       api:
         condition: service_healthy

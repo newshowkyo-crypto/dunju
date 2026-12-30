@@ -247,6 +247,22 @@ function tlsProbeScript(target, requestPath) {
   ].join('\n');
 }
 
+function hasTranscodeHeartbeat({ status, stdout }) {
+  if (status !== 0) return false;
+  // 从最新的 worker 事件倒查。空队列也会发出 run，任务的 state 不影响轮询心跳。
+  for (const line of (stdout || '').split(/\r?\n/).reverse()) {
+    let entry;
+    try {
+      entry = JSON.parse(line.replace(/^\s*[\w.-]+\s*\|\s*/, ''));
+    } catch {
+      continue;
+    }
+    if (entry?.event === 'run') return entry.skipped === false;
+    if (['run-error', 'start', 'startup-failed', 'shutdown', 'exit', 'fatal'].includes(entry?.event)) return false;
+  }
+  return false;
+}
+
 function verify(args) {
   const envFile = args['env-file'] || DEFAULT_ENV_FILE;
   const env = composeEnv(envFile);
@@ -299,8 +315,8 @@ function verify(args) {
 
   if (args['with-transcode']) {
     const workerLogs = compose(envFile, ['logs', '--no-color', '--tail', '80', 'transcode-worker'], { allowFail: true });
-    const text = `${workerLogs.stdout || ''}\n${workerLogs.stderr || ''}`;
-    record('transcode-worker-heartbeat', /configured=true|\brun\b/i.test(text), '见日志摘要');
+    const heartbeat = hasTranscodeHeartbeat(workerLogs);
+    record('transcode-worker-heartbeat', heartbeat, heartbeat ? '最近轮询已执行' : '日志读取失败或未发现有效轮询');
     const ffmpegWorker = exec('transcode-worker', ['sh', '-c', 'command -v ffmpeg >/dev/null && command -v ffprobe >/dev/null'], { allowFail: true });
     record('transcode-worker-ffmpeg', ffmpegWorker.status === 0, `exit ${ffmpegWorker.status}`);
   }
@@ -499,4 +515,5 @@ function main() {
   }
 }
 
-main();
+if (require.main === module) main();
+module.exports = { hasTranscodeHeartbeat };

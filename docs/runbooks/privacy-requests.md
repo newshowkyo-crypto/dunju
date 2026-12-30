@@ -60,20 +60,25 @@ L107 对历史 outbox 的处置口径：`sync-email-indexes.cjs` 默认差异预
 
 删除台账保存 `result.steps`（如 `contentDeleted`、`financeRetained`、`reportsRetained`、`attributionRetained`、`throttleBucketsDeleted`、`outboxDeleted`、`mediaRemoved`、`userDeleted`）与 `deleted` 计数。关键检查点：留存计数先写 `result.retentionCounts` 再去标识化（跨组累积，重试取最大值，不得把已处置记成 0）；媒体路径先写 `result.pendingMedia` 再删文件，删除失败则台账转 `failed` 并凭检查点重试；完成状态写入失败可重试收敛为 `completed`。任一步失败时台账置 `status=failed` 并记录 `error`；同一主体再次提交 `confirm=true` 时复用原 `requestId`，从首个未完成步骤继续，已完成步骤不重复执行。完成后 `error` 清空、`status=completed`；已完成请求再提交返回 `alreadyCompleted=true`。
 
+内容、限流桶和邮件投递在删除前按同一筛选条件记录 `result.deletionCounts`。中断后，`result.deleted` 对各集合取原有计数、中断前匹配数与本次删除数的最大值。若记录在重试前自然过期或有并发写入，这些数量不能用于逐条审计。前台注销只清除对应用户的 `kind=user` 邮件凭证。缺少邮箱的旧账号也会保存本地头像路径，供重试清理。
+
 ## 二、接口契约
 
-所有接口都需要客户端 `key` 头；写操作另需本人 `Authorization: Bearer <token>`（`clientUserAuth` 校验签名、受众与 `sessionVersion`）。
+所有接口都需要客户端 `key` 头。登录用户申请导出、注销或提交举报时另需本人 `Authorization: Bearer <token>`。注销后查回执或恢复未完成的注销时，按下表提供请求编号和注册邮箱。
 
 | 用途 | 方法与路径 | 关键约束 |
 | --- | --- | --- |
 | 申请导出 | `POST /api/client/user/requestDataExport` | body 可选 `{collection?,limit?,cursor?}`；返回白名单脱敏快照（不含密码、会话令牌、令牌哈希、桶键、原始投递数据）；每集合最多 500 条并给出总量/续页游标 |
 | 申请删除 | `DELETE /api/client/user/deleteUserAccount` | 必须显式 `{"confirm": true}`；缺失返回 400；重复请求幂等返回原 `requestId`；失败响应顶层携带 `requestId` 可查回执；账户已删除时可凭 `confirm + requestId + email` 经同一入口恢复续做；成功响应 `data.status` 与台账一致：`busy`/`superseded` → `processing`（带 requestId，继续查询），`alreadyCompleted`/普通完成 → `completed`，迟到执行者不得回执 completed |
-| 查询状态 | `GET /api/client/user/dataRequestStatus?requestId=…` | 已登录按本人台账核对；账户已删除时改用 `&email=<注册邮箱>` 持有证明 |
+| 查询状态 | `GET /api/client/user/dataRequestStatus?requestId=…` | 已登录按本人和指定请求编号查询，兼容账号删除后的邮箱核对 |
+| H5 查询注销回执 | `POST /api/client/user/deletionStatus` | 将 `requestId`、`email` 放入 JSON 请求体，避免邮箱进入网址。只返回匹配的注销请求编号和状态 |
 | 提交内容举报 | `POST /api/client/report/reportByUser` | L87：`Content-Type` 必须为 `application/json`（可带 `; charset=…`），表单/查询串提交返回 415 `UNSUPPORTED_MEDIA_TYPE`；`type`/`reportReason`/`videoId`/`userId` 只从 JSON body 读取；日志与普通访问记录不含举报正文 |
 
-状态接口的两条路径：
+导出中的支付流水保留已有的 `currencyCode` 与整数最小单位金额 `amountMinor`。旧记录缺项时不推断币种。
 
-1. **账户仍存在**：带本人令牌，服务端按 `userHash` 定位最近一次请求，并核对 `requestId` 属于本人，否则 404。
+GET 状态接口按以下方式核对请求归属。
+
+1. **账户仍存在**时携带本人令牌，服务端按 `userHash` 和 `requestId` 一起查找。分页导出后仍可查询前一页的回执，无匹配记录时返回 404。
 2. **账户已删除**：令牌已失效，改用不可猜测的 `requestId` + 注册邮箱。服务端只存 `sha256(邮箱小写)` 作为持有证明：缺邮箱 401、邮箱不匹配 403、不泄露他人台账。
 
 删除结果中 `status=completed` 时 `result.retentionPolicyVersion` 标识本次留存口径版本；`retention[]` 可供合规说明逐项引用。失败时 `status=failed` 且带错误信息，可凭 `requestId` 复查。

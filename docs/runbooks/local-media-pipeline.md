@@ -7,7 +7,7 @@
 1. 入队：`workers/transcode.js` 以 `TranscodeJob` 记账（`videoId` 形如 `sv:<ShortVideo._id>` 或 `media:<path>`），按 FIFO 认领，失败有重试上限。
 2. 执行：worker 读取 `inputKey`（`/uploads/...`）→ 本地 ffmpeg 逐档转码 → ffprobe 校验（存在视频流、宽高为正、时长为正、高度等于目标档位）。
 3. 产物：`api/uploads/transcoded/<encodeURIComponent(videoId)>/<档位>.mp4`，例如 `/uploads/transcoded/sv%3A<id>/240p.mp4`。目录名保留 URL 编码形态，鉴权比较前会统一规范化，勿手工改写。
-4. 发布：任务成功且持有效租约时，先把旧版归档到 `.archive/`（默认保留 7 天，`TRANSCODE_ARCHIVE_RETAIN_MS` 可覆盖），再把 `.staging/<videoId>/<来源版本>-<租约>/` 暂存产物原子改名发布；`TranscodeJob.publishedOutputs/publishedSourceVersion` 为当前发布指针。换源待处理/失败期间旧发布档继续可播，失败/迟到写回不得删改或覆盖线上文件。
+4. 发布前检查 `.staging/<videoId>/<来源版本>-<租约>/` 中的全部档位，将在播文件复制到 `.archive/` 归档（默认保留 7 天，`TRANSCODE_ARCHIVE_RETAIN_MS` 可覆盖）。归档期间旧文件仍可读。复核租约后逐档改名发布，改名失败时从归档恢复已替换的文件。文件切换与数据库写回分步执行，进程意外中断后需核对各档文件和 `TranscodeJob.publishedOutputs/publishedSourceVersion` 是否一致。
 5. 下发与鉴权：`GET /api/client/media/renditions?videoId=<id>` 按发布指针对外下发（附带 sourceVersion/publishedSourceVersion）；`/token`、`/stream` 的作用域为原始地址与该任务全部已发布档位，归属查询按 `videoId` 唯一索引精确命中（501 条以上成功任务也不漏）。
 
 ## 环境要求

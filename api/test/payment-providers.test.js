@@ -13,10 +13,9 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
 const path = require('node:path');
-const mongoose = require('mongoose');
-const { resolveTestMongoUri, connectTestMongoose, createTestConnection, dropGuarded } = require('./helpers/test-db');
+const { resolveTestMongoUri, connectTestMongoose, dropGuarded, testDatabaseReady } = require('./helpers/test-db');
 
 const {
   describePaymentProviders,
@@ -123,9 +122,8 @@ test('H5 结账同时校验服务端开关、覆盖来源和公钥环境，私�
 
 before(async () => {
   if (process.env.PAYMENT_PROVIDERS_SELF_BOOT !== '1') return;
-  conn = await createTestConnection(MONGO_URI);
+  conn = await connectTestMongoose(MONGO_URI);
   await dropGuarded(conn);
-  const Setting = require(path.join(API_DIR, 'models', 'Setting'));
   await conn.db.collection('settings').insertOne({
     siteName: 'Lume Drama',
     stripeSwitch: true,
@@ -134,61 +132,23 @@ before(async () => {
     razorSecretKey: SECRET_MARKERS[1],
     currency: { name: 'US Dollar', symbol: '$', countryCode: 'USA', currencyCode: 'USD', isDefault: true },
   });
-  await conn.close();
 
-  child = spawn(process.execPath, ['server.js'], {
-    cwd: API_DIR,
-    env: {
-      ...process.env,
-      PORT: String(PORT),
-      MONGO_URI,
-      CLIENT_KEY,
-      ADMIN_KEY,
-      JWT_SECRET,
-      PAYMENT_ADAPTER: 'sandbox',
-      NODE_ENV: 'test',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
+  child = await startTestApi({
+    PORT,
+    MONGO_URI,
+    CLIENT_KEY,
+    ADMIN_KEY,
+    JWT_SECRET,
+    PAYMENT_ADAPTER: 'sandbox',
   });
-  child.stdout.on('data', (chunk) => process.stdout.write(`[api] ${chunk}`));
-  child.stderr.on('data', (chunk) => process.stderr.write(`[api:err] ${chunk}`));
-
-  const deadline = Date.now() + 30000;
-  let ready = false;
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`${BASE}/api/health`);
-      if (res.ok) {
-        ready = true;
-        break;
-      }
-    } catch {
-      /* retry */
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  assert.ok(ready, 'API 未在 30s 内就绪');
-  await connectTestMongoose(MONGO_URI);
-  conn = mongoose.connection;
 });
 
 after(async () => {
-  if (child && child.exitCode === null && !child.killed) {
-    child.kill('SIGTERM');
-    await Promise.race([
-      new Promise((resolve) => child.once('exit', resolve)),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
-    ]);
-    if (child.exitCode === null) child.kill('SIGKILL');
-  }
-  if (conn) {
-    await dropGuarded(conn);
-    await mongoose.disconnect();
-  }
+  await stopTestApiAndDropDb(child, conn);
 });
 
 test('集成：客户端渠道目录完整，仅 Stripe 可购买且不带私密值', async (t) => {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, process.env.PAYMENT_PROVIDERS_SELF_BOOT === '1')) return;
   const res = await fetch(`${BASE}/api/client/setting/retrieveSettingsForUser`, {
     headers: { key: CLIENT_KEY },
   });
@@ -206,7 +166,7 @@ test('集成：客户端渠道目录完整，仅 Stripe 可购买且不带私密
 });
 
 test('集成：后台可读到同一渠道目录与 H5 状态，私密配置仅在数据库保留', async (t) => {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, process.env.PAYMENT_PROVIDERS_SELF_BOOT === '1')) return;
   const Admin = require(path.join(API_DIR, 'models', 'Admin'));
   // Admin 的 pre-save 会自行哈希，这里必须传明文（与 L10/L27 夹具一致）
   await Admin.create({ name: 'Boss', email: 'l30-admin@example.test', password: PASSWORD, isActive: true });

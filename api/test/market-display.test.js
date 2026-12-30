@@ -11,12 +11,9 @@
 
 const { test } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
-const path = require('node:path');
-const mongoose = require('mongoose');
-const { resolveTestMongoUri, connectTestMongoose, createTestConnection, dropGuarded } = require('./helpers/test-db');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
+const { resolveTestMongoUri, connectTestMongoose, createTestConnection, dropGuarded, testDatabaseReady } = require('./helpers/test-db');
 
-const API_DIR = path.resolve(__dirname, '..');
 const PORT = Number(process.env.L24_API_PORT || 18124);
 const BASE = `http://127.0.0.1:${PORT}`;
 const MONGO_URI = resolveTestMongoUri('mongodb://127.0.0.1:27017/lumedrama_test_l24_money', 'L24_MONGO_URI');
@@ -29,6 +26,7 @@ const PaymentHistory = require('../models/PaymentHistory');
 const Order = require('../models/Order');
 
 let child = null;
+let conn = null;
 
 async function dropDatabase() {
   const conn = await createTestConnection(MONGO_URI);
@@ -39,26 +37,10 @@ async function dropDatabase() {
   }
 }
 
-async function waitForReady(timeoutMs = 30000) {
-  const deadline = Date.now() + timeoutMs;
-  let last = 'no attempt';
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`${BASE}/api/health`);
-      if (res.ok) return;
-      last = `HTTP ${res.status}`;
-    } catch (err) {
-      last = err.message;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`API 未在 ${timeoutMs}ms 内就绪：${last}`);
-}
-
 test.before(async () => {
   if (process.env.MARKET_DISPLAY_SELF_BOOT !== '1') return;
   await dropDatabase();
-  await connectTestMongoose(MONGO_URI);
+  conn = await connectTestMongoose(MONGO_URI);
 
   await Setting.create({
     siteName: 'Lume Drama',
@@ -68,37 +50,17 @@ test.before(async () => {
   await CoinPlan.create({ coin: 100, bonusCoin: 10, price: 9.99, offerPrice: 7.99 });
   await VipPlan.create({ validity: 1, validityType: 'month', price: 19.99, tags: 'vip' });
 
-  child = spawn(process.execPath, ['server.js'], {
-    cwd: API_DIR,
-    env: {
-      ...process.env,
-      PORT: String(PORT),
-      MONGO_URI,
-      CLIENT_KEY,
-      ADMIN_KEY: 'l24-admin-key',
-      JWT_SECRET: 'l24-jwt-secret',
-      NODE_ENV: 'test',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
+  child = await startTestApi({
+    PORT,
+    MONGO_URI,
+    CLIENT_KEY,
+    ADMIN_KEY: 'l24-admin-key',
+    JWT_SECRET: 'l24-jwt-secret',
   });
-  child.stdout.on('data', (chunk) => process.stdout.write(`[api] ${chunk}`));
-  child.stderr.on('data', (chunk) => process.stderr.write(`[api:err] ${chunk}`));
-  await waitForReady();
 });
 
 test.after(async () => {
-  if (child && child.exitCode === null && !child.killed) {
-    child.kill('SIGTERM');
-    await Promise.race([
-      new Promise((resolve) => child.once('exit', resolve)),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
-    ]);
-    if (child.exitCode === null) child.kill('SIGKILL');
-  }
-  if (mongoose.connection && mongoose.connection.readyState === 1) {
-    await mongoose.disconnect();
-  }
-  if (process.env.MARKET_DISPLAY_SELF_BOOT === '1') await dropDatabase();
+  await stopTestApiAndDropDb(child, conn);
 });
 
 function headers(token) {
@@ -116,12 +78,41 @@ async function register(email) {
   return res.json();
 }
 
-function guard(t) {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+function databaseReady(t) {
+  return testDatabaseReady(t, conn, process.env.MARKET_DISPLAY_SELF_BOOT === '1');
 }
 
+test('站点币种切换后，无法精确表示的原价或优惠价不展示也不进入结算', async (t) => {
+  const { decoratePlanRow } = require('../lib/market-display');
+  const { resolveCheckoutQuote } = require('../lib/market-quote');
+  const { assertCheckoutAllowed } = require('../lib/checkout-policy');
+  const Market = require('../models/Market');
+  t.mock.method(Market, 'findOne', () => ({ sort: () => ({ lean: async () => null }) }));
+  for (const [code, price, offerPrice, expected] of [
+    ['JPY', 9.99, 0.49, null], ['JPY', 500, 0.49, null], ['JPY', 500.5, 400, null],
+    ['USD', 9.99, 0.499, null], ['USD', 0, 0, null], ['USD', 9, 10, null],
+    ['USD', 9.99, 0.49, 49], ['JPY', 500, 0, 500], ['VND', 23000, 21000, 21000],
+  ]) {
+    const setting = { stripeSwitch: true, currency: { currencyCode: code, countryCode: 'JP' } };
+    const plan = { price, offerPrice, coin: 100, isActive: true };
+    const display = await decoratePlanRow(plan, { code });
+    const quote = await resolveCheckoutQuote({ setting, plan });
+    assert.equal(display.available, expected !== null, `${code} ${price}/${offerPrice}`);
+    assert.equal(quote.ok, display.available);
+    assert.equal(display.offerAmountMinor, expected);
+    if (expected === null) {
+      assert.equal(display.amountMinor, null);
+      assert.equal(quote.code, 'CHECKOUT_NOT_ALLOWED');
+      assert.equal(assertCheckoutAllowed({ setting, plan }).message, 'Invalid plan configuration');
+    } else {
+      assert.equal(quote.chargeAmountMinor, expected);
+      assert.equal(quote.listAmountMinor, display.amountMinor);
+    }
+  }
+});
+
 test('报价接口附带站点币种与最小单位金额', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const coinRes = await fetch(`${BASE}/api/client/coinplan/fetchCoinplanByUser`, { headers: headers() });
   const coinJson = await coinRes.json();
   assert.equal(coinRes.status, 200);
@@ -139,8 +130,27 @@ test('报价接口附带站点币种与最小单位金额', async (t) => {
   assert.equal(vip.amountMinor, 1999);
 });
 
+test('站点币种无法换算时金币和会员套餐均不可售', async (t) => {
+  if (!databaseReady(t)) return;
+  const setting = await Setting.findOne().lean();
+  const currency = (code) => Setting.updateOne({ _id: setting._id }, { 'currency.currencyCode': code });
+  await currency('');
+  t.after(() => currency(setting.currency.currencyCode));
+  for (const [route, key] of [['coinplan/fetchCoinplanByUser', 'data'], ['vipPlan/fetchVipPlanByUser', 'vipPlan']]) {
+    const res = await fetch(`${BASE}/api/client/${route}`, { headers: headers() });
+    const json = await res.json();
+    assert.equal(res.status, 200);
+    assert.ok(json[key].length);
+    for (const plan of json[key]) {
+      assert.equal(plan.available, false, route);
+      assert.equal(plan.amountMinor, null);
+      assert.equal(plan.offerAmountMinor, null);
+    }
+  }
+});
+
 test('钱包历史：订单快照币种可证明；无快照回退且标记未证明', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   // 有订单快照（模拟 L23 回填结果）
   const withOrder = await register(`l24-snap-${Date.now()}@example.test`);
   const payment = await PaymentHistory.create({
@@ -174,6 +184,7 @@ test('钱包历史：订单快照币种可证明；无快照回退且标记未�
   const row1 = json1.data.find((r) => r.uniqueId === 'snap-order-1');
   assert.ok(row1, '应返回该历史流水');
   assert.equal(row1.displayCurrency.code, 'USD');
+  assert.equal(row1.displayCurrency.symbol, '$');
   assert.equal(row1.displayCurrency.proven, true, '订单快照 → 可证明');
 
   // 无订单快照：站点币种兜底但显式未证明

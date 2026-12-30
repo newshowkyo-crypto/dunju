@@ -12,10 +12,10 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
 const path = require('node:path');
 const mongoose = require('mongoose');
-const { resolveTestMongoUri, createTestConnection, dropGuarded } = require('./helpers/test-db');
+const { resolveTestMongoUri, createTestConnection, dropGuarded, testDatabaseReady } = require('./helpers/test-db');
 
 const {
   describePaymentIntent,
@@ -158,46 +158,12 @@ async function dropDb(uri) {
 }
 
 function spawnServer(port, uri, extraEnv = {}) {
-  return spawn(process.execPath, ['server.js'], {
-    cwd: API_DIR,
-    env: {
-      ...process.env,
-      PORT: String(port),
-      MONGO_URI: uri,
-      CLIENT_KEY,
-      ADMIN_KEY: 'l25-admin-key',
-      JWT_SECRET: 'l25-jwt-secret',
-      NODE_ENV: 'test',
-      ...extraEnv,
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
+  return startTestApi({
+    PORT: port, MONGO_URI: uri, CLIENT_KEY,
+    ADMIN_KEY: 'l25-admin-key',
+    JWT_SECRET: 'l25-jwt-secret',
+    ...extraEnv,
   });
-}
-
-async function waitReady(port, timeoutMs = 30000) {
-  const deadline = Date.now() + timeoutMs;
-  let last = 'no attempt';
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`http://127.0.0.1:${port}/api/health`);
-      if (res.ok) return;
-      last = `HTTP ${res.status}`;
-    } catch (err) {
-      last = err.message;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`API ${port} 未就绪：${last}`);
-}
-
-async function stopChild(child) {
-  if (!child || child.exitCode !== null || child.killed) return;
-  child.kill('SIGTERM');
-  await Promise.race([
-    new Promise((resolve) => child.once('exit', resolve)),
-    new Promise((resolve) => setTimeout(resolve, 5000)),
-  ]);
-  if (child.exitCode === null) child.kill('SIGKILL');
 }
 
 before(async () => {
@@ -205,28 +171,19 @@ before(async () => {
 
   await Promise.all([dropDb(SANDBOX_URI), dropDb(STUB_ACTION_URI), dropDb(STUB_FAILED_URI)]);
 
-  sandboxChild = spawnServer(SANDBOX_PORT, SANDBOX_URI, { PAYMENT_ADAPTER: 'sandbox' });
-  stubActionChild = spawnServer(STUB_ACTION_PORT, STUB_ACTION_URI, {
-    PAYMENT_ADAPTER: 'stub',
-    PAYMENT_STUB_SCENARIO: 'requires_action',
-  });
-  stubFailedChild = spawnServer(STUB_FAILED_PORT, STUB_FAILED_URI, {
-    PAYMENT_ADAPTER: 'stub',
-    PAYMENT_STUB_SCENARIO: 'failed',
-  });
-  for (const child of [sandboxChild, stubActionChild, stubFailedChild]) {
-    child.stdout.on('data', (chunk) => process.stdout.write(`[api] ${chunk}`));
-    child.stderr.on('data', (chunk) => process.stderr.write(`[api:err] ${chunk}`));
-  }
-  await Promise.all([
-    waitReady(SANDBOX_PORT),
-    waitReady(STUB_ACTION_PORT),
-    waitReady(STUB_FAILED_PORT),
-  ]);
-
   sandboxConn = await createTestConnection(SANDBOX_URI);
   stubActionConn = await createTestConnection(STUB_ACTION_URI);
   stubFailedConn = await createTestConnection(STUB_FAILED_URI);
+
+  sandboxChild = await spawnServer(SANDBOX_PORT, SANDBOX_URI, { PAYMENT_ADAPTER: 'sandbox' });
+  stubActionChild = await spawnServer(STUB_ACTION_PORT, STUB_ACTION_URI, {
+    PAYMENT_ADAPTER: 'stub',
+    PAYMENT_STUB_SCENARIO: 'requires_action',
+  });
+  stubFailedChild = await spawnServer(STUB_FAILED_PORT, STUB_FAILED_URI, {
+    PAYMENT_ADAPTER: 'stub',
+    PAYMENT_STUB_SCENARIO: 'failed',
+  });
 
   const Setting = require(path.join(API_DIR, 'models', 'Setting'));
   const CoinPlan = require(path.join(API_DIR, 'models', 'CoinPlan'));
@@ -257,19 +214,15 @@ before(async () => {
 });
 
 after(async () => {
-  await stopChild(sandboxChild);
-  await stopChild(stubActionChild);
-  await stopChild(stubFailedChild);
-  for (const conn of [sandboxConn, stubActionConn, stubFailedConn]) {
-    if (conn) {
-      await dropGuarded(conn);
-      await conn.close();
-    }
-  }
+  await Promise.all([
+    stopTestApiAndDropDb(sandboxChild, sandboxConn),
+    stopTestApiAndDropDb(stubActionChild, stubActionConn),
+    stopTestApiAndDropDb(stubFailedChild, stubFailedConn),
+  ]);
 });
 
-function guard(t) {
-  if (!sandboxConn || sandboxConn.readyState !== 1) return t.skip('需要隔离库');
+function databaseReady(t) {
+  return testDatabaseReady(t, sandboxConn, process.env.MARKET_PAYMENT_SELF_BOOT === '1');
 }
 
 async function register(conn, port, email) {
@@ -305,7 +258,7 @@ async function postPayment(port, token, payload) {
 }
 
 test('沙箱：先建订单再建意图，意图与订单关联且状态可查', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const { token, user } = await register(
     sandboxConn,
     SANDBOX_PORT,
@@ -365,7 +318,7 @@ test('沙箱：先建订单再建意图，意图与订单关联且状态可查',
 });
 
 test('沙箱：同一购买请求并发只生成一笔订单，丢失响应可按请求号查单', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const { token, user } = await register(sandboxConn, SANDBOX_PORT, `checkout-${Date.now()}@example.test`);
   const checkoutAttempt = require('node:crypto').randomBytes(16).toString('hex');
   const body = {
@@ -391,7 +344,7 @@ test('沙箱：同一购买请求并发只生成一笔订单，丢失响应可�
 });
 
 test('沙箱：VIP 支付同样先建订单并完成激活', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const { token, user } = await register(
     sandboxConn,
     SANDBOX_PORT,
@@ -423,7 +376,7 @@ test('沙箱：VIP 支付同样先建订单并完成激活', async (t) => {
 });
 
 test('沙箱：跨区币种被拒且不产生订单', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const { token } = await register(
     sandboxConn,
     SANDBOX_PORT,
@@ -443,7 +396,7 @@ test('沙箱：跨区币种被拒且不产生订单', async (t) => {
 });
 
 test('stub 3DS：返回 client_secret 且订单保持待支付、不发货', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const { token, user } = await register(
     stubActionConn,
     STUB_ACTION_PORT,
@@ -470,7 +423,7 @@ test('stub 3DS：返回 client_secret 且订单保持待支付、不发货', asy
 });
 
 test('stub 失败：订单标记失败且不发货', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const { token, user } = await register(
     stubFailedConn,
     STUB_FAILED_PORT,

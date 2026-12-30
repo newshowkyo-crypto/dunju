@@ -6,18 +6,19 @@
  * 背景：历史全量 `npm test` 中，带 `*_SELF_BOOT` 守卫的集成套件在未设置开关时
  * 会把「需要隔离库」的用例记为 skip（默认全量 69 个 skip 全部来源于此），
  * 关键支付/退款/媒体/策略用例因此从未在 CI 执行。本运行器串行执行这些套件，
- * 逐个注入各自的自举开关与端口 env，并以其退出码作为整体结论。
+ * 逐个注入各自的自举开关与端口 env，核对退出码和测试统计。
  *
  * 用法（仓库根目录或 api 目录均可）：
  *   node scripts/selfboot-tests.cjs                  # 串行跑全部自举套件
  *   node scripts/selfboot-tests.cjs --only payment   # 仅跑文件名含 payment 的套件
  *   node scripts/selfboot-tests.cjs --json out.json  # 额外输出汇总 JSON
  *
- * 退出码：任一套件非零退出或 fail>0 即为 1；全部通过为 0。
+ * 退出码：每套都执行了测试且全部通过为 0，含跳过或统计不完整为 1。
  * 端口唯一性由 api/test/selfboot-matrix.test.js 契约保证。
  */
 
 const { spawnSync } = require('node:child_process');
+const { randomBytes } = require('node:crypto');
 const fs = require('node:fs');
 const path = require('node:path');
 
@@ -51,15 +52,21 @@ function parseStats(text) {
   return stats;
 }
 
-function runSuite(entry) {
+function suitePassed({ code, signal, stats }) {
+  return code === 0 && !signal && stats.tests > 0 && stats.pass === stats.tests
+    && stats.fail === 0 && stats.skipped === 0;
+}
+
+function runSuite(entry, spawn = spawnSync) {
   const env = {
     ...process.env,
     [entry.env]: '1',
-    // 每次运行使用独立 RUN_TOKEN，避免与其他并行任务撞库名。
-    TEST_RUN_ID: `selfboot-${entry.file.replace(/\W+/g, '_')}-${Date.now().toString(36)}`,
+    FORCE_COLOR: '0',
+    // test-db.js 只保留前 20 个字符，必须把随机部分完整放入这个范围。
+    TEST_RUN_ID: `sb-${randomBytes(8).toString('hex')}`,
     ...entry.extraEnv,
   };
-  const result = spawnSync(process.execPath, ['--test', `test/${entry.file}`], {
+  const result = spawn(process.execPath, ['--test', '--test-reporter=spec', `test/${entry.file}`], {
     cwd: API_DIR,
     env,
     encoding: 'utf8',
@@ -90,6 +97,7 @@ function main() {
     const result = runSuite(entry);
     process.stdout.write(result.output);
     if (result.code !== 0) process.stderr.write(`[selfboot] ${entry.file} 退出码 ${result.code}${result.signal ? ` 信号 ${result.signal}` : ''}\n`);
+    else if (!suitePassed(result)) process.stderr.write(`[selfboot] ${entry.file} 未全部通过或统计不完整\n`);
     results.push({
       file: entry.file,
       env: entry.env,
@@ -99,7 +107,7 @@ function main() {
     });
   }
 
-  const failed = results.filter((r) => r.code !== 0 || (r.stats.fail ?? 0) > 0);
+  const failed = results.filter((r) => !suitePassed(r));
   const summary = {
     total: results.length,
     failed: failed.length,
@@ -112,7 +120,7 @@ function main() {
   process.exit(failed.length ? 1 : 0);
 }
 
-module.exports = { SUITES, parseStats };
+module.exports = { SUITES, parseStats, runSuite, suitePassed };
 
 if (require.main === module) {
   main();

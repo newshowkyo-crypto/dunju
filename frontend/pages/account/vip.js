@@ -99,7 +99,7 @@ const effMinor = (plan) => {
   const offer = Number(plan?.offerAmountMinor);
   const list = Number(plan?.amountMinor);
   if (Number.isFinite(offer) && offer > 0) return offer;
-  if (Number.isFinite(list)) return list;
+  if (plan?.amountMinor != null && Number.isFinite(list)) return list;
   return null;
 };
 const fmtPlanValue = (plan, value, siteCur) => {
@@ -108,7 +108,7 @@ const fmtPlanValue = (plan, value, siteCur) => {
     amount: value,
     currencyCode: cur.code,
     symbol: cur.symbol,
-    amountIsMinor: true,
+    amountIsMinor: effMinor(plan) != null,
   });
 };
 const fmtPlan = (plan, siteCur) => {
@@ -295,6 +295,7 @@ export default function VipPage() {
       const res = await processStripeVipPayment({
         vipPlanId: selectedVip._id,
         currency: planCurrencyCode(selectedVip, siteCur),
+        expectedAmountMinor: effMinor(selectedVip) ?? undefined,
         ...payment,
       });
       const orderId = res?.data?.orderId;
@@ -310,6 +311,7 @@ export default function VipPage() {
       const res = await processStripePayment({
         coinPlanId: selectedCoin._id,
         currency: planCurrencyCode(selectedCoin, siteCur),
+        expectedAmountMinor: effMinor(selectedCoin) ?? undefined,
         ...payment,
       });
       const orderId = res?.data?.orderId;
@@ -377,12 +379,6 @@ export default function VipPage() {
                   <span className="mplan__save">{t('vip.savePct', { n: savePct(heroPlan) })}</span>
                 )}
               </span>
-              {(Number(heroPlan.bonusCoin) || 0) > 0 && (
-                <span className="mplan__coins">
-                  <CoinIcon />
-                  {t('vip.coinsGift', { n: Number(heroPlan.bonusCoin) || 0 })}
-                </span>
-              )}
               <span className="mplan__day">
                 {t('vip.perDay', {
                   price: fmtPlanValue(
@@ -426,17 +422,10 @@ export default function VipPage() {
                         <span className="mplan__save">{t('vip.savePct', { n: save })}</span>
                       )}
                     </span>
-                    {(Number(plan.bonusCoin) || 0) > 0 ? (
-                      <span className="mplan__coins">
-                        <CoinIcon />
-                        {t('vip.coinsGift', { n: Number(plan.bonusCoin) || 0 })}
-                      </span>
-                    ) : (
-                      <span className="mplan__coins">
-                        <CoinIcon />
-                        {t('vip.coinsIncluded')}
-                      </span>
-                    )}
+                    <span className="mplan__coins">
+                      <CoinIcon />
+                      {t('vip.coinsIncluded')}
+                    </span>
                     <span className="mplan__day">
                       {t('vip.perDay', {
                         price: fmtPlanValue(
@@ -464,12 +453,6 @@ export default function VipPage() {
             </span>
             <b>{fmtPlanValue(selectedVip, vipPrice, siteCur)}</b>
           </div>
-          {(Number(selectedVip.bonusCoin) || 0) > 0 && (
-            <div className="orderline">
-              <span>{t('vip.orderBonus')}</span>
-              <b>+{Number(selectedVip.bonusCoin) || 0}</b>
-            </div>
-          )}
           <hr className="v-hr" />
           <div className="orderline">
             <span>{t('vip.payToday')}</span>

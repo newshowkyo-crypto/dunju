@@ -94,7 +94,8 @@ export default function CatalogManager({ banner = false }) {
   const open = (mode, row = {}) => {
     setError('');
     setNotice('');
-    setDraft({ name: '', nameLocalized: {}, image: '', isActive: true, ...row, mode });
+    const initial = { name: '', nameLocalized: {}, image: '', isActive: true, ...row };
+    setDraft({ ...initial, initial, mode });
   };
   const set = (key, value) => {
     setError('');
@@ -133,7 +134,26 @@ export default function CatalogManager({ banner = false }) {
     if (lock.current || blocked) return;
     const id = draft._id;
     const active = toggle ? !draft.isActive : draft.isActive;
+    const statusChanged = !id || active !== draft.initial.isActive;
+    const nameChanged = !banner && (!id || draft.name.trim() !== draft.initial.name);
+    const nameLocalizedPatch = {};
+    if (!banner && id && !removing && !toggle) {
+      for (const locale of LOCALE_TAGS) {
+        if (locale === base) continue;
+        const value = draft.nameLocalized[locale]?.trim() || '';
+        if (value !== (draft.initial.nameLocalized[locale]?.trim() || '')) nameLocalizedPatch[locale] = value;
+      }
+    }
+    const translationsChanged = Object.keys(nameLocalizedPatch).length > 0;
+    const contentChanged = !removing && !toggle && (banner
+      ? draft.image !== draft.initial.image
+      : nameChanged || translationsChanged);
     if (!removing && !toggle) {
+      if (!statusChanged && !contentChanged) {
+        setDraft(null);
+        refresh();
+        return;
+      }
       if (!banner && !draft.name.trim()) return setError(t.film.pleaseEnterName);
       if (banner && (!draft.image || draft.broken)) return setError(tr('请上传有效图片', 'Choose a valid image'));
     }
@@ -145,20 +165,30 @@ export default function CatalogManager({ banner = false }) {
       if (removing) {
         res = await api.del(banner ? '/api/admin/banner/deleteBanner?bannerId=' + id : '/api/admin/category/deleteCategory?categoryId=' + id);
       } else if (banner) {
-        const body = toggle ? { isActive: active } : { image: draft.image, isActive: active };
+        const body = {};
+        if (statusChanged) body.isActive = active;
+        if (contentChanged) body.image = draft.image;
         res = id ? await api.patch('/api/admin/banner/updateBanner?bannerId=' + id, body)
           : await api.post('/api/admin/banner/createBanner', body);
-      } else if (toggle) {
+      } else if (!contentChanged) {
         res = await api.put('/api/admin/category/modifyActiveState/' + id, { isActive: active });
       } else {
         const name = draft.name.trim();
-        const body = { name, nameLocalized: { ...draft.nameLocalized, [base]: name }, isActive: active };
+        const body = nameChanged ? { name } : {};
+        if (!id) body.nameLocalized = { ...draft.nameLocalized, [base]: name };
+        if (translationsChanged) body.nameLocalizedPatch = nameLocalizedPatch;
+        if (statusChanged) body.isActive = active;
         res = id ? await api.put('/api/admin/category/updateCategory?categoryId=' + id, body)
           : await api.post('/api/admin/category/createCategory', body);
       }
       if (res.code === 'CATEGORY_IN_USE') return setError(inUse);
-      if (!res.status || (!removing && (res.data?.isActive !== active || (!toggle &&
-        (banner ? res.data.image !== draft.image : res.data.name !== draft.name.trim()))))) throw Error();
+      if (!res.status) throw Error();
+      if (!removing) {
+        if (!res.data || (statusChanged && res.data.isActive !== active)) throw Error();
+        if (contentChanged && banner && res.data.image !== draft.image) throw Error();
+        if (contentChanged && nameChanged && res.data.name !== draft.name.trim()) throw Error();
+        if (Object.entries(nameLocalizedPatch).some(([key, value]) => (res.data.nameLocalized?.[key] ?? '') !== value)) throw Error();
+      }
       setNotice(removing ? tr('已删除', 'Deleted') : tr('已保存', 'Saved'));
       setDraft(null);
       if (!id) setPage(1);

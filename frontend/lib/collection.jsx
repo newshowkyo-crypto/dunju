@@ -2,7 +2,7 @@ import React, { createContext, useCallback, useContext, useEffect, useRef, useSt
 import { useRouter } from 'next/router';
 import { useApp } from './store';
 import { useUI } from './ui';
-import { getWatchHistory, getResumeTime } from './watchHistory';
+import { getWatchHistory, getResumeTime, saveResumeTime } from './watchHistory';
 import { fetchMyList, toggleMyList, fetchMediaCollection } from './api';
 
 const Collection = createContext(null);
@@ -13,12 +13,13 @@ export function CollectionProvider({ children }) {
   const { openLogin } = useUI();
   const router = useRouter();
   const account = isAnonymous ? null : user?._id;
-  const key = account ? account + ':' + router.asPath : '';
+  const [revision, setRevision] = useState(0);
+  const key = account ? account + ':' + revision + ':' + router.asPath : '';
   const [data, setData] = useState(null);
   const [busy, setBusy] = useState([]);
   const pending = useRef(new Set());
-  const active = useRef(key);
-  active.current = key;
+  const active = useRef();
+  active.current = { account, key };
 
   const load = useCallback(async () => {
     if (!key || pending.current.has(key)) return;
@@ -26,9 +27,9 @@ export function CollectionProvider({ children }) {
     try {
       const result = await fetchMyList(account);
       if (!result?.status) throw new Error();
-      if (active.current === key) setData({ key, rows: result.data || [] });
+      if (active.current.key === key) setData({ key, rows: result.data || [] });
     } catch {
-      if (active.current === key) setData({ key, rows: [], failed: true });
+      if (active.current.key === key) setData({ key, rows: [], failed: true });
     } finally {
       pending.current.delete(key);
     }
@@ -47,7 +48,12 @@ export function CollectionProvider({ children }) {
       const desired = !current.rows.some((item) => item._id === id);
       const result = await toggleMyList(id, account, desired);
       if (!result?.status) throw new Error();
-      if (active.current !== key) return;
+      if (active.current.account !== account) return;
+      // 写入期间若切换页面或列表正在重新读取，丢弃旧快照，让当前页重新取数。
+      if (active.current.key !== key || pending.current.has(key)) {
+        setRevision((v) => v + 1);
+        return;
+      }
       const saved = result.data.inList;
       setData((prev) => {
         if (prev?.key !== key) return prev;
@@ -56,7 +62,7 @@ export function CollectionProvider({ children }) {
       });
       showToast(t(saved ? 'home.saved' : 'home.removed'));
     } catch {
-      if (active.current === key) {
+      if (active.current.key === key) {
         showToast(t('content.loadFailed'), 'error');
         await load();
       }
@@ -109,7 +115,15 @@ export function useRecentTitles() {
     fetchMediaCollection(id).then((res) => {
       if (!alive) return;
       if (!res?.status) throw new Error();
-      const sorted = [...(res.videos || []), ...local].sort((a, b) =>
+      const remote = res.videos || [];
+      const removed = new Set(res.removedVideoIds || []);
+      const byVideo = new Map(remote.filter((row) => row.videoId).map((row) => [row.videoId, row]));
+      // 视频可能已调集或移到另一部剧，按当前归属合并，同时保留本机观看时间和断点。
+      const aligned = local.filter((row) => !removed.has(row.videoId)).map((row) => {
+        const current = byVideo.get(row.videoId);
+        return current ? { ...current, watchedAt: row.watchedAt, currentWatchTime: row.currentWatchTime } : row;
+      });
+      const sorted = [...remote, ...aligned].sort((a, b) =>
         (Date.parse(b.watchedAt) || 0) - (Date.parse(a.watchedAt) || 0));
       const unique = new Map();
       for (const entry of sorted) {
@@ -127,5 +141,13 @@ export function useRecentTitles() {
     rows, loading: data?.owner !== owner || data.loading,
     failed: data?.owner === owner && data.failed,
     reload: () => setAttempt((n) => n + 1),
+    resume(entry) {
+      if (entry.videoId && Number.isFinite(entry.currentWatchTime)) {
+        // 面板打开后，另一标签页可能已回看或看完同一集，以观看时间为准。
+        const latest = getWatchHistory(id).find((row) => row?.videoId === entry.videoId);
+        if (Date.parse(latest?.watchedAt) > (Date.parse(entry.watchedAt) || 0)) return;
+        saveResumeTime(entry.videoId, id, entry.currentWatchTime);
+      }
+    },
   };
 }

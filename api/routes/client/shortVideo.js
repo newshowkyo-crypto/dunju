@@ -429,7 +429,7 @@ router.post('/unlockEpisodesAutomatically', clientUserAuth, async (req, res) => 
       !Array.isArray(shortVideoIds) ||
       shortVideoIds.length === 0 ||
       shortVideoIds.length > 100 ||
-      !shortVideoIds.every((id) => validId(id))
+      !shortVideoIds.every((id) => typeof id === 'string' && validId(id))
     ) {
       return res.status(400).json({
         status: false,
@@ -438,7 +438,12 @@ router.post('/unlockEpisodesAutomatically', clientUserAuth, async (req, res) => 
     }
     const user = await User.findById(req.user.id);
     const isVip = !!(user.plan && user.planExpiry && new Date(user.planExpiry) > new Date());
-    const videos = await ShortVideo.find({ _id: { $in: shortVideoIds } });
+    // $in 会忽略已删除的集并合并重复 ID。先确认整批存在，再核价和扣币。
+    const requestedIds = [...new Set(shortVideoIds.map((id) => id.toLowerCase()))];
+    const videos = await ShortVideo.find({ _id: { $in: requestedIds } });
+    if (videos.length !== requestedIds.length) {
+      return res.status(404).json({ status: false, message: 'Video not found' });
+    }
     const region = resolveRequestMarketRegion(req).region;
 
     // L20：批量入口先做统一授权——硬拒绝整单拒绝；试看/已授权集不计费

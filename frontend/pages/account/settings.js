@@ -43,7 +43,7 @@ function ExportData() {
       setTimeout(() => URL.revokeObjectURL(url), 10000);
       setState('done');
     } catch {
-      setState('failed');
+      if (token === getToken()) setState('failed');
     }
   };
   return user && <>
@@ -56,7 +56,7 @@ function ExportData() {
 }
 
 export default function SettingsPage() {
-  const { t, user, settings, settingsFailed, reloadSettings, lang, setLang, mounted } = useApp();
+  const { t, user, settings, settingsFailed, reloadSettings, lang, setLang, mounted, sessionRevision } = useApp();
   const { openLogout, openLogin } = useUI();
   const [privacy, setPrivacy] = useState(false);
   const support = String(settings?.contactEmail || '').trim();
@@ -81,7 +81,7 @@ export default function SettingsPage() {
           <button onClick={() => setPrivacy(true)}>{t('privacy.title')}<ChevronRightSmall /></button>
           {user && <>
             <Link href="/login?mode=forgot">{t('profile.changePassword')}<ChevronRightSmall /></Link>
-            <ExportData key={user._id} />
+            <ExportData key={`${user._id}-${sessionRevision}`} />
           </>}
         </section>
         <section>

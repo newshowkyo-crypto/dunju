@@ -11,7 +11,7 @@
 
 const { test, before, after, afterEach } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
 const fs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
@@ -30,12 +30,13 @@ const CLIENT_KEY = 'l102-client-key-0123456789';
 const JWT_SECRET = 'l102-integration-secret-0123456789';
 const MEDIA_CREDENTIAL_SECRET = 'l102-media-secret-0123456789';
 const ADMIN_PASSWORD = 'Pub1ication!L102';
-const FIXTURE_DIR = path.join(API_DIR, 'uploads', 'LumeDrama', 'test', 'l102');
+const FIXTURE_ID = 'l102-' + crypto.randomUUID();
+const FIXTURE_DIR = path.join(API_DIR, 'uploads', 'LumeDrama', 'test', FIXTURE_ID);
 const FIXTURE_A = path.join(FIXTURE_DIR, 'fixture-a.mp4');
 const FIXTURE_B = path.join(FIXTURE_DIR, 'fixture-b.mp4');
-const FIXTURE_REL_A = '/uploads/LumeDrama/test/l102/fixture-a.mp4';
-const FIXTURE_REL_B = '/uploads/LumeDrama/test/l102/fixture-b.mp4';
-const TRANSCODE_ROOT = path.join(API_DIR, 'uploads', 'transcoded');
+const FIXTURE_REL_A = `/uploads/LumeDrama/test/${FIXTURE_ID}/fixture-a.mp4`;
+const FIXTURE_REL_B = `/uploads/LumeDrama/test/${FIXTURE_ID}/fixture-b.mp4`;
+const fixtureSegments = new Set();
 
 const FFMPEG_BIN = localTranscode.resolveFfmpegBin(process.env);
 const FFPROBE_BIN = localTranscode.resolveFfprobeBin(process.env);
@@ -101,6 +102,8 @@ async function resolveStreamUrl(tokenJson) {
 }
 
 async function publishFixture(videoId, fixtureRel, sourceVersion) {
+  assert.match(videoId, /^sv:[a-zA-Z0-9-]+$/);
+  fixtureSegments.add(localTranscode.encodeVideoIdSegment(videoId));
   const worker = require(path.join(API_DIR, 'workers', 'transcode'));
   const enq = await worker.enqueueTranscode({ videoId, inputKey: fixtureRel, sourceVersion });
   const run = await worker.runOnce();
@@ -126,48 +129,20 @@ before(async () => {
     await makeFixture(FIXTURE_B, 'color=c=blue:s=640x360:r=15:d=4');
   }
 
-  child = spawn(process.execPath, ['server.js'], {
-    cwd: API_DIR,
-    env: {
-      ...process.env,
-      PORT: String(PORT),
-      MONGO_URI,
-      NODE_ENV: 'test',
-      CLIENT_KEY,
-      ADMIN_KEY,
-      JWT_SECRET,
-      MEDIA_CREDENTIAL_SECRET,
-      UPLOAD_MAX_FILE_SIZE: String(20 * 1024 * 1024),
-      ...(FFMPEG_BIN ? { FFMPEG_BIN } : {}),
-      ...(FFPROBE_BIN ? { FFPROBE_BIN } : {}),
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
+  child = await startTestApi({
+    PORT, MONGO_URI, CLIENT_KEY, ADMIN_KEY, JWT_SECRET, MEDIA_CREDENTIAL_SECRET,
+    UPLOAD_MAX_FILE_SIZE: String(20 * 1024 * 1024),
+    ...(FFMPEG_BIN ? { FFMPEG_BIN } : {}),
+    ...(FFPROBE_BIN ? { FFPROBE_BIN } : {}),
   });
-  child.stdout.on('data', () => {});
-  child.stderr.on('data', () => {});
-  const deadline = Date.now() + 30000;
-  for (;;) {
-    try {
-      const res = await fetch(`${BASE}/api/health`);
-      if (res.ok) break;
-    } catch { /* retry */ }
-    if (Date.now() > deadline) throw new Error('API 未在 30s 内就绪');
-    await new Promise((r) => setTimeout(r, 250));
-  }
 });
 
 after(async () => {
-  if (child && child.exitCode === null) {
-    child.kill('SIGTERM');
-    await Promise.race([
-      new Promise((r) => child.once('exit', r)),
-      new Promise((r) => setTimeout(r, 5000)),
-    ]);
-    if (child.exitCode === null) child.kill('SIGKILL');
+  try {
+    await stopTestApiAndDropDb(child, mongoose.connection);
+  } finally {
+    fs.rmSync(FIXTURE_DIR, { recursive: true, force: true });
   }
-  fs.rmSync(FIXTURE_DIR, { recursive: true, force: true });
-  fs.rmSync(TRANSCODE_ROOT, { recursive: true, force: true });
-  await mongoose.disconnect();
 });
 
 afterEach(async () => {
@@ -179,7 +154,13 @@ afterEach(async () => {
   await ShortVideo.deleteMany({});
   await MovieSeries.deleteMany({});
   await User.deleteMany({});
-  fs.rmSync(TRANSCODE_ROOT, { recursive: true, force: true });
+  // 测试库与上传目录的生命周期不同，只清理本次夹具独占的视频文件。
+  for (const segment of fixtureSegments) {
+    for (const sub of ['', localTranscode.STAGING_DIR_NAME, localTranscode.ARCHIVE_DIR_NAME]) {
+      fs.rmSync(path.join(localTranscode.TRANSCODE_ROOT, sub, segment), { recursive: true, force: true });
+    }
+  }
+  fixtureSegments.clear();
 });
 
 test('L102 版本 A 发布后台账记录发布版本且列表与 Range 流一致', async (t) => {
@@ -275,7 +256,7 @@ test('L102 换源待处理/失败期间旧发布档仍可播且产物文件不�
   // 换源为不存在的输入：重排为 pending，多轮失败后收敛为 failed
   const second = await worker.enqueueTranscode({
     videoId: `sv:${video._id}`,
-    inputKey: '/uploads/LumeDrama/test/l102/missing-source.mp4',
+    inputKey: `/uploads/LumeDrama/test/${FIXTURE_ID}/missing-source.mp4`,
     sourceVersion: 'v2-missing',
   });
   assert.equal(second.reason, 'source-changed');
@@ -379,6 +360,88 @@ test('L102 501 条成功任务下目标剧集仍精确签发并返回 206', asyn
   }
 });
 
+for (const interrupt of ['上传档位', '写版本清单']) {
+  test(`L102 云端${interrupt}期间换源，旧任务不得推进 current 指针`, async (t) => {
+    if (!ffmpegAvailable) return t.skip('本机无可用 ffmpeg/ffprobe');
+    const worker = require('../workers/transcode');
+    const TranscodeJob = require('../models/TranscodeJob');
+    const { releaseManifestKey } = require('../services/object-storage');
+    const videoId = 'sv:' + crypto.randomUUID();
+    fixtureSegments.add(localTranscode.encodeVideoIdSegment(videoId));
+    await worker.enqueueTranscode({ videoId, inputKey: FIXTURE_REL_A, sourceVersion: 'v1' });
+    const next = () => worker.enqueueTranscode({ videoId, inputKey: FIXTURE_REL_B, sourceVersion: 'v2' });
+    const writes = [];
+    const result = await worker.runOnce({
+      adapter: {
+        async uploadFile({ key }) {
+          if (interrupt === '上传档位' && key.endsWith('/240p.mp4')) await next();
+          return { key };
+        },
+        publicUrl: (key) => 'https://storage.example.test/' + key,
+        async putObject({ key }) {
+          writes.push(key);
+          if (interrupt === '写版本清单' && writes.length === 1) await next();
+        },
+      },
+    });
+    assert.equal(result.state, 'lost-lease', JSON.stringify(result));
+    assert.deepEqual(writes, interrupt === '上传档位' ? [] : [releaseManifestKey(videoId, 'v1')]);
+    const job = await TranscodeJob.findOne({ videoId }).lean();
+    assert.equal(job.status, 'pending');
+    assert.equal(job.sourceVersion, 'v2');
+    assert.equal(job.publishedOutputs.length, 0);
+  });
+}
+
+for (const failure of ['换源清空租约', '归档时换源', '归档失败', '缺失暂存档', '第二档改名失败']) {
+  test(`L102 ${failure}后仍可读取全部旧版字节`, async (t) => {
+    if (!ffmpegAvailable) return t.skip('本机无可用 ffmpeg/ffprobe');
+    const worker = require('../workers/transcode');
+    const TranscodeJob = require('../models/TranscodeJob');
+    const videoId = 'sv:' + crypto.randomUUID();
+    const first = await publishFixture(videoId, FIXTURE_REL_A, 'v1');
+    assert.equal(first.run.state, 'succeeded');
+    const files = first.run.outputs.map((o) => localTranscode.resolveTranscodedFile(videoId, path.basename(o.url)));
+    const before = files.map(sha256);
+    await worker.enqueueTranscode({ videoId, inputKey: FIXTURE_REL_B, sourceVersion: 'v2' });
+    const result = await worker.runOnce({
+      transcodeFn: async (args) => {
+        const outputs = await worker.defaultTranscode(args);
+        const stage = localTranscode.stagingDirFor(videoId, args.stageKey);
+        if (failure === '换源清空租约') {
+          await worker.enqueueTranscode({ videoId, inputKey: FIXTURE_REL_A, sourceVersion: 'v3' });
+        } else if (failure === '归档时换源' || failure === '归档失败') {
+          const copy = fs.promises.copyFile;
+          t.mock.method(fs.promises, 'copyFile', async (from, ...args) => {
+            if (from === files[1]) {
+              if (failure === '归档失败') throw new Error('injected archive failure');
+              await worker.enqueueTranscode({ videoId, inputKey: FIXTURE_REL_A, sourceVersion: 'v3' });
+            }
+            return copy(from, ...args);
+          });
+        } else if (failure === '缺失暂存档') {
+          fs.unlinkSync(path.join(stage, '480p.mp4'));
+        } else {
+          const rename = fs.promises.rename;
+          t.mock.method(fs.promises, 'rename', async (from, to) => {
+            if (from === path.join(stage, '480p.mp4')) throw new Error('injected rename failure');
+            return rename(from, to);
+          });
+        }
+        return outputs;
+      },
+    });
+    const requeued = failure.includes('换源');
+    assert.equal(result.state, requeued ? 'lost-lease' : 'retrying', JSON.stringify(result));
+    const job = await TranscodeJob.findOne({ videoId }).lean();
+    assert.equal(job.publishedSourceVersion, 'v1');
+    assert.equal(job.sourceVersion, requeued ? 'v3' : 'v2');
+    assert.deepEqual(files.map(sha256), before);
+    const archive = localTranscode.archiveDirFor(videoId);
+    assert.deepEqual(fs.existsSync(archive) ? fs.readdirSync(archive) : [], [], '失败发布不应残留半份归档');
+  });
+}
+
 test('L102 租约失效的迟到产物不得覆盖当前发布档', async (t) => {
   if (!ffmpegAvailable) return t.skip('本机无可用 ffmpeg/ffprobe');
   const worker = require(path.join(API_DIR, 'workers', 'transcode'));
@@ -428,6 +491,26 @@ test('L102 租约失效的迟到产物不得覆盖当前发布档', async (t) =>
   }
 });
 
+test('L102 不同源路径即使版本相同也重新转码，同一路径重复提交保持幂等', async (t) => {
+  if (!ffmpegAvailable) return t.skip('本机无可用 ffmpeg/ffprobe');
+  const worker = require(path.join(API_DIR, 'workers', 'transcode'));
+  const videoId = `sv:l102-same-version-${Date.now()}`;
+  const first = await publishFixture(videoId, FIXTURE_REL_A, 'same');
+  assert.equal(first.run.state, 'succeeded');
+  const output = localTranscode.resolveTranscodedFile(videoId, path.basename(first.run.outputs[0].url));
+  const original = sha256(output);
+
+  const next = { videoId, inputKey: FIXTURE_REL_B, sourceVersion: 'same' };
+  const changed = await worker.enqueueTranscode(next);
+  assert.equal(changed.duplicate, false, '不同文件可能具有相同的大小和修改时间');
+  assert.equal(changed.job.inputKey, FIXTURE_REL_B);
+  assert.equal(changed.job.status, 'pending');
+  assert.equal(changed.job.publishedOutputs[0].url, first.run.outputs[0].url);
+  assert.equal((await worker.enqueueTranscode(next)).duplicate, true);
+  assert.equal((await worker.runOnce()).state, 'succeeded');
+  assert.notEqual(sha256(output), original, '新源发布后应当能看到新版画面');
+});
+
 test('L102 新版本验证后原子切换：旧版归档留存、临时目录清理、发布版本更新', async (t) => {
   if (!ffmpegAvailable) return t.skip('本机无可用 ffmpeg/ffprobe');
   const worker = require(path.join(API_DIR, 'workers', 'transcode'));
@@ -456,9 +539,9 @@ test('L102 新版本验证后原子切换：旧版归档留存、临时目录清
   );
 
   // 暂存目录不得残留；旧版文件归档留存（可追溯、可按保留期回收）
-  const stagingRoot = path.join(TRANSCODE_ROOT, '.staging');
+  const stagingRoot = path.dirname(localTranscode.stagingDirFor(videoId, 'check'));
   assert.ok(!fs.existsSync(stagingRoot), '提交后不得残留临时产物目录');
-  const archiveRoot = path.join(TRANSCODE_ROOT, '.archive');
+  const archiveRoot = localTranscode.archiveDirFor(videoId);
   assert.ok(fs.existsSync(archiveRoot), '旧版产物必须归档留存');
   const archived = [];
   const walk = (dir) => {
@@ -471,8 +554,12 @@ test('L102 新版本验证后原子切换：旧版归档留存、临时目录清
   walk(archiveRoot);
   assert.ok(archived.some((file) => sha256(file) === hashA), '归档中必须能找到旧版字节');
 
-  // 保留期到期后回收归档，释放磁盘
-  const purged = await localTranscode.purgeArchivedRenditions({ retainMs: 0 });
+  // 保留期到期后只回收当前视频的归档。
+  const marker = path.join(path.dirname(archived[0]), '.retain-until');
+  const deadline = Date.parse(JSON.parse(fs.readFileSync(marker, 'utf8')).retainUntil);
+  assert.equal(await localTranscode.purgeArchivedRenditions({ videoId, now: deadline - 1 }), 0);
+  assert.ok(fs.existsSync(archived[0]));
+  const purged = await localTranscode.purgeArchivedRenditions({ videoId, now: deadline });
   assert.ok(purged >= 1, '到期归档必须被回收');
   assert.ok(!fs.existsSync(archiveRoot), '回收后归档目录必须清空');
 });

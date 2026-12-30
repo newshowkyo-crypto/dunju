@@ -10,13 +10,18 @@
 - 能力：put / get / head / delete / list / presign（私有签名 URL）/ publicUrl / downloadTo / uploadFile。
 - 错误语义：HTTP 状态/XML Code → invalid / unauthorized / forbidden / not_found / upstream_error。
 
-## 2. 不可变发布与回退
+## 2. 分档发布与回退
 
-- `releaseManifestKey(videoId, version)` + `currentManifestKey(videoId)`；
-- `publishVersion` 上传逐档产物并原子推进 current 指针；`rollbackVersion` 回退到历史版本；
-- `publishRenditionFiles` 支持 240p/480p/720p/1080p 的 mp4+m4v，CDN base 写入清单；MIME 含 `video/x-m4v`。
+- `publishRenditionFiles` 为每次上传分配独立目录 `transcoded/<videoId>/<uploadId>/<档位>.<扩展名>`，支持 240p、480p、720p、1080p 的 MP4 和 M4V。客户端沿用清单或发布记录中的 URL，旧固定地址无需改写。
+- 所有档位上传成功后，`publishVersion` 先写 `releaseManifestKey(videoId, version)`，再写 `currentManifestKey(videoId)`。Worker 在每次清单写入前复核租约。失租时停止后续发布，已经发出的请求仍可能完成。
+- 同一来源版本重试会重写对应版本清单。中断可能留下未引用对象，回收前需核对当前及历史引用。
+- `rollbackVersion` 只更新桶内 current 指针。回退后需核对历史 URL 对应的实际文件，以及 MongoDB 中的 `publishedOutputs` 和 `publishedSourceVersion`。桶内指针和数据库记录不会自动同步。
 
 ## 3. worker 接线
+
+Compose 给 API 探针和转码 Worker 注入相同的 `FFMPEG_BIN`、`FFPROBE_BIN`。留空时使用镜像内置路径。独立 Worker 默认使用本地卷。
+
+后台凭证刷新只影响 API 进程。当前独立 Worker 尚未接入后台存储凭证投影，不能根据 API 探针判定云转码可用。不要将主密钥、存储密钥或审批标记直接写入 Compose。接入前需核对 Worker 启动日志、实际轮询和发布产物。显式选择云驱动但配置不完整时，Worker 会保留待处理任务并报告原因。
 
 `api/workers/transcode.js`：
 

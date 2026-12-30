@@ -1,6 +1,8 @@
 # 童话短剧系统续跑计划（G0–G8 收口后）
 
-2026 年 12 月 13 日 · 产品化连续收口完成。全量 **107 项**：**82 项已完成、25 项受阻、0 项待办**。收口队列 `PRODUCT-GAP-CLOSEOUT-QUEUE.json` 状态为 **READY_FOR_CREDENTIALS**、`live=false`。
+2026 年 12 月 30 日复核，**107 项中 81 项已完成、26 项受阻、0 项待办**。L60 已完成文档整理，正式交接仍受阻。
+
+2026 年 12 月 13 日的[收口报告](evidence/PRODUCT-GAP-CLOSEOUT.md)记载 82 项已完成、25 项受阻、0 项待办。收口队列 `PRODUCT-GAP-CLOSEOUT-QUEUE.json` 状态为 **READY_FOR_CREDENTIALS**、`live=false`。
 
 > 受阻项全部属于允许的最终外部类别（负责人决策 / 供应商凭证或账户 / VPS·SSH / 域名·证书 / 版权·市场批准），每项在 `progress.json` 带 `reason` 与 `next` 解锁动作；本文件按类别汇总并给出负责人需填写字段。
 
@@ -18,7 +20,7 @@
 | G7 VPS | preflight/up/verify(含 transcode)/snapshot/restore/rollback/down 全 EXIT=0 | [G7](evidence/PRODUCT-GAP-G7.md) |
 | G8 最终门禁 | config 120/120、API 552 tests 0 fail、selfboot 13/13、frontend 67、QC ok=true | [G8](evidence/PRODUCT-GAP-G8.md) |
 
-## 剩余受阻事项（25 项）
+## 剩余受阻事项（26 项）
 
 ### 一、负责人决策（owner-input）
 
@@ -28,6 +30,7 @@
 | L31 | 商户税务与结算条件 | 渠道支持清单、税务/结算条件、账单退款规则、测试商户凭据 |
 | L48 | 站内消息与通知运营 | 确定站内消息运营方案；外部推送渠道选型与设备验收 |
 | L54 | 首发市场范围与资源 | 首发国家/语言、预算指标、目标关卡、适用功能书面确认 |
+| L60 | 正式交接与遗留排期 | L54、L57 完成后，由获授权人员按 L77 刷新候选版本快照和证据索引，核对差异并与运营负责人确认排期 |
 | L78 | 隐私留存与同意规则 | 各目标市场同意/拒绝/撤回/删除/财务留存政策依据 |
 | L29/L54 等 | 可选能力总开关 | subscriptions / additionalProviders / dubbing / socialLogin / rewardedAds / nativeApps / additionalMarkets 的启用批准 |
 
@@ -84,7 +87,7 @@
 
 ## 放行说明
 
-- 工程门禁已全绿（见 G8）；剩余 25 项均为外部输入/批准，不再有可由当前工程完成的 TODO。
+- 12 月 13 日的工程验收结果见 G8。12 月 30 日复核时，26 项仍受阻，原队列暂无可直接领取的工程任务。
 - 可选能力默认关闭并在后台显示「未启用/待批准」；批准前不因填入供应商键而激活。
 - 本机 PATH 无 docker，G6 以 VirtualBox VM 内真实 Engine 29.1.3 验收；未以 PATH 判定缺失。GitHub Actions 远端 runner 未执行，CI 步骤已就位（范围说明）。
 - 未提交、未推送、未部署；`live=false`。

@@ -27,6 +27,7 @@ let conn;
 
 async function outboxRows() {
   const rows = await conn.collection('emailoutboxes').find({}).sort({ createdAt: 1 }).toArray();
+  assert.ok(rows.every((row) => row.channel === 'test' && row.delivered === false), '邮件必须仅写入隔离收件箱');
   return rows.map((row) => ({
     to: row.to,
     purpose: row.purpose,
@@ -288,6 +289,23 @@ test('L81 浏览器点击流：H5 注册/登录/找回/重置与后台找回/重
     await page.click('button:has-text("Reset password"), button:has-text("重置密码")');
     await page.waitForSelector('text=/Password reset successfully|密码已重置/', { timeout: 15000 });
     await page.screenshot({ path: path.join(artifactDir, 'l81-h5-reset-done.png') });
+
+    // 已用链接重放应拒绝，用户可以直接回到找回表单，首次重置的密码保持有效。
+    await page.goto(record.url);
+    await page.fill('input[name="password"]', PASSWORD);
+    await page.fill('input[name="confirm"]', PASSWORD);
+    const [replay] = await Promise.all([
+      page.waitForResponse((res) => res.request().method() === 'POST' &&
+        res.url().endsWith('/api/client/user/resetPassword')),
+      page.click('button:has-text("Reset password"), button:has-text("重置密码")'),
+    ]);
+    assert.equal(replay.status(), 400);
+    assert.equal((await replay.json()).code, 'INVALID_TOKEN');
+    await page.getByRole('alert').filter({ hasText: /invalid or has expired|无效或已过期/ }).waitFor();
+    await page.locator('a[href*="/login?mode=forgot"]').click();
+    await page.locator('#login-modal-overlay input[type="email"]').waitFor();
+    await page.getByRole('button', { name: /Send reset link|发送重置链接/ }).waitFor();
+    assert.equal(await page.locator('#login-modal-overlay input[type="password"]').count(), 0);
 
     const former = await stack.client('POST', '/user/loginOrSignUp', {
       body: { intent: 'login', email, password: PASSWORD },

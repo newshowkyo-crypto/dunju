@@ -12,6 +12,8 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { spawn } = require('node:child_process');
+const { once } = require('node:events');
+const { createServer } = require('node:net');
 const path = require('node:path');
 const fs = require('node:fs');
 
@@ -172,12 +174,18 @@ before(async () => {
   if (!SELF_BOOT) return;
   const buildId = path.join(ROOT, '.next', 'BUILD_ID');
   assert.ok(fs.existsSync(buildId), '缺少 frontend production build，请先执行 npm --prefix frontend run build');
+  // 先确认测试端口可独占，避免把已有服务返回的 200 当成本次启动成功。
+  const probe = createServer();
+  probe.listen(PORT, '127.0.0.1');
+  await once(probe, 'listening');
+  await new Promise((resolve) => probe.close(resolve));
   const nextBin = path.join(ROOT, 'node_modules', 'next', 'dist', 'bin', 'next');
-  child = spawn(process.execPath, [nextBin, 'start', '-p', String(PORT)], {
+  child = spawn(process.execPath, [nextBin, 'start', '-H', '127.0.0.1', '-p', String(PORT)], {
     cwd: ROOT,
     env: {
       ...process.env,
       NEXT_PUBLIC_API_BASE: 'http://127.0.0.1:18230',
+      SERVER_API_BASE: 'http://127.0.0.1:18230',
       NEXT_PUBLIC_CLIENT_KEY: 'l33-client-key',
     },
     stdio: ['ignore', 'pipe', 'pipe'],
@@ -187,8 +195,12 @@ before(async () => {
   const deadline = Date.now() + 60000;
   let ready = false;
   while (Date.now() < deadline) {
+    if (child.exitCode !== null || child.signalCode) {
+      throw new Error(`前端就绪前退出：${child.signalCode || child.exitCode}`);
+    }
     try {
-      const res = await fetch(`${BASE}/zh-CN/shopping`, { signal: AbortSignal.timeout(2000) });
+      const res = await fetch(`${BASE}/zh-CN/shopping`, { redirect: 'error', signal: AbortSignal.timeout(2000) });
+      await res.body?.cancel();
       if (res.status === 200) {
         ready = true;
         break;
@@ -202,13 +214,15 @@ before(async () => {
 });
 
 after(async () => {
-  if (child && child.exitCode === null && !child.killed) {
-    child.kill('SIGTERM');
-    await Promise.race([
-      new Promise((resolve) => child.once('exit', resolve)),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
-    ]);
-    if (child.exitCode === null) child.kill('SIGKILL');
+  if (child && child.exitCode === null && !child.signalCode) {
+    const exited = once(child, 'exit');
+    const timer = setTimeout(() => child.kill('SIGKILL'), 5000);
+    try {
+      child.kill('SIGTERM');
+      await exited;
+    } finally {
+      clearTimeout(timer);
+    }
   }
 });
 
@@ -228,6 +242,15 @@ test('集成：地区 URL 的 SSR HTML lang 与目录一致', { skip: !SELF_BOOT
   assert.equal(en.status, 200);
   assert.match(en.body, /<html[^>]*lang="en-US"/);
   assert.match(en.body, /"locale":"en-US"/);
+});
+
+test('集成：帮助与专题页的 SSR 标题是完整文本', { skip: !SELF_BOOT }, async () => {
+  for (const path of ['/cms', '/fandom', '/fandom-article']) {
+    const res = await fetchHtml('/en-US' + path);
+    assert.equal(res.status, 200, path);
+    const title = res.body.match(/<title[^>]*>(.*?)<\/title>/)?.[1];
+    assert.match(title, /^[^<]+ · [^<]+$/, path);
+  }
 });
 
 test('集成：各地区首屏只携带当前语言和英文回退', { skip: !SELF_BOOT }, async () => {

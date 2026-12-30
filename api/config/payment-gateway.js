@@ -7,7 +7,7 @@
  *   其余→test；
  * - 真实 Stripe 密钥只批准与模式匹配的前缀：test↔sk_test_、live↔sk_live_；
  * - sandbox/stub 隔离适配器仅在非生产可用，且优先于真实适配器（L16/L25）；
- * - 启动审计：live 模式下密钥缺失/前缀不匹配直接失败关闭；test 模式记录告警。
+ * - 启动审计：live 模式下密钥前缀不匹配直接拒绝启动，缺失时由结算准入拒绝支付。
  */
 
 const ALLOWED_MODES = new Set(['test', 'live']);
@@ -45,7 +45,8 @@ function isStripeKeyApprovedForMode({ mode, key }) {
 
 function isIsolatedAdapterActive(env = process.env) {
   if (String(env.NODE_ENV || '').trim() === 'production') return false;
-  return ['sandbox', 'stub'].includes(normalizeMode(env.PAYMENT_ADAPTER));
+  // 与结算、退款适配器一致，只有显式指定的小写值才会生效。
+  return ['sandbox', 'stub'].includes(env.PAYMENT_ADAPTER);
 }
 
 /** 对外可审核的网关状态（不含任何密钥）。 */
@@ -60,7 +61,7 @@ function describePaymentGateway(env = process.env) {
     keyPresent: !!key,
     keyPrefix: prefix,
     keyApproved: !!prefix && prefix === mode,
-    isolatedAdapter: isolated ? normalizeMode(env.PAYMENT_ADAPTER) : null,
+    isolatedAdapter: isolated ? env.PAYMENT_ADAPTER : null,
     ready: isolated || (!!prefix && prefix === mode),
   };
 }
@@ -83,21 +84,21 @@ function assertApprovedGateway({ env = process.env } = {}) {
 function verifyPaymentGatewayAtBoot({ env = process.env, logger } = {}) {
   const log = logger || require('../lib/logger').logger;
   const desc = assertApprovedGateway({ env });
-  if (!desc.ready) {
-    log.warn(
-      'payment_gateway.unavailable',
-      desc.isolatedAdapter
-        ? `隔离支付适配器生效：${desc.isolatedAdapter}`
-        : '未配置已批准的 Stripe 密钥，支付将保持不可用（失败关闭）',
-      { mode: desc.mode, modeSource: desc.modeSource, keyPresent: desc.keyPresent }
-    );
-  } else if (!desc.keyApproved) {
+  if (desc.keyPresent && !desc.keyApproved) {
     log.warn('payment_gateway.key_mode_mismatch', '密钥前缀与生效模式不匹配，真实适配器不启用', {
       mode: desc.mode,
       keyPrefix: desc.keyPrefix,
+      isolatedAdapter: desc.isolatedAdapter,
     });
+  } else if (!desc.ready) {
+    log.warn(
+      'payment_gateway.unavailable',
+      '未配置已批准的 Stripe 密钥，支付将保持不可用（失败关闭）',
+      { mode: desc.mode, modeSource: desc.modeSource, keyPresent: desc.keyPresent }
+    );
   } else {
-    log.info('payment_gateway.ready', '支付网关模式与密钥校验通过', {
+    const message = desc.isolatedAdapter ? '隔离支付适配器已启用' : '支付网关模式与密钥校验通过';
+    log.info('payment_gateway.ready', message, {
       mode: desc.mode,
       keyPrefix: desc.keyPrefix,
       isolatedAdapter: desc.isolatedAdapter,

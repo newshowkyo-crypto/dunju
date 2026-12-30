@@ -10,6 +10,7 @@
  */
 
 const { test, before, after } = require('node:test');
+const { once } = require('node:events');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const fs = require('node:fs');
@@ -51,13 +52,16 @@ before(async () => {
   await dropGuarded(connection);
 });
 
-after(async () => {
-  if (connection) {
-    try {
-      await dropGuarded(connection);
-    } catch {}
-    await connection.close(true);
+async function dropAndClose(conn) {
+  try {
+    await dropGuarded(conn);
+  } finally {
+    await conn.close(true);
   }
+}
+
+after(async () => {
+  if (connection) await dropAndClose(connection);
 });
 
 const db = () => connection.db;
@@ -220,8 +224,7 @@ test('备份文件 EJSON 往返保留本地化 Map 与 ObjectId 类型', async (
     assert.ok(doc.publishAt instanceof Date, 'publishAt 必须保持 Date');
   } finally {
     fs.rmSync(tmpRoot, { recursive: true, force: true });
-    await dropGuarded(conn2);
-    await conn2.close(true);
+    await dropAndClose(conn2);
   }
 });
 
@@ -298,7 +301,8 @@ test('后台预览接口复用回退链并标注来源', async () => {
   const app = express();
   app.use(express.json());
   app.use('/api/admin/movieSeries', movieSeriesRouter);
-  const server = app.listen(0);
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
   const port = server.address().port;
   const base = `http://127.0.0.1:${port}`;
 
@@ -345,7 +349,8 @@ test('后台预览接口复用回退链并标注来源', async () => {
     const missingBody = await missing.json();
     assert.equal(missingBody.data.locale, 'zh-CN', '非法 locale 应回落默认而不是报错');
   } finally {
-    await mongoose.disconnect();
+    // 只关闭模型使用的默认连接，保留套件独立连接用于最终清库。
+    await mongoose.connection.close();
     if (previousKey === undefined) delete process.env.ADMIN_KEY;
     else process.env.ADMIN_KEY = previousKey;
     if (previousJwt === undefined) delete process.env.JWT_SECRET;
@@ -364,7 +369,8 @@ test('后台列表接口保留本地化 Map（toObject/toJSON 序列化不丢字
   app.use('/api/admin/movieSeries', movieSeriesRouter);
   app.use('/api/admin/category', require('../routes/category'));
   app.use('/api/admin/banner', require('../routes/banner'));
-  const server = app.listen(0);
+  const server = app.listen(0, '127.0.0.1');
+  await once(server, 'listening');
   const base = `http://127.0.0.1:${server.address().port}`;
 
   const previousKey = process.env.ADMIN_KEY;
@@ -442,6 +448,25 @@ test('后台列表接口保留本地化 Map（toObject/toJSON 序列化不丢字
     const renamed = await request('category/updateCategory?categoryId=' + id, 'PUT', { name: '家庭' });
     assert.equal(renamed.data.nameLocalized['en-US'], 'Family');
     assert.equal((await MovieSeries.findById(scheduled._id)).category, '家庭');
+    const editCategory = (payload) => request('category/updateCategory?categoryId=' + id, 'PUT', payload);
+    const japanese = await editCategory({ nameLocalizedPatch: { 'ja-JP': ' 家族 ' } });
+    assert.equal(japanese.status, true);
+    assert.equal(japanese.data.name, '家庭');
+    assert.equal(japanese.data.nameLocalized['ja-JP'], '家族');
+    for (const payload of [
+      { name: ' ', nameLocalizedPatch: { 'en-US': 'New' } },
+      { name: '家庭', nameLocalized: {}, nameLocalizedPatch: { 'ja-JP': '' } },
+      ...[null, [], {}, { 'zh-CN': '改名' }, { 'xx-XX': 'Unknown' }, { 'en-US': 12 }].map((nameLocalizedPatch) => ({ nameLocalizedPatch })),
+    ]) {
+      assert.equal((await editCategory(payload)).status, false);
+    }
+    const cleared = await editCategory({ nameLocalizedPatch: { 'en-US': ' ' } });
+    assert.equal(cleared.data.nameLocalized['en-US'], undefined, '显式空值仅清除该语种');
+    assert.equal(cleared.data.nameLocalized['ja-JP'], '家族');
+    assert.equal(cleared.data.nameLocalized['zh-CN'], '家庭');
+    assert.equal((await MovieSeries.findById(scheduled._id)).category, '家庭');
+    const oldClient = await editCategory({ name: '家庭', nameLocalized: { 'en-US': 'Family' } });
+    assert.equal(oldClient.data.nameLocalized['ja-JP'], undefined, '旧客户端仍可整体替换译名');
     const other = await request('category/createCategory', 'POST', { name: '喜剧', isActive: false });
     const target = other.data._id;
     const move = () => request('movieSeries/updateContent', 'PUT', { ...change, categoryId: target });
@@ -455,7 +480,7 @@ test('后台列表接口保留本地化 Map（toObject/toJSON 序列化不丢字
     assert.equal((await request(path, 'PATCH', { image: '/uploads/b.png' })).data.image, '/uploads/b.png');
     assert.equal((await request('banner/deleteBanner?bannerId=' + banner.data._id, 'DELETE')).status, true);
   } finally {
-    await mongoose.disconnect();
+    await mongoose.connection.close();
     if (previousKey === undefined) delete process.env.ADMIN_KEY;
     else process.env.ADMIN_KEY = previousKey;
     if (previousJwt === undefined) delete process.env.JWT_SECRET;

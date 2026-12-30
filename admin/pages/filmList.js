@@ -24,6 +24,7 @@ const copy = {
     date: '本地时间', zones: '地区代码请使用两个英文字母，以逗号分隔。', saved: '影片已保存',
     changed: '已更新', error: '未能确认操作结果，请刷新列表核对。', invalid: '请输入有效时间和非负整数。',
     categories: '读取分类失败', vip: '会员专属', summary: '简介', refresh: '刷新影片',
+    vipHint: '开启后，非会员将无法观看本片，包括免费和已解锁的剧集。',
   },
   en: {
     all: 'All statuses', active: 'Enabled', inactive: 'Disabled', scheduled: 'Scheduled', takedown: 'Withdrawn',
@@ -34,6 +35,7 @@ const copy = {
     date: 'Local time', zones: 'Use comma-separated two-letter region codes.', saved: 'Title saved',
     changed: 'Updated', error: 'Unable to confirm. Refresh to check the latest state.', invalid: 'Enter a valid date and a non-negative whole number.',
     categories: 'Cannot load categories', vip: 'Members only', summary: 'Synopsis', refresh: 'Refresh titles',
+    vipHint: 'Only members can watch this title, including free and previously unlocked episodes.',
   },
 };
 const states = ['all', 'active', 'scheduled', 'inactive', 'takedown'];
@@ -74,6 +76,7 @@ const EMPTY_FORM = {
   bannerPreview: '',
   isTrending: false,
   isAutoAnimateBanner: false,
+  vipUnlock: false,
   // L36 本地化：map 形如 { 'en-US': '....', 'zh-Hant': '...' }
   nameLocalized: {},
   descriptionLocalized: {},
@@ -175,6 +178,7 @@ export default function FilmList() {
       bannerPreview: '',
       isTrending: !!row.isTrending,
       isAutoAnimateBanner: !!row.isAutoAnimateBanner,
+      vipUnlock: !!row.vipUnlock,
       nameLocalized: { ...(row.nameLocalized || {}) },
       descriptionLocalized: { ...(row.descriptionLocalized || {}) },
       aliasesLocalized: Object.fromEntries(
@@ -285,8 +289,6 @@ export default function FilmList() {
         banner,
         maxAdsForFreeView: Number(form.maxAdsForFreeView),
         type: form.type === 'movie' ? 1 : 2,
-        isTrending: form.isTrending,
-        isAutoAnimateBanner: form.isAutoAnimateBanner,
         // L36 本地化：标量字段即默认语言条目，后台提交时一并写回
         nameLocalized: { ...form.nameLocalized, [DEFAULT_LOCALE]: form.name.trim() },
         descriptionLocalized: { ...form.descriptionLocalized, [DEFAULT_LOCALE]: form.description.trim() },
@@ -301,11 +303,20 @@ export default function FilmList() {
               .filter(Boolean),
           ])
         ),
-        publishAt: form.publishAt === localInput(editing?.publishAt)
-          ? editing?.publishAt || null : form.publishAt ? new Date(form.publishAt).toISOString() : null,
-        allowedRegions: form.allowedRegions.replaceAll('，', ','),
-        takedownStatus: form.takedownStatus,
       };
+      // 改名时不把旧表单里的发布、权限和推荐设置写回，避免恢复已撤片的剧集。
+      for (const field of ['vipUnlock', 'isTrending', 'isAutoAnimateBanner']) {
+        if (!editing || form[field] !== !!editing[field]) body[field] = form[field];
+      }
+      if (!editing || form.publishAt !== localInput(editing.publishAt)) {
+        body.publishAt = form.publishAt ? new Date(form.publishAt).toISOString() : null;
+      }
+      if (!editing || form.allowedRegions !== (editing.allowedRegions || []).join(', ')) {
+        body.allowedRegions = form.allowedRegions.replaceAll('，', ',');
+      }
+      if (!editing || form.takedownStatus !== (editing.takedownStatus || 'published')) {
+        body.takedownStatus = form.takedownStatus;
+      }
       const res = editing
         ? await api.put('/api/admin/movieSeries/updateContent', {
             ...body,
@@ -696,6 +707,14 @@ export default function FilmList() {
                 <option value="published">{t.film.takedownPublished}</option>
                 <option value="takedown">{t.film.takedownDown}</option>
               </select>
+            </div>
+            <div className="mt-2">
+              <span>{c.vip}</span>
+              <Switch
+                label={c.vip} value={form.vipUnlock} disabled={submitting}
+                onChange={(e) => set('vipUnlock', e.target.checked)}
+              />
+              {form.vipUnlock && <p role="status" className="small text-muted mb-0">{c.vipHint}</p>}
             </div>
 
             <div className="mt-2 d-flex gap-2 align-items-center">

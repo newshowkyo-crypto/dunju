@@ -16,10 +16,9 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
-const path = require('node:path');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
 const mongoose = require('mongoose');
-const { resolveTestMongoUri, connectTestMongoose, createTestConnection, dropGuarded } = require('./helpers/test-db');
+const { resolveTestMongoUri, connectTestMongoose, dropGuarded, testDatabaseReady } = require('./helpers/test-db');
 
 const { assertCheckoutAllowed } = require('../lib/checkout-policy');
 const {
@@ -69,6 +68,37 @@ test('网关模式与密钥前缀必须匹配：只批准对应模式', () => {
   assert.equal(isStripeKeyApprovedForMode({ mode: 'live', key: 'sk_live_l69' }), true);
   assert.equal(isStripeKeyApprovedForMode({ mode: 'live', key: 'sk_test_l69' }), false);
   assert.equal(isStripeKeyApprovedForMode({ mode: 'test', key: '' }), false);
+});
+
+test('网关启动审计区分隔离适配器、未配置、密钥不匹配与已就绪', () => {
+  const { verifyPaymentGatewayAtBoot } = require('../config/payment-gateway');
+  const entries = [];
+  const logger = {
+    info: (event, message, fields) => entries.push({ level: 'info', event, message, fields }),
+    warn: (event, message, fields) => entries.push({ level: 'warn', event, message, fields }),
+  };
+  for (const [env, expected, adapter] of [
+    [{ PAYMENT_ADAPTER: 'sandbox' }, 'ready', 'sandbox'],
+    [{ PAYMENT_ADAPTER: 'stub' }, 'ready', 'stub'],
+    [{ PAYMENT_ADAPTER: ' SANDBOX ' }, 'unavailable', null],
+    [{ NODE_ENV: 'production', PAYMENT_ADAPTER: 'sandbox' }, 'unavailable', null],
+    [{}, 'unavailable', null],
+    [{ STRIPE_SECRET_KEY: 'sk_live_audit_fixture' }, 'key_mode_mismatch', null],
+    [{ STRIPE_SECRET_KEY: 'sk_test_audit_fixture' }, 'ready', null],
+  ]) {
+    entries.length = 0;
+    const status = verifyPaymentGatewayAtBoot({ env: { NODE_ENV: 'test', ...env }, logger });
+    assert.equal(entries.length, 1);
+    assert.equal(entries[0].event, `payment_gateway.${expected}`);
+    assert.equal(entries[0].level, expected === 'ready' ? 'info' : 'warn');
+    assert.equal(status.isolatedAdapter, adapter);
+    assert.equal(status.ready, expected === 'ready');
+    if (adapter) assert.equal(entries[0].fields.isolatedAdapter, adapter);
+    assert.doesNotMatch(JSON.stringify({ status, entries }), /audit_fixture/);
+  }
+  assert.throws(() => verifyPaymentGatewayAtBoot({
+    env: { NODE_ENV: 'production', STRIPE_SECRET_KEY: 'sk_test_audit_fixture' }, logger,
+  }), /未被批准/);
 });
 
 test('结算准入按 ISO 小数位换算：USD 两位、JPY/VND 零小数位不乘 100', () => {
@@ -132,7 +162,6 @@ test('未知历史币种显式 UNKNOWN / proven=false，不归为 USD', () => {
 
 // ===== 集成层（自举） =====
 
-const API_DIR = path.resolve(__dirname, '..');
 const PORT = Number(process.env.L69_API_PORT || 18169);
 const BASE = `http://127.0.0.1:${PORT}`;
 const MONGO_URI = resolveTestMongoUri('mongodb://127.0.0.1:27017/lumedrama_test_l69_checkout', 'L69_MONGO_URI');
@@ -144,49 +173,19 @@ let conn = null;
 let coinPlanId = '';
 let vipPlanId = '';
 
-async function waitForReady(timeoutMs = 30000) {
-  const deadline = Date.now() + timeoutMs;
-  let last = 'no attempt';
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`${BASE}/api/health`);
-      if (res.ok) return;
-      last = `HTTP ${res.status}`;
-    } catch (err) {
-      last = err.message;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`API ${PORT} 未就绪：${last}`);
-}
-
 before(async () => {
   if (process.env.MARKET_CHECKOUT_SELF_BOOT !== '1') return;
 
-  const bootstrap = await createTestConnection(MONGO_URI);
-  await dropGuarded(bootstrap);
-  await bootstrap.close();
-
-  child = spawn(process.execPath, ['server.js'], {
-    cwd: API_DIR,
-    env: {
-      ...process.env,
-      PORT: String(PORT),
-      MONGO_URI,
-      CLIENT_KEY,
-      ADMIN_KEY: 'l69-admin-key',
-      JWT_SECRET: 'l69-jwt-secret',
-      PAYMENT_ADAPTER: 'sandbox',
-      NODE_ENV: 'test',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
+  conn = await connectTestMongoose(MONGO_URI);
+  await dropGuarded(conn);
+  child = await startTestApi({
+    PORT,
+    MONGO_URI,
+    CLIENT_KEY,
+    ADMIN_KEY: 'l69-admin-key',
+    JWT_SECRET: 'l69-jwt-secret',
+    PAYMENT_ADAPTER: 'sandbox',
   });
-  child.stdout.on('data', (chunk) => process.stdout.write(`[api] ${chunk}`));
-  child.stderr.on('data', (chunk) => process.stderr.write(`[api:err] ${chunk}`));
-  await waitForReady();
-
-  await connectTestMongoose(MONGO_URI);
-  conn = mongoose.connection;
 
   const Market = require('../models/Market');
   const OfferPrice = require('../models/OfferPrice');
@@ -234,22 +233,11 @@ before(async () => {
 });
 
 after(async () => {
-  if (child && child.exitCode === null && !child.killed) {
-    child.kill('SIGTERM');
-    await Promise.race([
-      new Promise((resolve) => child.once('exit', resolve)),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
-    ]);
-    if (child.exitCode === null) child.kill('SIGKILL');
-  }
-  if (conn) {
-    await dropGuarded(conn);
-    await mongoose.disconnect();
-  }
+  await stopTestApiAndDropDb(child, conn);
 });
 
-function guard(t) {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+function databaseReady(t) {
+  return testDatabaseReady(t, conn, process.env.MARKET_CHECKOUT_SELF_BOOT === '1');
 }
 
 function headers(token, region) {
@@ -277,16 +265,16 @@ async function userCoins(userId) {
   return row ? row.coins : null;
 }
 
-async function postCoinPayment(token, { region, currency }) {
+async function postCoinPayment(token, { region, currency, expectedAmountMinor }) {
   return fetch(`${BASE}/api/client/coinplan/processStripePayment`, {
     method: 'POST',
     headers: headers(token, region),
-    body: JSON.stringify({ coinPlanId, token: 'pm_test', currency }),
+    body: JSON.stringify({ coinPlanId, token: 'pm_test', currency, expectedAmountMinor }),
   });
 }
 
 test('展示：无地区信号回退站点 USD，最小单位 999/799', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const res = await fetch(`${BASE}/api/client/coinplan/fetchCoinplanByUser`, {
     headers: headers(),
   });
@@ -300,7 +288,7 @@ test('展示：无地区信号回退站点 USD，最小单位 999/799', async (t
 });
 
 test('展示：US/JP 市场报价币种与零小数位金额正确', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const usRes = await fetch(`${BASE}/api/client/coinplan/fetchCoinplanByUser?region=us`, {
     headers: headers(),
   });
@@ -329,7 +317,7 @@ test('展示：US/JP 市场报价币种与零小数位金额正确', async (t) =
 });
 
 test('展示：已配置市场但缺报价时该计划不可售且不伪造金额', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const res = await fetch(`${BASE}/api/client/coinplan/fetchCoinplanByUser?region=mx`, {
     headers: headers(),
   });
@@ -341,7 +329,7 @@ test('展示：已配置市场但缺报价时该计划不可售且不伪造金�
 });
 
 test('扣款：USD 沙箱成功，订单/账单使用 799 最小单位并发放 110 金币', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const { token, user } = await register(`l69-usd-${Date.now()}@example.test`);
   const before = await userCoins(user._id);
   const res = await postCoinPayment(token, { region: 'us', currency: 'usd' });
@@ -370,7 +358,7 @@ test('扣款：USD 沙箱成功，订单/账单使用 799 最小单位并发放 
 });
 
 test('扣款：JPY/VND 零小数位按整数最小单位扣款与入账', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const jpy = await register(`l69-jpy-${Date.now()}@example.test`);
   const jpyBefore = await userCoins(jpy.user._id);
   const jpyRes = await postCoinPayment(jpy.token, { region: 'jp', currency: 'jpy' });
@@ -386,6 +374,13 @@ test('扣款：JPY/VND 零小数位按整数最小单位扣款与入账', async 
     .toArray();
   assert.equal(jpyPayments[0].amountMinor, 1000);
   assert.equal(jpyPayments[0].currencyCode, 'JPY');
+  for (const route of ['history/fetchCoinplanHistoryOfUser', 'coinplan/historyOfUser']) {
+    const history = await fetch(`${BASE}/api/client/${route}`, { headers: headers(jpy.token, 'us') });
+    assert.equal(history.status, 200);
+    const [row] = (await history.json()).data;
+    assert.equal(row.amountMinor, 1000);
+    assert.deepEqual(row.displayCurrency, { code: 'JPY', symbol: '', proven: true }, `${route} 不得套用站点美元符号`);
+  }
 
   const vnd = await register(`l69-vnd-${Date.now()}@example.test`);
   const vndBefore = await userCoins(vnd.user._id);
@@ -405,7 +400,7 @@ test('扣款：JPY/VND 零小数位按整数最小单位扣款与入账', async 
 });
 
 test('扣款：VIP 报价快照驱动的期限授予', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const { token, user } = await register(`l69-vip-${Date.now()}@example.test`);
   const res = await fetch(`${BASE}/api/client/vipPlan/processStripeVipPayment`, {
     method: 'POST',
@@ -427,25 +422,73 @@ test('扣款：VIP 报价快照驱动的期限授予', async (t) => {
 });
 
 test('拒绝：缺报价市场、撤销市场、跨区币种均不产生订单', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const { token } = await register(`l69-reject-${Date.now()}@example.test`);
   const before = await conn.db.collection('orders').countDocuments({});
 
   const missingOffer = await postCoinPayment(token, { region: 'mx', currency: 'mxn' });
   assert.equal(missingOffer.status, 400);
-  assert.match((await missingOffer.json()).message, /region/i);
+  const missing = await missingOffer.json();
+  assert.match(missing.message, /region/i);
+  assert.equal(missing.code, 'CHECKOUT_NOT_ALLOWED');
 
   const revoked = await postCoinPayment(token, { region: 'sa', currency: 'sar' });
   assert.equal(revoked.status, 400);
+  assert.equal((await revoked.json()).code, 'CHECKOUT_NOT_ALLOWED');
+
+  const vip = await fetch(`${BASE}/api/client/vipPlan/processStripeVipPayment`, {
+    method: 'POST',
+    headers: headers(token, 'mx'),
+    body: JSON.stringify({ vipPlanId, token: 'pm_test', currency: 'mxn' }),
+  });
+  assert.equal(vip.status, 400);
+  assert.equal((await vip.json()).code, 'CHECKOUT_NOT_ALLOWED');
 
   const wrongCurrency = await postCoinPayment(token, { region: 'jp', currency: 'usd' });
   assert.equal(wrongCurrency.status, 400);
+  assert.equal((await wrongCurrency.json()).code, 'CHECKOUT_NOT_ALLOWED');
 
   assert.equal(await conn.db.collection('orders').countDocuments({}), before);
 });
 
+test('展示后同币种调价必须重新确认，客户端不能指定实际扣款金额', async (t) => {
+  if (!databaseReady(t)) return;
+  const { token, user } = await register(`l69-reprice-${Date.now()}@example.test`);
+  const OfferPrice = require('../models/OfferPrice');
+  const listed = await fetch(`${BASE}/api/client/coinplan/fetchCoinplanByUser`, { headers: headers(token, 'us') });
+  const coin = (await listed.json()).data.find((row) => row._id === coinPlanId);
+  assert.equal(coin.offerAmountMinor, 799);
+  const original = await OfferPrice.findOne({ productId: coinPlanId, currencyCode: 'USD' }).lean();
+  const changed = await OfferPrice.create({
+    market: original.market, productType: 'coin', productId: coinPlanId, currencyCode: 'USD',
+    amountMinor: 999, offerAmountMinor: 999, priceVersion: 2, isActive: true,
+  });
+  t.after(() => OfferPrice.deleteOne({ _id: changed._id }));
+  const before = await userCoins(user._id);
+  const pay = (expectedAmountMinor) => postCoinPayment(token, { region: 'us', currency: 'usd', expectedAmountMinor });
+  const stale = await pay(coin.offerAmountMinor);
+  assert.equal(stale.status, 409);
+  assert.equal((await stale.json()).code, 'CHECKOUT_PRICE_CHANGED');
+  const vip = await fetch(`${BASE}/api/client/vipPlan/processStripeVipPayment`, {
+    method: 'POST',
+    headers: headers(token, 'us'),
+    body: JSON.stringify({ vipPlanId, token: 'pm_test', currency: 'usd', expectedAmountMinor: 1 }),
+  });
+  assert.equal(vip.status, 409);
+  assert.equal((await vip.json()).code, 'CHECKOUT_PRICE_CHANGED');
+  assert.equal(await conn.db.collection('orders').countDocuments({ user: oid(user._id) }), 0);
+  assert.equal(await userCoins(user._id), before);
+
+  const accepted = await pay(999);
+  assert.equal(accepted.status, 200);
+  const order = await conn.db.collection('orders').findOne({ _id: oid((await accepted.json()).data.orderId) });
+  assert.equal(order.priceVersion, 2);
+  assert.equal(order.amountMinor, 999);
+  assert.equal(await userCoins(user._id) - before, 110);
+});
+
 test('履约：订单锁定权益，不回读已被修改的当前套餐', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const { user } = await register(`l69-lock-coin-${Date.now()}@example.test`);
   const { createPendingOrder, attachPaymentIntent } = require('../services/order-service');
   const { handlePaymentEvent } = require('../services/payments/fulfill');
@@ -493,7 +536,7 @@ test('履约：订单锁定权益，不回读已被修改的当前套餐', async
 });
 
 test('履约：订单锁定 VIP 有效期，不回读已被修改的当前套餐', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const { user } = await register(`l69-lock-vip-${Date.now()}@example.test`);
   const { createPendingOrder } = require('../services/order-service');
   const { grantVip } = require('../services/vip-policy');

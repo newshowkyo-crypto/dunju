@@ -13,7 +13,7 @@ const SHUTDOWN_TIMEOUT_MS = Math.min(
   60000
 );
 
-async function start(port = Number(process.env.PORT || 81)) {
+async function start(port = Number(process.env.PORT || 81), host = process.env.NODE_ENV === 'test' ? '127.0.0.1' : '0.0.0.0') {
   // G1：先连库并投影 active 凭证，再装配应用与校验支付网关。
   // 顺序关键：后台启用的 Stripe/站点/CORS/OPS 等值必须在这之前就位，
   // 否则 app 顶部缓存的 net 配置会读到旧环境值。
@@ -27,7 +27,7 @@ async function start(port = Number(process.env.PORT || 81)) {
   // L69：启动即核对网关模式/密钥前缀；live 模式不匹配直接失败关闭。
   require('./config/payment-gateway').verifyPaymentGatewayAtBoot({ logger });
   const app = require('./app');
-  const server = app.listen(port, '0.0.0.0');
+  const server = app.listen(port, host);
   await new Promise((resolve, reject) => {
     server.once('error', reject);
     server.once('listening', () => {

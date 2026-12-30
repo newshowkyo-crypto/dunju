@@ -16,8 +16,7 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
-const path = require('path');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
 const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
 const { resolveTestMongoUri, connectTestMongoose, dropGuarded } = require('./helpers/test-db');
@@ -31,7 +30,6 @@ const { handlePaymentEvent, recoverStalePaymentEvents } = require('../services/p
 const reconcile = require('../services/payments/reconcile');
 const { describeRefund } = require('../services/payments/refund-gateway');
 
-const API_DIR = path.resolve(__dirname, '..');
 // L74：端口可覆盖，供统一自举矩阵固定互不冲突的端口。
 const PORT = Number(process.env.L70_API_PORT || 18130);
 const BASE = `http://127.0.0.1:${PORT}`;
@@ -61,22 +59,6 @@ test('Stripe 退款状态归一化：成功才算实退，处理中/失败/取�
 });
 
 // ---------- 自举集成 ----------
-
-async function waitReady(timeoutMs = 30000) {
-  const deadline = Date.now() + timeoutMs;
-  let last = 'no attempt';
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`${BASE}/api/health`);
-      if (res.ok) return;
-      last = `HTTP ${res.status}`;
-    } catch (err) {
-      last = err.message;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`API 未就绪：${last}`);
-}
 
 const oid = (v) => new mongoose.Types.ObjectId(String(v));
 
@@ -162,30 +144,20 @@ async function seedCredit(order) {
 before(async () => {
   if (process.env.MARKET_REFUND_SELF_BOOT !== '1') return;
 
-  child = spawn(process.execPath, ['server.js'], {
-    cwd: API_DIR,
-    env: {
-      ...process.env,
-      PORT: String(PORT),
-      MONGO_URI,
-      CLIENT_KEY,
-      ADMIN_KEY,
-      JWT_SECRET: 'l70-jwt-secret',
-      STRIPE_SECRET_KEY: 'sk_test_l70',
-      STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
-      // HTTP 路径退款走受控 sandbox，绝不触达真实 Stripe。
-      PAYMENT_ADAPTER: 'sandbox',
-      NODE_ENV: 'test',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  child.stdout.on('data', (chunk) => process.stdout.write(`[api] ${chunk}`));
-  child.stderr.on('data', (chunk) => process.stderr.write(`[api:err] ${chunk}`));
-  await waitReady();
-
-  await connectTestMongoose(MONGO_URI);
-  conn = mongoose.connection;
+  conn = await connectTestMongoose(MONGO_URI);
   await dropGuarded(conn);
+  child = await startTestApi({
+    PORT,
+    MONGO_URI,
+    CLIENT_KEY,
+    ADMIN_KEY,
+    JWT_SECRET: 'l70-jwt-secret',
+    STRIPE_SECRET_KEY: 'sk_test_l70',
+    STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+    // HTTP 路径退款走受控 sandbox，绝不触达真实 Stripe。
+    PAYMENT_ADAPTER: 'sandbox',
+  });
+
   await conn.db.collection('settings').insertOne({
     siteName: 'Lume Drama',
     stripeSwitch: true,
@@ -216,27 +188,17 @@ before(async () => {
 });
 
 after(async () => {
-  if (child && child.exitCode === null && !child.killed) {
-    child.kill('SIGTERM');
-    await Promise.race([
-      new Promise((resolve) => child.once('exit', resolve)),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
-    ]);
-    if (child.exitCode === null) child.kill('SIGKILL');
-  }
-  if (conn) {
-    await dropGuarded(conn);
-    await mongoose.disconnect();
-  }
+  await stopTestApiAndDropDb(child, conn);
 });
 
-function guard(t) {
-  if (conn && conn.readyState === 1) return;
+function databaseReady(t) {
+  if (conn && conn.readyState === 1) return true;
   // L99：自举模式下隔离库未就绪属于环境错误，必须失败，不得静默跳过断言。
   if (process.env.MARKET_REFUND_SELF_BOOT === '1') {
     throw new Error('MARKET_REFUND_SELF_BOOT=1 时隔离库连接未就绪');
   }
-  return t.skip('需要隔离库');
+  t.skip('需要隔离库');
+  return false;
 }
 
 function withAdapterEnv(adapter, scenario, fn) {
@@ -256,7 +218,7 @@ function withAdapterEnv(adapter, scenario, fn) {
 }
 
 test('USD 部分退款：成功后按比例扣回金币；同键重放不重复扣', async (t) => {
-  return guard(t);
+  if (!databaseReady(t)) return;
   const user = await register(`l70-usd-${Date.now()}@example.test`);
   const base = (await userRow(user._id)).coins;
   const order = await makeOrder(user._id, { currencyCode: 'USD', amountMinor: 799 });
@@ -283,6 +245,11 @@ test('USD 部分退款：成功后按比例扣回金币；同键重放不重复�
   assert.equal(replay.json.duplicate, true);
   assert.equal((await userRow(user._id)).coins, base + 110 - clawback);
 
+  const conflict = await postFinance(token, '/refunds', { ...body, amountMinor: 400 });
+  assert.equal(conflict.status, 409);
+  assert.equal(conflict.json.status, false);
+  assert.equal((await userRow(user._id)).coins, base + 110 - clawback);
+
   const exceed = await postFinance(token, '/refunds', {
     orderId: String(order._id),
     amountMinor: 401,
@@ -294,7 +261,7 @@ test('USD 部分退款：成功后按比例扣回金币；同键重放不重复�
 });
 
 test('零小数币种退款：JPY/VND 主单位不乘 100，全额退后订单 refunded', async (t) => {
-  return guard(t);
+  if (!databaseReady(t)) return;
   const token = await adminLogin();
   const cases = [
     { currencyCode: 'JPY', major: 1000 },
@@ -321,7 +288,7 @@ test('零小数币种退款：JPY/VND 主单位不乘 100，全额退后订单 r
 });
 
 test('VIP 全额退款：撤权并保留历史流水', async (t) => {
-  return guard(t);
+  if (!databaseReady(t)) return;
   const user = await register(`l70-vip-${Date.now()}@example.test`);
   const plan = await conn.db.collection('vipplans').findOne();
   const order = await makeOrder(user._id, { productType: 'vip', amountMinor: 1999 });
@@ -352,7 +319,7 @@ test('VIP 全额退款：撤权并保留历史流水', async (t) => {
 });
 
 test('并发累计上限：两笔超额部分退款只有一笔成功，总预留不超过订单金额', async (t) => {
-  return guard(t);
+  if (!databaseReady(t)) return;
   await withAdapterEnv('sandbox', undefined, async () => {
     const user = await register(`l70-concurrent-${Date.now()}@example.test`);
     const order = await makeOrder(user._id, {
@@ -386,7 +353,7 @@ test('并发累计上限：两笔超额部分退款只有一笔成功，总预�
 });
 
 test('网关失败：不扣权益、释放预留；原幂等键重试后成功并只扣一次', async (t) => {
-  return guard(t);
+  if (!databaseReady(t)) return;
   await withAdapterEnv('stub', 'failed_once', async () => {
     const user = await register(`l70-failretry-${Date.now()}@example.test`);
     const order = await makeOrder(user._id, {
@@ -426,8 +393,32 @@ test('网关失败：不扣权益、释放预留；原幂等键重试后成功�
   });
 });
 
+test('后台重试失败退款时保存本次原因，成功后的重放不改写原因', async (t) => {
+  if (!databaseReady(t)) return;
+  const token = await adminLogin();
+  const user = await register(`l70-retry-reason-${Date.now()}@example.test`);
+  const order = await makeOrder(user._id);
+  order.paymentIntentId = 'pi_l70_retry_reason';
+  await conn.db.collection('orders').updateOne(
+    { _id: order._id },
+    { $set: { paymentIntentId: order.paymentIntentId, status: 'success', chargedAmountMinor: 799 } }
+  );
+  const record = await RefundRecord.create({
+    orderId: order._id, userId: user._id, paymentIntentId: order.paymentIntentId, currencyCode: 'USD',
+    amountMinor: 100, status: 'failed', idempotencyKey: 'l70-retry-reason', reason: 'original',
+  });
+  const path = `/refunds/${record._id}/retry`;
+  const result = await postFinance(token, path, { reason: 'approved retry' });
+  assert.equal(result.status, 200);
+  assert.equal(result.json.refund.status, 'succeeded');
+  assert.equal(result.json.refund.reason, 'approved retry');
+  const replay = await postFinance(token, path, { reason: 'duplicate' });
+  assert.equal(replay.json.duplicate, true);
+  assert.equal((await RefundRecord.findById(record._id)).reason, 'approved retry');
+});
+
 test('网关处理中：本地台账不自行代表实退（不扣权益、占额度）', async (t) => {
-  return guard(t);
+  if (!databaseReady(t)) return;
   await withAdapterEnv('stub', 'pending', async () => {
     const user = await register(`l70-processing-${Date.now()}@example.test`);
     const order = await makeOrder(user._id, {
@@ -464,26 +455,26 @@ test('网关处理中：本地台账不自行代表实退（不扣权益、占�
   });
 });
 
-test('中断恢复：陈旧 pending 支付事件只发放一次，并使用下单时权益快照', async (t) => {
-  return guard(t);
-  const user = await register(`l70-stale-${Date.now()}@example.test`);
+async function interruptedPayment(status, tag = status) {
+  const user = await register(`l70-stale-${tag}-${Date.now()}@example.test`);
+  const base = (await userRow(user._id)).coins;
   const order = await makeOrder(user._id, {
     currencyCode: 'USD',
     amountMinor: 799,
     benefits: { coin: 200, bonusCoin: 0 },
   });
-  order.paymentIntentId = 'pi_l70_stale';
+  order.paymentIntentId = `pi_l70_stale_${tag}`;
   await conn.db.collection('orders').updateOne(
     { _id: order._id },
     { $set: { paymentIntentId: order.paymentIntentId } }
   );
   const event = {
-    id: 'evt_l70_stale_1',
+    id: `evt_l70_stale_${tag}`,
     object: 'event',
     type: 'payment_intent.succeeded',
     data: {
       object: {
-        id: 'pi_l70_stale',
+        id: order.paymentIntentId,
         object: 'payment_intent',
         amount: 799,
         currency: 'usd',
@@ -496,8 +487,8 @@ test('中断恢复：陈旧 pending 支付事件只发放一次，并使用下�
     provider: 'stripe',
     eventId: event.id,
     type: event.type,
-    status: 'pending',
-    paymentIntentId: 'pi_l70_stale',
+    status,
+    paymentIntentId: order.paymentIntentId,
     orderId: String(order._id),
     attempts: 1,
     lastError: 'worker restarted',
@@ -505,11 +496,16 @@ test('中断恢复：陈旧 pending 支付事件只发放一次，并使用下�
     createdAt: new Date(Date.now() - 120000),
     updatedAt: new Date(Date.now() - 120000),
   });
+  return { user, order, base, event };
+}
 
+test('中断恢复：陈旧 pending 支付事件只发放一次，并使用下单时权益快照', async (t) => {
+  if (!databaseReady(t)) return;
+  const { user, order, base, event } = await interruptedPayment('pending');
   const first = await recoverStalePaymentEvents({ olderThanMs: 60000, limit: 10 });
   assert.equal(first.scanned, 1);
   assert.equal(first.recovered, 1);
-  assert.equal((await userRow(user._id)).coins, 200, '必须使用订单锁定的 200 金币快照');
+  assert.equal((await userRow(user._id)).coins - base, 200, '必须使用订单锁定的 200 金币快照');
   const fresh = await Order.findById(order._id).lean();
   assert.equal(fresh.status, 'success');
   const eventRow = await conn.db.collection('paymentevents').findOne({ eventId: event.id });
@@ -517,16 +513,85 @@ test('中断恢复：陈旧 pending 支付事件只发放一次，并使用下�
 
   const second = await recoverStalePaymentEvents({ olderThanMs: 60000, limit: 10 });
   assert.equal(second.scanned, 0);
-  assert.equal((await userRow(user._id)).coins, 200, '恢复重放不得二次发放');
+  assert.equal((await userRow(user._id)).coins - base, 200, '恢复重放不得二次发放');
 
   // 同一事件再走正常 webhook 入口也只是幂等读既有结果。
   const replay = await handlePaymentEvent(event);
   assert.equal(replay.duplicate, true);
-  assert.equal((await userRow(user._id)).coins, 200);
+  assert.equal((await userRow(user._id)).coins - base, 200);
+});
+
+test('再次中断：只接管超时的 processing 事件，并发恢复只有一方发放', async (t) => {
+  if (!databaseReady(t)) return;
+  const { user, event, base } = await interruptedPayment('processing');
+  const events = conn.db.collection('paymentevents');
+  const previous = await events.findOne({ eventId: event.id });
+  const activeId = 'evt_l70_active';
+  await events.insertOne({
+    eventId: activeId, status: 'processing', attempts: 1, updatedAt: new Date(),
+  });
+  const results = await Promise.all([recoverStalePaymentEvents(), recoverStalePaymentEvents()]);
+  assert.equal(results[0].recovered + results[1].recovered, 1);
+  assert.equal((await userRow(user._id)).coins - base, 200);
+  const settled = await events.findOne({ eventId: event.id });
+  assert.equal(settled.status, 'processed');
+  assert.equal(settled.attempts, 2);
+  const active = await events.findOne({ eventId: activeId });
+  assert.equal(active.status, 'processing');
+  assert.equal(active.attempts, 1);
+
+  // 旧任务在接管完成后才报错，不能覆盖新一轮的结果。
+  t.mock.method(Order, 'findOne', () => ({
+    lean: async () => { throw new Error('previous read timed out'); },
+  }), { times: 1 });
+  await assert.rejects(handlePaymentEvent(event, { replayRecord: previous }), /previous read timed out/);
+  assert.equal((await events.findOne({ eventId: event.id })).status, 'processed');
+});
+
+test('恢复在查单过程中被接管，旧任务不能发放权益、改订单或计入成功数', async (t) => {
+  if (!databaseReady(t)) return;
+  const { user, order, event, base } = await interruptedPayment('processing', 'superseded');
+  const events = conn.db.collection('paymentevents');
+  const findOrder = Order.findOne.bind(Order);
+  t.mock.method(Order, 'findOne', (filter) => ({
+    lean: async () => {
+      // 模拟本轮查询仍在等待时，另一轮已接管同一个事件。
+      await events.updateOne({ eventId: event.id }, { $inc: { attempts: 1 }, $set: { updatedAt: new Date() } });
+      return findOrder(filter).lean();
+    },
+  }), { times: 1 });
+  const result = await recoverStalePaymentEvents();
+  assert.equal(result.scanned, 1);
+  assert.equal(result.recovered, 0);
+  assert.equal(result.results[0].reason, 'already-claimed');
+  const current = await events.findOne({ eventId: event.id });
+  assert.equal(current.status, 'processing');
+  assert.equal((await userRow(user._id)).coins, base, '旧任务不得提前发币');
+  assert.equal((await Order.findById(order._id).lean()).status, 'pending');
+  const payments = conn.db.collection('paymenthistories');
+  assert.equal(await payments.countDocuments({ uniqueId: order.paymentIntentId }), 0);
+
+  // 接管者仍可使用同一事件完整履约。
+  const settled = await handlePaymentEvent(event, { replayRecord: current });
+  assert.equal(settled.status, 'processed');
+  assert.equal((await userRow(user._id)).coins - base, 200);
+  assert.equal((await Order.findById(order._id).lean()).status, 'success');
+  assert.equal(await payments.countDocuments({ uniqueId: order.paymentIntentId }), 1);
+});
+
+test('失败事件并发重投时只有一个处理者，重试次数只增加一次', async (t) => {
+  if (!databaseReady(t)) return;
+  const { user, event, base } = await interruptedPayment('failed');
+  const results = await Promise.all([handlePaymentEvent(event), handlePaymentEvent(event)]);
+  assert.equal(results.filter((r) => r.duplicate).length, 1);
+  assert.equal((await userRow(user._id)).coins - base, 200);
+  const settled = await conn.db.collection('paymentevents').findOne({ eventId: event.id });
+  assert.equal(settled.status, 'processed');
+  assert.equal(settled.attempts, 2);
 });
 
 test('在途退款刷新：网关推进到成功才反权益；仍处理中保持台账', async (t) => {
-  return guard(t);
+  if (!databaseReady(t)) return;
   await withAdapterEnv('stub', 'pending', async () => {
     const user = await register(`l70-refresh-${Date.now()}@example.test`);
     const userId = user._id;

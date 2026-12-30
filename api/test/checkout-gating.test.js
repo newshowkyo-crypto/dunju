@@ -15,9 +15,7 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
-const path = require('node:path');
-const mongoose = require('mongoose');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
 const { resolveTestMongoUri, createTestConnection, dropGuarded } = require('./helpers/test-db');
 
 // L75：两套隔离实例库均带本次运行后缀，种子、子服务与直连共用同一 URI。
@@ -168,7 +166,6 @@ test('单元：describePaymentOptions 只暴露布尔可售状态', () => {
 
 // ===== 集成层 =====
 
-const API_DIR = path.resolve(__dirname, '..');
 const OPEN_PORT = Number(process.env.L16_OPEN_PORT || 18116);
 const CLOSED_PORT = Number(process.env.L16_CLOSED_PORT || 18117);
 const CLIENT_KEY = 'l16-client-key';
@@ -226,41 +223,6 @@ async function seedDatabase(uri, { switchOn }) {
   };
 }
 
-function spawnServer(port, envExtra) {
-  const child = spawn(process.execPath, ['server.js'], {
-    cwd: API_DIR,
-    env: {
-      ...process.env,
-      PORT: String(port),
-      NODE_ENV: 'test',
-      CLIENT_KEY,
-      ADMIN_KEY: 'l16-admin-key-0123456789',
-      JWT_SECRET,
-      RATE_LIMIT_MAX: '100000',
-      AUTH_RATE_LIMIT_MAX: '10000',
-      ...envExtra,
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  child.stdout.on('data', (chunk) => process.stdout.write(`[api:${port}] ${chunk}`));
-  child.stderr.on('data', (chunk) => process.stderr.write(`[api:${port}] ${chunk}`));
-  return child;
-}
-
-async function waitReady(base) {
-  const deadline = Date.now() + 30000;
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`${base}/api/health`);
-      if (res.ok) return;
-    } catch {
-      /* retry */
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`API 未就绪：${base}`);
-}
-
 before(async () => {
   // 单元用例可能改过 env，显式清理后再起服务
   delete process.env.PAYMENT_ADAPTER;
@@ -277,36 +239,21 @@ before(async () => {
   closedCoinPlan = closedSeed.coinPlan;
   closedVipPlan = closedSeed.vipPlan;
 
-  openChild = spawnServer(OPEN_PORT, {
-    MONGO_URI: OPEN_MONGO_URI,
-    PAYMENT_ADAPTER: 'sandbox',
-  });
-  closedChild = spawnServer(CLOSED_PORT, {
-    MONGO_URI: CLOSED_MONGO_URI,
-  });
-  await Promise.all([waitReady(`http://127.0.0.1:${OPEN_PORT}`), waitReady(`http://127.0.0.1:${CLOSED_PORT}`)]);
-
   connOpen = await createTestConnection(OPEN_MONGO_URI);
   connClosed = await createTestConnection(CLOSED_MONGO_URI);
+  const env = {
+    CLIENT_KEY, ADMIN_KEY: 'l16-admin-key-0123456789', JWT_SECRET,
+    RATE_LIMIT_MAX: '100000', AUTH_RATE_LIMIT_MAX: '10000',
+  };
+  openChild = await startTestApi({ ...env, PORT: OPEN_PORT, MONGO_URI: OPEN_MONGO_URI });
+  closedChild = await startTestApi({ ...env, PORT: CLOSED_PORT, MONGO_URI: CLOSED_MONGO_URI, PAYMENT_ADAPTER: 'disabled' });
 });
 
 after(async () => {
-  for (const child of [openChild, closedChild]) {
-    if (child && child.exitCode === null && !child.killed) {
-      child.kill('SIGTERM');
-      await Promise.race([
-        new Promise((resolve) => child.once('exit', resolve)),
-        new Promise((resolve) => setTimeout(resolve, 5000)),
-      ]);
-      if (child.exitCode === null) child.kill('SIGKILL');
-    }
-  }
-  for (const conn of [connOpen, connClosed]) {
-    if (conn) {
-      await dropGuarded(conn);
-      await conn.close();
-    }
-  }
+  await Promise.all([
+    stopTestApiAndDropDb(openChild, connOpen),
+    stopTestApiAndDropDb(closedChild, connClosed),
+  ]);
 });
 
 async function login(port) {

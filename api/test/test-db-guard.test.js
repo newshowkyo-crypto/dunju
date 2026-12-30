@@ -20,6 +20,7 @@ const {
   testDbName,
   stripRunSuffix,
   isLegalTestTarget,
+  testDatabaseReady,
   createTestConnection,
   dropGuarded,
   runToken,
@@ -27,6 +28,17 @@ const {
 } = require('./helpers/test-db');
 
 const LOCAL_URI = resolveTestMongoUri('mongodb://127.0.0.1:27017/lumedrama_test_l75_guardprobe');
+
+test('未启用自举必须跳过并返回 false，启用后连接异常必须失败', () => {
+  const skipped = [];
+  const context = { skip: (reason) => skipped.push(reason) };
+  assert.equal(testDatabaseReady(context, null, false), false);
+  assert.equal(testDatabaseReady(context, { readyState: 1 }, false), false);
+  assert.throws(() => testDatabaseReady(context, null, true), /隔离库/);
+  assert.throws(() => testDatabaseReady(context, { readyState: 0 }, true), /隔离库/);
+  assert.equal(testDatabaseReady(context, { readyState: 1 }, true), true);
+  assert.equal(skipped.length, 2);
+});
 
 test('L75 resolveTestMongoUri：默认库名追加本次运行唯一后缀并保持主机/参数', () => {
   const uri = resolveTestMongoUri('mongodb://127.0.0.1:27017/lumedrama_test_l75_demo');

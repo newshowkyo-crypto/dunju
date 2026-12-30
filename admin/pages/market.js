@@ -140,27 +140,26 @@ export default function Market() {
     const isActive = mode === 'toggle' ? !row.isActive : form.isActive;
     let values;
     if (!removing) {
-      if (offers) {
-        if (mode === 'toggle') values = { isActive };
-        else {
-          if (!selected || selected.scale == null || !form.productId) {
-            return setError(tr('请选择可用的市场与套餐。', 'Choose a market and plan.'));
-          }
-          const effectiveFrom = date(form.from, row.effectiveFrom);
-          const effectiveTo = date(form.to, row.effectiveTo);
-          if (effectiveTo && new Date(effectiveTo) <= (effectiveFrom ? new Date(effectiveFrom) : new Date())) {
-            return setError(tr('结束时间须晚于生效时间。', 'End must be later than start.'));
-          }
-          if (minor(form.discount) > minor(form.amount)) {
-            return setError(tr('优惠价不可高于原价。', 'Discounted price exceeds the list price.'));
-          }
-          values = {
-            market: form.market, productType: form.productType, productId: form.productId,
-            currencyCode: selected.quoteCurrencyCode, amountMinor: minor(form.amount),
-            offerAmountMinor: minor(form.discount), priceVersion: Number(form.priceVersion),
-            effectiveFrom, effectiveTo, isActive,
-          };
+      if (mode === 'toggle') {
+        values = { isActive };
+      } else if (offers) {
+        if (!selected || selected.scale == null || !form.productId) {
+          return setError(tr('请选择可用的市场与套餐。', 'Choose a market and plan.'));
         }
+        const effectiveFrom = date(form.from, row.effectiveFrom);
+        const effectiveTo = date(form.to, row.effectiveTo);
+        if (effectiveTo && new Date(effectiveTo) <= (effectiveFrom ? new Date(effectiveFrom) : new Date())) {
+          return setError(tr('结束时间须晚于生效时间。', 'End must be later than start.'));
+        }
+        if (minor(form.discount) > minor(form.amount)) {
+          return setError(tr('优惠价不可高于原价。', 'Discounted price exceeds the list price.'));
+        }
+        values = {
+          market: form.market, productType: form.productType, productId: form.productId,
+          currencyCode: selected.quoteCurrencyCode, amountMinor: minor(form.amount),
+          offerAmountMinor: minor(form.discount), priceVersion: Number(form.priceVersion),
+          effectiveFrom, effectiveTo, isActive,
+        };
       } else {
         values = {
           countryCode: form.countryCode.trim().toUpperCase(), languageTag: form.languageTag.trim(),
@@ -180,9 +179,18 @@ export default function Market() {
     setError('');
     setBusy(true);
     try {
+      // 整张表单中的价格、币种、套餐与有效期相互关联，过期后须按最新数据重新核对。
+      const update = row._id && mode === 'save' ? { ...values, expectedUpdatedAt: row.updatedAt ?? null } : values;
       const res = removing ? await api.del(base + 'delete/' + row._id)
-        : row._id ? await api.put(base + 'update/' + row._id, values) : await api.post(base + 'store', values);
+        : row._id ? await api.put(base + 'update/' + row._id, update) : await api.post(base + 'store', values);
       if (!res.status) {
+        if (res.code === 'EDIT_CONFLICT') {
+          setEditor(null);
+          setNotice(tr('记录已更新，本次修改未保存。请核对最新内容后重新编辑。',
+            'This record changed. Your edits were not saved. Review the latest values before editing again.'));
+          refresh();
+          return;
+        }
         const reason = res.message || '';
         if (/incompatible offers|存在报价/.test(reason)) return setError(tr('请先移除关联报价，再删除市场或修改报价币种。', 'Remove linked offers before deleting or changing currency.'));
         if (/已存在/.test(reason)) return setError(tr('该国家和语言已有市场。', 'This country and language already exist.'));

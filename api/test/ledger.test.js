@@ -22,6 +22,7 @@ const bcrypt = require('bcryptjs');
 const { MongoClient } = require('mongodb');
 
 const ledger = require('../services/ledger');
+const { grantVip } = require('../services/vip-policy');
 const User = require('../models/User');
 const CoinHistory = require('../models/CoinHistory');
 const UnlockHistory = require('../models/UnlockHistory');
@@ -178,6 +179,24 @@ function vid() {
 }
 
 // ===== 服务层 =====
+
+test('拓扑探测：首次 hello 失败不得以单机方式写账，重试仍可用事务', async (t) => {
+  const user = await makeUser(100);
+  const db = mongoose.connection.db;
+  t.mock.method(db, 'admin', () => ({
+    command: async () => { throw new Error('hello unavailable'); },
+  }), { times: 1 });
+  await assert.rejects(ledger.debitCoins({
+    userId: user._id,
+    amount: 10,
+    type: CoinHistory.COIN_TYPE.UNLOCK_VIDEO,
+    bizKey: `probe-failure:${user._id}`,
+    videoId: vid(),
+  }), /hello unavailable/);
+  assert.equal((await User.findById(user._id).lean()).coins, 100);
+  assert.equal(await CoinHistory.countDocuments({ userId: user._id }), 0);
+  assert.equal(await ledger.supportsTransactions(), true);
+});
 
 test('拓扑探测：当前连接支持多文档事务', async () => {
   assert.equal(await ledger.supportsTransactions(), true);
@@ -434,6 +453,46 @@ test('支付履约：余额/purchasedCoin/套餐流水/金币流水同事务且�
   assert.equal(fresh.purchasedCoin, 110);
   assert.equal(await PaymentHistory.countDocuments({ user: user._id, uniqueId: pid }), 1);
   assert.equal(await CoinHistory.countDocuments({ userId: user._id }), 1);
+});
+
+test('VIP 履约：同一支付意图并发授予只延长一次并只记一笔', async () => {
+  const user = await makeUser(0);
+  const input = {
+    userId: user._id, plan: { _id: vid(), validityType: 'day', validity: 1 },
+    from: new Date('2040-03-01T00:00:00Z'), paymentIntentId: 'pi_vip_replay',
+  };
+  const results = await Promise.all([grantVip(input), grantVip(input)]);
+  assert.equal(results.filter((r) => !r.duplicate).length, 1);
+  assert.equal(await PaymentHistory.countDocuments({ uniqueId: input.paymentIntentId }), 1);
+  const saved = await User.findById(user._id).lean();
+  assert.equal(saved.planExpiry.toISOString(), '2040-03-02T00:00:00.000Z');
+});
+
+test('VIP 履约：同一用户的两笔不同支付并发时都要累计期限', async () => {
+  const user = await makeUser(0);
+  const plan = { _id: vid(), validityType: 'day', validity: 1 };
+  await Promise.all(['pi_vip_first', 'pi_vip_second'].map((paymentIntentId) =>
+    grantVip({ userId: user._id, plan, paymentIntentId, from: new Date('2040-03-01T00:00:00Z') })
+  ));
+  const saved = await User.findById(user._id).lean();
+  assert.equal(saved.planExpiry.toISOString(), '2040-03-03T00:00:00.000Z');
+  assert.equal(await PaymentHistory.countDocuments({ user: user._id }), 2);
+});
+
+test('VIP 履约：流水写入失败时回滚会员变动，重试只授予一次', async () => {
+  const user = await makeUser(0);
+  const grant = (planId) => grantVip({
+    userId: user._id, plan: { _id: planId, validityType: 'day', validity: 1 },
+    from: new Date('2040-03-01T00:00:00Z'), paymentIntentId: 'pi_vip_retry',
+  });
+  await assert.rejects(grant('invalid-plan-id'), { name: 'ValidationError' });
+  const saved = await User.findById(user._id).lean();
+  assert.equal(saved.planExpiry, null);
+  assert.equal(saved.isVip, false);
+  assert.equal(await PaymentHistory.countDocuments({ user: user._id }), 0);
+  const retry = await grant(vid());
+  assert.equal(retry.planExpiry.toISOString(), '2040-03-02T00:00:00.000Z');
+  assert.equal(await PaymentHistory.countDocuments({ user: user._id }), 1);
 });
 
 test('旧重复流水：保留原始行，追加修正行，可重复执行', async () => {

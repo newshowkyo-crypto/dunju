@@ -12,11 +12,10 @@
 
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { spawn } = require('node:child_process');
-const path = require('path');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
 const bcrypt = require('bcryptjs');
 const mongoose = require('mongoose');
-const { resolveTestMongoUri, connectTestMongoose, dropGuarded } = require('./helpers/test-db');
+const { resolveTestMongoUri, connectTestMongoose, dropGuarded, testDatabaseReady } = require('./helpers/test-db');
 const stripe = require('stripe')('sk_test_l27');
 
 const {
@@ -28,7 +27,6 @@ const { handlePaymentEvent } = require('../services/payments/fulfill');
 const { createPendingOrder } = require('../services/order-service');
 const Order = require('../models/Order');
 
-const API_DIR = path.resolve(__dirname, '..');
 const PORT = 18129;
 const BASE = `http://127.0.0.1:${PORT}`;
 const MONGO_URI = resolveTestMongoUri('mongodb://127.0.0.1:27017/lumedrama_test_l27_reconcile');
@@ -88,22 +86,6 @@ test('模拟网关账单归一化与 CSV 导出', () => {
 
 // ---------- 自举集成 ----------
 
-async function waitReady(timeoutMs = 30000) {
-  const deadline = Date.now() + timeoutMs;
-  let last = 'no attempt';
-  while (Date.now() < deadline) {
-    try {
-      const res = await fetch(`${BASE}/api/health`);
-      if (res.ok) return;
-      last = `HTTP ${res.status}`;
-    } catch (err) {
-      last = err.message;
-    }
-    await new Promise((resolve) => setTimeout(resolve, 250));
-  }
-  throw new Error(`API 未就绪：${last}`);
-}
-
 const oid = (v) => new mongoose.Types.ObjectId(String(v));
 
 async function userCoins(userId) {
@@ -142,30 +124,20 @@ async function postFinance(token, url, body) {
 before(async () => {
   if (process.env.MARKET_RECONCILE_SELF_BOOT !== '1') return;
 
-  child = spawn(process.execPath, ['server.js'], {
-    cwd: API_DIR,
-    env: {
-      ...process.env,
-      PORT: String(PORT),
-      MONGO_URI,
-      CLIENT_KEY,
-      ADMIN_KEY,
-      JWT_SECRET: 'l27-jwt-secret',
-      STRIPE_SECRET_KEY: 'sk_test_l27',
-      STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
-      // L70：退款走受控 sandbox 适配器，避免触达真实 Stripe 网络。
-      PAYMENT_ADAPTER: 'sandbox',
-      NODE_ENV: 'test',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
-  });
-  child.stdout.on('data', (chunk) => process.stdout.write(`[api] ${chunk}`));
-  child.stderr.on('data', (chunk) => process.stderr.write(`[api:err] ${chunk}`));
-  await waitReady();
-
-  await connectTestMongoose(MONGO_URI);
-  conn = mongoose.connection;
+  conn = await connectTestMongoose(MONGO_URI);
   await dropGuarded(conn);
+  child = await startTestApi({
+    PORT,
+    MONGO_URI,
+    CLIENT_KEY,
+    ADMIN_KEY,
+    JWT_SECRET: 'l27-jwt-secret',
+    STRIPE_SECRET_KEY: 'sk_test_l27',
+    STRIPE_WEBHOOK_SECRET: WEBHOOK_SECRET,
+    // L70：退款走受控 sandbox 适配器，避免触达真实 Stripe 网络。
+    PAYMENT_ADAPTER: 'sandbox',
+  });
+
   await conn.db.collection('settings').insertOne({
     siteName: 'Lume Drama',
     stripeSwitch: true,
@@ -196,22 +168,11 @@ before(async () => {
 });
 
 after(async () => {
-  if (child && child.exitCode === null && !child.killed) {
-    child.kill('SIGTERM');
-    await Promise.race([
-      new Promise((resolve) => child.once('exit', resolve)),
-      new Promise((resolve) => setTimeout(resolve, 5000)),
-    ]);
-    if (child.exitCode === null) child.kill('SIGKILL');
-  }
-  if (conn) {
-    await dropGuarded(conn);
-    await mongoose.disconnect();
-  }
+  await stopTestApiAndDropDb(child, conn);
 });
 
-function guard(t) {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+function databaseReady(t) {
+  return testDatabaseReady(t, conn, process.env.MARKET_RECONCILE_SELF_BOOT === '1');
 }
 
 async function register(email) {
@@ -310,7 +271,7 @@ async function walletRows(token) {
 }
 
 test('全额退款：扣回金币、订单转 refunded、同键重放不重复、钱包对齐', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const admin = await adminLogin();
   const user = await register(`l27-full-${Date.now()}@example.test`);
   const order = await seedFulfilledCoin(user, 'pi_l27_full');
@@ -372,7 +333,7 @@ test('全额退款：扣回金币、订单转 refunded、同键重放不重复�
 });
 
 test('部分退款累计、超退拒绝与按币种汇总', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const admin = await adminLogin();
   const user = await register(`l27-partial-${Date.now()}@example.test`);
   const order = await seedFulfilledCoin(user, 'pi_l27_partial');
@@ -415,7 +376,7 @@ test('部分退款累计、超退拒绝与按币种汇总', async (t) => {
 });
 
 test('拒付登记、胜诉恢复与败诉扣回；重报不重复记账', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const admin = await adminLogin();
   const user = await register(`l27-dispute-${Date.now()}@example.test`);
   const order = await seedFulfilledCoin(user, 'pi_l27_dispute_open');
@@ -479,7 +440,7 @@ test('拒付登记、胜诉恢复与败诉扣回；重报不重复记账', async
 });
 
 test('VIP 全额退款：入账并按授予链撤权（L28）', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const admin = await adminLogin();
   const user = await register(`l27-vip-${Date.now()}@example.test`);
   const order = await seedFulfilledVip(user, 'pi_l27_vip_refund');
@@ -508,7 +469,7 @@ test('VIP 全额退款：入账并按授予链撤权（L28）', async (t) => {
 });
 
 test('人工复核待办：登记、列表与关闭', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const admin = await adminLogin();
   const user = await register(`l27-review-${Date.now()}@example.test`);
   const order = await seedFulfilledCoin(user, 'pi_l27_review');
@@ -542,7 +503,7 @@ test('人工复核待办：登记、列表与关闭', async (t) => {
 });
 
 test('日终核对：账单对齐、篡改报警与 CSV 导出', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const admin = await adminLogin();
   const user = await register(`l27-daily-${Date.now()}@example.test`);
   const order = await seedFulfilledCoin(user, 'pi_l27_daily');
@@ -590,7 +551,7 @@ test('日终核对：账单对齐、篡改报警与 CSV 导出', async (t) => {
 });
 
 test('webhook 拒付事件：登记一次，重复投递幂等', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const user = await register(`l27-hook-${Date.now()}@example.test`);
   const order = await seedFulfilledCoin(user, 'pi_l27_hook');
 
@@ -652,7 +613,7 @@ test('webhook 拒付事件：登记一次，重复投递幂等', async (t) => {
 });
 
 test('多币种汇总：未知/未证明币种不入结算', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const admin = await adminLogin();
   const userId = new mongoose.Types.ObjectId();
   await conn.db.collection('users').insertOne({ _id: userId, name: 'M', coins: 0, coin: 0 });
@@ -717,7 +678,7 @@ test('多币种汇总：未知/未证明币种不入结算', async (t) => {
 
 // 供人工复核对账使用的纯服务入口冒烟（无网关侧数据时也应可生成报告）
 test('dailyReconciliation：空账单时不误报零净额意图', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const report = await dailyReconciliation({
     date: new Date().toISOString().slice(0, 10),
     gatewayBill: [],
@@ -727,7 +688,7 @@ test('dailyReconciliation：空账单时不误报零净额意图', async (t) => 
 });
 
 test('后台订单与看板按币种核对，筛选与分页不串账号；旧权益与金币明细只读', async (t) => {
-  guard(t);
+  if (!databaseReady(t)) return;
   const token = await adminLogin();
   const customer = await register(`l27-view-${Date.now()}@example.test`);
   const order = await seedFulfilledCoin(customer, 'pi_l27_view_admin');
@@ -790,7 +751,7 @@ test('后台订单与看板按币种核对，筛选与分页不串账号；旧�
 
 
 test('活动看板只返回浏览器事件次数，按接收日 UTC 统计，排除服务端履约与退款', async (t) => {
-  if (!conn || conn.readyState !== 1) return t.skip('需要隔离库');
+  if (!databaseReady(t)) return;
   const headers = adminHeaders(await adminLogin());
   const url = BASE + '/api/admin/dashboard/activitySummary?startDate=2022-05-11&endDate=';
   const rows = ['landing', 'retention', 'detail', 'play', 'play', 'paywall', 'unlock', 'order', 'server_success', 'refund', 'play'];

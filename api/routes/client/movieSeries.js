@@ -306,22 +306,40 @@ router.get('/fetchMediaCollection', clientOptionalAuth, async (req, res) => {
       }
       const userId = String(req.user.id);
       // Limit distinct series, not episodes. A binge must not push every other title out.
-      const recent = await History.aggregate([
-        { $match: { user: new mongoose.Types.ObjectId(userId), movieSeries: { $ne: null } } },
+      const [{ recent, removed }] = await History.aggregate([
+        { $match: { user: new mongoose.Types.ObjectId(userId) } },
         { $sort: { watchedAt: -1, _id: -1 } },
-        { $group: { _id: '$movieSeries', latest: { $first: '$$ROOT' } } },
-        { $replaceRoot: { newRoot: '$latest' } },
-        { $sort: { watchedAt: -1, _id: -1 } },
-        { $limit: 50 },
+        // 先排除已删除的视频，并按当前所属剧分组，避免旧记录遮住可续播的上一集。
+        { $lookup: {
+          from: ShortVideo.collection.name, localField: 'shortVideo', foreignField: '_id',
+          pipeline: [{ $project: { 'movieSeries._id': 1, episodeNumber: 1, videoImage: 1 } }],
+          as: 'video',
+        } },
+        { $facet: {
+          recent: [
+            { $unwind: '$video' },
+            { $set: { movieSeries: { $ifNull: ['$video.movieSeries._id', '$movieSeries'] } } },
+            { $match: { movieSeries: { $ne: null } } },
+            { $group: { _id: '$movieSeries', latest: { $first: '$$ROOT' } } },
+            { $replaceRoot: { newRoot: '$latest' } },
+            { $sort: { watchedAt: -1, _id: -1 } },
+            { $limit: 50 },
+          ],
+          // 仅返回本人历史中已不存在的视频，不能把分页未覆盖或尚未同步的记录视为已删除。
+          removed: [
+            { $match: { video: { $size: 0 }, shortVideo: { $ne: null } } },
+            { $limit: 50 },
+            { $project: { _id: 0, shortVideo: 1 } },
+          ],
+        } },
       ]);
       const rows = await History.populate(recent, [
-        { path: 'shortVideo', select: 'episodeNumber videoImage', options: { lean: true } },
         { path: 'movieSeries', select: 'name thumbnail totalShortVideos nameLocalized thumbnailLocalized', options: { lean: true } },
       ]);
       const locale = resolveRequestLocale(req);
-      const videos = rows.filter((r) => r.movieSeries && r.shortVideo).map((r) => {
+      const videos = rows.filter((r) => r.movieSeries && r.video).map((r) => {
         const ms = r.movieSeries;
-        const sv = r.shortVideo;
+        const sv = r.video;
         return {
           _id: ms._id,
           name: pickLocalized(ms, 'name', locale).value || ms.name,
@@ -333,7 +351,7 @@ router.get('/fetchMediaCollection', clientOptionalAuth, async (req, res) => {
           watchedAt: r.watchedAt,
         };
       });
-      return res.json({ status: true, message: 'Success', videos });
+      return res.json({ status: true, message: 'Success', videos, removedVideoIds: removed.map((r) => r.shortVideo) });
     }
 
     const locale = resolveRequestLocale(req);
@@ -457,18 +475,20 @@ router.get('/getFilterContent', clientOptionalAuth, async (req, res) => {
     const catRaw = String(req.query.categories || '').trim();
     if (catRaw && catRaw.toUpperCase() !== 'ALL') {
       const parts = catRaw.split(',').map((s) => s.trim()).filter(Boolean);
-      const ids = parts.filter((p) => isValidId(p)).map((p) => new mongoose.Types.ObjectId(p));
+      const ids = parts.filter(isValidId);
       const names = parts.filter((p) => !isValidId(p));
-      const or = [];
-      if (ids.length) or.push({ categoryId: { $in: ids } });
+      const categories = await Category.find({
+        $or: [{ _id: { $in: ids } }, { name: { $in: names } }],
+      }).select('_id name isActive').lean();
+      const visibleIds = categories.filter((c) => c.isActive !== false).map((c) => c._id);
+      const or = [{ categoryId: { $in: visibleIds } }];
       if (names.length) {
-        const cats = await Category.find({ name: { $in: names } }).select('_id').lean();
-        const cids = cats.map((c) => c._id);
-        if (cids.length) or.push({ categoryId: { $in: cids } });
-        // 也允许按冗余字段 category（分类名）直接匹配
-        or.push({ category: { $in: names } });
+        // 无分类 ID 的旧数据才按名称兜底，避免过时的缓存名称绕过停用状态。
+        const inactive = new Set(categories.filter((c) => c.isActive === false).map((c) => c.name));
+        const legacyNames = names.filter((name) => !inactive.has(name));
+        if (legacyNames.length) or.push({ categoryId: null, category: { $in: legacyNames } });
       }
-      if (or.length) and.push({ $or: or });
+      and.push({ $or: or });
     }
 
     // L37：语言筛选改查派生 languages（code / tag / 旧别名统一归一化），

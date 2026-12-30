@@ -22,11 +22,20 @@ export function getResumeTime(videoId, userId) {
   return Number.isFinite(seconds) && seconds > 0 ? seconds : 0;
 }
 
-export function saveResumeTime(videoId, userId, seconds) {
+export function saveResumeTime(videoId, userId, seconds, watchedAt) {
   const key = resumeKey(userId);
   const items = read(key).filter((item) => item?.videoId !== videoId);
   if (seconds > 0) items.unshift({ videoId, seconds });
   write(key, items);
+  // 仅实际播放更新观看时间。点击历史卡片时导入云端断点，不计作新观看。
+  if (watchedAt) {
+    const rows = getWatchHistory(userId);
+    const entry = rows.find((row) => row?.videoId === videoId);
+    if (entry) {
+      entry.watchedAt = watchedAt;
+      write(historyKey(userId), rows);
+    }
+  }
 }
 
 export function getWatchHistory(userId) {
@@ -35,7 +44,8 @@ export function getWatchHistory(userId) {
 
 export function addWatchHistory({ movieSeriesId, videoId, name, thumbnail, currentEpisode = 1, totalEpisodes }, userId) {
   if (!movieSeriesId) return;
-  const rest = getWatchHistory(userId).filter((item) => item?._id !== movieSeriesId);
+  const rest = getWatchHistory(userId).filter((item) =>
+    item?._id !== movieSeriesId && (!videoId || item?.videoId !== videoId));
   write(historyKey(userId), [
     {
       _id: movieSeriesId, videoId, name, thumbnail, currentEpisode, totalEpisodes,

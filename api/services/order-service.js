@@ -103,13 +103,20 @@ async function attachPaymentIntent(order, { paymentIntentId }) {
 async function markOrderTerminal(order, status) {
   if (!order) return null;
   const set = { status };
-  // L98：首次成交时间一次性写入，作为归因业务时间；重复调用/退款不覆盖。
-  if (status === 'success' && !order.succeededAt) {
-    set.succeededAt = new Date();
-  }
-  await Order.updateOne({ _id: order._id }, { $set: set });
-  order.status = status;
-  if (set.succeededAt) order.succeededAt = set.succeededAt;
+  // 同步返回与回调可能持有不同快照，按库内状态保护成交时间和退款结果。
+  if (status === 'success') set.succeededAt = { $ifNull: ['$succeededAt', '$$NOW'] };
+  const filter = status === 'canceled'
+    ? { _id: order._id, paymentIntentId: order.paymentIntentId, status: { $in: ['pending', 'processing'] } }
+    : { _id: order._id, status: { $nin: ['success', 'refunded'] } };
+  const updated = await Order.findOneAndUpdate(
+    filter,
+    [{ $set: set }],
+    { returnDocument: 'after', updatePipeline: true }
+  ).select('status succeededAt').lean();
+  const current = updated || await Order.findById(order._id).select('status succeededAt').lean();
+  if (!current) throw new Error(`Order not found: ${order._id}`);
+  order.status = current.status;
+  order.succeededAt = current.succeededAt;
   return order;
 }
 

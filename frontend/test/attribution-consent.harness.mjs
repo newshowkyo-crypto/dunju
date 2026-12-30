@@ -436,6 +436,45 @@ test('L96 响应期间切换账号：不得写错桶，切回后可补发', asyn
   assert.equal(JSON.parse(ctx.local.getItem(keyA) || '[]').length, 0, '补发后 A 桶清空');
 });
 
+test('L96 回访落地响应期间换号，不得用新账号上报上一账号的留存', async () => {
+  for (const switchUser of [false, true]) {
+    const ctx = await loadModules({
+      search: '?region=us',
+      consentRecord: grantRecord(),
+      localSeed: { userId: 'return_a', user_token: 'token_a', LumeDrama_seen_before_v1: '1' },
+    });
+    ctx.state.gate = true;
+    const pending = ctx.analytics.initAnalytics();
+    assert.equal(ctx.requests[0].body.type, 'landing');
+    if (switchUser) {
+      ctx.local.setItem('userId', 'return_b');
+      ctx.local.setItem('user_token', 'token_b');
+    }
+    ctx.state.gate = false;
+    ctx.releasePending('resolve');
+    await pending;
+    assert.deepEqual(ctx.requests.map((r) => r.body.type), switchUser ? ['landing'] : ['landing', 'retention']);
+  }
+});
+
+test('L97 落地响应前撤回并重新授权，旧回访不得借新会话标记上报留存', async () => {
+  const ctx = await loadModules({
+    search: '?region=us',
+    consentRecord: grantRecord(),
+    localSeed: { LumeDrama_seen_before_v1: '1' },
+  });
+  ctx.state.gate = true;
+  const pending = ctx.analytics.initAnalytics();
+  assert.equal(ctx.requests[0].body.type, 'landing');
+  ctx.consent.withdrawConsent({ source: 'settings', region: 'us' });
+  ctx.state.gate = false;
+  ctx.consent.setConsentPurposes({ analytics: true }, { source: 'settings', region: 'us' });
+  ctx.releasePending('resolve');
+  await pending;
+  await tick();
+  assert.deepEqual(ctx.requests.map((r) => r.body.type), ['landing', 'landing']);
+});
+
 test('L97 同页首次授权：DE 未授权零请求，开启分析后同页启动会话事件', async () => {
   const ctx = await loadModules({ search: '?region=de' });
   await ctx.analytics.initAnalytics();

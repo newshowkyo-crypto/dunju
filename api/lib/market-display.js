@@ -8,7 +8,7 @@
  */
 const Setting = require('../models/Setting');
 const Order = require('../models/Order');
-const { toMinorUnits, isKnownCurrency } = require('./market-pricing');
+const { buildSiteQuote, isKnownCurrency } = require('./market-pricing');
 
 async function loadSiteCurrency() {
   const setting = await Setting.findOne().lean();
@@ -43,14 +43,10 @@ async function decoratePlanRow(row, currency, options = null) {
     return out;
   }
 
-  try {
-    out.amountMinor = toMinorUnits(currency.code, row.price || 0);
-    out.offerAmountMinor = toMinorUnits(currency.code, row.offerPrice || row.price || 0);
-    out.available = true;
-  } catch {
-    out.amountMinor = null;
-    out.offerAmountMinor = null;
-  }
+  const quote = buildSiteQuote(currency.code, row);
+  out.amountMinor = quote.listAmountMinor ?? null;
+  out.offerAmountMinor = quote.offerAmountMinor ?? null;
+  out.available = quote.ok;
   return out;
 }
 
@@ -71,7 +67,7 @@ async function decorateHistoryRow(row, userId, currency) {
       ...row,
       displayCurrency: {
         code: order.currencyCode || 'UNKNOWN',
-        symbol: currency.symbol || '',
+        symbol: order.currencyCode === currency.code ? currency.symbol || '' : '',
         proven: !!order.currencyProven,
       },
     };

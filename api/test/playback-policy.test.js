@@ -1,7 +1,7 @@
 'use strict';
 
 // L75：测试库守卫（先于库名常量初始化）。
-const { resolveTestMongoUri, connectTestMongoose } = require('./helpers/test-db');
+const { resolveTestMongoUri, connectTestMongoose, testDatabaseReady } = require('./helpers/test-db');
 
 /**
  * L20 建立剧集和视频服务端权限判断（回归）。
@@ -17,23 +17,22 @@ const { resolveTestMongoUri, connectTestMongoose } = require('./helpers/test-db'
 
 const test = require('node:test');
 const assert = require('node:assert');
-const path = require('path');
-const fs = require('fs');
-const { spawn } = require('node:child_process');
+const { startTestApi, stopTestApiAndDropDb } = require('./helpers/selfboot-api');
 const crypto = require('node:crypto');
 
-const BASE = process.env.API_TEST_BASE || 'http://127.0.0.1:18121';
-const REPO_ROOT = path.join(__dirname, '..', '..');
+const SELF_BOOT = process.env.PLAYBACK_POLICY_SELF_BOOT === '1';
+const PORT = Number(process.env.PLAYBACK_PORT || 18121);
+const BASE = `http://127.0.0.1:${PORT}`;
 const CLIENT_KEY = process.env.PLAYBACK_CLIENT_KEY || 'l20-playback-client-key';
 const MONGO_URI = resolveTestMongoUri('mongodb://127.0.0.1:27017/lumedrama_test_l20_playback', 'PLAYBACK_MONGO_URI');
 const MEDIA_SECRET = process.env.PLAYBACK_MEDIA_SECRET || 'l20-media-secret-0123456789abcdef';
 
-const mongoose = require('mongoose');
 const User = require('../models/User');
 const Setting = require('../models/Setting');
 const MovieSeries = require('../models/MovieSeries');
 const ShortVideo = require('../models/ShortVideo');
 const UnlockHistory = require('../models/UnlockHistory');
+const CoinHistory = require('../models/CoinHistory');
 const WatchHistory = require('../models/WatchHistory');
 
 const {
@@ -47,10 +46,7 @@ const {
 } = require('../services/playback-policy');
 
 let child;
-
-function log(...args) {
-  console.log('[playback-policy]', ...args);
-}
+let conn;
 
 function clientHeaders(token) {
   return token
@@ -158,6 +154,19 @@ test('VIP 门槛：整剧会员专享对非 VIP 一律拒绝且清空地址；VI
   assert.equal(allowed.videoUrl, '/video.mp4');
 });
 
+test('整剧会员专属同时限制非会员的免费集和已解锁集，关闭后恢复单集规则', () => {
+  for (const source of [
+    { video: video({ isLocked: false }), unlockedVideoIds: [] },
+    { video: video({ episodeNumber: 5 }), unlockedVideoIds: ['a'.repeat(24)] },
+  ]) {
+    const base = { ...source, user: { plan: '' }, now: new Date('2026-12-09T00:00:00Z') };
+    const restricted = resolvePlayback({ ...base, series: { vipUnlock: true } });
+    assert.equal(restricted.status, PLAYBACK_STATUS.VIP_REQUIRED);
+    assert.equal(restricted.videoUrl, '');
+    assert.equal(resolvePlayback({ ...base, series: { vipUnlock: false } }).canWatch, true);
+  }
+});
+
 test('优先级：未发布 > 地区 > VIP 门槛；已解锁/免费/VIP 先于付费墙', () => {
   const now = new Date('2026-12-09T00:00:00Z');
   const setting = { freeEpisodesForNonVip: 2 };
@@ -175,7 +184,7 @@ test('优先级：未发布 > 地区 > VIP 门槛；已解锁/免费/VIP 先于�
     }).status,
     PLAYBACK_STATUS.UNPUBLISHED
   );
-  // 已解锁集合胜过 VIP 门槛与付费墙（解锁记录仅对非 VIP 剧有意义，但口径统一）
+  // 已解锁的剧集仍须符合地区限制。
   const unlocked = resolvePlayback({
     video: video({ _id: 'b'.repeat(24), episodeNumber: 5, regions: ['US'] }),
     series,
@@ -288,45 +297,17 @@ test('媒体凭证：缺密钥抛错（不允许匿名签发）', () => {
 // ---------- 集成：路由复用授权投影 ----------
 
 test.before(async () => {
-  if (process.env.PLAYBACK_POLICY_SELF_BOOT !== '1') return;
-  const port = Number(process.env.PLAYBACK_PORT || 18121);
-  const root = path.join(REPO_ROOT, '.l20-playback-api');
-  fs.mkdirSync(root, { recursive: true });
-  child = spawn(process.execPath, [path.join(__dirname, '..', 'server.js')], {
-    cwd: path.join(__dirname, '..'),
-    env: {
-      ...process.env,
-      PORT: String(port),
-      NODE_ENV: 'test',
-      MONGO_URI,
-      CLIENT_KEY,
-      JWT_SECRET: 'l20-playback-jwt-secret-0123456789',
-      ADMIN_KEY: 'l20-playback-admin-key',
-    },
-    stdio: ['ignore', 'pipe', 'pipe'],
+  if (!SELF_BOOT) return;
+  conn = await connectTestMongoose(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
+  child = await startTestApi({
+    PORT, MONGO_URI, CLIENT_KEY,
+    JWT_SECRET: 'l20-playback-jwt-secret-0123456789',
+    ADMIN_KEY: 'l20-playback-admin-key',
   });
-  child.stdout.on('data', (d) => log('[api]', String(d).trim()));
-  child.stderr.on('data', (d) => log('[api:err]', String(d).trim()));
-
-  for (let i = 0; i < 80; i += 1) {
-    try {
-      const r = await fetch(`http://127.0.0.1:${port}/api/health`);
-      if (r.ok) break;
-    } catch {}
-    await new Promise((r) => setTimeout(r, 250));
-  }
-
-  await connectTestMongoose(MONGO_URI, { serverSelectionTimeoutMS: 5000 });
 });
 
 test.after(async () => {
-  try {
-    await mongoose.disconnect();
-  } catch {}
-  if (child) {
-    child.kill();
-    await new Promise((r) => setTimeout(r, 300));
-  }
+  await stopTestApiAndDropDb(child, conn);
 });
 
 let seriesA;
@@ -336,7 +317,7 @@ let vA3;
 let vB1;
 
 test.beforeEach(async () => {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return;
+  if (conn?.readyState !== 1) return;
   await Promise.all([
     User.deleteMany({}),
     Setting.deleteMany({}),
@@ -369,7 +350,7 @@ test.beforeEach(async () => {
 });
 
 test('集成：剧集详情按授权投影（试看免费、付费集锁定且无地址、会员剧对非 VIP 全锁）', async (t) => {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
   const reg = await register(uniqueEmail('pb-load'));
   assert.equal(reg.status, 200);
   const userId = reg.body.data.user._id;
@@ -399,7 +380,7 @@ test('集成：剧集详情按授权投影（试看免费、付费集锁定且�
 });
 
 test('集成：推荐分组代表集与锁定数使用同一授权口径', async (t) => {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
   const reg = await register(uniqueEmail('pb-group'));
   const userId = reg.body.data.user._id;
 
@@ -420,7 +401,7 @@ test('集成：推荐分组代表集与锁定数使用同一授权口径', async
 });
 
 test('集成：会员专享剧的扣币与广告解锁被硬拒绝，余额与记录不变', async (t) => {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
   const reg = await register(uniqueEmail('pb-vipgate'));
   assert.equal(reg.status, 200);
   const token = reg.body.data.token;
@@ -449,7 +430,7 @@ test('集成：会员专享剧的扣币与广告解锁被硬拒绝，余额与�
 });
 
 test('集成：普通付费集扣币成功；批量解锁只计付费部分', async (t) => {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
   const regSingle = await register(uniqueEmail('pb-pay-one'));
   const tokenSingle = regSingle.body.data.token;
   const userSingle = regSingle.body.data.user._id;
@@ -488,8 +469,90 @@ test('集成：普通付费集扣币成功；批量解锁只计付费部分', as
   );
 });
 
-test('集成：历史条目对已失权媒体清空地址（VIP 过期场景）', async (t) => {
-  if (!mongoose.connection || mongoose.connection.readyState !== 1) return t.skip('需要隔离库');
+test('集成：批量解锁遇到缺失集整单拒绝，重复 ID 只计费一次', async (t) => {
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
+  const reg = await register(uniqueEmail('pb-batch-missing'));
+  const { token, user } = reg.body.data;
+  const userId = user._id;
+  await User.updateOne({ _id: userId }, { $set: { coins: 100, coin: 100 } });
+  const paid = String(vA3._id);
+  const missing = String(vA1._id);
+  await ShortVideo.deleteOne({ _id: missing });
+  const unlock = (shortVideoIds) => fetch(`${BASE}/api/client/shortVideo/unlockEpisodesAutomatically`, {
+    method: 'POST',
+    headers: clientHeaders(token),
+    body: JSON.stringify({ shortVideoIds }),
+  });
+  const charges = () => CoinHistory.countDocuments({ userId, type: CoinHistory.COIN_TYPE.AUTO_UNLOCK });
+  for (const ids of [[paid, missing], [missing]]) {
+    const response = await unlock(ids);
+    assert.equal(response.status, 404);
+    assert.equal((await response.json()).status, false);
+  }
+  assert.equal((await unlock([[paid]])).status, 400);
+  assert.equal((await User.findById(userId).lean()).coins, 100);
+  assert.equal(await UnlockHistory.countDocuments({ user: userId }), 0);
+  assert.equal(await charges(), 0);
+  const valid = await unlock([paid, paid.toUpperCase()]);
+  assert.equal(valid.status, 200);
+  assert.equal((await User.findById(userId).lean()).coins, 90);
+  assert.equal(await UnlockHistory.countDocuments({ user: userId }), 1);
+  assert.equal(await charges(), 1);
+});
+
+async function readHistoryItem(token) {
+  const res = await fetch(`${BASE}/api/client/watchHistory/getWatchHistory?limit=20&start=1`, {
+    headers: clientHeaders(token),
+  });
+  assert.equal(res.status, 200);
+  const body = await res.json();
+  assert.equal(body.data.length, 1);
+  return body.data[0];
+}
+
+test('集成：观看进度兼容查询串与请求体，只更新当前账号，支持归零', async (t) => {
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
+  const { user, token } = (await register(uniqueEmail('pb-progress'))).body.data;
+  const url = `${BASE}/api/client/watchHistory/handleWatchHistoryCreation`;
+  const options = { method: 'POST', headers: clientHeaders(token) };
+  const first = await fetch(`${url}?userId=${'f'.repeat(24)}&videoId=${vA1._id}&currentWatchTime=12.5`, options);
+  assert.equal(first.status, 200);
+  const row = await readHistoryItem(token);
+  assert.equal(row.user, user._id);
+  assert.equal(row.currentWatchTime, 12.5);
+  assert.equal(row.movieSeries._id, String(seriesA._id));
+  const reset = await fetch(url, {
+    ...options, body: JSON.stringify({ shortVideoId: vA1._id, currentWatchTime: 0 }),
+  });
+  assert.equal(reset.status, 200);
+  const updated = await readHistoryItem(token);
+  assert.equal(updated._id, row._id);
+  assert.equal(updated.currentWatchTime, 0);
+});
+
+test('集成：观看进度拒绝无效视频和非法秒数，不新增孤立记录或覆盖有效进度', async (t) => {
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
+  const { user, token } = (await register(uniqueEmail('pb-progress-invalid'))).body.data;
+  await WatchHistory.create({ user: user._id, shortVideo: vA1._id, movieSeries: seriesA._id, currentWatchTime: 17 });
+  const cases = [
+    [{}, 400],
+    [{ videoId: 'bad-id' }, 400],
+    [{ videoId: 'f'.repeat(24) }, 404],
+    ...[-1, 'NaN', 'Infinity', true, [2]].map((currentWatchTime) => [{ videoId: vA1._id, currentWatchTime }, 400]),
+  ];
+  const statuses = [];
+  for (const [payload] of cases) {
+    const res = await fetch(`${BASE}/api/client/watchHistory/handleWatchHistoryCreation`, {
+      method: 'POST', headers: clientHeaders(token), body: JSON.stringify(payload),
+    });
+    statuses.push(res.status);
+  }
+  assert.deepEqual(statuses, cases.map(([, status]) => status));
+  assert.equal((await readHistoryItem(token)).currentWatchTime, 17);
+});
+
+test('集成：历史条目按当前会员有效期返回媒体地址，到期后清空', async (t) => {
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
   const reg = await register(uniqueEmail('pb-history'));
   const userId = reg.body.data.user._id;
   await WatchHistory.create({
@@ -499,11 +562,34 @@ test('集成：历史条目对已失权媒体清空地址（VIP 过期场景）'
     watchedAt: new Date(),
   });
 
-  const res = await fetch(`${BASE}/api/client/watchHistory/getWatchHistory?limit=20&start=1`, {
-    headers: clientHeaders(reg.body.data.token),
+  await User.updateOne({ _id: userId }, {
+    $set: { plan: 'vip', planExpiry: new Date(Date.now() + 3600000) },
   });
-  assert.equal(res.status, 200);
-  const body = await res.json();
-  assert.equal(body.data.length, 1);
-  assert.equal(body.data[0].shortVideo.videoUrl, '', '非 VIP 不得继续拿到会员剧地址');
+  const active = await readHistoryItem(reg.body.data.token);
+  assert.equal(active.shortVideo.videoUrl, '/b1.mp4');
+  assert.equal(active.shortVideo.isLocked, false);
+  await User.updateOne({ _id: userId }, { $set: { planExpiry: new Date(Date.now() - 60000) } });
+  const expired = await readHistoryItem(reg.body.data.token);
+  assert.equal(expired.shortVideo.videoUrl, '', '非 VIP 不得继续拿到会员剧地址');
+  assert.equal(expired.shortVideo.isLocked, true);
+});
+
+test('集成：历史条目改属会员剧后采用当前剧集信息及权限，剧集失效后不再返回地址', async (t) => {
+  if (!testDatabaseReady(t, conn, SELF_BOOT)) return;
+  const { user, token } = (await register(uniqueEmail('pb-history-move'))).body.data;
+  await WatchHistory.create({ user: user._id, shortVideo: vA1._id, movieSeries: seriesA._id });
+  assert.equal((await readHistoryItem(token)).shortVideo.videoUrl, '/a1.mp4');
+  await ShortVideo.updateOne({ _id: vA1._id }, { $set: { 'movieSeries._id': seriesB._id } });
+  const moved = await readHistoryItem(token);
+  assert.equal(moved.shortVideo.videoUrl, '');
+  assert.equal(moved.shortVideo.isLocked, true);
+  assert.equal(moved.movieSeries._id, String(seriesB._id));
+  assert.equal(moved.movieSeries.name, seriesB.name);
+  assert.equal(moved.movieSeries.vipUnlock, undefined);
+  assert.equal(moved.shortVideo.movieSeries, undefined);
+  await MovieSeries.deleteOne({ _id: seriesB._id });
+  const removed = await readHistoryItem(token);
+  assert.equal(removed.movieSeries, null);
+  assert.equal(removed.shortVideo.videoUrl, '');
+  assert.equal(removed.shortVideo.isLocked, true);
 });

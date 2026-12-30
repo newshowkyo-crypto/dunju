@@ -177,7 +177,7 @@ before(async () => {
   app.use('/api/client/movieSeries', require('../routes/client/movieSeries'));
   app.use('/api/client/searchHistory', require('../routes/client/searchHistory'));
   app.use('/api/client/category', require('../routes/client/category'));
-  server = app.listen(0);
+  server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -601,4 +601,42 @@ test('分类仅显示启用的入口，会员在分页前过滤', async () => {
   const vip = await get('/api/client/movieSeries/getFilterContent?memberOnly=1&limit=1');
   assert.equal(vip.body.totalCount, 1);
   assert.deepEqual(ids(vip.body.filterData), [String(S1)]);
+});
+
+test('停用分类后，旧 ID 和名称筛选均为空，混选在分页前排除停用类', async () => {
+  const Category = require('../models/Category');
+  const MovieSeries = require('../models/MovieSeries');
+  const off = await Category.create({ name: '旧分类', isActive: false });
+  const on = await Category.create({ name: '开放分类', isActive: true });
+  const add = (name, categoryId, category, views = 0) =>
+    MovieSeries.create({ name, categoryId, category, isActive: true, releaseDate: PAST, views });
+  const movie = await add('仍公开的作品', off._id, off.name, 100);
+  await add('分类缓存已过时', off._id, on.name, 90);
+  await add('旧分类无 ID', null, off.name);
+  const live = await add('启用分类作品', on._id, on.name);
+  const legacy = await add('历史作品', null, on.name);
+  const old = await add('仅有分类文字', null, '历史分类');
+  const filter = async (categories, limit = 50) => {
+    const { status, body } = await get('/api/client/movieSeries/getFilterContent?sortBy=popular&limit=' +
+      limit + '&categories=' + encodeURIComponent(categories));
+    assert.equal(status, 200);
+    assert.equal(body.status, true);
+    assert.equal(body.totalCount, body.totalResults);
+    return body;
+  };
+  const genre = await get('/api/client/category/fetchGenreBasedMediaContent?categoryId=' + off._id);
+  assert.deepEqual(genre.body.videos, []);
+  for (const key of [off._id, off.name]) {
+    const res = await filter(key);
+    assert.deepEqual(res.filterData, []);
+    assert.equal(res.totalCount, 0);
+  }
+  const mixed = await filter([off._id, on._id].join(','), 1);
+  assert.equal(mixed.totalCount, 1);
+  assert.deepEqual(ids(mixed.filterData), [String(live._id)]);
+  assert.deepEqual(ids((await filter(on.name)).filterData), ids([live, legacy]));
+  assert.deepEqual(ids((await filter('历史分类')).filterData), ids([old]));
+  assert.ok(ids((await filter('ALL')).filterData).includes(String(movie._id)), '停用分类不等于撤下作品');
+  await Category.updateOne({ _id: off._id }, { isActive: true });
+  assert.ok(ids((await filter(off._id)).filterData).includes(String(movie._id)));
 });

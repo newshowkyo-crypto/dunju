@@ -39,6 +39,7 @@ export const ERROR_CODE_KEYS = {
   PAYMENT_DECLINED: 'wallet.paymentFailed',
   PAYMENT_GATEWAY_ERROR: 'common.errorGateway',
   CHECKOUT_NOT_ALLOWED: 'common.paymentDisabled',
+  CHECKOUT_PRICE_CHANGED: 'wallet.priceChanged',
   INTERNAL_ERROR: 'common.errorInternal',
   INVALID_KEY: 'common.errorInternal',
   SESSION_REVOKED: 'common.errorUnauthorized',

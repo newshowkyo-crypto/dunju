@@ -61,6 +61,14 @@ function TransactionTables({ tab, userId }) {
   }, [userId, page, tab, retry]);
 
   const date = (row) => row.createdAt ? fmtDateTime(row.createdAt, lang) : row.date || '—';
+  const coins = (row) => {
+    if (tab.key === 'episodes') return -Math.abs(row.coin);
+    // 交易记录分开保存基础金币和赠币，金币流水已经是实际入账总额。
+    const amount = tab.key === 'transactions' && row.planType === 'coin'
+      ? Number(row.coin) + Number(row.bonusCoin ?? 0)
+      : row.coin;
+    return amount > 0 ? '+' + amount : amount;
+  };
   const money = (row, refund = false) => {
     if (!row.displayCurrency?.proven) {
       return [refund ? '' : row.price, t('wallet.unknownCurrency')].join(' ').trim();
@@ -92,7 +100,7 @@ function TransactionTables({ tab, userId }) {
         </>}
         {tab.key === 'episodes' && <div><dt>{t('dashboard.episodeNumber')}</dt><dd>{row.episodeNumber ?? '—'}</dd></div>}
         {row.coin != null && <div><dt>{t('dashboard.coins')}</dt>
-          <dd>{tab.key === 'episodes' ? -Math.abs(row.coin) : row.coin > 0 ? '+' + row.coin : row.coin}</dd>
+          <dd>{coins(row)}</dd>
         </div>}
       </dl>
       {row.uniqueId && <p>{t(tab.key === 'transactions' ? 'dashboard.transactionId' : 'dashboard.uniqueId')} <bdi>{row.uniqueId}</bdi></p>}
@@ -144,7 +152,7 @@ export default function WalletPage() {
           {TABS.map(({ key, labelKey }) => <Link key={key} href={{ pathname: '/account/wallet', query: { tab: key } }}
             shallow scroll={false} aria-current={tab.key === key ? 'page' : undefined}>{t(labelKey)}</Link>)}
         </nav>
-        <TransactionTables tab={tab} key={user._id + tab.key + (checkout.notice?.tone === 'success' ? '-confirmed' : '')} userId={user._id} />
+        <TransactionTables tab={tab} key={user._id + tab.key + (checkout.notice?.settledState || '')} userId={user._id} />
       </div>
     </AccountLayout>
   );

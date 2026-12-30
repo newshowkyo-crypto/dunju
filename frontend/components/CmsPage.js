@@ -41,7 +41,7 @@ export default function CmsPage({ slug, articles = false }) {
     ? new Date(date).toLocaleDateString(locale, { dateStyle: 'long', timeZone: 'UTC' }) : '';
   const missing = requested ? !page : !list.length;
   return <div className="reader-page">
-    <Head><title>{title} · {name || t('appName')}</title></Head>
+    <Head><title>{title + ' · ' + (name || t('appName'))}</title></Head>
     <nav>
       <Link href="/">{t('nav.home')}</Link>
       {requested && <><span aria-hidden="true">/</span><Link href={back}>{label}</Link></>}

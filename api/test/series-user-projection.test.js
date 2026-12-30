@@ -129,7 +129,7 @@ before(async () => {
   app.use(express.json());
   app.use('/api/client/movieSeries', require('../routes/client/movieSeries'));
   app.use('/api/client/shortVideo', require('../routes/client/shortVideo'));
-  server = app.listen(0);
+  server = app.listen(0, '127.0.0.1');
   await new Promise((resolve) => server.once('listening', resolve));
   base = `http://127.0.0.1:${server.address().port}`;
 });
@@ -348,5 +348,29 @@ test('观看历史按剧取最近一集，返回断点和时间', async () => {
     assert.equal(body.videos[0].videoId, String(second.shortVideo));
   } finally {
     await WatchHistory.deleteOne({ _id: row._id });
+  }
+});
+
+test('观看历史按视频当前所属剧合并，最近一集已删除时保留上一条有效断点', async () => {
+  const WatchHistory = require('../models/WatchHistory');
+  const ShortVideo = require('../models/ShortVideo');
+  const moved = await ShortVideo.findOne({ 'movieSeries._id': SERIES_B }).lean();
+  const rows = await WatchHistory.create([
+    { user: USER_1, shortVideo: moved._id, movieSeries: SERIES_A,
+      watchedAt: new Date('2026-12-04T00:00:00Z'), currentWatchTime: 23 },
+    { user: USER_1, shortVideo: new mongoose.Types.ObjectId(), movieSeries: SERIES_A,
+      watchedAt: new Date('2026-12-05T00:00:00Z'), currentWatchTime: 33 },
+  ]);
+  try {
+    const { body } = await get('/api/client/movieSeries/fetchMediaCollection?userId=' + USER_1, { token: tokenFor(USER_1) });
+    assert.deepEqual(body.videos.map((v) => v._id), [String(SERIES_B), String(SERIES_A)]);
+    assert.equal(body.videos[0].videoId, String(moved._id));
+    assert.equal(body.videos[0].currentWatchTime, 23);
+    assert.equal(body.videos[1].currentEpisode, 1);
+    assert.deepEqual(body.removedVideoIds, [String(rows[1].shortVideo)], '仅标识服务端确认已经删除的历史视频');
+    const other = await get('/api/client/movieSeries/fetchMediaCollection?userId=' + USER_1, { token: tokenFor(USER_2, 7) });
+    assert.deepEqual(other.body.removedVideoIds, [], '已删除视频信息也只取当前登录账号');
+  } finally {
+    await WatchHistory.deleteMany({ _id: { $in: rows.map((row) => row._id) } });
   }
 });

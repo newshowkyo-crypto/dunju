@@ -59,6 +59,8 @@ test('CI 工作流：覆盖安装/测试/lint/构建/冒烟/容器校验，并�
   for (const step of ['npm ci', 'npm test', 'npm run lint', 'npm run build', 'web.spec.cjs --boot', 'docker compose -f deploy/compose.yaml build']) {
     assert.ok(workflow.includes(step), `工作流缺少步骤：${step}`);
   }
+  assert.match(workflow, /^ +run: node --test --test-concurrency=1 "tests\/config\/\*\.test\.cjs"$/m, 'CI 应执行配置与部署契约测试');
+  assert.match(workflow, /^ +run: FRONTEND_LOCALE_SELF_BOOT=1 node --test --test-concurrency=1 "test\/\*\.test\.cjs"$/m, 'CI 应执行包含语言路由自举的 H5 全量测试');
   assert.match(workflow, /release-gate/, '应有发布门禁任务');
   assert.match(workflow, /禁止发布/, '门禁应在失败时阻止发布');
   assert.match(workflow, /node-version: '24'/, 'CI 应与本地验证一致的 Node 24');

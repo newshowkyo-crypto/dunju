@@ -443,8 +443,8 @@ async function readJson(adapter, key, fallback) {
   }
 }
 
-/** 发布新版本：写不可变 release 清单并原子推进 current 指针（回滚只需重写指针/内容）。 */
-async function publishVersion({ adapter, videoId, sourceVersion, outputs, visibility = 'private' }) {
+/** 先写来源版本清单，再更新 current 指针。同一来源重试会重写该版本清单。 */
+async function publishVersion({ adapter, videoId, sourceVersion, outputs, visibility = 'private', canPublish }) {
   const releaseKey = releaseManifestKey(videoId, sourceVersion);
   const manifest = {
     version: String(sourceVersion || ''),
@@ -453,18 +453,16 @@ async function publishVersion({ adapter, videoId, sourceVersion, outputs, visibi
     outputs: Array.isArray(outputs) ? outputs : [],
     publishedAt: new Date().toISOString(),
   };
-  await adapter.putObject({
-    key: releaseKey,
-    body: Buffer.from(JSON.stringify(manifest, null, 2), 'utf8'),
-    contentType: 'application/json',
-    cacheControl: 'private, max-age=0, must-revalidate',
-  });
-  await adapter.putObject({
-    key: currentManifestKey(videoId),
-    body: Buffer.from(JSON.stringify(manifest, null, 2), 'utf8'),
-    contentType: 'application/json',
-    cacheControl: 'private, max-age=0, must-revalidate',
-  });
+  const body = Buffer.from(JSON.stringify(manifest, null, 2), 'utf8');
+  for (const key of [releaseKey, currentManifestKey(videoId)]) {
+    if (canPublish && !(await canPublish())) throw new Error('转码任务已失去租约，停止发布清单');
+    await adapter.putObject({
+      key,
+      body,
+      contentType: 'application/json',
+      cacheControl: 'private, max-age=0, must-revalidate',
+    });
+  }
   return manifest;
 }
 
@@ -552,21 +550,23 @@ function createObjectStorageAdapter(env = process.env) {
 const RENDITION_HEIGHTS = { '240p': 240, '480p': 480, '720p': 720, '1080p': 1080 };
 
 /**
- * G4：把本地已转码档位文件发布到对象存储（私有可见性 + 不可变 release + current 指针）。
+ * G4：把本地已转码档位文件发布到对象存储（私有可见性 + 版本清单 + current 指针）。
  * files 项：{ rendition:'720p', filePath:'/abs/....mp4'|'....m4v', bitrateKbps?:number }
  * 输出：可直接写入 TranscodeJob.publishedOutputs 的绝对地址列表与发布清单。
  */
-async function publishRenditionFiles({ adapter, videoId, sourceVersion, files, visibility = 'private', cdnBase = '' }) {
+async function publishRenditionFiles({ adapter, videoId, sourceVersion, files, visibility = 'private', cdnBase = '', canPublish }) {
   if (!adapter || typeof adapter.putObject !== 'function') throw new Error('缺少对象存储适配器');
   const list = Array.isArray(files) ? files.filter((item) => item && item.filePath) : [];
   if (list.length === 0) throw new Error('没有可发布的转码产物');
 
+  // 每次发布（包括重试）独占一组对象，上传中断时旧清单仍能读取原来的字节。
+  const uploadId = crypto.randomUUID();
   const outputs = [];
   for (const item of list) {
     const rendition = String(item.rendition || '');
     if (!RENDITION_HEIGHTS[rendition]) throw new Error(`未知档位: ${rendition}`);
     const ext = /\.(m4v|mp4)$/i.test(String(item.filePath)) && /\.m4v$/i.test(String(item.filePath)) ? '.m4v' : '.mp4';
-    const key = objectKey('transcoded', String(videoId), `${rendition}${ext}`);
+    const key = objectKey('transcoded', String(videoId), uploadId, `${rendition}${ext}`);
     const uploaded = await adapter.uploadFile({
       key,
       filePath: item.filePath,
@@ -586,6 +586,7 @@ async function publishRenditionFiles({ adapter, videoId, sourceVersion, files, v
     sourceVersion,
     outputs,
     visibility,
+    canPublish,
   });
   return { outputs, manifest };
 }

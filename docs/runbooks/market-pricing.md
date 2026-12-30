@@ -21,6 +21,8 @@
 | JPY/KRW/VND 等零小数位 | 1000 | 元/盾 | 1000 |
 | 历史未知币种 | - | 无法证明 | 保留原值并标记 `currencyProven=false` / 显示 UNKNOWN |
 
+切换站点币种后，沿用站点定价的套餐原价和优惠价都必须符合新币种的小数位。旧价无法精确表示时，套餐暂停销售，请在后台重新核定价格。例如切换到 JPY 后，原价 9.99、优惠价 7.99 不会自动取整为 10 和 8。
+
 新增币种前确认其 ISO 4217 小数位已登记在 `api/lib/market-pricing.js` 与 `frontend/lib/money.js`；未知币种不得静默折算成 USD。
 
 ## 3. 后台维护
@@ -57,18 +59,23 @@ POST /api/admin/market/offer/store
 
 - `currencyCode` 必须等于所属市场的 `quoteCurrencyCode`，否则 400；
 - 金额为非负整数；`offerAmountMinor <= amountMinor`；`offerAmountMinor=0` 表示按标价出售；
-- `priceVersion >= 1`；`effectiveTo` 必须晚于 `effectiveFrom`；
+- `priceVersion >= 1`。新增时留空开始时间或编辑时主动清空开始时间，均从服务器当前时间生效。结束时间必须晚于开始时间，留空表示不设截止日期。
 - 仍被报价引用的市场不允许删除（409），请先删除该市场全部报价。
 
 ### 3.3 调价与停售
 
+- 编辑市场或报价时，后台将打开表单时的 `updatedAt` 作为 `expectedUpdatedAt` 提交。若记录已被其他人修改，接口返回 409 和 `EDIT_CONFLICT`，本次修改未保存。列表刷新后请重新核对启停状态、套餐、币种、金额和有效期，再编辑。旧客户端省略版本时没有这项检查。
 - 调价优先新增更高 `priceVersion` 的报价行并设置生效窗口，避免直接改写历史版本；旧订单仍以订单锁定快照履约。
-- 临时停售把市场 `isActive` 置为 false（`PUT /api/admin/market/handleSwitch/:id`），或将报价 `isActive` 置为 false / 过期生效窗口。撤销后该地区展示不可售且结算拒绝新订单。
+- 暂停整个地区的新购时，向 `PUT /api/admin/market/update/:id` 提交 `{"isActive":false}`。重复提交仍保持停用，其他市场字段不变。
+- 单独停用某版报价时，向 `PUT /api/admin/market/offer/update/:id` 提交 `{"isActive":false}`。系统会重新选择有效版本，仍有旧版生效时用户可以按旧版价格购买。请在后台核对当前生效报价。
+- 开关使用 JSON 布尔值。币种异常的报价可以单独停用，重新启用前须先修正配置。
 - 删除市场/报价属于会改变可售状态的操作，执行前确认当前无进行中的支付意图；已落库订单不受影响。
 
 ## 4. 结算链路（运维视角）
 
 `prepareCheckout` 解析地区报价 → `assertCheckoutAllowed`（开关/套餐/适配器准入）→ `createPendingOrder`（写入市场/报价版本与商品权益快照）→ 创建支付意图 → 履约发放订单锁定的金币/VIP。
+
+H5 购物页和会员页随请求提交页面显示的应付金额 `expectedAmountMinor`（币种最小单位）。与当前服务端报价不一致时返回 409 和 `CHECKOUT_PRICE_CHANGED`，本次不创建订单或支付意图。刷新页面核对新价格后再购买。旧客户端未传该字段时仍按服务端报价结算。
 
 Webhook 与主动查询共用同一 `fulfill.js` 口径；订单含 `benefits` 快照时不回读当前 CoinPlan/VipPlan，因此后台改套餐不影响已付款订单。
 

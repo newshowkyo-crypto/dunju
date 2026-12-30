@@ -83,11 +83,12 @@ function grossOfOrder(order) {
  * 原子预留在途退款额度；条件更新保证并发下累计不超可退金额。
  */
 async function reserveRefund(order, amount) {
-  // chargedAmountMinor 默认 0：旧订单未回填时按 amountMinor 作为可退上限，
-  // 因此表达式里必须显式判断「大于 0」，不能只用 $ifNull。
+  // 只有同一支付意图的成交订单才允许预留。旧成交订单缺少实扣时可回退到报价。
   const claimed = await Order.findOneAndUpdate(
     {
       _id: order._id,
+      paymentIntentId: order.paymentIntentId,
+      status: 'success',
       $expr: {
         $lte: [
           { $add: [{ $ifNull: ['$refundReservedMinor', 0] }, amount] },
@@ -113,15 +114,29 @@ async function releaseRefundReservation(orderId, amount) {
   );
 }
 
+// 同一幂等键重试可能返回同一网关退款号，按申请时间隔离迟到的上一轮查询。
+function inFlightAttempt(record) {
+  return { _id: record._id, status: { $in: REFUND_IN_FLIGHT_STATUSES }, requestedAt: record.requestedAt ?? null };
+}
+
+async function latestRefundResult(record) {
+  const refund = await RefundRecord.findById(record._id).lean();
+  if (!refund) throw new Error('Refund record not found');
+  return { duplicate: true, refundStatus: refund.status, refund };
+}
+
 async function markRefundFailed(record, message) {
-  await RefundRecord.updateOne(
-    { _id: record._id },
+  // 同笔退款的查询结果可能并发返回。只有把本次申请转为失败的一方能释放额度。
+  const failed = await RefundRecord.findOneAndUpdate(
+    inFlightAttempt(record),
     {
       $set: { status: 'failed', lastError: String(message || ''), failedAt: new Date() },
       $inc: { attempts: 1 },
-    }
-  );
-  return RefundRecord.findById(record._id).lean();
+    },
+    { returnDocument: 'after' }
+  ).lean();
+  if (failed) await releaseRefundReservation(failed.orderId, failed.amountMinor);
+  return failed;
 }
 
 async function createReview({ subjectType, subjectId, note, operator = '' }) {
@@ -175,7 +190,7 @@ function refundFailure(message, statusCode = 400) {
 async function settleRefundSuccess({ order, record, refundId = '', amount = null }) {
   const value = Math.floor(Number(amount ?? record.amountMinor));
   const refund = await RefundRecord.findOneAndUpdate(
-    { _id: record._id, status: { $in: REFUND_IN_FLIGHT_STATUSES } },
+    inFlightAttempt(record),
     {
       $set: {
         status: 'succeeded',
@@ -190,13 +205,7 @@ async function settleRefundSuccess({ order, record, refundId = '', amount = null
   ).lean();
 
   // L99：并发刷新/网关回调可能已由另一路完成结算，此时不得再次反权益或写归因。
-  if (!refund) {
-    const settled = await RefundRecord.findById(record._id).lean();
-    if (settled && settled.status === 'succeeded') {
-      return { state: 'succeeded', duplicate: true, refund: settled, review: null };
-    }
-    throw refundFailure('Refund is not in a settleable state');
-  }
+  if (!refund) return latestRefundResult(record);
 
   const gross = grossOfOrder(order);
   const ratio = gross > 0 ? value / gross : 0;
@@ -253,8 +262,8 @@ async function settleRefundSuccess({ order, record, refundId = '', amount = null
       },
     }
   );
-  const afterRefund = await refundableAmount(order);
-  if (afterRefund.remainingMinor <= 0) {
+  // 在途退款只占用可退额度，订单全退必须以已成功的退款总额为准。
+  if (gross > 0 && (await refundTotals(order.paymentIntentId)) >= gross) {
     await Order.updateOne({ _id: order._id }, { $set: { status: 'refunded' } });
   }
 
@@ -276,7 +285,7 @@ async function settleRefundSuccess({ order, record, refundId = '', amount = null
 
 /**
  * L70：调用网关执行一笔已预留额度的退款；只有网关明确成功才反权益并计入实退。
- * processing 保持申请中且不扣权益；失败标记 failed（额度由调用方释放）。
+ * processing 保持申请中且不扣权益；失败时由状态变更方释放预留。
  */
 async function callRefundGateway({ order, record, adapter }) {
   const amount = Math.floor(Number(record.amountMinor));
@@ -295,7 +304,7 @@ async function callRefundGateway({ order, record, adapter }) {
 
   if (described.state === 'processing') {
     const updated = await RefundRecord.findOneAndUpdate(
-      { _id: record._id, status: { $in: REFUND_IN_FLIGHT_STATUSES } },
+      inFlightAttempt(record),
       {
         $set: {
           status: 'processing',
@@ -307,17 +316,42 @@ async function callRefundGateway({ order, record, adapter }) {
       },
       { returnDocument: 'after' }
     ).lean();
+    if (!updated) return latestRefundResult(record);
     return { state: 'processing', refund: updated };
   }
 
   if (described.state !== 'succeeded') {
     const message = described.message || `Refund ${described.state}`;
     const refund = await markRefundFailed(record, message);
+    if (!refund) return latestRefundResult(record);
     return { state: 'failed', message, refund };
   }
 
   return settleRefundSuccess({ order, record, refundId: described.refundId, amount });
 }
+
+function assertRefundMatchesOrder(existing, order, amount = existing.amountMinor) {
+  if (
+    String(existing.orderId) !== String(order._id) ||
+    String(existing.userId) !== String(order.user) ||
+    existing.paymentIntentId !== order.paymentIntentId ||
+    existing.currencyCode !== order.currencyCode ||
+    existing.amountMinor !== amount
+  ) {
+    throw refundFailure('Refund idempotency key does not match order or amount', 409);
+  }
+}
+
+function replayRefund(existing, order, amount, operator) {
+  assertRefundMatchesOrder(existing, order, amount);
+  if (existing.status === 'failed') {
+    return retryRefund({ record: existing, operator: operator || existing.operator });
+  }
+  return { duplicate: true, refund: existing };
+}
+
+// 同一进程的同键请求共用预留到建单这一段。网关调用仍由建单者单独发起。
+const refundRegistrations = new Map();
 
 /**
  * L70：申请退款。先原子预留在途额度，再写 requested 台账，最后调网关；
@@ -338,25 +372,50 @@ async function applyRefund({
 
   const key = idempotencyKey || `refund:${order.paymentIntentId}:${amount}`;
   const existing = await RefundRecord.findOne({ idempotencyKey: key }).lean();
-  if (existing) {
-    // 同幂等键重试：失败笔允许原键重放，其余返回同一笔避免重复退款。
-    if (existing.status === 'failed') {
-      return retryRefund({ record: existing, operator: operator || existing.operator });
+  if (existing) return replayRefund(existing, order, amount, operator);
+
+  return submitRefundOnce({ order, amount, key, reason, operator });
+}
+
+async function submitRefundOnce({ order, amount, key, reason, operator, current }) {
+  const pending = refundRegistrations.get(key);
+  if (pending) {
+    const { refund } = await pending;
+    assertRefundMatchesOrder(refund, order, amount);
+    return { duplicate: true, refund };
+  }
+  const registration = registerRefund({ order, amount, key, reason, operator, current });
+  refundRegistrations.set(key, registration);
+  try {
+    const result = await registration;
+    if (result.duplicate) {
+      assertRefundMatchesOrder(result.refund, order, amount);
+      return result;
     }
-    return { duplicate: true, refund: existing };
+    return submitReservedRefund(order, result.refund);
+  } finally {
+    refundRegistrations.delete(key);
   }
+}
 
+async function registerRefund({ order, amount, key, reason, operator, current }) {
   const { remainingMinor } = await refundableAmount(order);
-  if (amount > remainingMinor) {
-    throw refundFailure(`Refund exceeds refundable amount: ${amount} > ${remainingMinor}`);
-  }
-
   // 原子预留：并发下 refundReservedMinor 累加不得超过订单金额。
-  const claimed = await reserveRefund(order, amount);
+  const claimed = amount <= remainingMinor && await reserveRefund(order, amount);
   if (!claimed) {
-    throw refundFailure('Refund exceeds refundable amount');
+    // 首次查询后，其他进程可能已用同一键预留了全部余额并完成建单。
+    const concurrent = await RefundRecord.findOne({ idempotencyKey: key }).lean();
+    if (concurrent && (!current || concurrent.status !== 'failed' ||
+      Number(concurrent.requestedAt ?? 0) !== Number(current.requestedAt ?? 0))) {
+      return { refund: concurrent, duplicate: true };
+    }
+    if (amount > remainingMinor) {
+      throw refundFailure(`Refund exceeds refundable amount: ${amount} > ${remainingMinor}`);
+    }
+    throw refundFailure('Refund exceeds refundable amount or order is no longer eligible');
   }
 
+  if (current) return resetReservedRefund({ current, order, operator, reason });
   let record;
   try {
     record = await RefundRecord.create({
@@ -378,21 +437,19 @@ async function applyRefund({
     await releaseRefundReservation(order._id, amount);
     if (err && (err.code === 11000 || err.code === 11001)) {
       const existing = await RefundRecord.findOne({ idempotencyKey: key }).lean();
-      if (existing) {
-        if (existing.status === 'failed') {
-          return retryRefund({ record: existing, operator: operator || existing.operator });
-        }
-        return { duplicate: true, refund: existing };
-      }
+      if (existing) return { refund: existing, duplicate: true };
       throw refundFailure('Refund already exists', 409);
     }
     throw err;
   }
 
+  return { refund: record };
+}
+
+async function submitReservedRefund(order, record) {
   const adapter = resolveRefundAdapter();
   if (!adapter) {
     await markRefundFailed(record, 'Refund gateway is not configured');
-    await releaseRefundReservation(order._id, amount);
     throw refundFailure('Refund gateway is not configured', 502);
   }
 
@@ -401,12 +458,11 @@ async function applyRefund({
     outcome = await callRefundGateway({ order, record, adapter });
   } catch (err) {
     await markRefundFailed(record, err.message);
-    await releaseRefundReservation(order._id, amount);
     throw refundFailure(`Refund gateway error: ${err.message}`, 502);
   }
 
+  if (outcome.duplicate) return outcome;
   if (outcome.state === 'failed') {
-    await releaseRefundReservation(order._id, amount);
     throw Object.assign(refundFailure(outcome.message, 400), { refund: outcome.refund });
   }
   if (outcome.state === 'processing') {
@@ -433,22 +489,24 @@ async function retryRefund({ record, operator = '', reason = '' }) {
   const order = await Order.findById(current.orderId);
   if (!order) throw new Error('Order not found');
   if (!order.currencyProven) throw new Error('Order currency is not proven');
+  assertRefundMatchesOrder(current, order);
 
-  const { remainingMinor } = await refundableAmount(order);
-  if (Number(current.amountMinor) > remainingMinor) {
-    throw refundFailure(`Refund exceeds refundable amount: ${current.amountMinor} > ${remainingMinor}`);
-  }
-  const claimed = await reserveRefund(order, Number(current.amountMinor));
-  if (!claimed) throw refundFailure('Refund exceeds refundable amount');
+  return submitRefundOnce({
+    order, amount: Number(current.amountMinor), key: current.idempotencyKey, current, operator, reason,
+  });
+}
 
+async function resetReservedRefund({ current, order, operator, reason }) {
   const reset = await RefundRecord.findOneAndUpdate(
-    { _id: current._id, status: 'failed' },
+    { _id: current._id, status: 'failed', requestedAt: current.requestedAt ?? null },
     {
       $set: {
         status: 'requested',
         lastError: '',
         failedAt: null,
-        requestedAt: new Date(),
+        gatewayRefundId: '',
+        acceptedAt: null,
+        requestedAt: new Date(Math.max(Date.now(), Number(current.requestedAt ?? 0) + 1)),
         operator: operator || current.operator,
         ...(reason ? { reason } : {}),
       },
@@ -458,33 +516,10 @@ async function retryRefund({ record, operator = '', reason = '' }) {
   ).lean();
   if (!reset) {
     await releaseRefundReservation(order._id, Number(current.amountMinor));
-    return { duplicate: true, refund: await RefundRecord.findById(current._id).lean() };
+    return latestRefundResult(current);
   }
 
-  const adapter = resolveRefundAdapter();
-  if (!adapter) {
-    await markRefundFailed(reset, 'Refund gateway is not configured');
-    await releaseRefundReservation(order._id, Number(current.amountMinor));
-    throw refundFailure('Refund gateway is not configured', 502);
-  }
-
-  let outcome;
-  try {
-    outcome = await callRefundGateway({ order, record: reset, adapter });
-  } catch (err) {
-    await markRefundFailed(reset, err.message);
-    await releaseRefundReservation(order._id, Number(current.amountMinor));
-    throw refundFailure(`Refund gateway error: ${err.message}`, 502);
-  }
-
-  if (outcome.state === 'failed') {
-    await releaseRefundReservation(order._id, Number(current.amountMinor));
-    throw Object.assign(refundFailure(outcome.message, 400), { refund: outcome.refund });
-  }
-  if (outcome.state === 'processing') {
-    return { duplicate: false, refundStatus: 'processing', refund: outcome.refund };
-  }
-  return { duplicate: false, refund: outcome.refund, review: outcome.review };
+  return { refund: reset };
 }
 
 /**
@@ -500,6 +535,7 @@ async function refreshRefund({ record, operator = '' }) {
   const order = await Order.findById(current.orderId);
   if (!order) throw new Error('Order not found');
   if (!order.currencyProven) throw new Error('Order currency is not proven');
+  assertRefundMatchesOrder(current, order);
 
   const adapter = resolveRefundAdapter();
   if (!adapter || typeof adapter.retrieveRefund !== 'function') {
@@ -520,16 +556,17 @@ async function refreshRefund({ record, operator = '' }) {
 
   if (described.state === 'processing') {
     const updated = await RefundRecord.findOneAndUpdate(
-      { _id: current._id, status: { $in: REFUND_IN_FLIGHT_STATUSES } },
+      inFlightAttempt(current),
       { $set: { status: 'processing', lastError: '' }, $inc: { attempts: 1 } },
       { returnDocument: 'after' }
     ).lean();
+    if (!updated) return latestRefundResult(current);
     return { duplicate: false, refundStatus: 'processing', refund: updated };
   }
   if (described.state !== 'succeeded') {
     const message = described.message || `Refund ${described.state}`;
     const failed = await markRefundFailed(current, message);
-    await releaseRefundReservation(order._id, Number(current.amountMinor));
+    if (!failed) return latestRefundResult(current);
     return { duplicate: false, refundStatus: 'failed', refund: failed };
   }
 
@@ -538,6 +575,7 @@ async function refreshRefund({ record, operator = '' }) {
     record: current,
     refundId: described.refundId || refundId,
   });
+  if (settled.duplicate) return settled;
   return {
     duplicate: false,
     refundStatus: 'succeeded',

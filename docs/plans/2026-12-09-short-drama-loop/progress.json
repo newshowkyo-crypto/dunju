@@ -838,7 +838,9 @@
       "next": "批准预算与阈值；转化链路与账目对齐、客服容量与停投条件留证。"
     },
     "L60": {
-      "status": "done",
+      "status": "blocked",
+      "reason": "owner-input（2026-12-30 复核）：2026-12-13 已整理交付文档。L54 首发范围确认和 L57 公网免费 H5 验收仍受阻，尚不能完成正式交接。",
+      "next": "待 L54、L57 完成后，由获授权人员对照 L77 刷新候选版本快照和证据索引，核对差异并与运营负责人确认遗留排期，再登记验收环境与结果。",
       "summary": "交付文档完成：docs/runbooks/runtime-credentials.md、mail-transport.md、object-storage-cdn.md、full-page-qc.md、deploy-rollback.md；PRODUCT-GAP-G0…G8 与 PRODUCT-GAP-CLOSEOUT/LEGACY-TODO-CLOSEOUT；本地/预发布/正式证据口径与剩余任务状态在本目录可恢复。",
       "evidence": [
         "docs/runbooks/runtime-credentials.md",

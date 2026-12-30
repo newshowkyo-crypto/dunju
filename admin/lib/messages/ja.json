@@ -364,6 +364,7 @@
   "Enter a valid date and a non-negative whole number.": "有効な日付と0以上の整数を入力してください。",
   "Cannot load categories": "カテゴリ読込失敗",
   "Members only": "会員限定",
+  "Only members can watch this title, including free and previously unlocked episodes.": "この作品は、無料のエピソードやすでにロックを解除したエピソードも含め、会員のみ視聴できます。",
   "Synopsis": "あらすじ",
   "Refresh titles": "作品を更新",
   "Title details": "作品情報",

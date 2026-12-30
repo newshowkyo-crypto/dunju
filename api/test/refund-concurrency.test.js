@@ -173,6 +173,63 @@ test('同键并发退款：只产生一条成功退款、一次权益扣回和�
   });
 });
 
+test('同键并发申请全额退款，预留耗尽可退额后仍返回同一笔退款', async () => {
+  await withAdapterEnv('sandbox', undefined, async () => {
+    const userId = await makeUser('same-full');
+    const order = await makeOrder(userId);
+    await seedCredit(order);
+    const request = { order, amountMinor: 1000, idempotencyKey: 'l99-same-full' };
+    const results = await Promise.allSettled([reconcile.applyRefund(request), reconcile.applyRefund({ ...request })]);
+    for (const result of results) assert.equal(result.status, 'fulfilled', result.reason?.message);
+    const [a, b] = results.map((result) => result.value);
+    assert.equal(String(a.refund._id), String(b.refund._id));
+    assert.equal([a, b].filter((response) => response.duplicate).length, 1);
+    assert.equal(await RefundRecord.countDocuments({ paymentIntentId: order.paymentIntentId }), 1);
+    const fresh = await Order.findById(order._id).lean();
+    assert.equal(fresh.refundReservedMinor, 1000);
+    assert.equal(fresh.status, 'refunded');
+    assert.equal((await userRow(userId)).coins, 0);
+    assert.equal(await AttributionEvent.countDocuments({ type: 'refund', conversionKey: String(a.refund._id) }), 1);
+  });
+});
+
+test('同一笔失败的全额退款并发重试，只重新预留一次并共享回执', async () => {
+  await withAdapterEnv('stub', 'failed_once', async () => {
+    const userId = await makeUser('retry-full');
+    const order = await makeOrder(userId);
+    await seedCredit(order);
+    const body = { order, amountMinor: 1000, idempotencyKey: 'l99-retry-full' };
+    await assert.rejects(reconcile.applyRefund(body), /declined/i);
+    const record = await RefundRecord.findOne({ orderId: order._id }).lean();
+    assert.equal(record.status, 'failed');
+    const attempts = await Promise.allSettled([reconcile.retryRefund({ record }), reconcile.retryRefund({ record })]);
+    for (const result of attempts) {
+      assert.equal(result.status, 'fulfilled', result.reason?.message);
+      assert.equal(String(result.value.refund._id), String(record._id));
+    }
+    assert.equal((await RefundRecord.findById(record._id)).status, 'succeeded');
+    assert.equal((await Order.findById(order._id)).refundReservedMinor, 1000);
+    assert.equal((await userRow(userId)).coins, 0);
+    assert.equal(await AttributionEvent.countDocuments({ type: 'refund', conversionKey: String(record._id) }), 1);
+  });
+});
+
+test('并发复用同键但金额不同，只有与实际退款一致的请求获得回执', async () => {
+  await withAdapterEnv('sandbox', undefined, async () => {
+    const order = await makeOrder(await makeUser('conflicting-full'));
+    await seedCredit(order);
+    const amounts = [1000, 500];
+    const attempts = await Promise.allSettled(amounts.map((amountMinor) =>
+      reconcile.applyRefund({ order, amountMinor, idempotencyKey: 'l99-conflicting-full' })));
+    const rows = await RefundRecord.find({ orderId: order._id }).lean();
+    assert.equal(rows.length, 1);
+    const winner = amounts.indexOf(rows[0].amountMinor);
+    assert.equal(attempts[winner].status, 'fulfilled');
+    assert.equal(attempts[1 - winner].reason?.statusCode, 409);
+    assert.equal((await Order.findById(order._id)).refundReservedMinor, rows[0].amountMinor);
+  });
+});
+
 test('同键并发遇网关失败：无成功退款、无权益扣回且不留预留', async () => {
   await withAdapterEnv('stub', 'failed', async () => {
     const userId = await makeUser('same-key-failed');
@@ -201,6 +258,71 @@ test('同键并发遇网关失败：无成功退款、无权益扣回且不留�
     assert.equal(fresh.refundReservedMinor, 0, '失败后不得残留预留');
     assert.equal((await userRow(userId)).coins, 110, '失败不得扣回权益');
   });
+});
+
+test('退款预留按当前成交状态和支付意图核对，不能使用过期订单快照', async () => {
+  await withAdapterEnv('sandbox', undefined, async () => {
+    const order = await makeOrder(await makeUser('unpaid'));
+    const request = { order, amountMinor: 1000, idempotencyKey: 'l99-unpaid' };
+    for (const status of ['canceled', 'pending', 'processing', 'failed', 'refunded']) {
+      await Order.updateOne({ _id: order._id }, { $set: { status, chargedAmountMinor: 0 } });
+      await assert.rejects(reconcile.applyRefund(request), { statusCode: 400 });
+      const saved = await Order.findById(order._id).lean();
+      assert.equal(saved.status, status);
+      assert.equal(saved.refundReservedMinor, 0);
+    }
+    await Order.updateOne({ _id: order._id }, { $set: { status: 'success', paymentIntentId: 'pi_l99_replaced' } });
+    await assert.rejects(reconcile.applyRefund(request), { statusCode: 400 });
+    assert.equal(await RefundRecord.countDocuments({ orderId: order._id }), 0);
+    assert.equal((await Order.findById(order._id)).refundReservedMinor, 0);
+
+    // 已成交旧订单仍可用报价作上限，全额退款后重放原请求不能再预留。
+    const paid = await Order.findById(order._id).lean();
+    const first = await reconcile.applyRefund({ ...request, order: paid });
+    const replay = await reconcile.applyRefund({ ...request, order: await Order.findById(order._id).lean() });
+    assert.equal(replay.duplicate, true);
+    assert.equal(String(replay.refund._id), String(first.refund._id));
+    assert.equal((await Order.findById(order._id)).refundReservedMinor, 1000);
+  });
+});
+
+test('失败退款的幂等键不能用于另一笔订单或变更退款金额', async () => {
+  await withAdapterEnv('stub', 'failed_once', async () => {
+    const first = await makeOrder(await makeUser('refund-key-a'));
+    const second = await makeOrder(await makeUser('refund-key-b'));
+    const request = { order: first, amountMinor: 300, idempotencyKey: 'l99-conflict' };
+    await assert.rejects(reconcile.applyRefund(request), /declined/i);
+    for (const override of [{ order: second }, { amountMinor: 500 }]) {
+      await assert.rejects(reconcile.applyRefund({ ...request, ...override }), { statusCode: 409 });
+    }
+    assert.equal((await RefundRecord.findOne({ idempotencyKey: request.idempotencyKey })).status, 'failed');
+    for (const order of [first, second]) {
+      assert.equal((await Order.findById(order._id)).refundReservedMinor, 0);
+    }
+    const retried = await reconcile.applyRefund(request);
+    assert.equal(retried.refund.status, 'succeeded');
+    assert.equal(retried.refund.amountMinor, 300);
+  });
+});
+
+test('退款重试和查询不能把原意图的退款结算到另一支付意图', async () => {
+  for (const scenario of ['failed_once', 'pending']) {
+    await withAdapterEnv('stub', scenario, async () => {
+      const order = await makeOrder(await makeUser('refund-intent-' + scenario));
+      const idempotencyKey = 'l99-intent-' + scenario;
+      const submit = reconcile.applyRefund({ order, amountMinor: 100, idempotencyKey });
+      const retry = scenario === 'failed_once';
+      if (retry) await assert.rejects(submit, /declined/i);
+      else await submit;
+      const record = await RefundRecord.findOne({ idempotencyKey }).lean();
+      await Order.updateOne({ _id: order._id }, { $set: { paymentIntentId: order.paymentIntentId + '_new' } });
+      process.env.PAYMENT_STUB_REFUND_SCENARIO = 'succeeded';
+      const action = retry ? reconcile.retryRefund : reconcile.refreshRefund;
+      await assert.rejects(action({ record }), { statusCode: 409 });
+      assert.equal((await RefundRecord.findById(record._id)).status, record.status);
+      assert.equal((await Order.findById(order._id)).refundReservedMinor, retry ? 0 : 100);
+    });
+  }
 });
 
 test('不同键并发累计上限：只成功一笔且不超订单实收', async () => {
@@ -256,6 +378,96 @@ test('同键失败后可原键重试成功，且预留与权益只结算一次',
     assert.equal(debits, 1, '重试不得重复扣回');
     const events = await AttributionEvent.find({ type: 'refund', conversionKey: String(record._id) }).lean();
     assert.equal(events.length, 1);
+  });
+});
+
+test('在途退款占满剩余额度时，订单仍为部分退款，直到实退达到实收', async () => {
+  await withAdapterEnv('stub', 'pending', async () => {
+    const userId = await makeUser('mixed-refunds');
+    const order = await makeOrder(userId);
+    await seedCredit(order);
+    const pending = await reconcile.applyRefund({ order, amountMinor: 300, idempotencyKey: 'l99-mixed-pending' });
+    process.env.PAYMENT_STUB_REFUND_SCENARIO = 'succeeded';
+    await reconcile.applyRefund({ order, amountMinor: 700, idempotencyKey: 'l99-mixed-paid' });
+    assert.deepEqual(await reconcile.refundableAmount(order), {
+      grossMinor: 1000, refundedMinor: 700, inflightMinor: 300, remainingMinor: 0,
+    });
+    assert.equal((await Order.findById(order._id)).status, 'success');
+    assert.equal((await userRow(userId)).coins, 33);
+
+    process.env.PAYMENT_STUB_REFUND_SCENARIO = 'failed';
+    await reconcile.refreshRefund({ record: pending.refund });
+    assert.equal((await Order.findById(order._id)).status, 'success');
+    assert.equal((await reconcile.refundableAmount(order)).remainingMinor, 300);
+    process.env.PAYMENT_STUB_REFUND_SCENARIO = 'succeeded';
+    await reconcile.applyRefund({ order, amountMinor: 300, idempotencyKey: 'l99-mixed-rest' });
+    assert.equal((await Order.findById(order._id)).status, 'refunded');
+    assert.equal((await userRow(userId)).coins, 0);
+  });
+});
+
+test('并发刷新同一失败退款只释放一次预留，不挪用其他笔的额度', async () => {
+  await withAdapterEnv('stub', 'pending', async () => {
+    const order = await makeOrder(await makeUser('failed-refresh'));
+    const pending = await reconcile.applyRefund({ order, amountMinor: 200, idempotencyKey: 'l99-fail-refresh' });
+    await reconcile.applyRefund({ order, amountMinor: 500, idempotencyKey: 'l99-other-pending' });
+    process.env.PAYMENT_STUB_REFUND_SCENARIO = 'failed';
+    await Promise.all([
+      reconcile.refreshRefund({ record: pending.refund }),
+      reconcile.refreshRefund({ record: pending.refund }),
+    ]);
+    assert.equal((await Order.findById(order._id)).refundReservedMinor, 500);
+    assert.equal((await reconcile.refundableAmount(order)).remainingMinor, 500);
+    assert.equal((await RefundRecord.findById(pending.refund._id)).status, 'failed');
+  });
+});
+
+// 复用生产查询，仅控制两个异步查询的落库顺序，避免定时等待造成竞态。
+function beforeNextRefundWrite(t, status, run) {
+  const write = RefundRecord.findOneAndUpdate.bind(RefundRecord);
+  let waiting = true;
+  t.mock.method(RefundRecord, 'findOneAndUpdate', (filter, update, options) => {
+    const query = write(filter, update, options);
+    if (!waiting || update.$set.status !== status) return query;
+    waiting = false;
+    return { lean: async () => { await run(); return query.lean(); } };
+  });
+}
+
+test('旧查询的成功结果晚于失败和重试时，不得扣回新一轮的权益', async (t) => {
+  await withAdapterEnv('stub', 'pending', async () => {
+    const userId = await makeUser('late-success');
+    const order = await makeOrder(userId);
+    await seedCredit(order);
+    const { refund: record } = await reconcile.applyRefund({ order, amountMinor: 300, idempotencyKey: 'l99-late-success' });
+    beforeNextRefundWrite(t, 'succeeded', async () => {
+      process.env.PAYMENT_STUB_REFUND_SCENARIO = 'failed';
+      await reconcile.refreshRefund({ record });
+      const retry = await reconcile.retryRefund({ record });
+      assert.equal(retry.refundStatus, 'processing');
+    });
+    process.env.PAYMENT_STUB_REFUND_SCENARIO = 'succeeded';
+    const late = await reconcile.refreshRefund({ record });
+    assert.equal((await RefundRecord.findById(record._id)).status, 'processing');
+    assert.equal(late.duplicate, true);
+    assert.equal(late.refundStatus, 'processing');
+    assert.equal((await userRow(userId)).coins, 110);
+    assert.equal((await Order.findById(order._id)).refundReservedMinor, 300);
+  });
+});
+
+test('旧查询的处理中结果晚于成功时，返回最新的成功记录', async (t) => {
+  await withAdapterEnv('stub', 'pending', async () => {
+    const order = await makeOrder(await makeUser('late-pending'));
+    const { refund: record } = await reconcile.applyRefund({ order, amountMinor: 200, idempotencyKey: 'l99-late-pending' });
+    beforeNextRefundWrite(t, 'processing', async () => {
+      process.env.PAYMENT_STUB_REFUND_SCENARIO = 'succeeded';
+      await reconcile.refreshRefund({ record });
+    });
+    const late = await reconcile.refreshRefund({ record });
+    assert.equal(late.refundStatus, 'succeeded');
+    assert.equal(late.refund.status, 'succeeded');
+    assert.equal(late.duplicate, true);
   });
 });
 

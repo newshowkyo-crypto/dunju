@@ -380,22 +380,23 @@ test('字幕录入分发与缺失回退', async () => {
   });
   const userId = register.json.data.user._id;
 
-  const grouped = await stack.client(
-    'GET',
-    `/shortVideo/getVideosGroupedByMovieSeries?userId=${userId}&start=1&limit=20`
-  );
-  assert.equal(grouped.status, 200, grouped.text);
-  assert.equal(grouped.json.status, true, grouped.text);
-  const withSubs = grouped.json.data.find(
-    (item) => String(item._id) === String(seriesWith.json.data._id)
-  );
-  const withoutSubs = grouped.json.data.find(
-    (item) => String(item._id) === String(seriesWithout.json.data._id)
-  );
-  assert.ok(withSubs && withSubs.videos, '缺少带字幕分组');
-  assert.equal(withSubs.videos.subtitles[0].language, 'en', '字幕轨道未分发');
-  assert.ok(withoutSubs && withoutSubs.videos, '缺少无字幕分组');
-  assert.deepEqual(withoutSubs.videos.subtitles || [], [], '无字幕不应出现轨道');
+  const token = register.json.data.token;
+  assert.ok(token, '字幕观众登录失败');
+  for (const options of [{}, { token }]) {
+    const grouped = await stack.client(
+      'GET',
+      `/shortVideo/getVideosGroupedByMovieSeries?userId=${userId}&start=1&limit=20`,
+      options
+    );
+    assert.equal(grouped.status, 200, grouped.text);
+    assert.equal(grouped.json.status, true, grouped.text);
+    const withSubs = grouped.json.data.find((item) => item._id === seriesWith.json.data._id);
+    const withoutSubs = grouped.json.data.find((item) => item._id === seriesWithout.json.data._id);
+    assert.ok(withSubs && withSubs.videos, '缺少带字幕分组');
+    assert.equal(withSubs.videos.subtitles[0].language, 'en', '字幕轨道未分发');
+    assert.ok(withoutSubs && withoutSubs.videos, '缺少无字幕分组');
+    assert.deepEqual(withoutSubs.videos.subtitles || [], [], '无字幕不应出现轨道');
+  }
 
   // 公共字幕直读
   const publicVtt = await stack.request('api', 'GET', vtt.json.url);
@@ -424,7 +425,7 @@ test('语言与货币页面合约', async () => {
   assert.equal(setting.json.setting.payments.stripe.enabled, true, '沙箱支付未启用');
 });
 
-test('后台内容操作幂等与既有未知币种数据', async () => {
+test('后台分类显式开关幂等，拒绝无效参数和已删除记录', async () => {
   const category = await adminFetch('POST', '/category/store', {
     body: { name: `E2E Cat ${SUFFIX}` },
   });
@@ -441,13 +442,37 @@ test('后台内容操作幂等与既有未知币种数据', async () => {
   const toggle2 = await adminFetch('PUT', `/category/modifyActiveState?categoryId=${categoryId}`);
   assert.equal(toggle2.json.data.isActive, true, '两次切换应回到初始状态');
 
+  const path = `/category/modifyActiveState/${categoryId}`;
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const off = await adminFetch('PUT', path, { body: { isActive: false } });
+    assert.equal(off.json.data.isActive, false, off.text);
+  }
+  for (const body of [{}, { isActive: 'true' }]) {
+    const invalid = await adminFetch('PUT', path, { body });
+    assert.equal(invalid.status, 400, invalid.text);
+    assert.equal(invalid.json.status, false);
+  }
+  const saved = await adminFetch('GET', `/category/getById/${categoryId}`);
+  assert.equal(saved.json.data.isActive, false, '无效请求不得改写已保存的状态');
+  const badId = await adminFetch('PUT', '/category/modifyActiveState/invalid', { body: { isActive: true } });
+  assert.equal(badId.status, 400, badId.text);
+  const removed = await adminFetch('DELETE', `/category/deleteCategory?categoryId=${categoryId}`);
+  assert.equal(removed.json.status, true, removed.text);
+  const missing = await adminFetch('PUT', path, { body: { isActive: true } });
+  assert.equal(missing.status, 404, missing.text);
+  assert.equal(missing.json.status, false);
+});
+
+test('既有未知币种数据', async () => {
   // 既有未知币种订单 + 无快照流水：不得被归为 USD
-  const mongoose = await db();
-  const User = requireFromApi('./models/User');
+  await db();
   const PaymentHistory = requireFromApi('./models/PaymentHistory');
   const Order = requireFromApi('./models/Order');
-  const user = await User.findOne({ email: `buyer-${SUFFIX}@example.test` });
-  assert.ok(user, '缺少测试买家');
+  const login = await stack.client('POST', '/user/loginOrSignUp', {
+    body: { name: 'Legacy Buyer', email: `legacy-${SUFFIX}@example.test`, password: PASSWORD },
+  });
+  assert.equal(login.json.status, true, login.text);
+  const user = login.json.data.user;
 
   const legacyOrder = await Order.create({
     user: user._id,
@@ -482,9 +507,6 @@ test('后台内容操作幂等与既有未知币种数据', async () => {
     status: 'success',
   });
 
-  const login = await stack.client('POST', '/user/loginOrSignUp', {
-    body: { name: 'E2E Buyer', email: `buyer-${SUFFIX}@example.test`, password: PASSWORD },
-  });
   const history = await stack.client('GET', '/history/fetchCoinplanHistoryOfUser?start=1&limit=10', {
     token: login.json.data.token,
   });
@@ -497,8 +519,4 @@ test('后台内容操作幂等与既有未知币种数据', async () => {
   assert.equal(legacyRow.displayCurrency.proven, false, '未证明币种被标记为已证明');
   assert.equal(fallbackRow.displayCurrency.code, 'USD', '回退币种应为站点币种');
   assert.equal(fallbackRow.displayCurrency.proven, false, '无快照记录应标记未证明');
-
-  const deleted = await adminFetch('DELETE', `/category/deleteCategory?categoryId=${categoryId}`);
-  assert.equal(deleted.json.status, true, deleted.text);
-  void mongoose;
 });

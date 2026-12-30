@@ -319,7 +319,10 @@ function HistoryContent({ close }) {
       {rows.slice(0, 3).map((entry) => {
         const item = displayMovie(entry);
         return <Link className="quick-title" key={item._id} href={episodeHref(item, item.currentEpisode || 1)}
-          prefetch={false} onClick={close}>
+          prefetch={false} onClick={() => {
+            if (recent) history.resume(entry);
+            close();
+          }}>
           <Cover movie={item} />
           <span><strong>{item.name}</strong>
             {recent && <small>{t('navigation.playedToEpisode', { episode: item.currentEpisode })}</small>}
